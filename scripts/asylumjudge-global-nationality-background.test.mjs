@@ -60,6 +60,16 @@ assert.ok(cuba.monthly.length > 2 && cuba.quarterly.length > 2 && cuba.yearly.le
 assert.equal(cuba.yearly.find((row) => row.label === '2025').approval_rate, 22.6194, 'trend data must be generated from the EOIR snapshot, not a placeholder');
 assert.ok(backgroundData.profiles.length >= 560, 'historical DOJ/EOIR appointment biographies must be parsed across all configured releases');
 assert.equal(backgroundData.diagnostics.find((row) => row.url.includes('/1441406/'))?.profiles, 82, 'all 77 judges and 5 temporary judges in the May 2026 release must be parsed');
+assert.equal(backgroundData.diagnostics.find((row) => row.url.includes('/1473151/'))?.profiles, 32, 'the November 2026 release must retain all 27 judges and 5 temporary judges');
+for (const [nameKey, court] of [
+  ['anderson|elizabeth', 'Los Angeles – West Los Angeles Immigration Court'],
+  ['cheuk|david', 'Newark Immigration Court'],
+  ['castillo|moises', 'Elizabeth Immigration Court']
+]) {
+  const profile = backgroundData.profiles.find((row) => row.name_key === nameKey && row.source_url.includes('/1473151/'));
+  assert.equal(profile?.appointment_court, court, `${nameKey} must retain the verified November 2026 court assignment`);
+}
+assert.ok(backgroundData.profiles.some((row) => row.name_key === 'mcfarland|zachary'), 'late-alphabet historical biographies must not be truncated');
 for (const profile of backgroundData.profiles) {
   assert.match(profile.biography, /appointed/i, `${profile.judge_name} must contain an appointment biography`);
   assert.match(profile.source_url, /^https:\/\/www\.justice\.gov\//, `${profile.judge_name} must cite a first-party DOJ source`);

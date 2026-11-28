@@ -10,7 +10,15 @@ const nationalityPeriodShards = [
   require('../../data/immigration-judge-nationality-periods-7.json'),
   require('../../data/immigration-judge-nationality-periods-8.json')
 ];
-const judgeBackgrounds = require('../../data/immigration-judge-backgrounds.json');
+let judgeBackgrounds = {
+  profiles: [],
+  source_policy: 'Background biographies temporarily unavailable; core EOIR statistics remain available'
+};
+try {
+  judgeBackgrounds = require('../../data/immigration-judge-backgrounds.json');
+} catch (error) {
+  console.error('Immigration judge background data could not be loaded; continuing without biographies.', error);
+}
 const webexDirectory = require('../../data/eoir-webex-links.json');
 const statePeriods = require('../../data/immigration-judge-state-periods.json');
 const courtLocationDirectory = require('../../data/eoir-court-locations.json');

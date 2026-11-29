@@ -9,7 +9,7 @@ test('pending evidence retains a private draft without historical release author
  const raw='原帖有具体现场信息，活动有明确时间地点，但尚无第二来源。';
  const body=policy.evidencePendingArticle(draft,raw,'深度资料不足','2026-10-02T16:00:00Z',edited);
  assert.equal(body.status,'draft');assert.equal(body.visibility,'private');assert.equal(body.published_at,null);assert.equal(body.content,content);assert.equal(body.title,edited.title);
- assert.equal(body.metadata.source_text_original,raw);assert.equal(body.metadata.manual_review_required,true);
+ assert.equal(body.metadata.source_text_original,raw);assert.equal(body.metadata.manual_review_required,false);
  assert.equal(body.metadata.editorial_depth,'standard');assert.equal(body.metadata.daily_deep_commission,false);
  assert.equal(body.metadata.publisher_authorized_release,null);assert.equal(body.metadata.publication_blocked_until_edited,true);assert.equal(body.metadata.automatic_publish,false);
 });

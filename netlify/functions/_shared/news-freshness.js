@@ -5,7 +5,7 @@ const FRESHNESS_SCHEMA = {
   freshness_source_url: {type:'string'},
   freshness_quote: {type:'string'}
 };
-const FRESHNESS_INSTRUCTIONS = '时效硬要求：只报道最近24小时发生的事件或实质新进展。freshness_event_date填写原材料明确支持的事件/实质进展ISO时间（含时区），仅知日期可写YYYY-MM-DD但不得补造时刻。freshness_source_url必须是输入原帖或检索引文URL；freshness_quote逐字摘录输入中同时支持新事实及日期的片段，不得改写或编造。没有可核对日期填空并判时效不通过。新帖、转述、评论、上传时间不刷新旧事件；旧案仅报道这24小时内有证据的新裁决/获释等实质变化。';
+const FRESHNESS_INSTRUCTIONS = '时效硬要求：只报道最近24小时发生的事件或实质新进展。freshness_event_date填写原材料明确支持的事件/实质进展ISO时间（含时区），仅知日期可写YYYY-MM-DD但不得补造时刻。报道今天已发布的公告、决定或回应时，以该公告、决定或回应的真实发布日期为新闻进展日期，另列其中未来活动的计划日期，不得把尚未举行的听证、活动或生效日当作已经发生的新闻日期。freshness_source_url必须是输入原帖或检索引文URL；freshness_quote选择最短且完整、逐字摘录的支持新事实及日期的片段，不得改写、换日期、增删词语或编造。没有可核对日期填空并判时效不通过。新帖、转述、评论、上传时间不刷新旧事件；旧案仅报道这24小时内有证据的新裁决/获释等实质变化。';
 const normalized = value => String(value || '').normalize('NFKC').replace(/\s+/g,' ').trim();
 function freshEventTime(value, now=Date.now()) {
   if(!/^\d{4}-\d{2}-\d{2}(?:$|T.*(?:Z|[+-]\d{2}:\d{2})$)/.test(String(value || '')))return false;

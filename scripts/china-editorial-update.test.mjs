@@ -73,14 +73,20 @@ test('China political developments get a separate early query on editorial publi
   assert.ok(chinaMediaQueries(source).every(q=>!q.includes('Central Commission for Discipline Inspection')));
  }
 });
-test('targeted source search covers named leaders and holds social/health/coup leads for review',async()=>{
+test('targeted source search flags social/health/coup leads for automated factual review',async t=>{
  for(const source of [...CHINA_X_SOURCES,...CHINA_X_MONITORS]) {const q=chinaMediaQuery(source);assert.ok(q.length<512);assert.match(q,/李强/);assert.match(q,/省委书记/);}
  assert.ok(CHINA_X_SOURCES.some(s=>s.handle==='VOAChinese'));
  assert.ok(politicalReviewReason({source_username:'WanjunXie',text:'习近平被送医的说法'}));
  assert.ok(politicalReviewReason({source_username:'chinesehotnews',text:'各派达成共识'}));
  assert.ok(politicalReviewReason({source_username:'bbcchinese',text:'网传习近平病危'}));
  assert.equal(politicalReviewReason({source_username:'bbcchinese',text:'省委书记任免公告'}),'');
- await assert.rejects(generateArticle(qualifyTweet(source),{...source,source_username:'WanjunXie'}),/政治线索待核查/);
+ t.mock.method(globalThis,'fetch',async(_url,options)=>{
+  const payload=JSON.parse(options.body);
+  const value=payload.text?.format?.name==='china_hot_editorial_review'
+    ? {...verdict,grounded:false,reason:'核心指控没有输入依据'} : {...draft,editorial_depth:'standard'};
+  return Response.json({output_text:JSON.stringify(value)});
+ });
+ await assert.rejects(generateArticle(qualifyTweet(source),{...source,source_username:'WanjunXie',context_research_attempted:true,image_lookup_attempted:true}),/核心指控没有输入依据/);
  const tweets=await collectChinaMediaPosts({includeMonitors:true,bearer:'test',mediaFor:()=>[],readJson:r=>r.json(),request:async url=>{
   const handle=new URL(url).searchParams.get('query').match(/^from:(\w+)/)[1];return Response.json({data:[{id:handle,author_id:'x',text:'习近平政治动态'}],includes:{users:[{id:'x',username:handle}]}});
  }});

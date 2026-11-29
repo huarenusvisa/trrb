@@ -188,7 +188,8 @@ async function enterAdmin(user, accessToken = "") {
   el("admin-view").classList.remove("hidden");
   el("admin-info").textContent = `${user.email} · ${admin.role}`;
 
-  showPage("dashboard");
+  const requestedPage = new URLSearchParams(window.location.search).get("page");
+  showPage(["content-center", "articles"].includes(requestedPage) ? requestedPage : "dashboard");
   Promise.allSettled([
     deferredBootstrap || (bootstrapCategories.length ? Promise.resolve(bootstrapCategories) : loadCategories()),
     loadArticles(),
@@ -369,7 +370,7 @@ async function loadArticles() {
   }
 
   const allArticles = data || [];
-  const articles = allArticles.filter((item) => !String(item.metadata?.collector || "").startsWith("china-hot-li-teacher"));
+  const articles = allArticles;
   el("count-articles").textContent = allArticles.length;
   el("count-published").textContent = allArticles.filter((item) => item.status === "published").length;
   el("count-draft").textContent = allArticles.filter((item) => item.status === "draft").length;

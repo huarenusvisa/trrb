@@ -1,7 +1,7 @@
-const VERSION='publisher-news-standard-20261030-v5';
+const VERSION='publisher-news-standard-20261129-v6';
 // No sources are currently withdrawn by the publisher.
 const BLOCKED_SOURCE = new Set();
-const INSTRUCTIONS='发布者采写标准（2026-10-30）：恢复李老师不是你老师（whyyoutouzhele）的采集、采编和发布。公开稿件不展示推特/X来源标签、采集账号名或原帖链接，原始材料及链接仅供内部核对。采集线索不是成稿，禁止直接复制截断原文、重复标题摘要或用免责声明填充正文。普通稿正文至少800个汉字，通常写至1200至1999字；深度稿沿用既定字数和资料标准。美国时政不得降为几十字或百字短讯：须检索同一事件的美国官方文件、原始报道或直接当事人材料，写清美国政府/机构/企业的具体角色，并补充至少两个有来源的美国关联事实，例如政策/法律依据、国会与执行程序、历史订单与交付、美国国内后果和下一节点。背景须与当前事件直接相关，明确日期和归因，不能拿其他国家案例冒充本次事实、拿总项目数字冒充本次订单数字、为字数虚构内容或泛泛补写中美影响。证据不足仍允许在完成采写后先发布并标注待核实，人工后续处理；此授权不允许原始线索或残句直接发布。';
+const INSTRUCTIONS='发布者采写标准（2026-10-30）：恢复李老师不是你老师（whyyoutouzhele）的采集、采编和发布。公开稿件不展示推特/X来源标签、采集账号名或原帖链接，原始材料及链接仅供内部核对。采集线索不是成稿，禁止直接复制截断原文、重复标题摘要或用免责声明填充正文。普通稿正文至少800个汉字，800字能写清就不加长，资料充分时可写至1999字；深度稿沿用既定字数和资料标准。美国时政不得降为几十字或百字短讯：须检索同一事件的美国官方文件、原始报道或直接当事人材料，写清美国政府/机构/企业的具体角色；美国关联须有输入来源明确支持，不机械要求额外补足两项背景。背景须与当前事件直接相关，明确日期和归因，不能拿其他国家案例冒充本次事实、拿总项目数字冒充本次订单数字、为字数虚构内容或泛泛补写中美影响。普通稿通过自动事实、时效、归因、字数和事件去重检查后自动发布，无需等待人工审核。核验不足时保留来源和草稿并按既定预算补采，不把假事当真事；准确归因的单一来源报道按普通稿标准审核，不机械要求第二来源。';
 function blockedSource(value){const text=String(value || '').toLowerCase();return [...BLOCKED_SOURCE].some(source=>text.includes(source));}
 function sourceBlocked(tweet={}){return blockedSource([tweet.source_username,tweet.source_name,tweet.source_account,tweet.source_url,tweet.x_url,tweet.metadata?.collection_source?.url,tweet.ai_payload?.source_username].filter(Boolean).join(' '));}
 function assertEditedContent(article,{usPolitics=false}={}){

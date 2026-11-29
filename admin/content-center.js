@@ -3,8 +3,8 @@
   const el = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const decisionLabels = {
-    processing: "自动加工中", published: "已发布", review_required: "需要重新加工",
-    pending_review: "待人工审核", ready_for_review: "待人工审核",
+    processing: "自动加工中", published: "已发布", review_required: "自动复核未通过",
+    pending_review: "待复核", ready_for_review: "待复核",
     failed: "加工失败", rejected: "已过滤", duplicate: "重复内容",
     taken_down: "已下架", deleted: "已删除", legacy_archived: "历史归档",
   };
@@ -77,7 +77,7 @@
       const articleAction = published
         ? `<a href="/article.html?id=${encodeURIComponent(item.article_id)}" target="_blank" rel="noopener">查看文章</a>`
         : `<button data-pool-edit="${esc(item.id)}">编辑、核实与发布</button>`;
-      return `<article class="china-hot-pool-item"><div><span class="tag">${esc(item.ai_payload?.manual_review_required ? "待核实·可编辑" : decisionLabels[item.decision] || item.decision || "未处理")}</span><span class="tag">${esc(item.proposed_section || "待分流")}</span><time>${esc(timeOf(item))}</time><h4>${esc(titleOf(item))}</h4><p>${esc(String(summary).slice(0, 240))}</p><p class="pool-reason"><b>处理说明：</b>${esc(reason)}</p>${source}</div><div class="china-hot-pool-actions">${articleAction}<button data-pool-download="${esc(item.id)}">下载</button>${published ? `<button data-pool-action="take_down" data-pool-id="${esc(item.id)}">下架</button>` : ""}${takenDown ? `<button data-pool-action="restore" data-pool-id="${esc(item.id)}">恢复</button>` : ""}<button class="danger" data-pool-action="delete" data-pool-id="${esc(item.id)}">删除文章</button></div></article>`;
+      return `<article class="china-hot-pool-item"><div><span class="tag">${esc(item.ai_payload?.manual_editor_lock ? "编辑已锁定" : decisionLabels[item.decision] || item.decision || "未处理")}</span><span class="tag">${esc(item.proposed_section || "待分流")}</span><time>${esc(timeOf(item))}</time><h4>${esc(titleOf(item))}</h4><p>${esc(String(summary).slice(0, 240))}</p><p class="pool-reason"><b>处理说明：</b>${esc(reason)}</p>${source}</div><div class="china-hot-pool-actions">${articleAction}<button data-pool-download="${esc(item.id)}">下载</button>${published ? `<button data-pool-action="take_down" data-pool-id="${esc(item.id)}">下架</button>` : ""}${takenDown ? `<button data-pool-action="restore" data-pool-id="${esc(item.id)}">恢复</button>` : ""}<button class="danger" data-pool-action="delete" data-pool-id="${esc(item.id)}">删除文章</button></div></article>`;
     }).join("") : "<div class=\"panel\">内容池暂时为空。</div>";
   }
 

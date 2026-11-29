@@ -60,6 +60,9 @@ test('New York day accounting survives both daylight-saving boundaries',()=>{
  const row={id:'a',title:'法院公布新裁定',content:'文'.repeat(900),status:'published',visibility:'public',published_at:'2026-11-28T18:00:00Z',category_name:'中国政治',metadata:{event_fingerprint:'event',reviewed_content_sha256:contentDigest('法院公布新裁定','文'.repeat(900)),lead_source_url:source.url,lead_source_text_original:source.text,lead_source_created_at:source.date,editorial_review:{...verdict,...Object.fromEntries(['single_event','grounded','sufficient','analysis_grounded','court_status_correct'].map(k=>[k,true]))}}};
  const r=dailyAcceptance([row,row,{...row,id:'b'},{...row,id:'c',content:'短稿',metadata:{}},{...row,id:'old',metadata:{first_published_at:'2026-11-20T18:00:00Z'}}],{now});
  assert.equal(r.public_unique_ids,3);assert.equal(r.qualified_new_events,1);assert.equal(r.duplicate_events,1);assert.equal(r.unverified,1);assert.equal(r.public_id_gap,97);assert.equal(r.qualified_gap,99);
+ assert.equal(r.china_politics_public,2,'same-event cross-posting does not fill the category quota');
+ const early={...row,published_at:'2026-11-28T06:00:00Z',metadata:{...row.metadata,lead_source_created_at:'2026-11-27T12:00:00Z',lead_source_text_original:'2026-11-27T12:00:00Z The court granted release after a new hearing.',editorial_review:{...row.metadata.editorial_review,freshness_event_date:'2026-11-27T12:00:00Z',freshness_source_url:'https://agency.test/current',freshness_quote:'2026-11-27T12:00:00Z The court granted release after a new hearing.'},lead_source_url:'https://agency.test/current'}};
+ assert.equal(dailyAcceptance([early],{now}).qualified_new_events,1,'freshness is assessed at first publication, not hours later when the report runs');
 });
 
 test('canonical producers enable strict event checks without raising paid page caps',()=>{

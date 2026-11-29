@@ -1456,12 +1456,12 @@ export async function run() {
     const priorCandidate = await existingCandidate(tweet);
     if (priorCandidate && !inForwardScope(priorCandidate)) {counters.duplicate++;results.push({tweetId:tweet.id,status:'historical-not-reprocessed'});continue;}
     if (priorCandidate?.ai_payload?.manual_editor_lock) {counters.review_required++;results.push({tweetId:tweet.id,status:'editor-locked'});continue;}
-    if (priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified) && !publisherReview.evidenceHoldEligible(priorCandidate.decision_reason)) {
+    if (priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified)) {
       counters.review_required += 1;
       results.push({ tweetId: tweet.id, status: "quality-held", articleId: priorCandidate.article_id });
       continue;
     }
-    const retryCandidate = shouldRetryCandidate(priorCandidate, qualified) || publisherReview.evidenceHoldEligible(priorCandidate?.decision_reason);
+    const retryCandidate = shouldRetryCandidate(priorCandidate, qualified);
     if (priorCandidate && priorCandidate.decision !== "failed" && !retryCandidate) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-pool", decision: priorCandidate.decision }); continue; }
     const priorArticle = await existingArticle(tweet);
     if (priorArticle?.status === "published" || (priorArticle && !retryCandidate && priorCandidate?.decision !== "failed")) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-article", articleId: priorArticle.id }); continue; }

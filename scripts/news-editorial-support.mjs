@@ -9,6 +9,32 @@ export function needsReviewRecheck(review, fields, freshnessContext = null) {
     && review?.grounded === true && review?.single_event === true;
 }
 
+// Reviewers select actual input passages instead of retyping dates/quotes.
+// Selecting a passage never changes a factual verdict or invents a timestamp.
+export function freshnessEvidenceOptions({research,sources=[]}={}) {
+  const options=[],seen=new Set();
+  const dated=/20\d{2}(?:年|[-/])\d{1,2}|\d{1,2}月\d{1,2}日|\b(?:today|yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\b/i;
+  const add=(text,url,kind)=>{
+    for(const paragraph of String(text||'').split(/\n\s*\n/)) {
+      const quote=paragraph.trim().slice(0,600);
+      if(options.length>=8 || quote.length<16 || !dated.test(quote) || seen.has(quote))continue;
+      seen.add(quote);options.push({index:options.length,quote,url,kind});
+    }
+  };
+  for(const source of sources)add(source.source_text||source.text,source.url||source.x_url,'original');
+  if(research?.web_search_completed===true)add(research.text,'','research');
+  return options;
+}
+
+export function selectedFreshnessEvidence(review, options) {
+  // Older offline fixtures have no selection; their exact quotes still have to
+  // pass reviewFreshness. Live strict-schema responses always include the index.
+  if(review?.freshness_evidence_index===undefined)return review;
+  const selected=Number.isInteger(review.freshness_evidence_index)
+    ? options.find(item=>item.index===review.freshness_evidence_index) : null;
+  return {...review,freshness_quote:selected?.quote||'',freshness_source_url:selected?.url||review.freshness_source_url};
+}
+
 export async function verifyFreshDevelopment({source, sourceDate, research, previousReason, model, invoke, now = new Date()}) {
   const currentTime = now.toISOString();
   const result = await invoke({model,store:false,max_output_tokens:1800,

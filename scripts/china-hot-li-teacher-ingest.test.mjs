@@ -677,7 +677,7 @@ test('完整草稿只重新自动复核，失败裁决和锁定仍不发布',asy
   let calls=0,pass=true;
   t.mock.method(globalThis,'fetch',async(_url,options)=>{
     const payload=JSON.parse(options.body);assert.equal(payload.text?.format?.name,'china_hot_editorial_review');calls++;
-    return Response.json({output_text:JSON.stringify({...editorial_review,grounded:pass,reason:pass?'材料支持':'正文存在无据指控',freshness_event_date:date,freshness_source_url:'https://x.com/i/web/status/123',freshness_quote:text})});
+    return Response.json({output_text:JSON.stringify({...editorial_review,grounded:pass,reason:pass?'材料支持':'正文存在无据指控',freshness_event_date:date,freshness_evidence_index:0,freshness_source_url:'https://x.com/i/web/status/123',freshness_quote:'不采用模型重打的片段'})});
   });
   const qualified=qualifyTweet(tweet),article=await recheckRetainedArticle(qualified,tweet);
   assert.equal(calls,1);assert.equal(article.content,retained.content);

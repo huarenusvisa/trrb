@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AUTOMATIC_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
+import {AUTOMATIC_REVIEW_VERSION,ROUTING_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
 import {freshnessEvidenceOptions,selectedFreshnessEvidence,needsReviewRecheck} from './news-editorial-support.mjs';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
 
@@ -46,4 +46,14 @@ test('evidence selection copies an actual passage without changing dates or fail
  assert.equal(freshness.reviewFreshness({...fixed,freshness_event_date:'2026-12-01'},{sources:[source],now}),false);
  for(const index of [-1,99,'0'])assert.equal(selectedFreshnessEvidence({...review,freshness_evidence_index:index},options).freshness_quote,'');
  assert.equal(freshnessEvidenceOptions({research:{web_search_completed:false,text:source.text}}).length,0);
+});
+
+
+test('a repaired primary-event route retries only that automated hold once, not other unchanged failures',()=>{
+ const row={...candidate,ai_payload:{automatic_review_version:AUTOMATIC_REVIEW_VERSION}};
+ assert.equal(automaticReviewRecoveryEligible(row,now),false);
+ const routing={...row,decision_reason:'采编质量拦截：栏目不一致或新闻主体无法分类，保留复核'};
+ assert.equal(automaticReviewRecoveryEligible(routing,now),true);
+ assert.equal(automaticReviewRecoveryEligible({...routing,ai_payload:{...routing.ai_payload,routing_review_version:ROUTING_REVIEW_VERSION}},now),false);
+ assert.equal(automaticReviewRecoveryEligible({...routing,ai_payload:{...routing.ai_payload,manual_editor_lock:true}},now),false);
 });

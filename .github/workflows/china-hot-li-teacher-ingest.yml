@@ -58,6 +58,11 @@ jobs:
       - name: Read China headlines category switches
         id: category
         run: node scripts/category-pipeline-gate.mjs hot-headlines
+      - name: Audit automatic publication attribution before further collection
+        if: steps.category.outputs.auto_fetch == 'true' && steps.category.outputs.ai_rewrite == 'true' && steps.category.outputs.auto_publish == 'true'
+        env:
+          NEWS_REPAIR_AUDIT_ONLY: "1"
+        run: node scripts/news-repair-short-published.mjs
       - name: Sync published China headlines to CHRT
         if: steps.category.outputs.auto_fetch == 'true' && steps.category.outputs.ai_rewrite == 'true' && steps.category.outputs.auto_publish == 'true'
         run: node scripts/china-hot-li-teacher-ingest.mjs --sync-only

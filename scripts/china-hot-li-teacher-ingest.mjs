@@ -2,10 +2,11 @@
 import {composeDepthDraft} from './news-depth-compose.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
+import sourceClaims from '../netlify/functions/_shared/news-source-claims.js';
 import publisherReview from '../netlify/functions/_shared/publisher-review-policy.js';
 import {inForwardScope,depthInstruction,logDepthOutcome} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
-import {AUTOMATIC_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
+import {AUTOMATIC_REVIEW_VERSION,ROUTING_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
 import {compareNewsPriority,newsPriority} from './news-priority.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFields, makeAttributionExplicit, publicAttributionText, primarySourceReviewSchema, preferredPublicationSource} from './news-attributed-report-policy.mjs';
 import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
@@ -222,7 +223,7 @@ export function resolvePublicationRoute(qualified, article) {
   // A US background paragraph cannot reclassify a China event. Its title and
   // news lead must establish the Chinese connection; factual review is unchanged.
   const lead = article.content.slice(0,240);
-  if (source === 'china' && generated === 'us-politics'
+  if (source === 'china' && ['us-politics','us-enforcement','ice'].includes(generated)
     && !collectedArticleRoute(article.title,lead)
     && isChinaHotHeadline(article.title,lead)
     && !isUsPoliticalReport(article.title,lead)) return source;
@@ -358,6 +359,8 @@ export function isReviewedRegular(article) {
 }
 
 export function assertPublicationQuality(tweet, article) {
+  const claimErrors=sourceClaims.sourceClaimErrors(article,{source:tweet.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
+  if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   writingStandard.assertEditedContent(article,{usPolitics:collectedArticleRoute(article.title,article.content)==="us-politics"});
   assertBodyQuality(article);
   if (bodyCharacterCount(article.content) < 800 && article.publication_scope !== "topic_only") throw qualityError("不足800字的短稿只能发布到对应选题");
@@ -1099,6 +1102,8 @@ export async function recheckRetainedArticle(qualified, tweet) {
 }
 
 export function buildPublishedArticle(tweet, qualified, article, publishedAt = new Date().toISOString()) {
+  const claimErrors=sourceClaims.sourceClaimErrors(article,{source:qualified.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
+  if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined) && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified))) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
   const tweetId = cleanText(tweet.id, 100);
   const source = sourceFor(tweet);
@@ -1146,7 +1151,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
       ),
       public_source_attribution: true, source_text_original: qualified.text, lead_source_url:sourceUrl,lead_source_text_original:qualified.text,lead_source_created_at:sourceCreatedAt, source_media: attachments,
       requires_editor_review: false, source_risk_flag: tweet.requires_editor_review === true, source_links: tweet.source_links || [], source_reference: tweet.source_reference || "", source_public_metrics: tweet.public_metrics || {}, openai_model: OPENAI_MODEL, generated_target: article.target,
-      editorial_expansion_version: EXPANSION_VERSION, image_grounding_used: visualInputs(tweet).length > 0,
+      editorial_expansion_version: EXPANSION_VERSION, image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],
       context_research_attempted: tweet.context_research_attempted === true, context_research: tweet.context_research || null, editorial_review: article.editorial_review, body_character_count: bodyCharacterCount(article.content),
       image_evidence: article.image_evidence || [], image_count: visualInputs(tweet).length, old_news_checked: true, appears_old_news: false,
       duplicate_check_days: source.topicKey === REN_ZHENGFEI_TOPIC ? 180 : 730,
@@ -1258,7 +1263,7 @@ async function retainForAutomatedReview(candidate, tweet, reason, retry = null) 
     decision: "review_required", proposed_section: draft?.primary_section || ROUTE_SECTIONS[collectedArticleRoute(deriveTitle(tweet.text), tweet.text)] || "中国热门头条", decision_reason: reason, article_id: draft?.id || null,
     processed_at: new Date().toISOString(),
     ai_payload: {
-      ...(candidate?.ai_payload || {}), last_generated_draft:tweet.generated_draft || null, status: "review_required", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION,
+      ...(candidate?.ai_payload || {}), last_generated_draft:tweet.generated_draft || null, status: "review_required", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION,
       proposed_title: draft?.title || deriveDraftTitle(tweet.text), summary: draft?.summary || "",
       editable: true, manual_publish_allowed: true, manual_review_required: false, automatic_review_pending: true, reason, context_research: tweet.context_research || null, ...(retry || {}),
       ...(tweet.short_copy_research_attempted ? {short_copy_research_retry_version:SHORT_COPY_RESEARCH_VERSION} : {}),
@@ -1303,7 +1308,7 @@ async function recoverArchivedBatch() {
         if (generated.appears_old_news) throw new Error(`旧闻检查未通过：${generated.old_news_reason || "原帖明确在回顾旧事件"}`);
         const articleBody = buildPublishedArticle(tweet, qualified, generated);
         const saved = await publishArticle(articleBody);
-        await patchCandidate(row.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
+        await patchCandidate(row.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
         counters.published += 1;
         results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
       } catch (error) {
@@ -1422,7 +1427,7 @@ async function repairTodayBatch() {
         const coverImage = assertPublicationQuality(tweet, article);
         const metadata = {
           ...(row.metadata || {}), editorial_expansion_version: EXPANSION_VERSION,
-          image_grounding_used: visualInputs(tweet).length > 0,
+          image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],
           repaired_at: new Date().toISOString(), openai_model: OPENAI_MODEL,
           generated_target: article.target,
           article_format: article.editorial_depth === "deep" ? "deep_analysis" : article.publication_scope === "topic_only" ? "hot_brief" : "report",
@@ -1558,7 +1563,7 @@ export async function run() {
       const saved = await publishArticle(articleBody, priorArticle);
       recentArticles.unshift({ id: saved?.id, title: generated.title, summary: generated.summary, content: generated.content });
       if (isRen) recentRenArticles.unshift({ ...articleBody, id: saved?.id });
-      await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
+      await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
       console.log(JSON.stringify({event:"published",tweetId:tweet.id,articleId:saved?.id,bodyChars:bodyCharacterCount(generated.content),contextSources:tweet.context_research?.sources?.length||0}));
       counters.published += 1; results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
     } catch (error) {

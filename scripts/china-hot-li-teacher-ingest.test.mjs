@@ -694,3 +694,13 @@ test('中国新闻的美国背景段不替换新闻主体，明确美国新事�
   assert.equal(resolvePublicationRoute(qualified,article),'china');
   assert.equal(resolvePublicationRoute(qualified,{title:'美国总统向国会提交新关税方案',content:'美国总统宣布针对进口商品的新关税政策。'}),'');
 });
+
+
+test('中国境内拘押不能因后文的美国情报背景变成美国警情',()=>{
+ const text='韩国情报机关否认曾向中国提供涉及台湾的情报以换取被中国拘押的韩国公民获释。';
+ const qualified=qualifyTweet({id:'intelligence-response',text});
+ const lead='据联合早报报道，2026年11月29日，韩国国家情报院针对近期媒体关于其曾向中国大陆提供台湾相关情报以换取被扣押韩国公民释放的报道，正式予以否认。该机构表示从未提出以提供台湾情报作为交换条件。';
+ const background='此前媒体报道讨论在中国被捕公民的案件记录及相关外交交涉。'.repeat(7)+'美国情报部门曾对相关提议表示反对。';
+ const article={title:'韩国情报机构否认曾向中国提供涉台情报以换取被扣押公民获释',content:lead+background};
+ assert.equal(resolvePublicationRoute(qualified,article),'china');
+});

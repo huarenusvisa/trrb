@@ -14,14 +14,14 @@ test('publisher-restored account is eligible through live and stored source iden
  assert.match(collect,/await collectLiTeacherPosts\(\)/);
 });
 
-test('restored collector queries the account within twelve hours and retains original images',async t=>{
+test('restored collector queries the account within twenty-four hours and retains original images',async t=>{
  const date=new Date(Date.now()-60000).toISOString(); let calls=0;
  t.mock.method(globalThis,'fetch',async value=>{
   calls++; const url=new URL(value);
   assert.equal(url.hostname,'api.x.com');
   assert.equal(url.searchParams.get('query'),'from:whyyoutouzhele -is:retweet -is:reply');
   const age=Date.now()-Date.parse(url.searchParams.get('start_time'));
-  assert.ok(age>0 && age<=12*3600000+5000);
+  assert.ok(age>0 && age<=24*3600000+5000);
   const item={id:'2119999999999999999',text:'重庆学校公布调整开学安排，教育部门将继续评估高温情况。',created_at:date,attachments:{media_keys:['photo']}};
   return Response.json({data:[item,item],includes:{media:[{media_key:'photo',type:'photo',url:'https://pbs.twimg.com/media/school.jpg',width:1200,height:800}]}});
  });

@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const {reviewFreshness}=require('./news-freshness');
 const writingStandard = require('./news-writing-standard');
 
 const EDITORIAL_POLICY_VERSION = 'unified-news-research-2000-3500-v2';
@@ -60,6 +61,7 @@ function reviewedStoryReady(story) {
   if (!['brief','standard','deep'].includes(p.editorial_depth)) return false;
   const attributed = ['brief','standard'].includes(p.editorial_depth) && r.attributed_source === true && typeof r.attribution_evidence === 'string' && r.attribution_evidence.trim().length >= 10;
   if (r.source_chain_complete !== true && !attributed) return false;
+  if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || r.freshness_event_date!==undefined) && !reviewFreshness(r,{research:p.context_research,sources:[...(p.freshness_source?[p.freshness_source]:[]),{url:p.lead_source_url,text:p.lead_source_text_original,date:p.lead_source_created_at}]})) return false;
   // Brief/standard suitability is checked by sufficient + exact tier bounds below.
   // The qualitative depth veto applies only to a claimed deep report.
   if (p.editorial_depth === 'deep' && r.depth_appropriate !== true) return false;
@@ -80,6 +82,6 @@ function manualEditorialMetadata(story,title,content) {
 
 function sourceWithinCollectionWindow(value,now=Date.now()) {
   const time=Date.parse(value || '');
-  return Number.isFinite(time) && now-time>=0 && now-time<=12*3600000;
+  return Number.isFinite(time) && now-time>=0 && now-time<=24*3600000;
 }
 module.exports = {officeTitleErrors, OFFICE_TITLE_INSTRUCTIONS, EDITORIAL_POLICY_VERSION, ICE_TRANSLATION_VERSION, DEEP_MIN, DEEP_MAX, DEEP_REVIEW_FIELDS, countChinese, contentDigest, sourcePublisher, factualSources, independentSourceCount, deepQualityErrors, reviewedStoryReady, DEEP_RESEARCH_INSTRUCTIONS, manualEditorialMetadata,sourceWithinCollectionWindow};

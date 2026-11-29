@@ -3,9 +3,9 @@ import process from "node:process";
 import {fileURLToPath} from "node:url";
 
 const REQUIRED = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
-// Every source, including official websites, has the same 12-hour ceiling.
-const REQUESTED_MAX_AGE_HOURS = Number(process.env.ICE_MAX_SOURCE_AGE_HOURS || 12);
-const MAX_AGE_HOURS = Math.min(12, Math.max(0.25, Number.isFinite(REQUESTED_MAX_AGE_HOURS) ? REQUESTED_MAX_AGE_HOURS : 12));
+// Every source, including official websites, has the same 24-hour ceiling.
+const REQUESTED_MAX_AGE_HOURS = Number(process.env.ICE_MAX_SOURCE_AGE_HOURS || 24);
+const MAX_AGE_HOURS = Math.min(24, Math.max(0.25, Number.isFinite(REQUESTED_MAX_AGE_HOURS) ? REQUESTED_MAX_AGE_HOURS : 24));
 const BATCH_SIZE = 100;
 
 function requireEnv() {
@@ -45,7 +45,7 @@ function chunks(values, size) {
   return result;
 }
 export function isOlderThanCutoff(row, cutoffMs, nowMs = Date.now()) {
-  cutoffMs = Math.max(cutoffMs, nowMs - 12 * 3600000);
+  cutoffMs = Math.max(cutoffMs, nowMs - 24 * 3600000);
   const raw = row.source_created_at || row.created_at;
   const time = new Date(raw || 0).getTime();
   return Number.isFinite(time) && time > 0 && time < cutoffMs;

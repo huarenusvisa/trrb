@@ -11,9 +11,9 @@ test('fresh primary court/policy evidence outranks viral commentary; followers c
  assert.deepEqual([viral,primary].sort(compareNewsPriority),[primary,viral]);
  assert.equal(newsPriority({...viral,verified:false,public_metrics:{}}).score,newsPriority(viral).score);
 });
-test('official websites also fail strict 12-hour rule; unknown/future date fails',()=>{
- for(const date of [new Date(now-12*3600000-1).toISOString(),'unknown',new Date(now+1000).toISOString()]) assert.equal(newsPriority({...primary,source_created_at:date},now).eligible,false);
- assert.equal(newsPriority({...primary,source_created_at:new Date(now-12*3600000).toISOString()},now).eligible,true);
+test('official websites also fail strict 24-hour rule; unknown/future date fails',()=>{
+ for(const date of [new Date(now-24*3600000-1).toISOString(),'unknown',new Date(now+1000).toISOString()]) assert.equal(newsPriority({...primary,source_created_at:date},now).eligible,false);
+ assert.equal(newsPriority({...primary,source_created_at:new Date(now-24*3600000).toISOString()},now).eligible,true);
 });
 test('same evidence gets max two attempts, with backoff; new evidence unlocks research',()=>{
  const posts=[primary]; const fp=sourceFingerprint(posts);
@@ -24,7 +24,7 @@ test('same evidence gets max two attempts, with backoff; new evidence unlocks re
 test('budget hold remains retryable while fresh, but cannot bypass manual hold or age limit',()=>{
  const candidate={decision:'review_required',raw_payload:{source_created_at:primary.source_created_at},ai_payload:{budget_deferred:true,quality_hold:true}};
  assert.equal(shouldRetryCandidate(candidate,{accepted:true},now),true);
- assert.equal(shouldRetryCandidate({...candidate,raw_payload:{source_created_at:new Date(now-13*3600000).toISOString()}},{accepted:true},now),false);
+ assert.equal(shouldRetryCandidate({...candidate,raw_payload:{source_created_at:new Date(now-25*3600000).toISOString()}},{accepted:true},now),false);
  assert.equal(shouldRetryCandidate({...candidate,ai_payload:{...candidate.ai_payload,manual_review_required:true}},{accepted:true},now),false);
 });
 

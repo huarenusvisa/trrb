@@ -22,7 +22,7 @@ const TRUSTED_MEDIA_HANDLES = new Set([
   "chicagotribune","abc7chicago","wgnnews"
 ]);
 const AUTO_PUBLISH_SCORE = Number(process.env.ICE_AUTO_PUBLISH_SCORE || 80);
-const MAX_AGE_MINUTES = Math.min(720, Number(process.env.ICE_TRUSTED_MAX_AGE_MINUTES || 120));
+const MAX_AGE_MINUTES = Math.min(1440, Number(process.env.ICE_TRUSTED_MAX_AGE_MINUTES || 120));
 const ACCEPTED_EDITORIAL_VERSIONS = new Set([ICE_TRANSLATION_VERSION, "zh-title-body-v10-official-context-flex-300-1500", "zh-title-body-v9-official-context-300-1500", "zh-title-body-v8-source-led", "zh-title-body-v7-300-600-800-context-image"]);
 
 function nowIso() { return new Date().toISOString(); }
@@ -73,13 +73,31 @@ function blocksAutomaticPublish(story, payload, isOfficial) {
   return Boolean(story.conflict_detected || story.privacy_risk || story.fabrication_risk || hasUnconfirmedClaims);
 }
 
+// Prefetch only read operations in bounded batches. Decisions and conditional
+// writes still run in the original story order, with all review gates intact.
+export async function* promotionEvidenceBatches(rows, loadEvidence = evidenceFor) {
+  for (let offset = 0; offset < rows.length; offset += 8) {
+    const batch = await Promise.all(rows.slice(offset, offset + 8).map(async (story) => ({
+      story,
+      evidence: ["editing", "approved", "rejected"].includes(story.human_review_status) || story.reviewed_by
+        ? null : await loadEvidence(story)
+    })));
+    for (const item of batch) yield item;
+  }
+}
+
+export function promotionQuery(now = Date.now()) {
+  const since = new Date(now - 24 * 3600000).toISOString();
+  return {select:"*", status:"in.(collecting,pending_review,pending_corroboration,approved)", order:"updated_at.desc", limit:"1000",
+    or:`(status.eq.approved,last_seen_at.gte.${since},first_seen_at.gte.${since},created_at.gte.${since},ai_payload->>lead_source_created_at.gte.${since})`};
+}
+
 async function main() {
   requireEnv();
-  const rows = await sb("ice_stories", { query: { select: "*", status: "in.(collecting,pending_review,pending_corroboration,approved)", order: "updated_at.desc", limit: "1000" } });
+  const rows = await sb("ice_stories", { query: promotionQuery() });
   let reviewedApproved = 0, autoApproved = 0, trustedMediaApproved = 0, manual = 0, incomplete = 0, stale = 0, riskBlocked = 0, rejectedNonIce = 0;
-  for (const story of Array.isArray(rows) ? rows : []) {
+  for await (const {story, evidence} of promotionEvidenceBatches(Array.isArray(rows) ? rows : [])) {
     if (["editing","approved","rejected"].includes(story.human_review_status) || story.reviewed_by) { manual += 1; continue; }
-    const evidence = await evidenceFor(story);
     const reviewedPost = evidence.find(post => reviewedSourceReady(story, post));
     if (!reviewedPost && !recentEnough(story)) {
       if (story.status === "approved" && story.human_review_status !== "approved") {

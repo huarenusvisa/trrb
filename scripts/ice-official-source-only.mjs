@@ -49,7 +49,7 @@ async function reject(ids) {
 }
 async function main() {
   requireEnv();
-  const cutoff = new Date(Date.now() - 12 * 3600000).toISOString();
+  const cutoff = new Date(Date.now() - 24 * 3600000).toISOString();
   const rows = await sb("ice_posts", {
     query: {
       select: "id,source_username,source_display_name,source_type,source_text,processing_status,relevant,source_created_at,created_at",

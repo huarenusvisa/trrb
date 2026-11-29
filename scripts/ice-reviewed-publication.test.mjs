@@ -6,21 +6,21 @@ import { main as promote } from './ice-trusted-source-promote.mjs';
 import { dueStories, publish } from './ice-publish-due.mjs';
 
 function fixture(now = Date.now()) {
-  const title = 'ICE公布执法行动情况', content = '美国移民与海关执法局公布纽约执法行动，案件正在处理中。';
+  const title = 'ICE公布执法行动情况', content = '美国移民与海关执法局公布纽约执法行动，案件正在处理中。'.repeat(40);
   const post = {id:'post-1', x_post_id:'source-1', x_url:'https://x.com/reporter/status/1',
     source_type:'monitored_individual', source_username:'reporter', trust_tier:4,
-    source_text:'ICE announced an immigration enforcement arrest in New York.', source_created_at:new Date(now-3600000).toISOString(),media:[]};
+    source_text:`${new Date(now-3600000).toISOString()} ICE announced an immigration enforcement arrest in New York.`, source_created_at:new Date(now-3600000).toISOString(),media:[]};
   const story = {id:'story-1',title,summary:content,content,event_fingerprint:'evt-test',status:'pending_corroboration',
     human_review_status:'required',reviewed_by:null,created_at:new Date(now-3*3600000).toISOString(),updated_at:new Date(now).toISOString(),
-    ai_payload:{translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,
-      editorial_depth:'brief',translated_to_chinese:true,old_news_checked:true,automatic_old_news_check_passed:true,
+    ai_payload:{lead_source_url:post.x_url,lead_source_created_at:post.source_created_at,lead_source_text_original:post.source_text,translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,
+      editorial_depth:'standard',translated_to_chinese:true,old_news_checked:true,automatic_old_news_check_passed:true,
       manual_old_news_confirmation:false,lead_source_post_id:post.x_post_id,lead_source_url:post.x_url,
-      reviewed_content_sha256:contentDigest(title,content),editorial_review:Object.fromEntries(
-        ['single_event','grounded','sufficient','source_chain_complete','analysis_grounded','court_status_correct','fresh_event','image_grounded'].map(k=>[k,true]))}};
+      reviewed_content_sha256:contentDigest(title,content),editorial_review:{freshness_event_date:post.source_created_at,freshness_source_url:post.x_url,freshness_quote:post.source_text,...Object.fromEntries(
+        ['single_event','grounded','sufficient','source_chain_complete','analysis_grounded','court_status_correct','fresh_event','image_grounded'].map(k=>[k,true]))}}};
   return {story,post};
 }
 
-test('a reviewed sourced brief requires neither official status nor another human approval',()=>{
+test('a reviewed sourced standard report requires neither official status nor another human approval',()=>{
   const {story,post}=fixture();
   assert.equal(reviewedSourceReady(story,post),true);
   assert.equal(story.ai_payload.manual_old_news_confirmation,false);
@@ -35,7 +35,7 @@ test('a reviewed sourced brief requires neither official status nor another huma
 test('missing or substituted sources and stale/future timestamps cannot use reviewed release',()=>{
   const now=Date.now(),{story,post}=fixture(now);
   for(const patch of [{x_url:''},{x_url:'https://x.com/other/status/2'},{x_post_id:'other'},
-    {source_text:''},{source_created_at:''},{source_created_at:new Date(now-12*3600000-1).toISOString()},
+    {source_text:''},{source_created_at:''},{source_created_at:new Date(now-24*3600000-1).toISOString()},
     {source_created_at:new Date(now+1).toISOString()}]) assert.equal(reviewedSourceReady(story,{...post,...patch},now),false,JSON.stringify(patch));
 });
 

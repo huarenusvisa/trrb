@@ -78,7 +78,7 @@ export async function collectChinaMediaPosts({request,readJson,bearer,lookbackHo
   try {
    const url=new URL('https://api.x.com/2/tweets/search/recent');
    url.searchParams.set('query',query);url.searchParams.set('max_results','20');
-   url.searchParams.set('start_time',new Date(Date.now()-Math.min(12,lookbackHours)*3600000).toISOString());
+   url.searchParams.set('start_time',new Date(Date.now()-Math.min(24,lookbackHours)*3600000).toISOString());
    url.searchParams.set('tweet.fields','id,text,note_tweet,created_at,lang,author_id,entities,public_metrics,attachments,referenced_tweets');
    url.searchParams.set('expansions','author_id,attachments.media_keys');url.searchParams.set('user.fields','username');
    url.searchParams.set('media.fields','media_key,type,url,preview_image_url,width,height');

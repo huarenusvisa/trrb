@@ -43,5 +43,6 @@ test("publisher refuses to save when no real or virtual category is selected", (
 });
 
 test("admin cache key is advanced for the bootstrap fix", () => {
-  assert.match(html, /admin\.js\?v=20261009-bootstrap-v1/);
+  const version=html.match(/admin\.js\?v=(\d{8})[^\"']*/)?.[1];
+  assert.ok(version && version >= '20261009','bootstrap script must retain a current cache-busting version');
 });

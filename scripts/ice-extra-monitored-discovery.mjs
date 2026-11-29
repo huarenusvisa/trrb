@@ -17,7 +17,7 @@ const HANDLES = [
   "TheJFreakinC",
   "CantStopPoppin"
 ];
-const LOOKBACK_MINUTES = Math.min(720, Math.max(30, Number(process.env.ICE_EXTRA_LOOKBACK_MINUTES || process.env.ICE_PRIORITY_LOOKBACK_MINUTES || 180)));
+const LOOKBACK_MINUTES = Math.min(1440, Math.max(30, Number(process.env.ICE_EXTRA_LOOKBACK_MINUTES || process.env.ICE_PRIORITY_LOOKBACK_MINUTES || 180)));
 const REQUIRED = ["X_BEARER_TOKEN", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
 
 function requireEnv() {

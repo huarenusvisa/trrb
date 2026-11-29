@@ -43,7 +43,7 @@ export function iceDepthCandidate(story,post) {
     ai_payload:{daily_depth_attempt:p.daily_depth_attempt}};
 }
 export async function depthCandidates(date) {
-  const cutoff=new Date(Date.now()-12*3600000).toISOString();
+  const cutoff=new Date(Date.now()-24*3600000).toISOString();
   const rows=await readAllPages(page=>supabase('news_candidates',{query:{select:'*',pipeline:'like.china-hot-li-teacher-v*',collected_at:`gte.${cutoff}`,order:'collected_at.desc,id.desc',...page}}),{pageSize:100,maxRows:1000});
   const posts=await supabase('ice_posts',{query:{select:'x_post_id,event_fingerprint,source_created_at,source_text,x_url,source_display_name,source_username,media',source_created_at:`gte.${cutoff}`,order:'source_created_at.desc',limit:'100'}});
   const stories=await supabase('ice_stories',{query:{select:'id,event_fingerprint,article_id,ai_payload,human_review_status,reviewed_by,privacy_risk,fabrication_risk,conflict_detected,published_at',status:'eq.published',published_at:`gte.${new Date(Date.now()-24*3600000).toISOString()}`,order:'published_at.desc',limit:'100'}});

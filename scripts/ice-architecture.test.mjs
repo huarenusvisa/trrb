@@ -66,7 +66,7 @@ test("ERO地区官方补抓使用可配置时间窗并支持分页去重", () =>
   const launcher = read("scripts/ice-enable-first-backfill.mjs");
   syntaxCheck("scripts/ice-ero-official-discovery.mjs");
   syntaxCheck("scripts/ice-enable-first-backfill.mjs");
-  assert.match(ero, /const LOOKBACK_HOURS = Math\.min\(12, Number\(process\.env\.ICE_ERO_LOOKBACK_HOURS \|\| 12\)\)/);
+  assert.match(ero, /const LOOKBACK_HOURS = Math\.min\(24, Number\(process\.env\.ICE_ERO_LOOKBACK_HOURS \|\| 24\)\)/);
   assert.match(ero, /max_results", "100"/);
   assert.match(ero, /start_time", windowStart/);
   assert.match(ero, /last_seen_id/);

@@ -31,7 +31,7 @@ export function contextRetryEligible(candidate, now = Date.now(), version = EDIT
   return candidate?.decision === 'review_required' && payload.quality_hold === true
     && candidate?.raw_payload?.topic_key !== 'ren-zhengfei'
     && payload.processing_version !== version
-    && now - date >= 0 && now - date <= 72 * 3600000
+    && now - date >= 0 && now - date <= 24 * 3600000
     && (automatedLengthHold || bulkLengthHold);
 }
 export function threadMaterials(payload, rootId, sourceUsername = '') {
@@ -48,7 +48,7 @@ async function readThread(tweet, {request, readJson, bearer}) {
   const url = new URL('https://api.x.com/2/tweets/search/recent');
   url.searchParams.set('query', `conversation_id:${tweet.id} -is:retweet`);
   url.searchParams.set('max_results', '10');
-  url.searchParams.set('start_time',new Date(Date.now()-12*3600000).toISOString());
+  url.searchParams.set('start_time',new Date(Date.now()-24*3600000).toISOString());
   url.searchParams.set('tweet.fields', 'id,text,author_id,conversation_id,created_at,referenced_tweets');
   url.searchParams.set('expansions', 'author_id');url.searchParams.set('user.fields', 'username');
   return threadMaterials(await readJson(await request(url, {headers:{Authorization:`Bearer ${bearer}`,Accept:'application/json'}}, 20000)), String(tweet.id), tweet.source_username);

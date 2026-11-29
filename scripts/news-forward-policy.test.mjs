@@ -86,11 +86,11 @@ test('planner gets one bounded opportunity to redesign an overly ambitious evide
  calls=0;options.request=async()=>{calls++;return jsonResponse({...plan,missing_material:['Actual core evidence missing']});};
  assert.equal((await commissionDepth(research,options)).depth_assignment.requested_depth,'standard');assert.equal(calls,2);
 });
-test('a commissioned deep task cannot silently complete as a brief: writer retries once, then independently reviews',async()=>{
+test('a short commissioned draft is held instead of padding the same facts',async()=>{
  const previous=globalThis.fetch,previousCommission=process.env.NEWS_DEPTH_COMMISSION;process.env.NEWS_DEPTH_COMMISSION='1';let writes=0,reviews=0;
  const completeReview=Object.fromEntries([...DEEP_REVIEW_FIELDS,'single_event','grounded','sufficient','source_chain_complete','analysis_grounded','depth_appropriate','court_status_correct','fresh_event','image_grounded'].map(k=>[k,true]));completeReview.reason='Synthetic review fixture only';
  globalThis.fetch=async(url,init)=>{const body=JSON.parse(init.body);if(body.text?.format?.name==='ice_chinese_title_body'){writes++;assert.match(body.instructions,/独立深度采编任务/);return jsonResponse({title:'测试用合成稿件不得发布',summary:'测试',content:'测试事实'.repeat(writes===1?100:550),source_language:'English',image_observations:'',appears_old_news:false,old_news_reason:'',editorial_depth:writes===1?'brief':'deep',depth_reason:'Synthetic fixture',source_sufficient:true});}reviews++;return jsonResponse(completeReview);};
- try {const result=await translate({id:'synthetic',title:'测试'},[post('95001','Alex Vega-Ruiz')],0,{research:{...research,depth_assignment:depthAssignment(research,plan)},research_attempted:true,research_error:'',force_standard:false});assert.equal(writes,2);assert.equal(reviews,1);assert.equal(result.editorial_depth,'deep');assert.equal(result.targetMin,2000);}
+ try {await assert.rejects(()=>translate({id:'synthetic',title:'测试'},[post('95001','Alex Vega-Ruiz')],0,{research:{...research,depth_assignment:depthAssignment(research,plan)},research_attempted:true,research_error:'',force_standard:false}),/不足800/);assert.equal(writes,1);assert.equal(reviews,0);}
  finally{globalThis.fetch=previous;if(previousCommission===undefined)delete process.env.NEWS_DEPTH_COMMISSION;else process.env.NEWS_DEPTH_COMMISSION=previousCommission;}
 });
 test('installed production uses the same final review and publisher; legacy rewriting and cleanup are absent',()=>{

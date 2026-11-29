@@ -34,5 +34,5 @@ export function dailyAcceptance(rows,{now=Date.now()}={}){
 
   }
   qualified=[...events.values()].filter(Boolean).length;unverified=events.size-qualified;chinaPolitics=chinaEvents.size;
-  return {event:'news-daily-public-acceptance',date:bounds.date,time_zone:'America/New_York',public_unique_ids:ids.size,public_id_gap:Math.max(0,100-ids.size),qualified_new_events:qualified,qualified_gap:Math.max(0,100-qualified),unverified,duplicate_events:duplicateEvents,categories,china_politics_public:chinaPolitics,china_politics_gap:Math.max(0,10-chinaPolitics),bia_verified:bia,bia_gap:Math.max(0,2-bia),note:'公开库存与严格证据验收分开；经典BIA人工验收单列，不用新事件时效规则否决，但未经正式引证和公开链接核实不计入。'};
+  return {event:'news-daily-public-acceptance',date:bounds.date,time_zone:'America/New_York',public_unique_ids:ids.size,public_id_gap:Math.max(0,100-ids.size),qualified_new_events:qualified,qualified_gap:Math.max(0,100-qualified),unverified,duplicate_events:duplicateEvents,categories,china_politics_public:chinaPolitics,china_politics_gap:Math.max(0,10-chinaPolitics),bia_verified:bia,bia_gap:Math.max(0,2-bia),note:'公开库存与严格证据验收分开；经典BIA按正式引证和公开链接单列验收，不用新事件时效规则否决，未经核实不计入。'};
 }

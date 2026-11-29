@@ -6,6 +6,12 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
+      - "scripts/china-hot-li-teacher-ingest*.mjs"
+      - "scripts/china-editorial-update.test.mjs"
+      - "scripts/news-automatic-review*.mjs"
+      - "scripts/news-editorial-support*.mjs"
+      - "scripts/news-daily-acceptance.mjs"
+      - ".github/workflows/seo-integrity.yml"
       - "**/*.html"
       - "**/*.js"
       - "**/*.css"

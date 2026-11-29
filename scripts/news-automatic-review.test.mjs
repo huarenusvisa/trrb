@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AUTOMATIC_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
-import {needsReviewRecheck} from './news-editorial-support.mjs';
+import {freshnessEvidenceOptions,selectedFreshnessEvidence,needsReviewRecheck} from './news-editorial-support.mjs';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
 
 const now=Date.parse('2026-11-29T22:00:00Z');
@@ -29,4 +29,21 @@ test('a completed factual review receives one proof recheck; a future hearing is
   assert.equal(needsReviewRecheck(fixed,['grounded','single_event','sufficient'],context),false);
   assert.equal(needsReviewRecheck({...review,grounded:false},['grounded','single_event','sufficient'],context),false);
   assert.equal(freshness.reviewFreshness({...fixed,freshness_quote:source.text.replace('11月29日','11月28日')},context),false);
+});
+
+
+test('evidence selection copies an actual passage without changing dates or failed factual verdicts',()=>{
+ const source={url:'https://x.com/agency/status/123',date:'2026-11-29T16:00:00Z',text:'2026年11月29日，委员会宣布将在12月1日召开听证，并公布证人名单。'};
+ const options=freshnessEvidenceOptions({sources:[source],research:{web_search_completed:true,text:'2026年11月29日，委员会发布正式安排。'}});
+ assert.equal(options.length,2);
+ assert.equal(freshnessEvidenceOptions({sources:[{...source,text:'今天委员会公布新的听证安排，并说明下次会议讨论范围。'}]}).length,1);
+ assert.equal(freshnessEvidenceOptions({sources:[{...source,text:'Nov. 29: The committee announced a new hearing and published its witness list.'}]}).length,1);
+ const review={grounded:false,freshness_event_date:'2026-11-29',freshness_evidence_index:0,freshness_quote:'模型改写的日期和话语',freshness_source_url:'https://wrong.test/'};
+ const fixed=selectedFreshnessEvidence(review,options);
+ assert.equal(fixed.grounded,false);assert.equal(fixed.freshness_event_date,review.freshness_event_date);
+ assert.equal(fixed.freshness_quote,source.text);assert.equal(fixed.freshness_source_url,source.url);
+ assert.equal(freshness.reviewFreshness(fixed,{sources:[source],now}),true);
+ assert.equal(freshness.reviewFreshness({...fixed,freshness_event_date:'2026-12-01'},{sources:[source],now}),false);
+ for(const index of [-1,99,'0'])assert.equal(selectedFreshnessEvidence({...review,freshness_evidence_index:index},options).freshness_quote,'');
+ assert.equal(freshnessEvidenceOptions({research:{web_search_completed:false,text:source.text}}).length,0);
 });

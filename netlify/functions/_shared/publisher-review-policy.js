@@ -1,6 +1,5 @@
 const writingStandard = require('./news-writing-standard.js');
-const crypto = require('node:crypto');
-const INSTRUCTION = '发布者2026-10-02明确授权：证据不足也可以发布，有问题由人工后续处理。';
+const INSTRUCTION = '未通过刊前审核的材料仅保留为私有草稿，不得以历史授权自动改为公开。';
 function evidencePendingArticle(draft, rawText, reason, time = new Date().toISOString(), edited) {
   const raw=String(rawText || '').replace(/\\n/g,'\n').trim();
   if (raw.replace(/\s/g,'').length < 20 || !/^https:\/\//.test(draft?.source_url || '')) throw new Error('缺少具体来源材料');
@@ -10,10 +9,9 @@ function evidencePendingArticle(draft, rawText, reason, time = new Date().toISOS
   const title=String(edited.title).trim().replace(/^来源消息[：:]/,'');
   const content=String(edited.content).trim();
   const summary=String(edited.summary || '').trim();
-  const hash=crypto.createHash('sha256').update(title+'\n'+content).digest('hex');
-  return {...draft,title,summary,content,seo_title:title,seo_description:summary,status:'published',visibility:'public',published_at:time,updated_at:time,cover_image:'',image_alt:'',review_status:'published_pending_manual_review',risk_flags:['unverified_public_claim'],
-    metadata:{...draft.metadata,automatic_publish:true,manual_review_required:true,requires_editor_review:true,publication_blocked_until_edited:false,review_status:'published_pending_manual_review',post_publication_review_status:'pending',post_publication_review_reason:String(reason || '资料不足'),publication_mode:'publish_then_review',editorial_depth:n>=2000?'standard':n>=800?'standard':'brief',body_character_count:n,editorial_standard_version:writingStandard.VERSION,daily_deep_commission:false,homepage_focus_override:'exclude',source_text_original:raw,reviewed_content_sha256:null,editorial_review:edited.editorial_review,
-      publisher_authorized_release:{version:'1',approved:true,content_sha256:hash,source_url:draft.source_url,approved_by:'publisher_standing_instruction_20261002',instruction:INSTRUCTION,approved_at:time}}};
+  return {...draft,title,summary,content,seo_title:title,seo_description:summary,status:'draft',visibility:'private',published_at:null,updated_at:time,cover_image:'',image_alt:'',review_status:'manual_review',risk_flags:['unverified_public_claim'],
+    metadata:{...draft.metadata,automatic_publish:false,manual_review_required:true,requires_editor_review:true,publication_blocked_until_edited:true,review_status:'manual_review',post_publication_review_status:null,post_publication_review_reason:null,editorial_hold_reason:String(reason || '资料不足'),publication_mode:'review_before_publication',editorial_depth:n>=800?'standard':'brief',body_character_count:n,editorial_standard_version:writingStandard.VERSION,daily_deep_commission:false,homepage_focus_override:'exclude',source_text_original:raw,reviewed_content_sha256:null,editorial_review:edited.editorial_review,
+      publisher_authorized_release:null}};
 }
 function evidenceHoldEligible(reason) {
   const text=String(reason || '');

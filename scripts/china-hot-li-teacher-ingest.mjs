@@ -1551,20 +1551,7 @@ export async function run() {
         break;
       }
       const reason = `自动扩写或发布失败：${cleanText(error?.message || error, 600)}`;
-      if (publisherReview.evidenceHoldEligible(reason) && qualified.route !== "ice") {
-        try {
-          const body=await buildEvidencePendingArticle(tweet,qualified,reason);
-          const duplicate=await eventDuplicate({title:body.title,content:body.content},recentArticles,true);
-          if(duplicate) {
-            await discardDuplicateCandidate(candidate,duplicate.id,'资料不足稿与已发布内容属于同一事件');
-            counters.duplicate++;results.push({tweetId:tweet.id,status:'duplicate-content',articleId:duplicate.id});continue;
-          }
-          const saved=await publishArticle(body,priorArticle);
-          await patchCandidate(candidate?.id,{decision:'published',article_id:saved?.id,decision_reason:'资料不足已按来源消息发布，留待人工后续处理',processed_at:new Date().toISOString(),ai_payload:{...(candidate?.ai_payload || {}),status:'published',publish_status:'published',manual_review_required:true,post_publication_review_status:'pending',quality_hold:false,automatic_retry_exhausted:true}});
-          recentArticles.unshift({id:saved?.id,title:body.title,summary:body.summary,content:body.content});
-          counters.published++;results.push({tweetId:tweet.id,status:'published-pending-review',articleId:saved?.id});continue;
-        } catch(fallbackError) {console.log(JSON.stringify({event:'publish-then-review-held',tweetId:tweet.id,error:String(fallbackError.message)}));}
-      }
+      // A failed review is retained below; it must not become a public fallback.
       const retryAttempts = Number(candidate?.ai_payload?.automatic_retry_attempts || 0) + 1;
       const discardNow = error.code === "EDITORIAL_QUALITY_HOLD" || retryAttempts >= 3;
       if (discardNow) {

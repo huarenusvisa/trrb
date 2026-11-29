@@ -32,7 +32,13 @@ function reviewFreshness(review, {research, sources=[], now=Date.now()}={}) {
   const day=String(review.freshness_event_date).slice(0,10),[year,month,date]=day.split('-');
   const english=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
   const dated=quote.includes(day)||quote.includes(`${year}年${Number(month)}月${Number(date)}日`)||quote.includes(english);
+  const shortEnglish=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  // Chinese eyewitness posts commonly give month/day only. Resolve the year
+  // only against a recent original post; a new repost never supplies its date.
+  const withoutFullDates=quote.replace(/20\d{2}年\d{1,2}月\d{1,2}日/g,'');
+  const shortChinese=inOriginal && originals.some(s=>freshEventTime(s.source_created_at||s.date,now))
+    && new RegExp(`(?:^|[^\\d])${Number(month)}月${Number(date)}日`).test(withoutFullDates);
   const relative=inOriginal && /\btoday\b|今天|今日/i.test(quote) && originals.some(s=>freshEventTime(s.source_created_at||s.date,now) && String(s.source_created_at||s.date).slice(0,10)===day);
-  return dated || relative;
+  return dated || quote.includes(shortEnglish) || shortChinese || relative;
 }
 module.exports={WINDOW_MS,FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,freshEventTime,reviewFreshness};

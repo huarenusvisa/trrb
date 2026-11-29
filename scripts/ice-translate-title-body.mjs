@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
+import {expandShortCopy} from './news-short-copy-expand.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS,sourceReviewPassed,makeAttributionExplicit,primarySourceReviewSchema} from './news-attributed-report-policy.mjs';
 import {forwardQuery,depthInstruction,logDepthOutcome} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
@@ -11,7 +12,7 @@ import {newsPriority,sourceFingerprint,editorialRetryAllowed,editorialEvidenceUn
 import {isBudgetDeferred} from './news-cost-model.mjs';
 import {researchEvent} from "./china-context-research.mjs";
 import newsScope from "../netlify/functions/_shared/news-collection-scope.js";
-import {EDITORIAL_POLICY_VERSION, ICE_TRANSLATION_VERSION, DEEP_REVIEW_FIELDS, DEEP_RESEARCH_INSTRUCTIONS, independentSourceCount, deepQualityErrors, reviewedStoryReady, countChinese, contentDigest, sourceWithinCollectionWindow} from "./news-editorial-policy.mjs";
+import {EDITORIAL_POLICY_VERSION, ICE_TRANSLATION_VERSION, DEEP_REVIEW_FIELDS, DEEP_RESEARCH_INSTRUCTIONS, factualSources, independentSourceCount, deepQualityErrors, reviewedStoryReady, countChinese, contentDigest, sourceWithinCollectionWindow} from "./news-editorial-policy.mjs";
 import { fileURLToPath } from "node:url";
 
 const VERSION = ICE_TRANSLATION_VERSION;
@@ -179,6 +180,16 @@ async function translate(story, posts, attempt = 0, context = null) {
   if (!parsed) throw new Error('OpenAI未返回完整可解析稿件');
   if (parsed.source_sufficient !== true) throw new Error(`事实资料不足：${parsed.depth_reason || '不能可靠成稿'}`);
   parsed.content=String(parsed.content || '').replace(/\\r\\n|\\n/g,'\n').replace(/\*/g,'');
+  // Recover an undersized draft only when actual event material was obtained.
+  // One measured addition replaces repeated full rewrites; the complete result
+  // must still pass the independent source and freshness review below.
+  if (countChinese(parsed.content)<800 && (posts.some(p=>sourceText(p.source_text).length>=1600)
+    || factualSources(context.research).length>0 && String(context.research?.text||'').length>=500)) {
+    const expanded=await expandShortCopy({draft:parsed,source:posts.map(p=>({url:p.x_url,text:p.source_text,date:p.source_created_at})),research:context.research,
+      images:images.map(image_url=>({type:'input_image',image_url,detail:'high'})),model:process.env.OPENAI_MODEL,countBody:countChinese,maxRounds:1,
+      invoke:async body=>parseResponse(await request('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)}))});
+    parsed.content=expanded.content;
+  }
   const count = countChinese(parsed.content);
   if(count<800) {
     throw new Error('正文不足800字，补采未完成，禁止短讯发布');

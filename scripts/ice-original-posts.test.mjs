@@ -109,6 +109,30 @@ test("translation writes a factual brief and separately reviews it without paddi
   assert.equal(article.content,content);assert.equal(article.editorial_depth,'standard');assert.equal(requests,4);
 });
 
+test('a measured addition uses retrieved event facts once and still requires independent review',async t=>{
+ const content='据ICE通报，纽约本次执法行动的时间和程序已公布。'+Array.from({length:510},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
+ const addition=Array.from({length:420},(_,i)=>String.fromCharCode(0x6500+i)).join('')+'。';
+ const context={force_standard:true,research_attempted:true,research:{web_search_completed:true,text:'同一事件的官方程序和时间线。'.repeat(70),sources:[{url:'https://agency.test/order',kind:'web_evidence',tool_cited:true}]}};
+ let expansions=0,reviews=0,grounded=true;
+ t.mock.method(globalThis,'fetch',async(_url,options)=>{
+  const body=JSON.parse(options.body),schema=body.text?.format?.name;
+  if(schema==='news_short_copy_expansion'){
+   expansions++;assert.match(JSON.stringify(body.input),/agency.test\/order/);
+   return Response.json({output_text:JSON.stringify({content:addition,sufficient:true,missing_evidence:''})});
+  }
+  if(schema==='unified_news_review'){
+   reviews++;assert.ok(JSON.stringify(body.input).includes(addition));
+   return Response.json({output_text:JSON.stringify({...passingReview,grounded,reason:grounded?'已核对':'新增段落无法溯源'})});
+  }
+  return Response.json({output_text:JSON.stringify({title:'ICE公布纽约行动程序',summary:'官方公布行动程序。',content,source_sufficient:true,editorial_depth:'standard',depth_reason:'普通报道',appears_old_news:false})});
+ });
+ const article=await translate(shortStory,[{source_text:'ICE published the timeline of its New York enforcement operation.'}],0,context);
+ assert.equal(expansions,1);assert.ok(reviews>=1);assert.ok(chineseCharCount(article.content)>=800);
+ grounded=false;expansions=0;
+ await assert.rejects(translate(shortStory,[{source_text:'ICE published the timeline of its New York enforcement operation.'}],0,context),/独立复核未通过/);
+ assert.equal(expansions,1);
+});
+
 test("translation persistence records pure Chinese count and automatic old-news check", async (t) => {
   const originalUrl = process.env.SUPABASE_URL;
   process.env.SUPABASE_URL = "https://example.com";

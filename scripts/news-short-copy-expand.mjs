@@ -1,11 +1,11 @@
 // Expand the measured shortfall rather than repeatedly regenerating the article.
 // The assembled copy still passes the collector's independent factual review.
-export async function expandShortCopy({draft, source, research, images = [], imageEvidence = [], invoke, model, countBody, minimum = 800, maximum = 1999}) {
+export async function expandShortCopy({draft, source, research, images = [], imageEvidence = [], invoke, model, countBody, minimum = 800, maximum = 1999, maxRounds = 3}) {
   if (draft.source_sufficient !== true || countBody(draft.content) >= minimum) return draft;
   let content = String(draft.content || '').trim();
   const target = Math.min(maximum, minimum + 200);
   const contextInstructions = '允许读取随附图片中可辨认的文字、通知和事件细节，结合文章上下文、直接相关背景，以及已有事实背后的政策、程序和因果逻辑补写。逻辑推断必须标为分析，不得伪装成事实；缩略图不能证明视频声音或连续动作。公开稿件不出现截图、推特/X来源标签、采集账号名、原帖链接或来源栏，单源未核实消息保留网传等措辞。';
-  for (let round = 0; round < 3 && countBody(content) < minimum; round++) {
+  for (let round = 0; round < Math.min(3,Math.max(0,maxRounds)) && countBody(content) < minimum; round++) {
     const current = countBody(content);
     const result = await invoke({
       model, store: false, max_output_tokens: 5000,

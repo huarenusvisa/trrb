@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - '.github/workflows/operations-control-plane.yml'
+      - '.github/workflows/news-forward-fix-install.yml'
       # Deploying the China Hot classifier or publisher must immediately run
       # the production recovery path instead of waiting for the next heartbeat.
       - '.github/workflows/china-hot-li-teacher-ingest.yml'

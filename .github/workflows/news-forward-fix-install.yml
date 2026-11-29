@@ -8,10 +8,12 @@ on:
       - 'scripts/news-research-budget-contract.test.mjs'
       - 'scripts/news-budget-preload.mjs'
       - 'scripts/china-context-research.mjs'
+      - 'scripts/news-retire-obsolete-runs*.mjs'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: news-forward-fix-install
@@ -33,6 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           node --experimental-strip-types --test \
+            scripts/news-retire-obsolete-runs.test.mjs \
             scripts/news-research-budget-contract.test.mjs \
             scripts/news-forward-policy.test.mjs \
             scripts/news-editorial-support.test.mjs \
@@ -56,3 +59,9 @@ jobs:
           // on a code change. Verification must not queue duplicate paid runs.
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## Forward-only runtime verification\n\nProduction budget and event freshness guards are enabled. Automatic deep commissioning remains paused. Existing operations control plane owns collection wakeups; this verification dispatches no duplicate jobs and adds no schedule.\n');
           JS
+      - name: Retire unresponsive news producers running obsolete code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: node scripts/news-retire-obsolete-runs.mjs

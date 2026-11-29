@@ -191,7 +191,7 @@ jobs:
   china-hot-li-teacher:
     needs: automation-gate
     # This intake also serves U.S. politics; let it start without waiting for ICE editing.
-    if: ${{ always() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.china_hot == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'china-hot')) }}
+    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.china_hot == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'china-hot')) }}
     uses: ./.github/workflows/china-hot-li-teacher-ingest.yml
     secrets: inherit
 

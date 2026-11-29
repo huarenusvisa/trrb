@@ -67,7 +67,7 @@ test('cross-category publishing observes the target switch and keeps the canonic
 test('repair verification follows the paused deep-writing policy and does not double-dispatch producers',()=>{
  const workflow=readFileSync('.github/workflows/news-forward-fix-install.yml','utf8');
  assert.match(workflow,/NEWS_DEPTH_COMMISSION: "0"/);assert.match(workflow,/NEWS_REQUIRE_FRESHNESS_EVIDENCE: "1"/);
- assert.doesNotMatch(workflow,/\/dispatches|actions: write/);
+ assert.doesNotMatch(workflow,/\/dispatches/);
 });
 
 test('the production policy rejects pre-rollout boolean-only reviews, preserving manual workflow',t=>{

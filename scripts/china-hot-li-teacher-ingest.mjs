@@ -2,6 +2,7 @@
 import {composeDepthDraft} from './news-depth-compose.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
+import sourceClaims from '../netlify/functions/_shared/news-source-claims.js';
 import publisherReview from '../netlify/functions/_shared/publisher-review-policy.js';
 import {inForwardScope,depthInstruction,logDepthOutcome} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
@@ -358,6 +359,8 @@ export function isReviewedRegular(article) {
 }
 
 export function assertPublicationQuality(tweet, article) {
+  const claimErrors=sourceClaims.sourceClaimErrors(article,{source:tweet.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
+  if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   writingStandard.assertEditedContent(article,{usPolitics:collectedArticleRoute(article.title,article.content)==="us-politics"});
   assertBodyQuality(article);
   if (bodyCharacterCount(article.content) < 800 && article.publication_scope !== "topic_only") throw qualityError("不足800字的短稿只能发布到对应选题");
@@ -1099,6 +1102,8 @@ export async function recheckRetainedArticle(qualified, tweet) {
 }
 
 export function buildPublishedArticle(tweet, qualified, article, publishedAt = new Date().toISOString()) {
+  const claimErrors=sourceClaims.sourceClaimErrors(article,{source:qualified.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
+  if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined) && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified))) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
   const tweetId = cleanText(tweet.id, 100);
   const source = sourceFor(tweet);
@@ -1146,7 +1151,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
       ),
       public_source_attribution: true, source_text_original: qualified.text, lead_source_url:sourceUrl,lead_source_text_original:qualified.text,lead_source_created_at:sourceCreatedAt, source_media: attachments,
       requires_editor_review: false, source_risk_flag: tweet.requires_editor_review === true, source_links: tweet.source_links || [], source_reference: tweet.source_reference || "", source_public_metrics: tweet.public_metrics || {}, openai_model: OPENAI_MODEL, generated_target: article.target,
-      editorial_expansion_version: EXPANSION_VERSION, image_grounding_used: visualInputs(tweet).length > 0,
+      editorial_expansion_version: EXPANSION_VERSION, image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],
       context_research_attempted: tweet.context_research_attempted === true, context_research: tweet.context_research || null, editorial_review: article.editorial_review, body_character_count: bodyCharacterCount(article.content),
       image_evidence: article.image_evidence || [], image_count: visualInputs(tweet).length, old_news_checked: true, appears_old_news: false,
       duplicate_check_days: source.topicKey === REN_ZHENGFEI_TOPIC ? 180 : 730,
@@ -1422,7 +1427,7 @@ async function repairTodayBatch() {
         const coverImage = assertPublicationQuality(tweet, article);
         const metadata = {
           ...(row.metadata || {}), editorial_expansion_version: EXPANSION_VERSION,
-          image_grounding_used: visualInputs(tweet).length > 0,
+          image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],
           repaired_at: new Date().toISOString(), openai_model: OPENAI_MODEL,
           generated_target: article.target,
           article_format: article.editorial_depth === "deep" ? "deep_analysis" : article.publication_scope === "topic_only" ? "hot_brief" : "report",

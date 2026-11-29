@@ -4,7 +4,7 @@ import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
+import { recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
 
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
@@ -660,4 +660,37 @@ test('来源风险进入自动复核，时效证明修复不等待人工也不�
   const body=buildPublishedArticle(tweet,qualified,article);
   assert.equal(body.status,'published');assert.equal(body.visibility,'public');
   assert.equal(body.metadata.manual_review_required,false);
+});
+
+
+test('完整草稿只重新自动复核，失败裁决和锁定仍不发布',async t=>{
+  const date=new Date().toISOString();
+  const text=`${date} 重庆学校今日公布开学安排，通知列明报到时间与具体措施。`;
+  const retained={title:'重庆学校公布开学安排',summary:'校方公布具体安排。',content:qualityBody,editorial_depth:'standard',appears_old_news:false,editorial_review};
+  const row={external_id:'x:bbcchinese:123',raw_text:text,decision:'review_required',decision_reason:'时效证据不足',collected_at:date,
+    raw_payload:{source_created_at:date,source_username:'bbcchinese',media:[]},ai_payload:{last_generated_draft:retained,context_research:{text:'同一学校原始通知',sources:[]}}};
+  const tweet=tweetFromCandidate(row);assert.equal(tweet.retained_review_draft,retained);
+  assert.equal(tweet.context_research.text,'同一学校原始通知');
+  assert.equal(tweetFromCandidate({...row,ai_payload:{...row.ai_payload,manual_editor_lock:true}}).retained_review_draft,undefined);
+  assert.equal(tweetFromCandidate({...row,ai_payload:{...row.ai_payload,last_generated_draft:{...retained,content:'只有标题'}}}).retained_review_draft,undefined);
+  assert.equal(tweetFromCandidate({...row,ai_payload:{...row.ai_payload,last_generated_draft:{...retained,editorial_review:{...editorial_review,grounded:false}}}}).retained_review_draft,undefined);
+  let calls=0,pass=true;
+  t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    const payload=JSON.parse(options.body);assert.equal(payload.text?.format?.name,'china_hot_editorial_review');calls++;
+    return Response.json({output_text:JSON.stringify({...editorial_review,grounded:pass,reason:pass?'材料支持':'正文存在无据指控',freshness_event_date:date,freshness_source_url:'https://x.com/i/web/status/123',freshness_quote:text})});
+  });
+  const qualified=qualifyTweet(tweet),article=await recheckRetainedArticle(qualified,tweet);
+  assert.equal(calls,1);assert.equal(article.content,retained.content);
+  assert.equal(buildPublishedArticle(tweet,qualified,article).status,'published');
+  pass=false;await assert.rejects(recheckRetainedArticle(qualified,tweet),/无据指控/);
+});
+
+test('中国新闻的美国背景段不替换新闻主体，明确美国新事件仍走美国栏目',()=>{
+  const text='韩国情报机关否认曾向中国提供涉及台湾的情报以换取被中国拘押的韩国公民获释。';
+  const qualified=qualifyTweet({id:'test',text});
+  assert.equal(qualified.route,'china');
+  const lead='韩国情报机构29日否认有关以台湾情报换取中国释放被拘押公民的报道。'+ '有关声明、媒体报道与交涉经过分别有公开材料。'.repeat(15);
+  const article={title:'韩国情报机构否认曾向中国提供涉台情报以换取被扣押公民获释',content:lead+'美国情报部门曾参与外交协调，但本次新闻是韩方新声明。'};
+  assert.equal(resolvePublicationRoute(qualified,article),'china');
+  assert.equal(resolvePublicationRoute(qualified,{title:'美国总统向国会提交新关税方案',content:'美国总统宣布针对进口商品的新关税政策。'}),'');
 });

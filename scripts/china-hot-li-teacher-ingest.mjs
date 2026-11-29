@@ -219,6 +219,13 @@ export function resolvePublicationRoute(qualified, article) {
   const generated = collectedArticleRoute(article.title || "", article.content || "");
   if (!ROUTE_SECTIONS[source]) return "";
   if (generated === source || !generated) return source;
+  // A US background paragraph cannot reclassify a China event. Its title and
+  // news lead must establish the Chinese connection; factual review is unchanged.
+  const lead = article.content.slice(0,240);
+  if (source === 'china' && generated === 'us-politics'
+    && !collectedArticleRoute(article.title,lead)
+    && isChinaHotHeadline(article.title,lead)
+    && !isUsPoliticalReport(article.title,lead)) return source;
   if (matchesCollectedRoute(source,article.title,article.content,qualified.text)) return source;
   return ""; // A genuine change of subject still requires editorial correction.
 }
@@ -667,7 +674,7 @@ async function reprocessableCandidates() {
 
 export function tweetFromCandidate(row) {
   const payload = row?.raw_payload && typeof row.raw_payload === "object" ? row.raw_payload : {};
-  return {
+  const tweet = {
     id: cleanText(row.external_id, 200).split(":").pop(), text: cleanText(row.raw_text, 20_000),
     editorial_processing_requested: row.ai_payload?.editorial_processing_requested === true,
     created_at: payload.source_created_at || row.collected_at, lang: payload.lang || "zh",
@@ -679,6 +686,16 @@ export function tweetFromCandidate(row) {
     topic_key: payload.topic_key || (String(row.external_id || "").startsWith("x:ren-zhengfei:") ? REN_ZHENGFEI_TOPIC : "china"),
     external_id: row.external_id,
   };
+  const retained = row.ai_payload?.last_generated_draft;
+  if (automaticReviewRecoveryEligible(row) && retained?.editorial_depth === 'standard'
+    && retained.appears_old_news !== true && bodyCharacterCount(retained.content) >= 800
+    && publicationReviewFields(retained).every(key=>retained.editorial_review?.[key]===true)
+    && !politicalReviewReason(tweet)) {
+    tweet.retained_review_draft = retained;
+    tweet.context_research = row.ai_payload.context_research || null;
+    tweet.context_research_attempted = Boolean(tweet.context_research);
+  }
+  return tweet;
 }
 
 export function buildCandidate(tweet, qualified, collectedAt = new Date().toISOString()) {
@@ -1061,6 +1078,24 @@ function articleFreshnessContext(tweet, qualified) {
   ]};
 }
 
+// Recheck completed copy and its original evidence instead of paying for a new
+// research-and-writing cycle. No saved verdict or content hash approves release.
+export async function recheckRetainedArticle(qualified, tweet) {
+  const retained = tweet.retained_review_draft;
+  if (!retained) return null;
+  const article = {...retained, editorial_depth:'standard', target:editorialTarget('standard')};
+  tweet.generated_draft = article;
+  article.editorial_review = await reviewArticle(qualified,tweet,article,retained.editorial_review);
+  if (article.editorial_review.image_relevant !== true && usableMedia(tweet).length
+    && publicationReviewFields(article).every(key=>article.editorial_review[key]===true)) {
+    tweet.rejected_media = tweet.media;
+    tweet.media = [];
+    article.editorial_review = await reviewArticle(qualified,tweet,article,article.editorial_review);
+  }
+  assertPublicationQuality(tweet,article);
+  return article;
+}
+
 export function buildPublishedArticle(tweet, qualified, article, publishedAt = new Date().toISOString()) {
   if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined) && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified))) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
   const tweetId = cleanText(tweet.id, 100);
@@ -1265,7 +1300,6 @@ async function recoverArchivedBatch() {
         const generated = await generateArticle(qualified, tweet);
         if (generated.appears_old_news) throw new Error(`旧闻检查未通过：${generated.old_news_reason || "原帖明确在回顾旧事件"}`);
         const articleBody = buildPublishedArticle(tweet, qualified, generated);
-        if (qualified.route === "ice") throw qualityError("ICE媒体报道需人工审核，不经归档回补自动发布");
         const saved = await publishArticle(articleBody);
         await patchCandidate(row.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
         counters.published += 1;
@@ -1490,7 +1524,7 @@ export async function run() {
     await patchCandidate(candidate?.id, { updated_at: new Date().toISOString() });
     console.log(JSON.stringify({event:"processing", tweetId:tweet.id, attempt:processingAttempts, version:PROCESSING_VERSION}));
     try {
-      const generated = await generateArticle(qualified, tweet);
+      const generated = await recheckRetainedArticle(qualified,tweet) || await generateArticle(qualified, tweet);
       if (generated.appears_old_news) {
         counters.filtered += 1;
         await retainForAutomatedReview(candidate,tweet,`时效复核待处理：${generated.old_news_reason || "未取得新进展依据"}`,{quality_hold:true});

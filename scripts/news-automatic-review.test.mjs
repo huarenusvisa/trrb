@@ -36,6 +36,8 @@ test('evidence selection copies an actual passage without changing dates or fail
  const source={url:'https://x.com/agency/status/123',date:'2026-11-29T16:00:00Z',text:'2026年11月29日，委员会宣布将在12月1日召开听证，并公布证人名单。'};
  const options=freshnessEvidenceOptions({sources:[source],research:{web_search_completed:true,text:'2026年11月29日，委员会发布正式安排。'}});
  assert.equal(options.length,2);
+ assert.equal(freshnessEvidenceOptions({sources:[{...source,text:'今天委员会公布新的听证安排，并说明下次会议讨论范围。'}]}).length,1);
+ assert.equal(freshnessEvidenceOptions({sources:[{...source,text:'Nov. 29: The committee announced a new hearing and published its witness list.'}]}).length,1);
  const review={grounded:false,freshness_event_date:'2026-11-29',freshness_evidence_index:0,freshness_quote:'模型改写的日期和话语',freshness_source_url:'https://wrong.test/'};
  const fixed=selectedFreshnessEvidence(review,options);
  assert.equal(fixed.grounded,false);assert.equal(fixed.freshness_event_date,review.freshness_event_date);

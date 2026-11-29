@@ -13,7 +13,7 @@ export function needsReviewRecheck(review, fields, freshnessContext = null) {
 // Selecting a passage never changes a factual verdict or invents a timestamp.
 export function freshnessEvidenceOptions({research,sources=[]}={}) {
   const options=[],seen=new Set();
-  const dated=/20\d{2}(?:年|[-/])\d{1,2}|\d{1,2}月\d{1,2}日|\b(?:today|yesterday|January|February|March|April|May|June|July|August|September|October|November|December)\b/i;
+  const dated=/20\d{2}(?:年|[-/])\d{1,2}|\d{1,2}月\d{1,2}日|今天|今日|昨天|昨日|\b(?:today|yesterday|Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/i;
   const add=(text,url,kind)=>{
     for(const paragraph of String(text||'').split(/\n\s*\n/)) {
       const quote=paragraph.trim().slice(0,600);

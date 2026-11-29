@@ -5,7 +5,7 @@ import writingStandard from '../netlify/functions/_shared/news-writing-standard.
 import publisherReview from '../netlify/functions/_shared/publisher-review-policy.js';
 import {inForwardScope,depthInstruction,logDepthOutcome} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
-import {AUTOMATIC_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
+import {AUTOMATIC_REVIEW_VERSION,ROUTING_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
 import {compareNewsPriority,newsPriority} from './news-priority.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFields, makeAttributionExplicit, publicAttributionText, primarySourceReviewSchema, preferredPublicationSource} from './news-attributed-report-policy.mjs';
 import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
@@ -222,7 +222,7 @@ export function resolvePublicationRoute(qualified, article) {
   // A US background paragraph cannot reclassify a China event. Its title and
   // news lead must establish the Chinese connection; factual review is unchanged.
   const lead = article.content.slice(0,240);
-  if (source === 'china' && generated === 'us-politics'
+  if (source === 'china' && ['us-politics','us-enforcement','ice'].includes(generated)
     && !collectedArticleRoute(article.title,lead)
     && isChinaHotHeadline(article.title,lead)
     && !isUsPoliticalReport(article.title,lead)) return source;
@@ -1258,7 +1258,7 @@ async function retainForAutomatedReview(candidate, tweet, reason, retry = null) 
     decision: "review_required", proposed_section: draft?.primary_section || ROUTE_SECTIONS[collectedArticleRoute(deriveTitle(tweet.text), tweet.text)] || "中国热门头条", decision_reason: reason, article_id: draft?.id || null,
     processed_at: new Date().toISOString(),
     ai_payload: {
-      ...(candidate?.ai_payload || {}), last_generated_draft:tweet.generated_draft || null, status: "review_required", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION,
+      ...(candidate?.ai_payload || {}), last_generated_draft:tweet.generated_draft || null, status: "review_required", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION,
       proposed_title: draft?.title || deriveDraftTitle(tweet.text), summary: draft?.summary || "",
       editable: true, manual_publish_allowed: true, manual_review_required: false, automatic_review_pending: true, reason, context_research: tweet.context_research || null, ...(retry || {}),
       ...(tweet.short_copy_research_attempted ? {short_copy_research_retry_version:SHORT_COPY_RESEARCH_VERSION} : {}),
@@ -1303,7 +1303,7 @@ async function recoverArchivedBatch() {
         if (generated.appears_old_news) throw new Error(`旧闻检查未通过：${generated.old_news_reason || "原帖明确在回顾旧事件"}`);
         const articleBody = buildPublishedArticle(tweet, qualified, generated);
         const saved = await publishArticle(articleBody);
-        await patchCandidate(row.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
+        await patchCandidate(row.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
         counters.published += 1;
         results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
       } catch (error) {
@@ -1558,7 +1558,7 @@ export async function run() {
       const saved = await publishArticle(articleBody, priorArticle);
       recentArticles.unshift({ id: saved?.id, title: generated.title, summary: generated.summary, content: generated.content });
       if (isRen) recentRenArticles.unshift({ ...articleBody, id: saved?.id });
-      await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
+      await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
       console.log(JSON.stringify({event:"published",tweetId:tweet.id,articleId:saved?.id,bodyChars:bodyCharacterCount(generated.content),contextSources:tweet.context_research?.sources?.length||0}));
       counters.published += 1; results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
     } catch (error) {

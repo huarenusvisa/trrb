@@ -3,8 +3,10 @@ export const {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness}=freshness
 // Shared editorial repair rules. A second review never overrides facts in code.
 export const TIER_REVIEW_INSTRUCTIONS = '先读取稿型再审核：短讯和普通稿不要求具备深度稿的全部数据及上下游，缺少这些只能把对应深度项记false，不能因此判sufficient或depth_appropriate为false。analysis_grounded检查是否存在无依据分析；全文没有分析时应为true，不得把没有分析误判为分析造假。没有司法内容时court_status_correct=true。没有配图且正文没有依赖画面下结论时图片核验为通过、封面序号=-1；图片不匹配时明确拒绝图片，不能虚构相关性。所有稿型均须核对事件时效，fresh_event/fresh_hot_event只在资料支持近期新事件或实质新进展时为true，不能仅用上传日期作证；freshness_evidence写明具体材料、事件日期和新进展。每个false必须在reason说明具体不成立的事实或标准，不能同时声称对应项目合格。';
 
-export function needsReviewRecheck(review, fields) {
-  return fields.some(k => review?.[k] !== true) && review?.grounded === true && review?.single_event === true;
+export function needsReviewRecheck(review, fields, freshnessContext = null) {
+  const freshnessFailed = freshnessContext && !reviewFreshness(review, freshnessContext);
+  return (fields.some(k => review?.[k] !== true) || freshnessFailed === true)
+    && review?.grounded === true && review?.single_event === true;
 }
 
 export async function verifyFreshDevelopment({source, sourceDate, research, previousReason, model, invoke, now = new Date()}) {

@@ -195,7 +195,8 @@ test("未自动发布的内容仍是可编辑、可人工发布的后台草稿",
   const draft = buildReviewDraft(chinaTweet, "需要编辑核对", "2026-08-23T09:00:00.000Z");
   assert.equal(draft.status, "draft");
   assert.equal(draft.visibility, "private");
-  assert.equal(draft.review_status, "manual_review");
+  assert.equal(draft.review_status, "auto_review_pending");
+  assert.equal(draft.metadata.manual_review_required, false);
   assert.equal(draft.metadata.editable, true);
   assert.equal(draft.metadata.manual_publish_allowed, true);
   assert.match(draft.metadata.review_reason, /需要编辑核对/);
@@ -358,7 +359,7 @@ test("后台保留失败材料供编辑核实，不提供绕过审核的恢复�
   const api = fs.readFileSync(new URL("../netlify/functions/china-hot-pool-admin.js", import.meta.url), "utf8");
   assert.match(html, /无新进展的重复稿直接丢弃/);
   assert.match(html, /加工失败的稿件保留来源及草稿/);
-  assert.match(ui, /review_required:\s*"需要重新加工"/);
+  assert.match(ui, /review_required:\s*"自动复核未通过"/);
   assert.match(ui, /处理说明：/);
   assert.match(ui, /data-pool-edit/);
   assert.doesNotMatch(ui, /data-pool-action="retry"/);
@@ -392,12 +393,11 @@ test("中国新闻内容池保留失败稿并清空已确认重复稿", () => {
   assert.match(ingest, /status: "deleted_duplicate"/);
 });
 
-test("前台不展示内部研究来源，文章管理隐藏中国自动采编记录", () => {
+test("前台不展示内部研究来源，文章管理保留自动采编记录", () => {
   const prerender = fs.readFileSync(new URL("../netlify/edge-functions/article-prerender.ts", import.meta.url), "utf8");
   const admin = fs.readFileSync(new URL("../admin/admin.js", import.meta.url), "utf8");
   assert.doesNotMatch(prerender, /报道背景与资料来源|article-research-sources/);
-  assert.match(admin, /metadata\?\.collector/);
-  assert.match(admin, /startsWith\("china-hot-li-teacher"\)/);
+  assert.doesNotMatch(admin, /allArticles\.filter\([^\n]*china-hot-li-teacher/);
 });
 
 const socialExamples = [
@@ -633,4 +633,31 @@ test('CHRT必须确认接收；批次采用非破坏性upsert',async t=>{
   });
   assert.equal((await syncPublishedArticlesToChrt()).inserted,1);
   valid=false;await assert.rejects(()=>syncPublishedArticlesToChrt(),/有效接收确认/);
+});
+
+
+test('来源风险进入自动复核，时效证明修复不等待人工也不改事实裁决',async t=>{
+  const date=new Date().toISOString();
+  const tweet={...chinaTweet,source_username:'WanjunXie',source_name:'谢万军',media:[],image_lookup_attempted:true,
+    text:`${date} 重庆学校公布开学安排，原始通知列明具体时间。`,context_research_attempted:true};
+  let reviews=0,writes=0;
+  t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    const payload=JSON.parse(options.body);
+    if(payload.text?.format?.name==='china_hot_editorial_review'){
+      reviews++;
+      const input=JSON.parse(payload.input[0].content[0].text);
+      if(reviews===2)assert.ok(input.previous_review);
+      return Response.json({output_text:JSON.stringify({...editorial_review,
+        freshness_event_date:reviews===1?'2099-12-01':date,
+        freshness_source_url:`https://x.com/i/web/status/${tweet.id}`,freshness_quote:tweet.text})});
+    }
+    writes++;
+    return Response.json({output_text:JSON.stringify({title:'重庆学校公布开学安排',summary:'校方公布具体安排。',content:qualityBody,source_sufficient:true,appears_old_news:false,editorial_depth:'standard'})});
+  });
+  const qualified=qualifyTweet(tweet);
+  const article=await generateArticle(qualified,tweet);
+  assert.equal(writes,1);assert.equal(reviews,2);
+  const body=buildPublishedArticle(tweet,qualified,article);
+  assert.equal(body.status,'published');assert.equal(body.visibility,'public');
+  assert.equal(body.metadata.manual_review_required,false);
 });

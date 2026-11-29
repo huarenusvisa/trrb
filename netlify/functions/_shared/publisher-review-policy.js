@@ -9,8 +9,8 @@ function evidencePendingArticle(draft, rawText, reason, time = new Date().toISOS
   const title=String(edited.title).trim().replace(/^来源消息[：:]/,'');
   const content=String(edited.content).trim();
   const summary=String(edited.summary || '').trim();
-  return {...draft,title,summary,content,seo_title:title,seo_description:summary,status:'draft',visibility:'private',published_at:null,updated_at:time,cover_image:'',image_alt:'',review_status:'manual_review',risk_flags:['unverified_public_claim'],
-    metadata:{...draft.metadata,automatic_publish:false,manual_review_required:true,requires_editor_review:true,publication_blocked_until_edited:true,review_status:'manual_review',post_publication_review_status:null,post_publication_review_reason:null,editorial_hold_reason:String(reason || '资料不足'),publication_mode:'review_before_publication',editorial_depth:n>=800?'standard':'brief',body_character_count:n,editorial_standard_version:writingStandard.VERSION,daily_deep_commission:false,homepage_focus_override:'exclude',source_text_original:raw,reviewed_content_sha256:null,editorial_review:edited.editorial_review,
+  return {...draft,title,summary,content,seo_title:title,seo_description:summary,status:'draft',visibility:'private',published_at:null,updated_at:time,cover_image:'',image_alt:'',review_status:'auto_review_pending',risk_flags:['unverified_public_claim'],
+    metadata:{...draft.metadata,automatic_publish:false,manual_review_required:false,requires_editor_review:false,automatic_review_pending:true,publication_blocked_until_edited:true,review_status:'auto_review_pending',post_publication_review_status:null,post_publication_review_reason:null,editorial_hold_reason:String(reason || '资料不足'),publication_mode:'review_before_publication',editorial_depth:n>=800?'standard':'brief',body_character_count:n,editorial_standard_version:writingStandard.VERSION,daily_deep_commission:false,homepage_focus_override:'exclude',source_text_original:raw,reviewed_content_sha256:null,editorial_review:edited.editorial_review,
       publisher_authorized_release:null}};
 }
 function evidenceHoldEligible(reason) {

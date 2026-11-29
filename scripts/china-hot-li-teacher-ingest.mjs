@@ -165,6 +165,18 @@ export function isUsPoliticalReport(title, content = "") {
   return actor.test(text) && event.test(text);
 }
 export const ROUTE_SECTIONS = {china: "中国热门头条", "us-politics": "美国时政", "us-enforcement": "美国警情", ice: "ICE执法动态"};
+export function primaryPublicationSection(route, article, source = article) {
+  if (route !== 'china') return ROUTE_SECTIONS[route] || CHINA_HOT_CATEGORY;
+  const governmentEvent = row => {
+    if (isChinaPolitical(row)) return true;
+    const lead = `${row?.title || ''} ${String(row?.summary || row?.text || '').slice(0, 300)}`;
+    return /纪委|紀委|监委|監委|县委|縣委|市委|省委|乡党委|鄉黨委|县政府|縣政府|市政府|省政府|人大常委会|人大常委會|检察院|檢察院|政法委/.test(lead)
+      && /任命|任免|免职|免職|调任|調任|履新|撤职|撤職|纪律审查|紀律審查|监察调查|監察調查|受贿|受賄|巡视|巡視|问责|問責|机构调整|機構調整|财政预算|財政預算|预算执行|預算執行/.test(lead);
+  };
+  // The source and reviewed copy must both support the political subject.
+  // Topic membership alone never migrates an already published article.
+  return governmentEvent(article) && governmentEvent(source) ? '中国政治' : CHINA_HOT_CATEGORY;
+}
 export function collectedArticleRoute(title, content = "") {
   // A publisher's name is attribution, not the event's geography.
   const stripAttribution = value => String(value || "").replace(/美国之音|美國之音|Voice of America/gi, "");
@@ -1050,7 +1062,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
   if (!route) throw qualityError("栏目不一致或新闻主体无法分类，保留复核");
   const primarySource=preferredPublicationSource(article,tweet.context_research);
   const usNews = route !== "china";
-  const section = ROUTE_SECTIONS[route] || CHINA_HOT_CATEGORY;
+  const section = primaryPublicationSection(route,article,{title:qualified.title,summary:qualified.text});
 
   if (article.appears_old_news) throw qualityError("旧闻不能重新自动发布");
   writingStandard.assertEditedContent(article,{usPolitics:route==="us-politics"});
@@ -1058,7 +1070,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
   if (article.publication_scope === "topic_only" && qualified.accepted !== true) throw qualityError("短讯必须通过对应选题资格检查");
   return {
     title: article.title, slug: `${source.slugPrefix}-${tweetId}`, summary: article.summary, content: article.content,
-    category_name: usNews ? section : CHINA_HOT_CATEGORY, cover_image: coverImage, image_alt: article.editorial_review.image_description, author: "唐人日报编辑部",
+    category_name: section, cover_image: coverImage, image_alt: article.editorial_review.image_description, author: "唐人日报编辑部",
     status: "published", visibility: "public", published_at: publishedAt, created_at: publishedAt,
     source_url: primarySource?.url || sourceUrl, source_name: primarySource?.name || source.name, source_account: primarySource ? "" : `@${source.username}`, source_level: source.level,
     source_platform: primarySource ? "web" : "x", source_post_id: tweetId, source_created_at: sourceCreatedAt, external_id: externalId(tweet),
@@ -1123,12 +1135,12 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
   const draftTitle = deriveDraftTitle(rawText);
   const route = collectedArticleRoute(draftTitle, rawText) || "china";
   const usNews = route !== "china";
-  const section = ROUTE_SECTIONS[route] || CHINA_HOT_CATEGORY;
+  const section = primaryPublicationSection(route,{title:draftTitle,summary:rawText});
   const draftSummary = `自动加工未完成：${draftTitle}。请核对原始材料并重新加工，未经编辑不得发布。`;
   const draftContent = `${rawText}\n\n【编辑提示】此稿未通过自动加工质量检查。发布前必须重写标题和正文，并核对原始材料。`;
   return {
     title: draftTitle, slug: `${source.slugPrefix}-${tweetId}`, summary: draftSummary,
-    content: draftContent, category_name: usNews ? section : CHINA_HOT_CATEGORY, cover_image: coverImage,
+    content: draftContent, category_name: section, cover_image: coverImage,
     image_alt: coverImage ? draftTitle : "", author: "唐人日报编辑部",
     status: "draft", visibility: "private", published_at: null, created_at: createdAt,
     source_url: sourceUrl, source_name: source.name, source_account: `@${source.username}`,
@@ -1156,6 +1168,11 @@ export async function publishArticle(body, prior = null) {
     if (duplicate && duplicate.id !== prior?.id) throw qualityError(`短讯去重未通过：同一事件已发布 ${duplicate.id}`);
   }
   if (DRY_RUN) return { id: null };
+  if (body.status === 'published' && ['中国政治','美国时政'].includes(body.category_name)) {
+    const target=(await supabase('categories',{query:{select:'id,name,is_active,auto_publish',name:`eq.${body.category_name}`,limit:'1'}}))?.[0];
+    if (target?.is_active !== true || target?.auto_publish !== true) throw qualityError(`${body.category_name}目标栏目未开放自动发布，成稿保留待审核`);
+    body={...body,category_id:target.id};
+  }
   if (prior && prior.status !== "published") {
     const live=(await supabase('articles',{query:{select:'id,updated_at,metadata',id:`eq.${prior.id}`,limit:'1'}}))?.[0];
     if(!live) throw qualityError('原草稿已不存在，请刷新');

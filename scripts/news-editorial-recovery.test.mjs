@@ -7,6 +7,7 @@ import {sourceWithinCollectionWindow,EDITORIAL_POLICY_VERSION,contentDigest,revi
 import {editorialRetryAllowed,sourceFingerprint} from './news-priority.mjs';
 import {promotionQuery} from './ice-trusted-source-promote.mjs';
 import {newYorkDayBounds,dailyAcceptance} from './news-daily-acceptance.mjs';
+import {primaryPublicationSection,publishArticle,buildReviewDraft} from './china-hot-li-teacher-ingest.mjs';
 const now=Date.parse('2026-11-28T21:30:00Z');
 const source={url:'https://agency.test/2026/11/28/order',text:'2026-11-28T18:00:00Z The court granted release after a new hearing.',date:'2026-11-28T18:00:00Z'};
 const verdict={freshness_event_date:source.date,freshness_source_url:source.url,freshness_quote:source.text};
@@ -33,6 +34,40 @@ test('a fresh boolean or repost never substitutes for dated, traceable event evi
  assert.equal(check({...verdict,freshness_quote:'The court granted release after a new hearing.'}),false,'undated assertion is not a time proof');
  const social={url:'https://x.com/official/status/1',text:'Today the court ordered release following a new hearing.',date:source.date};
  assert.equal(check({...verdict,freshness_source_url:social.url,freshness_quote:social.text},[social]),true);
+ const chinese={...social,text:'11月28日，警方通报这起袭击案件出现新的逮捕进展。'};
+ assert.equal(check({...verdict,freshness_source_url:chinese.url,freshness_quote:chinese.text},[chinese]),true);
+ assert.equal(check({...verdict,freshness_source_url:chinese.url,freshness_quote:'2025年11月28日，警方通报这起袭击案件出现新的逮捕进展。'},[{...chinese,text:'2025年11月28日，警方通报这起袭击案件出现新的逮捕进展。'}]),false);
+ assert.equal(check({...verdict,freshness_source_url:chinese.url,freshness_quote:chinese.text},[{...chinese,date:'2026-11-25T00:00:00Z'}]),false);
+});
+
+test('government affairs gets a primary category, while topic-only or invented political context does not',()=>{
+ const local={title:'广东省纪委监委通报县委书记接受纪律审查和监察调查',summary:'广东省纪委监委公布调查通知。'};
+ assert.equal(primaryPublicationSection('china',local,local),'中国政治');
+ assert.equal(primaryPublicationSection('china',{title:'重庆学校公布开学安排'},local),'中国热门头条');
+ assert.equal(primaryPublicationSection('china',local,{title:'重庆学校公布开学安排'}),'中国热门头条');
+ assert.equal(primaryPublicationSection('us-politics',{title:'美国总统公布政策'}),'美国时政');
+ const draft=buildReviewDraft({id:'1',text:local.title,created_at:new Date().toISOString(),media:[]},'等待审核');
+ assert.equal(draft.category_name,'中国政治');assert.equal(draft.status,'draft');assert.equal(draft.visibility,'private');
+});
+
+test('cross-category publishing observes the target switch and keeps the canonical category ID',async t=>{
+ const previous={base:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY};
+ process.env.SUPABASE_URL='https://category.test';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture';
+ t.after(()=>{for(const [key,value] of [['SUPABASE_URL',previous.base],['SUPABASE_SERVICE_ROLE_KEY',previous.key]]){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+ let enabled=false;const writes=[];
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(new URL(url).pathname.endsWith('/categories'))return Response.json([{id:'canonical-politics',is_active:true,auto_publish:enabled}]);
+  writes.push(JSON.parse(options.body));return Response.json([{id:'article'}]);
+ });
+ const body={title:'中国政治新闻',category_name:'中国政治',status:'published',source_created_at:new Date().toISOString()};
+ await assert.rejects(publishArticle(body),/目标栏目未开放自动发布/);assert.equal(writes.length,0);
+ enabled=true;assert.equal((await publishArticle(body)).id,'article');assert.equal(writes[0].category_id,'canonical-politics');
+});
+
+test('repair verification follows the paused deep-writing policy and does not double-dispatch producers',()=>{
+ const workflow=readFileSync('.github/workflows/news-forward-fix-install.yml','utf8');
+ assert.match(workflow,/NEWS_DEPTH_COMMISSION: "0"/);assert.match(workflow,/NEWS_REQUIRE_FRESHNESS_EVIDENCE: "1"/);
+ assert.doesNotMatch(workflow,/\/dispatches|actions: write/);
 });
 
 test('the production policy rejects pre-rollout boolean-only reviews, preserving manual workflow',t=>{

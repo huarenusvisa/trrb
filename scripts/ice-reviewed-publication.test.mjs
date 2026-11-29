@@ -62,6 +62,7 @@ function database(t, initial) {
       if(table==='ice_story_evidence')return Response.json([{post_id:initial.post.id,x_post_id:initial.post.x_post_id,x_url:initial.post.x_url}]);
       if(table==='ice_posts')return Response.json([initial.post]);
       if(table==='articles')return Response.json([]);
+      if(table==='categories')return Response.json([{id:'politics',is_active:true,auto_publish:false}]);
     }
     const body=JSON.parse(options.body);writes.push({table,method,body,url:u});
     if(table==='ice_stories'&&method==='PATCH'){story={...story,...body};return Response.json([story]);}
@@ -99,6 +100,20 @@ test('a changed source at publication cannot reuse the promoted review',async t=
   assert.equal(await publish(initial.story),null);
   assert.equal(db.article,null);
   assert.equal(db.story.status,'pending_review');
+});
+
+test('the ICE producer cannot bypass a disabled politics target via cross-category routing',async t=>{
+ const initial=fixture();
+ initial.story.title='White House announces a new federal policy';
+ initial.story.content='美国白宫公布一项新的联邦政策，并说明适用范围。'.repeat(50);
+ initial.story.summary='美国白宫公布新的联邦政策。';
+ initial.story.status='approved';initial.story.human_review_status='not_required_reviewed';
+ initial.story.ai_payload.reviewed_source_auto=true;
+ initial.story.ai_payload.reviewed_content_sha256=contentDigest(initial.story.title,initial.story.content);
+ initial.post.source_text=`${initial.post.source_created_at} White House announced a new federal policy.`;
+ const db=database(t,initial);
+ assert.equal(await publish(initial.story),null);assert.equal(db.article,null);
+ assert.equal(db.story.human_review_status,'required');assert.match(db.story.decision_reason,/目标栏目未开放自动发布/);
 });
 
 test('attributed single-source news publishes without pretending independent corroboration',async t=>{

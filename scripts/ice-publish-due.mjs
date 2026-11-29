@@ -199,13 +199,21 @@ async function publish(story) {
   }
   const post = verifiedOfficial[0] || await leadPost(story);
   if (!post) throw new Error(`故事${story.id}没有来源帖子`);
+  let targetCategory=null;
+  if (!humanApproved && ['中国政治','美国时政'].includes(route.categoryName)) {
+    targetCategory=(await sb('categories',{query:{select:'id,is_active,auto_publish',name:`eq.${route.categoryName}`,limit:'1'}}))?.[0];
+    if (targetCategory?.is_active !== true || targetCategory?.auto_publish !== true) {
+      await updateStory(story.id,{status:'pending_review',human_review_status:'required',scheduled_at:null,decision_reason:`${route.categoryName}目标栏目未开放自动发布，成稿保留待审核`});
+      return null;
+    }
+  }
   if (reviewedApproved && !reviewedSourceReady(story, post)) {
     await updateStory(story.id, {status: "pending_review", human_review_status: "required", scheduled_at: null,
       decision_reason: "发布前校验未通过：稿件、来源、时效或风险状态已变化"});
     return null;
   }
   if (officialApproved && !sourceWithinCollectionWindow(post.source_created_at)) {
-    await updateStory(story.id,{status:'pending_review',human_review_status:'required',scheduled_at:null,decision_reason:`${story.decision_reason || ''}；原始来源超过12小时或时间不可核实，禁止自动发布`});
+    await updateStory(story.id,{status:'pending_review',human_review_status:'required',scheduled_at:null,decision_reason:`${story.decision_reason || ''}；原始来源超过24小时或时间不可核实，禁止自动发布`});
     return null;
   }
   if (!editorialReady(story, post)) {
@@ -269,7 +277,7 @@ async function publish(story) {
     method: "POST",
     body: {
       id, title: story.title, slug: `${route.key}-${story.event_fingerprint}`, summary: story.summary, content: story.content,
-      category_name: route.categoryName, cover_image: story.cover_image || video?.poster || "", seo_keywords: route.seoKeywords || "美国官方信息,移民政策,美国时政,美国警情,ICE执法",
+      category_name: route.categoryName, ...(targetCategory?{category_id:targetCategory.id}:{}), cover_image: story.cover_image || video?.poster || "", seo_keywords: route.seoKeywords || "美国官方信息,移民政策,美国时政,美国警情,ICE执法",
       author: "唐人日报编辑部", status: "published", visibility: "public", published_at: time, created_at: time, topic_key: route.topicKey || null, source_platform: /^official-web-/.test(post.x_post_id) ? "official_web" : "x",
       source_post_id: post.x_post_id, source_url: primarySource?.url || post.x_url, source_name:primarySource?.name || post.source_username, source_account: primarySource ? "" : post.source_username, source_created_at: post.source_created_at,
       ai_confidence: story.ai_confidence,

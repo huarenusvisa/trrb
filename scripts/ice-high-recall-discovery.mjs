@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import './news-budget-preload.mjs';
 import process from "node:process";
+import {fileURLToPath} from "node:url";
 import newsScope from "../netlify/functions/_shared/news-collection-scope.js";
 
 const X_API = "https://api.x.com/2";
@@ -34,6 +35,17 @@ const SEARCH_QUERIES = [
   // 地点+行动词，解决帖子只写“agents”而未反复写ICE的问题
   '("federal agents" OR "immigration agents" OR "HSI agents") (arrest OR arrested OR shooting OR raid OR detention OR chase OR operation OR "taken into custody" OR "taken away" OR dragged) -is:retweet lang:en'
 ];
+
+export const CHINESE_SEARCH_GROUPS = [
+  '("Chinese arrested" OR "Chinese victim" OR "Chinatown crime" OR 华人被捕 OR 华裔遇害)',
+  '("Chinese national ICE" OR "Chinese detained" OR "ICE arrested Chinese" OR "Chinese student arrested" OR "Chinese international student")',
+  '("Chinese national indicted" OR "Chinese sentenced" OR "Chinese charged" OR "Chinese woman attacked" OR "Chinese man killed")',
+  '("Chinese American" OR Chinatown OR "Asian community" OR 华人失踪 OR 中国留学生)'
+];
+export function queriesForRun(now=Date.now()) {
+  const hour=Math.floor(now/3600000), slot=hour%4;
+  return SEARCH_QUERIES.map((query,index)=>index===3 ? CHINESE_SEARCH_GROUPS[Math.floor(hour/4)%CHINESE_SEARCH_GROUPS.length]+' -is:retweet -is:reply' : query).filter((_,index)=>index%4===slot);
+}
 
 function envInt(name, fallback, min = 0, max = 1000) {
   const value = Number(process.env[name] ?? fallback);
@@ -130,14 +142,14 @@ function relevanceScore(text, mediaCount, author) {
   return Math.min(100, score);
 }
 
-function eligible(text, media, author) {
+export function eligible(text, media, author) {
   const score = relevanceScore(text, media.length, author);
   const minScore = envInt("ICE_HIGH_RECALL_MIN_SCORE", 45, 1, 100);
   const followers = Number(author?.public_metrics?.followers_count || 0);
   const minFollowers = envInt("ICE_HIGH_RECALL_MIN_FOLLOWERS", 500, 0, 100000000);
 
   const major = /shoot|shot|gunfire|fired|raid|arrest|detain|deport|removal|chase|traffick|rescued|missing children|taken into custody|taken away|dragged|broke the window|抓捕|逮捕|拘留|羁押|带走|抓走|遣返|驱逐|突袭|破窗|拖出/.test(String(text || "").toLowerCase());
-  const sourceOk = Boolean(author?.verified) || followers >= minFollowers || (media.length > 0 && major);
+  const sourceOk = Boolean(author?.verified) || followers >= minFollowers || (media.length > 0 && major) || Boolean(newsScope.collectionScope(text));
 
   return score >= minScore && sourceOk;
 }
@@ -150,6 +162,7 @@ async function searchX(query, startTime) {
   for (let page = 0; page < maxPages; page += 1) {
     const url = new URL(`${X_API}/tweets/search/recent`);
     url.searchParams.set("query", query);
+    url.searchParams.set("sort_order", "recency");
     url.searchParams.set("max_results", String(envInt("ICE_HIGH_RECALL_RESULTS_PER_QUERY", 100, 10, 100)));
     url.searchParams.set("start_time", startTime);
     if (nextToken) url.searchParams.set("next_token", nextToken);
@@ -204,9 +217,11 @@ async function main() {
   let requests = 0;
   let failedQueries = 0;
 
-  for (const query of SEARCH_QUERIES.filter((_,i)=>i%4===Math.floor(Date.now()/3600000)%4)) {
+  for (const query of queriesForRun()) {
     try {
-      const pages = await searchX(query, startTime);
+      const queryStart = CHINESE_SEARCH_GROUPS.some(group=>query.startsWith(group)) ? new Date(Date.now()-24*3600000).toISOString() : startTime;
+      const pages = await searchX(query, queryStart);
+      console.log(JSON.stringify({event:'discovery-query',query,start_time:queryStart,sort_order:'recency',pages:pages.length}));
       requests += pages.length;
 
       for (const payload of pages) {
@@ -284,7 +299,7 @@ async function main() {
   }, null, 2));
 }
 
-main().catch((error) => {
+if(process.argv[1]===fileURLToPath(import.meta.url))main().catch((error) => {
   console.error("ICE高召回抓取失败：", error);
   process.exitCode = 1;
 });

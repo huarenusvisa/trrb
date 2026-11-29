@@ -212,7 +212,7 @@ test("跨国新闻按主体分流，美国ICE新闻不再丢弃", () => {
   assert.equal(qualifyTweet({ id: "empty", text: "https://example.com" }).accepted, false);
 });
 
-test("缺图可发布文字稿，短讯仍须独立事实复核，超过12小时不调用模型", async (t) => {
+test("缺图可发布文字稿，短讯仍须独立事实复核，超过24小时不调用模型", async (t) => {
   const tweet = { ...chinaTweet, text: qualityBody };
   const qualified = qualifyTweet(tweet);
   let generated = { title: "重庆学校开学安排", summary: "学校公布时间安排", content: qualityBody, seo_keywords: "重庆", appears_old_news: false, old_news_reason: "", source_sufficient: true, rejection_reason: "" };
@@ -227,7 +227,7 @@ test("缺图可发布文字稿，短讯仍须独立事实复核，超过12小时
     if (reviewing) assert.match(input.instructions,/短讯和普通稿不要求/);
     return Response.json({output_text:JSON.stringify(reviewing?verdict:generated)});
   });
-  await assert.rejects(generateArticle(qualified,{...tweet,created_at:new Date(Date.now()-13*3600000).toISOString()}),/超过12小时/);
+  await assert.rejects(generateArticle(qualified,{...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()}),/超过24小时/);
   assert.equal(requests,0);
   const textTweet={...tweet,media:[]};
   const textCopy=await generateArticle(qualified,textTweet);
@@ -324,10 +324,10 @@ test("不足800字的近期质量暂存只补采一次，人工锁定和过期�
   assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,short_copy_research_retry_version:'same-event-800-v1'}},{accepted:true},now),true);
   assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,short_copy_research_retry_version:'same-event-800-v2'}},{accepted:true},now),false);
   assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,manual_editor_lock:true}},{accepted:true},now),false);
-  assert.equal(shouldRetryCandidate({...row,raw_payload:{source_created_at:new Date(now-13*3600000).toISOString()}},{accepted:true},now),false);
+  assert.equal(shouldRetryCandidate({...row,raw_payload:{source_created_at:new Date(now-25*3600000).toISOString()}},{accepted:true},now),false);
 });
 
-test("中国热门头条打开开关立即采集，并由每半小时唤醒器回看最多12小时内容", () => {
+test("中国热门头条打开开关立即采集，并由每半小时唤醒器回看最多24小时内容", () => {
   const workflow = fs.readFileSync(new URL("../.github/workflows/china-hot-li-teacher-ingest.yml", import.meta.url), "utf8");
   const control = fs.readFileSync(new URL("../.github/workflows/operations-control-plane.yml", import.meta.url), "utf8");
   assert.match(workflow, /OPENAI_API_KEY/);
@@ -336,7 +336,7 @@ test("中国热门头条打开开关立即采集，并由每半小时唤醒器�
   assert.match(workflow, /recover_archived/);
   assert.match(workflow, /repair_today/);
   assert.match(workflow, /--repair-today/);
-  assert.match(workflow, /LI_TEACHER_LOOKBACK_HOURS:.*12/);
+  assert.match(workflow, /LI_TEACHER_LOOKBACK_HOURS:.*24/);
   assert.doesNotMatch(workflow, /schedule:/);
   assert.doesNotMatch(workflow, /collection-cadence-gate/);
   assert.doesNotMatch(workflow, /COLLECTION_CADENCE_MINUTES/);
@@ -541,7 +541,7 @@ test('审核合格的非突发普通稿直接发布，保留时效结论并排�
   const brief={...article,content:'学校公布的教学安排及适用范围已经在原始通知中明确，本文介绍相关背景。通知同时列明负责部门与执行细则，家长可以按照文件中的联系方式了解适用情况。',editorial_depth:'brief',publication_scope:'topic_only'};
   const tweet={...chinaTweet,context_research_attempted:true};
   assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),brief),/800/);
-  assert.throws(()=>buildPublishedArticle({...tweet,created_at:new Date(Date.now()-13*3600000).toISOString()},qualifyTweet(tweet),brief),/800/);
+  assert.throws(()=>buildPublishedArticle({...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()},qualifyTweet(tweet),brief),/800/);
 });
 
 
@@ -614,7 +614,7 @@ test('充值后可重试仍新鲜的额度失败材料，不解除编辑锁或�
   assert.equal(isProviderCreditFailure(row.decision_reason),true);
   assert.equal(shouldRetryCandidate(row,{accepted:true},now),true);
   assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,manual_editor_lock:true}},{accepted:true},now),false);
-  assert.equal(shouldRetryCandidate({...row,collected_at:new Date(now-13*3600000).toISOString()},{accepted:true},now),false);
+  assert.equal(shouldRetryCandidate({...row,collected_at:new Date(now-25*3600000).toISOString()},{accepted:true},now),false);
 });
 
 

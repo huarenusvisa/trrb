@@ -13,8 +13,24 @@ const EXPLICIT_US = /\b(?:U\.?S\.?|United States|American|White House|ICE|ERO|HS
 function eventText(text) { return String(text || '').replace(/美国之音|美國之音|Voice of America/gi, ''); }
 function hasGeographicNexus(text) { const value = eventText(text); return EXPLICIT_US.test(value) || CHINA.test(value); }
 
+// Discovery geography only. Publication still verifies the actual location and
+// nationality/Chinese-community link from original evidence.
+const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
+const LOCAL_US = /\b(?:Chicago|Boston|Philadelphia|Seattle|Houston|Dallas|Atlanta|Detroit|Las Vegas|Washington DC|District of Columbia)\b/i;
+function localReaderLead(value) {
+  const state=US_STATES.some(name=>new RegExp('\\b'+name+'\\b','i').test(value));
+  const reader=/Chinese(?: American| national| student)?|Chinatown|华人|华裔|中国公民|中国留学生|Asian community/i.test(value);
+  const action=/arrest|indict|charg|sentenc|attack|killed|missing|detain|victim|opened|opens|launch|held|announc|被捕|遇害|失踪|受害|开幕|举办|公布/i.test(value);
+  const foreign=/Kenya|Nairobi|Thailand|Pattaya|Myanmar|Bangkok|肯尼亚|泰国|缅甸/i.test(value);
+  if(foreign && !EXPLICIT_US.test(value))return null;
+  // Ambiguous state/country names alone are not proof of US geography.
+  if(!EXPLICIT_US.test(value) && !LOCAL_US.test(value) && /\b(?:Georgia|Washington)\b/i.test(value) && !/USA|United States|state police|county sheriff/i.test(value))return null;
+  return reader && action && (EXPLICIT_US.test(value)||LOCAL_US.test(value)||state) ? {key:/arrest|indict|charg|sentenc|attack|killed|missing|victim|被捕|遇害|失踪|受害/i.test(value)?'us-crime':'us-politics',reason:'US local Chinese-community lead; identity and location require evidence',researchPriority:true}:null;
+}
+
 function collectionScope(text, row = {}) {
   const value = eventText(text);
+  const local=localReaderLead(value);if(local)return local;
   if (FOREIGN.test(value) && !hasGeographicNexus(value)) return null;
   if (!ACTION.test(value)) return null;
   const official = /^(official|government|agency)$/.test(String(row.source_type || '')) && Number(row.trust_tier) === 1;
@@ -26,4 +42,4 @@ function collectionScope(text, row = {}) {
   if (US.test(value) && READER.test(value)) return {key:'us-politics', reason:'documentable Chinese-reader impact', researchPriority:true};
   return null;
 }
-module.exports = { collectionScope, hasGeographicNexus };
+module.exports = { collectionScope, hasGeographicNexus, US_STATES };

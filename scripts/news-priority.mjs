@@ -5,7 +5,7 @@ const IMPACT=/\b(?:policy|rule|court|visa|immigration|tariff|sanction|congress|r
 const OPINION=/\b(?:opinion|commentary|throwback|anniversary|watch our show)\b|纯属猜测|网传|据传|回顾|周年|节目预告|点击观看/i;
 export function newsPriority(row,now=Date.now()) {
   const date=row.source_created_at || row.created_at;
-  if (!sourceWithinCollectionWindow(date,now)) return {score:-100,eligible:false,reasons:['outside_12h_window']};
+  if (!sourceWithinCollectionWindow(date,now)) return {score:-100,eligible:false,reasons:['outside_24h_window']};
   const text=String(row.source_text || row.text || '');
   const reasons=[];
   let score=10;
@@ -38,5 +38,6 @@ export function editorialEvidenceUnchanged(attempt,posts) {
 }
 export function editorialRetryAllowed(story,posts,now=Date.now()) {
   const old=story.ai_payload?.editorial_attempt;
+  if (old?.policy_version===EDITORIAL_POLICY_VERSION && story.ai_payload?.editorial_failure?.kind==='editorial_hold' && editorialEvidenceUnchanged(old,posts)) return false;
   return !old || old.policy_version!==EDITORIAL_POLICY_VERSION || !editorialEvidenceUnchanged(old,posts) || (old.count<2 && now-Date.parse(old.at)>=3600000);
 }

@@ -96,14 +96,14 @@ test('undersized drafts are reviewed under their actual lower tier and still req
   writes++;return Response.json({output_text:JSON.stringify({title:'联邦法院裁定新政策暂缓执行',content:'文'.repeat(length),summary:'法院发布裁定',editorial_depth:requested,source_sufficient:true,depth_reason:'仅有已核实事实',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
  });
  const posts=[{source_text:'A federal court issued an injunction on new immigration rules today.',x_url:'https://www.justice.gov/opa/primary'}];
- await assert.rejects(()=>translate({},posts),/不足800/);assert.equal(writes,3);writes=0;
+ await assert.rejects(()=>translate({},posts),/不足800/);assert.equal(writes,1);writes=0;
  length=1700;requested='deep';const standard=await translate({},posts);assert.equal(standard.editorial_depth,'standard');assert.equal(reviewedDepth,'standard');assert.equal(writes,1);
  length=900;grounded=false;await assert.rejects(()=>translate({},posts),/独立复核未通过/);
 });
 
 import {articleUpdateBody,automationMayUpdate,verifyArticleUpdate} from './news-article-updates.mjs';
 test('published articles cannot be rewritten by any automated news pipeline',async()=>{
- const old={id:'fixed-id',slug:'fixed-slug',publication_path:'/news/fixed-slug',published_at:'2026-09-24T12:00:00Z',updated_at:'2026-09-24T12:00:00Z',status:'published',visibility:'public',title:'旧标题',content:'旧事实',review_status:'official_source_auto_published',metadata:{reviewed_content_sha256:contentDigest('旧标题','旧事实')}};
+ const old={id:'fixed-id',slug:'fixed-slug',publication_path:'/news/fixed-slug',published_at:'2026-09-23T12:00:00Z',updated_at:'2026-09-23T12:00:00Z',status:'published',visibility:'public',title:'旧标题',content:'旧事实',review_status:'official_source_auto_published',metadata:{reviewed_content_sha256:contentDigest('旧标题','旧事实')}};
  assert.equal(automationMayUpdate(old),false);
  for(const extra of [{manual_override:true},{editorial_lock:true},{human_category_override:'美国时政'},{reviewed_by:'editor'}])assert.equal(automationMayUpdate({...old,metadata:{...old.metadata,...extra}}),false);
  const next={title:'新标题',summary:'新进展',content:'旧事实和有来源的新事实',source_url:'https://www.justice.gov/new',metadata:{editorial_depth:'brief'}};
@@ -118,12 +118,12 @@ test('human approval of an edited policy story remains publishable but loses unc
 });
 
 import {isOlderThanCutoff} from './ice-drop-stale-posts.mjs';
-test('official websites obey the same strict 12-hour limit as social sources',()=>{
- const now=Date.parse('2026-09-25T02:00:00Z'),cutoff=now-12*3600000;
- const release={source_created_at:'2026-09-24T12:00:00Z',source_type:'official',trust_tier:1,raw_payload:{source_platform:'official_web'},x_url:'https://www.justice.gov/opa/release'};
+test('official websites obey the same strict 24-hour limit as social sources',()=>{
+ const now=Date.parse('2026-09-25T02:00:00Z'),cutoff=now-24*3600000;
+ const release={source_created_at:'2026-09-23T12:00:00Z',source_type:'official',trust_tier:1,raw_payload:{source_platform:'official_web'},x_url:'https://www.justice.gov/opa/release'};
  assert.equal(isOlderThanCutoff(release,cutoff,now),true);
  assert.equal(isOlderThanCutoff({...release,source_created_at:'2026-09-24T15:00:00Z'},cutoff,now),false);
- assert.equal(parseOfficialFeed('<rss><item><title>Official release</title><link>https://www.justice.gov/opa/release</link><pubDate>2026-09-24T12:00:00Z</pubDate></item></rss>',now).length,0);
+ assert.equal(parseOfficialFeed('<rss><channel><item><title>Official release</title><link>https://www.justice.gov/opa/release</link><pubDate>2026-09-23T12:00:00Z</pubDate></item></channel></rss>',now).length,0);
  assert.equal(isOlderThanCutoff({...release,raw_payload:{source_platform:'x'}},cutoff,now),true);
  assert.equal(isOlderThanCutoff({...release,trust_tier:2},cutoff,now),true);
  assert.equal(isOlderThanCutoff({...release,x_url:'https://justice.gov.evil.test/release'},cutoff,now),true);
@@ -139,10 +139,10 @@ test('nonofficial political and court candidates retain their route without gain
 });
 
 import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
-test('source freshness uses original time and fails closed outside twelve hours',()=>{
+test('source freshness uses original time and fails closed outside twenty-four hours',()=>{
  const now=Date.parse('2026-09-25T02:00:00Z');
- assert.equal(sourceWithinCollectionWindow('2026-09-24T14:00:00Z',now),true);
- for(const time of ['2026-09-24T13:59:59Z','2026-09-25T02:00:01Z','',null])assert.equal(sourceWithinCollectionWindow(time,now),false);
+ assert.equal(sourceWithinCollectionWindow('2026-09-24T02:00:00Z',now),true);
+ for(const time of ['2026-09-24T01:59:59Z','2026-09-25T02:00:01Z','',null])assert.equal(sourceWithinCollectionWindow(time,now),false);
 });
 
 test('a deep-report suitability flag cannot reject a factual lower-tier copy or bypass factual gates',()=>{

@@ -5,7 +5,7 @@ import process from "node:process";
 import { collectPaginatedPages, persistBeforeState, resumableWindow } from "./ice-paginated-query-state.mjs";
 
 const X_API = "https://api.x.com/2";
-const LOOKBACK_HOURS = Math.min(12, Number(process.env.ICE_ERO_LOOKBACK_HOURS || 12));
+const LOOKBACK_HOURS = Math.min(24, Number(process.env.ICE_ERO_LOOKBACK_HOURS || 24));
 const MAX_PAGES_PER_QUERY = 3;
 const ROTATION_GROUPS = Math.max(1, Number(process.env.ICE_ERO_ROTATION_GROUPS || 3));
 const DIRECT_BATCH_SIZE = Math.max(1, Number(process.env.ICE_ERO_DIRECT_BATCH_SIZE || 10));

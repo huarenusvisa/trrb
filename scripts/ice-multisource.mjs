@@ -687,7 +687,7 @@ async function backlog() {
       select: "*",
       processing_status: "in.(collected,failed)",
       attempts: `lt.${intEnv("ICE_MAX_RETRIES", 2, 1, 2)}`,
-      source_created_at: `gte.${new Date(Date.now()-12*3600000).toISOString()}`,
+      source_created_at: `gte.${new Date(Date.now()-24*3600000).toISOString()}`,
       order: "trust_tier.asc,source_created_at.desc",
       limit: "200",
     },

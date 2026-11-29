@@ -275,7 +275,7 @@ async function publish(story) {
       ai_confidence: story.ai_confidence,
       review_status: reviewedApproved ? "reviewed_source_auto_published" : officialApproved ? "official_source_auto_published" : "human_approved",
       metadata: {
-        lead_source_url:payload?.lead_source_url,lead_source_created_at:payload?.lead_source_created_at,lead_source_text_original:payload?.lead_source_text_original,
+        freshness_source:payload?.freshness_source,lead_source_url:payload?.lead_source_url,lead_source_created_at:payload?.lead_source_created_at,lead_source_text_original:payload?.lead_source_text_original,
         publication_quality_version: "ice-evidence-v2-unified-research",
         preferred_publication_source:primarySource, collection_source:{name:post.source_username,url:post.x_url},
         editorial_policy_version:payload?.editorial_policy_version,editorial_depth:payload?.editorial_depth || "standard",editorial_depth_reason:payload?.editorial_depth_reason,

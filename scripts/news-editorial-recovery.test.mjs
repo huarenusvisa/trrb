@@ -41,6 +41,7 @@ test('the production policy rejects pre-rollout boolean-only reviews, preserving
  const base={title,content,ai_payload:{editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:'standard',reviewed_content_sha256:contentDigest(title,content),lead_source_url:url,lead_source_created_at:date,lead_source_text_original:text,editorial_review:Object.fromEntries(['single_event','grounded','sufficient','analysis_grounded','court_status_correct','fresh_event','image_grounded','source_chain_complete'].map(k=>[k,true]))}};
  assert.equal(reviewedStoryReady(base),false);
  base.ai_payload.editorial_review={...base.ai_payload.editorial_review,freshness_event_date:date,freshness_source_url:url,freshness_quote:text};assert.equal(reviewedStoryReady(base),true);
+ base.ai_payload.freshness_source={url,text,date};base.ai_payload.lead_source_url='https://agency.test/other-lead';base.ai_payload.lead_source_text_original='An older account of the same case.';assert.equal(reviewedStoryReady(base),true,'a verified secondary evidence post must survive promotion and publication');
 });
 
 test('unchanged editorial holds do not incur repeated paid drafting; new facts unlock review',()=>{

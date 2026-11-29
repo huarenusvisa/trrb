@@ -61,7 +61,7 @@ function reviewedStoryReady(story) {
   if (!['brief','standard','deep'].includes(p.editorial_depth)) return false;
   const attributed = ['brief','standard'].includes(p.editorial_depth) && r.attributed_source === true && typeof r.attribution_evidence === 'string' && r.attribution_evidence.trim().length >= 10;
   if (r.source_chain_complete !== true && !attributed) return false;
-  if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || r.freshness_event_date!==undefined) && !reviewFreshness(r,{research:p.context_research,sources:[{url:p.lead_source_url,text:p.lead_source_text_original,date:p.lead_source_created_at}]})) return false;
+  if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || r.freshness_event_date!==undefined) && !reviewFreshness(r,{research:p.context_research,sources:[...(p.freshness_source?[p.freshness_source]:[]),{url:p.lead_source_url,text:p.lead_source_text_original,date:p.lead_source_created_at}]})) return false;
   // Brief/standard suitability is checked by sufficient + exact tier bounds below.
   // The qualitative depth veto applies only to a claimed deep report.
   if (p.editorial_depth === 'deep' && r.depth_appropriate !== true) return false;

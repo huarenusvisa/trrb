@@ -22,6 +22,7 @@
     defaults("ICE执法与警情", "iceandpolice", 3, {auto_fetch: true, auto_publish: true}),
     defaults("美国时政", "us-politics", 2),
     defaults("中国政治", "china-politics", 4),
+    defaults("华人生活", "chinese-community", 6, {show_in_navigation: false, show_on_homepage: false}),
     defaults("移民法官通过率", "immigration-judge-approval-rate", 5),
     defaults("移民社区", "community", 8, {show_in_navigation: true, show_on_homepage: false}),
     defaults("移民美国知识库", "immigrate", 9, {show_in_navigation: false, show_on_homepage: false}),

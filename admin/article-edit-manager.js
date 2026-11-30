@@ -43,7 +43,7 @@
             <option value="draft">保存草稿</option>
             <option value="hidden">隐藏 / 下线</option>
           </select>
-          <div class="article-edit-note">修改栏目后直接选择“立即发布”并保存，文章会以新的栏目发布；隐藏只下线，不删除数据库记录。</div>
+          <div class="article-edit-note">新闻进入对应新闻栏目；知识解读进入移民知识库。社区帖子、人物专题和法官数据使用各自入口。修改分类后，原文章链接继续有效。</div>
 
           <label>标签</label>
           <input id="edit-article-tags" placeholder="多个标签用逗号分隔" />
@@ -99,7 +99,7 @@
   function fillCategories(article) {
     const select = document.getElementById('edit-article-category');
     const list = Array.isArray(window.categories) ? window.categories : (typeof categories !== 'undefined' ? categories : []);
-    select.innerHTML = list.map((item) => `<option value="${h(item.id)}" data-name="${h(item.name)}">${h(item.name)}</option>`).join('');
+    select.innerHTML = window.TRRBArticleTaxonomy.options(list);
     if (article.category_id && Array.from(select.options).some((o) => o.value === String(article.category_id))) {
       select.value = String(article.category_id);
     } else {

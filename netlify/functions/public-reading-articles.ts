@@ -9,7 +9,7 @@ export default async function readingCollection(request){
  const requested=Number(params.get('limit')||24),limit=Math.min(50,Math.max(1,Number.isFinite(requested)?Math.floor(requested):24));
  const query={select:'id,title,summary,publication_path,category_name,published_at',status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',published_at:`lte.${new Date().toISOString()}`,order:'published_at.desc.nullslast,id.desc',limit:String(limit)};
  if(kind==='life')query.category_name='eq.华人生活';
- else{query.or='(category_name.eq.移民美国知识库,category_name.like.移民美国·*)';if(path)query['metadata->>knowledge_path']=`eq.${path}`;if(topic)query['metadata->knowledge_topics']=`cs.${JSON.stringify([topic])}`;}
+ else{query.category_name='eq.移民美国知识库';if(path)query['metadata->>knowledge_path']=`eq.${path}`;if(topic)query['metadata->knowledge_topics']=`cs.${JSON.stringify([topic])}`;}
  try{
   const rows=await rest('articles',{query,timeoutMs:6000});
   const articles=(Array.isArray(rows)?rows:[]).map(row=>({id:row.id,title:row.title,summary:row.summary,category_name:row.category_name,published_at:row.published_at,url:`/a/${encodeURIComponent(row.id)}`}));

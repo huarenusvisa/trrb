@@ -23,7 +23,7 @@ test('knowledge and life collections enforce public visibility and strip private
  const requests=[];t.mock.method(globalThis,'fetch',async url=>{requests.push(new URL(url));return Response.json([{id,title:'庇护工卡解读',summary:'正文简介',category_name:'移民美国知识库',source_url:'private',metadata:{private:true},content:'not a list field'}]);});
  const data=await(await collection(new Request('https://trrb.net/api?kind=knowledge&path=humanitarian&topic=c08-ead&limit=999'))).json();
  const query=requests[0].searchParams;for(const [key,value] of Object.entries({status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',limit:'50'}))assert.equal(query.get(key),value);
- assert.equal(query.get('metadata->>knowledge_path'),'eq.humanitarian');assert.equal(query.get('metadata->knowledge_topics'),'cs.["c08-ead"]');
+ assert.equal(query.get('category_name'),'eq.移民美国知识库');assert.equal(query.get('or'),null);assert.equal(query.get('metadata->>knowledge_path'),'eq.humanitarian');assert.equal(query.get('metadata->knowledge_topics'),'cs.["c08-ead"]');
  assert.equal(data.articles[0].url,'/a/'+id);assert.equal(data.articles[0].source_url,undefined);assert.equal(data.articles[0].metadata,undefined);assert.equal(data.articles[0].content,undefined);
  await collection(new Request('https://trrb.net/api?kind=life'));assert.equal(requests[1].searchParams.get('category_name'),'eq.华人生活');
 });

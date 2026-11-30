@@ -346,6 +346,10 @@ jobs:
         if: env.SKIP_DEPLOY != 'true'
         run: node scripts/editorial-production-check.mjs
 
+      - name: 验收数字日期与编辑部文章入口
+        if: env.SKIP_DEPLOY != 'true'
+        run: node scripts/verify-editorial-routing.mjs
+
       - name: 标记生产 SHA 已验收
         if: ${{ success() && env.SKIP_DEPLOY != 'true' }}
         shell: bash

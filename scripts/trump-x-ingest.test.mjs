@@ -36,7 +36,7 @@ test("特朗普X、中国热门头条和ICE共用小时唤醒并保留各自运�
   const iceWorkflow = fs.readFileSync(new URL("../.github/workflows/ice-unified-pipeline.yml", import.meta.url), "utf8");
   const trumpWorkflow = fs.readFileSync(new URL("../.github/workflows/trump-x-ingest.yml", import.meta.url), "utf8");
   const chinaWorkflow = fs.readFileSync(new URL("../.github/workflows/china-hot-li-teacher-ingest.yml", import.meta.url), "utf8");
-  assert.match(workflow, /cron: "7 \* \* \* \*"/);
+  assert.match(workflow, /cron: "7,37 \* \* \* \*"/);
   for (const [job, flag, module, child] of [
     ["ice", "ice", "ice", "ice-unified-pipeline"],
     ["china-hot-li-teacher", "china_hot", "china-hot", "china-hot-li-teacher-ingest"],
@@ -72,10 +72,10 @@ test("特朗普X、中国热门头条和ICE共用小时唤醒并保留各自运�
   assert.match(trumpWorkflow, /TRUMP_X_LOOKBACK_HOURS: "168"/);
 });
 
-test("ICE官方发布不再被旧栏目开关跳过", () => {
+test("ICE官方发布遵守已开启的栏目自动发布开关", () => {
   const workflow = fs.readFileSync(new URL("../.github/workflows/ice-unified-pipeline.yml", import.meta.url), "utf8");
   const publishSection = workflow.slice(workflow.indexOf("- name: Publish"), workflow.indexOf("- name: Write success heartbeat"));
-  assert.doesNotMatch(publishSection, /steps\.category\.outputs\.auto_publish/);
+  assert.match(publishSection, /steps\.category\.outputs\.auto_publish == 'true'/);
   assert.match(publishSection, /ice-trusted-source-promote\.mjs/);
   assert.match(publishSection, /ice-publish-due\.mjs/);
 });

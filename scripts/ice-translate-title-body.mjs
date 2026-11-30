@@ -216,7 +216,23 @@ async function translate(story, posts, attempt = 0, context = null) {
     parsed.editorial_review = review;
   }
   const core = ['single_event','grounded','sufficient','analysis_grounded','court_status_correct','fresh_event','image_grounded',...(depth==='deep'?['depth_appropriate']:[])];
-  if(needsReviewRecheck(review,core)) review=await reviewTranslation(parsed,posts,context.research,images,review);
+  const freshnessContext = {
+    research: context.research,
+    sources: posts.map(post => ({
+      url: post.x_url,
+      x_url: post.x_url,
+      text: post.source_text,
+      source_text: post.source_text,
+      date: post.source_created_at,
+      source_created_at: post.source_created_at
+    }))
+  };
+  // A reviewer can correctly mark the event fresh while returning a malformed
+  // date, a paraphrased quote, or a URL that is not in the evidence set.  The
+  // publication guard rejects that payload.  Give the independent reviewer one
+  // evidence-aware repair pass here, as the China-news path already does,
+  // instead of discarding an otherwise complete 800+ character report later.
+  if(needsReviewRecheck(review,core,freshnessContext)) review=await reviewTranslation(parsed,posts,context.research,images,review);
   const deepErrors = deepQualityErrors(parsed,context.research,review);
   if (depth === 'deep' && deepErrors.length && review.grounded === true && review.single_event === true && attempt < 1) {
     return translate(story,posts,attempt+1,{...context,force_standard:true,rewrite_reason:'深度复核未通过，按已核实事实降为800字以上普通稿：'+deepErrors.join('；')});

@@ -109,9 +109,12 @@ import {queriesForRun,CHINESE_SEARCH_GROUPS,eligible} from './ice-high-recall-di
 import scope from '../netlify/functions/_shared/news-collection-scope.js';
 test('Chinese keyword rotation replaces a query slot, preserving per-run request caps',()=>{
  const covered=new Set();
- for(let hour=0;hour<16;hour++){
-  const queries=queriesForRun(hour*3600000);assert.ok(queries.length<=5);
-  for(const query of queries)for(const group of CHINESE_SEARCH_GROUPS)if(query.startsWith(group))covered.add(group);
+ for(let hour=0;hour<24;hour++){
+  const queries=queriesForRun(hour*3600000);
+  assert.equal(queries.length,[5,4,4,4][hour%4],'query budget is unchanged for every rotation slot');
+  const chinese=queries.filter(query=>CHINESE_SEARCH_GROUPS.some(group=>query.startsWith(group)));
+  assert.equal(chinese.length,1,'every run reserves exactly one Chinese keyword query');
+  for(const query of chinese)for(const group of CHINESE_SEARCH_GROUPS)if(query.startsWith(group))covered.add(group);
  }
  assert.equal(covered.size,4);
  assert.equal(scope.US_STATES.length,50);

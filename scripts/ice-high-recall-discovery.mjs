@@ -44,7 +44,18 @@ export const CHINESE_SEARCH_GROUPS = [
 ];
 export function queriesForRun(now=Date.now()) {
   const hour=Math.floor(now/3600000), slot=hour%4;
-  return SEARCH_QUERIES.map((query,index)=>index===3 ? CHINESE_SEARCH_GROUPS[Math.floor(hour/4)%CHINESE_SEARCH_GROUPS.length]+' -is:retweet -is:reply' : query).filter((_,index)=>index%4===slot);
+  const targetCount=SEARCH_QUERIES.filter((_,index)=>index%4===slot).length;
+  const chineseQuery=CHINESE_SEARCH_GROUPS[hour%CHINESE_SEARCH_GROUPS.length]+' -is:retweet -is:reply';
+  const general=SEARCH_QUERIES.filter((_,index)=>index!==3 && index%4===slot);
+  const generalLimit=Math.max(0,targetCount-1);
+
+  // 每轮都保留一组华人中英文查询，但不增加原有查询次数或X API预算。
+  // 通用查询按四小时周期轮换让出一个名额，避免固定牺牲同一条来源线。
+  const cycle=Math.floor(hour/4);
+  const rotated=general.length>generalLimit
+    ? general.filter((_,index)=>index!==cycle%general.length)
+    : general;
+  return [chineseQuery,...rotated.slice(0,generalLimit)];
 }
 
 function envInt(name, fallback, min = 0, max = 1000) {

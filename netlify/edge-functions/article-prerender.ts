@@ -207,6 +207,10 @@ async function canonicalFor(article: any): Promise<string> {
 }
 
 function sectionPresentation(article: any, canonical: string) {
+  const current = clean(article.category_name);
+  if (current === '移民美国知识库' || current.startsWith('移民美国·')) return {href: '/immigrate/#editorial-reading', label: '移民美国知识库'};
+  if (current === '华人生活') return {href: '/chinese-community/', label: '华人生活'};
+  if (current === 'ICE执法与警情') return {href: '/iceandpolice', label: 'ICE执法与警情'};
   // A publication path is pinned independently of later CMS category edits.
   // Keep the visible link and both schemas anchored to that same section.
   const slug = decodeURIComponent(new URL(canonical).pathname.split("/").filter(Boolean)[0] || "news");

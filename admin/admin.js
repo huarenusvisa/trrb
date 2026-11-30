@@ -343,14 +343,12 @@ function renderCategoryOptions(rows) {
   const select = el("article-category");
   if (!select) return;
   const previous = select.value;
-  categories = rows || [];
+  categories = window.TRRBArticleTaxonomy.categories(rows);
   window.categories = categories;
   try {
     localStorage.setItem(CATEGORY_CACHE_KEY, JSON.stringify({ saved_at: Date.now(), rows: categories }));
   } catch {}
-  select.innerHTML = categories
-    .map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`)
-    .join("");
+  select.innerHTML = window.TRRBArticleTaxonomy.options(categories);
   if (previous && categories.some((item) => String(item.id) === String(previous))) select.value = previous;
   const politics = categories.find((item) => item.name === "美国时政");
   if (!select.value && politics) select.value = politics.id;

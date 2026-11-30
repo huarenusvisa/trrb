@@ -1,6 +1,13 @@
 const SITE = "https://trrb.net";
 
 const CATEGORY_DESTINATIONS: Record<string, string> = {
+  "移民美国知识库": "/immigrate/#editorial-reading",
+  "移民社区": "/chinese-community/",
+  "华人生活": "/chinese-community/",
+  "ICE": "/iceandpolice",
+  "ICE执法与警情": "/iceandpolice",
+  "中国热门头条": "/hot-headlines",
+  "中国政治": "/china-politics",
   "重要新闻": "/important-news",
   "热门头条": "/hot-headlines",
   "美国时政": "/us-politics",

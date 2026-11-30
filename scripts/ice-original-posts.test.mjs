@@ -106,7 +106,7 @@ test("translation writes a factual brief and separately reviews it without paddi
     return Response.json({output_text:JSON.stringify({title:shortStory.title,content,summary:content,source_sufficient:true,editorial_depth:'standard',depth_reason:'单一官方事件，资料只支持短讯',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
   });
   const article=await translate(shortStory,[{source_text:'ICE arrested one person in New York.'}]);
-  assert.equal(article.content,content);assert.equal(article.editorial_depth,'standard');assert.equal(requests,4);
+  assert.equal(article.content,content);assert.equal(article.editorial_depth,'standard');assert.equal(requests,5);
 });
 
 test('a measured addition uses retrieved event facts once and still requires independent review',async t=>{

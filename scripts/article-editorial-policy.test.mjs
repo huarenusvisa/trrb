@@ -46,3 +46,12 @@ test('首页与栏目接口保留选题专属标记和有效正文长度',async 
   assert.equal((await handler(new Request('https://example.test',{method:'OPTIONS'}))).status,204);
  }
 });
+
+
+test('browser focus admits an active short pin and rejects expired, future and topic-only pins',()=>{
+ const now=Date.parse('2026-11-30T23:00:00Z');
+ const pin={active:true,pinned_at:new Date(now-3600000).toISOString(),expires_at:new Date(now+47*3600000).toISOString()};
+ const row={id:'pin',title:'手动置顶',content:body(800),published_at:'2026-11-01T00:00:00Z',homepage_pin:pin};
+ assert.equal(policy.focusEligible(row,now),true);assert.equal(policy.importantEligible(row),false);
+ for(const change of [{homepage_pin:{...pin,expires_at:new Date(now).toISOString()}},{homepage_pin:{...pin,active:false}},{published_at:new Date(now+1000).toISOString()},{publication_scope:'topic_only'},{content:''}]) assert.equal(policy.focusEligible({...row,...change},now),false);
+});

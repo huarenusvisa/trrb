@@ -26,5 +26,14 @@
   function importantEligible(row) {
     return !topicOnly(row) && countOf(row) >= 1500;
   }
-  return { VERSION, bodyCharacterCount, countOf, topicOnly, importantEligible };
+  function focusEligible(row, now = Date.now()) {
+    const pin = row?.homepage_pin;
+    const started = Date.parse(pin?.pinned_at || '');
+    const expires = Date.parse(pin?.expires_at || '');
+    const published = Date.parse(row?.published_at || row?.created_at || '');
+    const active = pin?.active === true && started <= now && now < expires
+      && now < started + 48 * 3600000 && published <= now;
+    return active ? !topicOnly(row) && countOf(row) > 0 : importantEligible(row);
+  }
+  return { VERSION, bodyCharacterCount, countOf, topicOnly, importantEligible, focusEligible };
 });

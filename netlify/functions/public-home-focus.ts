@@ -23,7 +23,7 @@ function response(statusCode, body) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store, max-age=0",
-      ...(statusCode === 200 ? { "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=60" } : {}),
+      "Netlify-CDN-Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff"
     }
   });
@@ -50,8 +50,8 @@ function isIceFocusCandidate(row) {
 }
 
 function isEligibleLongform(row) {
+  if (isManualFocus(row)) return !policy.topicOnly(row) && textLength(row?.content) > 0;
   if (!policy.importantEligible(row)) return false;
-  if (isManualFocus(row)) return true;
   return String(row?.category_name || "").trim() === "美国时政" || isIceFocusCandidate(row);
 }
 
@@ -134,7 +134,8 @@ export default async (event: Request) => {
           published_at: `lte.${new Date().toISOString()}`,
           metadata: `cs.{"homepage_focus_override":"${MANUAL_FORCE}"}`,
           homepage_pin_expires_at: `gt.${new Date().toISOString()}`,
-          limit: "50"
+          order: "homepage_pinned_at.desc,id.asc",
+          limit: "200"
         }
       })
     ]);
@@ -148,20 +149,23 @@ export default async (event: Request) => {
     }
 
     const now = Date.now();
-    const articles = (Array.isArray(rows) ? rows : [])
+    const eligible = (Array.isArray(rows) ? rows : [])
       .filter((row) => (pins.isPinned(row,now) || timeOf(row) >= now - HOME_MAX_AGE_MS) && timeOf(row) <= now)
       .filter(isEligibleLongform)
       .map((row) => ({ ...row, homepage_focus_score: Math.round(scoreRow(row, now)) }))
       .filter((row) => row.homepage_focus_score > -1000)
-      .sort((a, b) => b.homepage_focus_score - a.homepage_focus_score || timeOf(b) - timeOf(a))
-      .slice(0, 5)
-      .map(publicArticle);
+      .sort((a, b) => b.homepage_focus_score - a.homepage_focus_score || timeOf(b) - timeOf(a));
+    const activePins = eligible.filter((row) => pins.isPinned(row, now));
+    const selected = activePins.length ? activePins.sort((a, b) => Date.parse(pins.pinState(b, now).pinned_at) - Date.parse(pins.pinState(a, now).pinned_at) || String(a.id).localeCompare(String(b.id))) : eligible;
+    const articles = selected.slice(0, 5).map(publicArticle);
 
     return response(200, {
       mode: "homepage-focus",
-      label: "今日要闻",
+      label: activePins.length ? "首页置顶" : "自动推荐",
+      selection: activePins.length ? "manual-pins" : "automatic",
+      active_pin_count: activePins.length,
       source_category: "美国时政、ICE执法动态（编辑可手动加入重大新闻）",
-      min_longform_chars: MIN_LONGFORM_CHARS,
+      min_longform_chars: activePins.length ? 1 : MIN_LONGFORM_CHARS,
       max_age_hours: HOME_MAX_AGE_HOURS,
       manual_pin_hours: 48,
       sort: "homepage_focus_score.desc,published_at.desc",

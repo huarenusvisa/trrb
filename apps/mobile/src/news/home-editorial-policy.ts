@@ -7,6 +7,14 @@ export function globalHomepageEligible(item: NewsArticle, now = Date.now()): boo
 }
 
 export function importantHomepageEligible(item: NewsArticle, now = Date.now()): boolean {
+  const pin = item.homepage_pin;
+  const started = Date.parse(pin?.pinned_at || '');
+  const expires = Date.parse(pin?.expires_at || '');
+  const published = Date.parse(item.published_at || item.created_at || '');
+  if (pin?.active && started <= now && now < expires && now < started + 48 * 3600000) {
+    return item.publication_scope !== 'topic_only' && published <= now
+      && item.editorial_policy_version === 'body-cjk-1500-v1' && Number(item.body_character_count) > 0;
+  }
   return globalHomepageEligible(item, now)
     && item.editorial_policy_version === 'body-cjk-1500-v1'
     && Number(item.body_character_count) >= 1500;

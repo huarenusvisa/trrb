@@ -21,6 +21,7 @@
   function normalize(row) {
     return {
       id: row.id,
+      homepage_pin: row.homepage_pin || null,
       editorial_topics: Array.isArray(row.editorial_topics) ? row.editorial_topics : [],
       publication_scope: row.publication_scope || "standard",
       body_character_count: row.body_character_count, editorial_policy_version: row.editorial_policy_version,
@@ -67,8 +68,8 @@
 
   function markHeroAsDailyFocus(root = document) {
     root.querySelectorAll?.('#hero .hero-overlay .tag').forEach((tag) => {
-      tag.textContent = "今日要闻";
-      tag.setAttribute("aria-label", "今日要闻");
+      if (!["首页置顶", "自动推荐"].includes(tag.textContent)) tag.textContent = "自动推荐";
+      tag.setAttribute("aria-label", tag.textContent);
     });
   }
 
@@ -129,9 +130,8 @@
         const payload = await response.json();
         const focus = (Array.isArray(payload?.articles) ? payload.articles : [])
           .map(normalize)
-          .filter((item) => item.id && item.title && item.image)
-          .filter((item) => item.homepage_focus_source === "editor" ||
-            (item.category === "美国时政" && item.longform_chars >= 1500));
+          .filter((item) => item.id && item.title && (item.image || item.homepage_pin?.active))
+          .filter((item) => window.TRRBEditorialPolicy?.focusEligible(item));
 
         const hero = document.getElementById("hero");
         if (!hero) return false;
@@ -196,6 +196,13 @@
   window.TRRB_refreshHomeLegacyCompat = emergencyRefresh;
   window.TRRB_refreshHomepageFocus = fetchHomepageFocus;
   window.TRRB_renderMixed24hRank = (articles) => window.TRRB_render24hRank?.(articles);
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === "trrb-home-pins-updated") fetchHomepageFocus(true);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) fetchHomepageFocus(true);
+  });
 
   function boot() {
     removeRetiredPeopleSurface(document);

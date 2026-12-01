@@ -10,6 +10,7 @@ export type NewsArticle = {
   publication_scope?: string;
   body_character_count?: number;
   editorial_policy_version?: string;
+  homepage_pin?: { active: boolean; pinned_at: string | null; expires_at: string | null };
   cover_image?: string;
   author?: string;
   published_at?: string;

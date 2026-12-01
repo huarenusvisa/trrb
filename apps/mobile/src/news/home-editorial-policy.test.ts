@@ -22,3 +22,11 @@ test('explicit China politics categories remain visible when editorial tags are 
  }
  assert.equal(homepageSectionMatches({...row, category_name:'美国时政'}, 'china-politics', []), false);
 });
+
+
+test('active manual pins bypass automatic length and age gates until cancelled or expired',()=>{
+ const item={...row,body_character_count:800,published_at:'2026-09-01',homepage_pin:{active:true,pinned_at:new Date(now-3600000).toISOString(),expires_at:new Date(now+47*3600000).toISOString()}};
+ assert.equal(importantHomepageEligible(item,now),true);
+ assert.equal(importantHomepageEligible({...item,homepage_pin:{...item.homepage_pin,active:false}},now),false);
+ assert.equal(importantHomepageEligible({...item,homepage_pin:{...item.homepage_pin,expires_at:new Date(now).toISOString()}},now),false);
+});

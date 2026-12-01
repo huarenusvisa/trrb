@@ -63,7 +63,7 @@ async function fetchHomepageFocus() {
   const timer = setTimeout(() => controller.abort(), 7500);
   try {
     const response = await fetch("/.netlify/functions/public-home-focus", {
-      cache: "default",
+      cache: "no-store",
       headers: { Accept: "application/json" },
       signal: controller.signal
     });
@@ -131,6 +131,7 @@ function mapLiveArticle(row) {
     title: row.title || "",
     slug: row.slug || "",
     publication_path: row.publication_path || "",
+    homepage_pin: row.homepage_pin || null,
     editorial_topics: Array.isArray(row.editorial_topics) ? row.editorial_topics : [],
       publication_scope: row.publication_scope || "standard",
       body_character_count: row.body_character_count, editorial_policy_version: row.editorial_policy_version,
@@ -305,7 +306,7 @@ function renderTicker(articles) {
   root.innerHTML = `<div class="ticker-track">${items}${items}</div>`;
 }
 function renderHeroCarousel(articles) {
-  articles = articles.filter(article => window.TRRBEditorialPolicy?.importantEligible(article));
+  articles = articles.filter(article => window.TRRBEditorialPolicy?.focusEligible(article));
   const hero = document.querySelector("#hero");
   if (!hero) return;
   if (!articles.length) { hero.innerHTML = '<div class="hero-focus-empty" role="status">今日暂无符合条件的要闻</div>'; return; }
@@ -314,7 +315,7 @@ function renderHeroCarousel(articles) {
 }
 function renderHeroSlide(article, index) {
   const activeClass = index === 0 ? " is-active" : "";
-  return `<a class="hero-link hero-slide${activeClass}"${index === 0 ? "" : ' inert aria-hidden="true"'} href="${articleUrl(article)}" aria-label="${escapeAttribute(article.title)}"><img ${imageAttrs(article, { eager: index === 0, width: 1200, height: 675 })} alt="${escapeAttribute(article.title)}" /><div class="hero-overlay"><span class="tag">${escapeHtml(article.category)}</span><h1>${escapeHtml(article.title)}</h1></div></a>`;
+  return `<a class="hero-link hero-slide${activeClass}"${index === 0 ? "" : ' inert aria-hidden="true"'} href="${articleUrl(article)}" aria-label="${escapeAttribute(article.title)}"><img ${imageAttrs(article, { eager: index === 0, width: 1200, height: 675 })} alt="${escapeAttribute(article.title)}" /><div class="hero-overlay"><span class="tag">${article.homepage_pin?.active ? "首页置顶" : "自动推荐"}</span><h1>${escapeHtml(article.title)}</h1></div></a>`;
 }
 function renderHeroDots(count) {
   return `<div class="hero-dots" aria-hidden="true">${Array.from({ length: count }, (_, index) => `<span class="${index === 0 ? "is-active" : ""}"></span>`).join("")}</div>`;

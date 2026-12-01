@@ -1,3 +1,5 @@
+import { publicationUrl } from '../netlify/shared/publication.mjs';
+
 const SITE = 'https://trrb.net';
 const PREVIEW_BASE = String(process.env.PREVIEW_BASE || '').replace(/\/+$/, '');
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -118,7 +120,7 @@ const categoriesById = new Map(categories.map((row) => [String(row.id || ''), ro
 const categoriesByName = new Map(categories.map((row) => [String(row.name || '').trim(), row]));
 
 const candidates = await rest('articles', {
-  select: 'id,title,slug,content,category_id,category_name,topic_key,status,published_at,created_at',
+  select: 'id,title,slug,publication_path,content,category_id,category_name,topic_key,status,published_at,created_at',
   status: 'eq.published',
   order: 'published_at.desc.nullslast,created_at.desc',
   limit: '100'
@@ -128,8 +130,8 @@ const article = candidates.find((row) => String(row.id || '').trim() && String(r
 if (!article) throw new Error('No published article with slug and indexable content was available for preview verification');
 
 const section = sectionFor(article, categoriesById, categoriesByName);
-const prettyPath = `/${encodeURIComponent(section)}/${encodeURIComponent(String(article.slug).trim())}`;
-const canonical = `${SITE}${prettyPath}`;
+const canonical = publicationUrl(article) || `${SITE}/${encodeURIComponent(section)}/${encodeURIComponent(String(article.slug).trim())}`;
+const prettyPath = new URL(canonical).pathname;
 const legacyPath = `/article.html?id=${encodeURIComponent(article.id)}`;
 
 const legacyResponse = await fetchWithRetry(`${PREVIEW_BASE}${legacyPath}`, { redirect: 'manual' });

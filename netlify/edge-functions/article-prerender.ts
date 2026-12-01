@@ -211,8 +211,16 @@ function sectionPresentation(article: any, canonical: string) {
   if (current === '移民美国知识库' || current.startsWith('移民美国·')) return {href: '/immigrate/#editorial-reading', label: '移民美国知识库'};
   if (current === '华人生活') return {href: '/chinese-community/', label: '华人生活'};
   if (current === 'ICE执法与警情') return {href: '/iceandpolice', label: 'ICE执法与警情'};
-  // A publication path is pinned independently of later CMS category edits.
-  // Keep the visible link and both schemas anchored to that same section.
+  // Editorial category controls presentation; pinned URLs remain stable for SEO.
+  const categoryRoutes: Record<string, string> = {
+    "中国热门头条": "hot-headlines", "热门头条": "hot-headlines",
+    "美国时政": "us-politics", "中国政治": "china-politics",
+    "重要新闻": "important-news", "ICE": "iceandpolice",
+    "ICE执法动态": "iceandpolice", "ICE执法": "iceandpolice",
+    "美国警情": "iceandpolice", "驱逐快报": "iceandpolice"
+  };
+  const editorialRoute = categoryRoutes[current];
+  if (editorialRoute) return { href: `/${editorialRoute}`, label: editorialRoute === "iceandpolice" ? "ICE执法与警情" : current === "热门头条" ? "中国热门头条" : current };
   const slug = decodeURIComponent(new URL(canonical).pathname.split("/").filter(Boolean)[0] || "news");
   const labels: Record<string, string> = {
     "hot-headlines": "中国热门头条", "us-politics": "美国时政",

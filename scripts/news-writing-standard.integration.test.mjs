@@ -5,6 +5,13 @@ import {qualifyTweet,tweetFromCandidate,assertPublicationQuality,collectLiTeache
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {publicAttributionText} from './news-attributed-report-policy.mjs';
 
+test('publication rejects raw heading markers and instructs connected news paragraphs',()=>{
+ const article={title:'新闻正文排版',content:'已核实的新闻事实'.repeat(120)+'。'};
+ assert.ok(standard.assertEditedContent(article)>=800);
+ assert.throws(()=>standard.assertEditedContent({...article,content:article.content+'\n\n## 小标题\n补充事实。'}),/Markdown标题标记/);
+ assert.match(standard.INSTRUCTIONS,/避免频繁用句号/);
+});
+
 test('publisher-restored account is eligible through live and stored source identities',()=>{
  for(const source of [{source_username:'whyyoutouzhele'},{source_account:'@WhyYouTouZheLe'},{source_name:'李老师不是你老师'},{source_url:'https://x.com/whyyoutouzhele/status/123'}]) assert.equal(standard.sourceBlocked(source),false);
  const tweet=tweetFromCandidate({external_id:'x:whyyoutouzhele:123',source_name:'李老师不是你老师',source_url:'https://x.com/whyyoutouzhele/status/123',raw_text:'台湾向美国采购的战机交付，双方开始接装与换训。',collected_at:new Date().toISOString()});

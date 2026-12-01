@@ -209,3 +209,19 @@ test('live sitemap endpoints retain same-title reports with different facts',asy
     assert.match(xml,/short-news<\/loc>/);assert.match(xml,/different-facts<\/loc>/);
   }
 });
+
+
+test('editorial reassignment updates badge and schemas while retaining the pinned canonical and legacy redirect', async t => {
+  const row = article({category_name: '美国时政', publication_path: '/ice/short-news'});
+  useFixture(t, [row]);
+  const response = await articlePage(new Request('https://trrb.net/ice/short-news'), context);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('link'), '<https://trrb.net/ice/short-news>; rel="canonical"');
+  assert.match(html, /<a class="tag" href="\/us-politics">美国时政<\/a>/);
+  assert.match(html, /"articleSection":"美国时政"/);
+  assert.match(html, /"name":"美国时政","item":"https:\/\/trrb.net\/us-politics"/);
+  const legacy = await articlePage(new Request(`https://trrb.net/article.html?id=${row.id}`), context);
+  assert.equal(legacy.status, 301);
+  assert.equal(legacy.headers.get('location'), 'https://trrb.net/ice/short-news');
+});

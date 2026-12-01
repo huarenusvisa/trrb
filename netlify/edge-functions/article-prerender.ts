@@ -215,6 +215,7 @@ function sectionPresentation(article: any, canonical: string) {
   const categoryRoutes: Record<string, string> = {
     "中国热门头条": "hot-headlines", "热门头条": "hot-headlines",
     "美国时政": "us-politics", "中国政治": "china-politics",
+    "重要新闻": "important-news", "ICE": "iceandpolice",
     "ICE执法动态": "iceandpolice", "ICE执法": "iceandpolice",
     "美国警情": "iceandpolice", "驱逐快报": "iceandpolice"
   };

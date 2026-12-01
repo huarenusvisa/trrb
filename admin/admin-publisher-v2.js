@@ -319,6 +319,7 @@
     notice.textContent='正在保存，请稍候…';
     try {
       const result=await publisherApi('pin',{article_id:id,mode});
+      try { localStorage.setItem('trrb-home-pins-updated', String(Date.now())); } catch {}
       await loadArticles();
       notice.textContent=(result.message||'设置已保存')+(result.pin?.active&&result.pin.expires_at?' 到期时间：'+formatDate(result.pin.expires_at):'');
     } catch(error){notice.textContent='保存失败：'+error.message;}

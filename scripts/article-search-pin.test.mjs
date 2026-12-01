@@ -81,3 +81,26 @@ test('homepage honors active old pin and removes expired pin from noneligible ca
  const response=await handler(new Request('https://trrb.test/.netlify/functions/public-home-focus'));assert.equal(response.status,200);
  const result=await response.json();assert.equal(result.articles[0].id,'active');assert.ok(!result.articles.some(a=>a.id==='expired'));assert.equal(result.manual_pin_hours,48);
 });
+
+
+test('manual pins alone own the carousel, including short and older articles; cancel and expiry restore automatic mode', async t => {
+ process.env.SUPABASE_URL='https://pin-policy.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-placeholder';
+ const {default:handler}=await import('../netlify/functions/public-home-focus.ts');
+ const now=Date.parse('2026-11-30T23:00:00Z');t.mock.method(Date,'now',()=>now);
+ const common={status:'published',visibility:'public',hidden_at:null,archived_at:null,category_name:'中国政治',content:'中'.repeat(800),title:'手动置顶短稿',published_at:'2026-11-01T00:00:00Z',metadata:{homepage_focus_override:'force'},homepage_pinned_at:new Date(now-3600000).toISOString(),homepage_pin_expires_at:new Date(now+47*3600000).toISOString()};
+ const rows=[{...common,id:'short'}, {...common,id:'newest',homepage_pinned_at:new Date(now-1000).toISOString()}, {...common,id:'automatic',title:'美国国会政策',category_name:'美国时政',content:'中'.repeat(2200),published_at:new Date(now-1000).toISOString(),metadata:{},homepage_pinned_at:null,homepage_pin_expires_at:null}];
+ t.mock.method(globalThis,'fetch',async input=>{
+  const query=new URL(input).searchParams;
+  if(query.get('metadata')) {assert.match(query.get('published_at'),/^lte\./);assert.match(query.get('order'),/^homepage_pinned_at.desc/);}
+  return Response.json(rows);
+ });
+ let response=await handler(new Request('https://trrb.test/.netlify/functions/public-home-focus'));
+ let result=await response.json();
+ assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),'no-store');
+ assert.equal(result.selection,'manual-pins');assert.deepEqual(result.articles.map(a=>a.id),['newest','short']);
+ assert.equal(result.articles[1].body_character_count,800);assert.equal(result.articles[1].homepage_pin.active,true);
+ rows[0]={...rows[0],metadata:{},homepage_pinned_at:null,homepage_pin_expires_at:null};
+ result=await(await handler(new Request('https://trrb.test'))).json();assert.deepEqual(result.articles.map(a=>a.id),['newest']);
+ rows[1]={...rows[1],homepage_pin_expires_at:new Date(now).toISOString()};
+ result=await(await handler(new Request('https://trrb.test'))).json();assert.equal(result.selection,'automatic');assert.deepEqual(result.articles.map(a=>a.id),['automatic']);
+});

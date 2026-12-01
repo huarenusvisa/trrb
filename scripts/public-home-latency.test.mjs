@@ -33,11 +33,11 @@ test('failed homepage responses are never cached at CDN',async()=>{
   for(const name of ['bundle','focus']){
     const run=await handler(name,async()=>{throw Object.assign(new Error('database timeout'),{statusCode:503});});
     const response=await run(new Request('https://trrb.net/'));
-    assert.equal(response.status,503);assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),null);
+    assert.equal(response.status,503);assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),name==='focus'?'no-store':null);
   }
 });
-test('focus succeeds with bounded reads and short public CDN caching',async()=>{
+test('focus succeeds with bounded reads and uncached pin decisions',async()=>{
   const run=await handler('focus',async(_table,{timeoutMs})=>{assert.equal(timeoutMs,8000);return [];});
   const response=await run(new Request('https://trrb.net/'));
-  assert.equal(response.status,200);assert.match(response.headers.get('Netlify-CDN-Cache-Control'),/durable/);
+  assert.equal(response.status,200);assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),'no-store');
 });

@@ -18,13 +18,15 @@ test('live shard selects public eligible pinned URLs across pages at a shared pu
   const xml = await renderLiveSitemap(async (table, params) => {
     if (table === 'categories') {
       assert.equal(params.include_in_sitemap, 'not.is.false');
-      return [{ id: 'news', name: '新闻' }];
+      assert.equal(params.is_active, undefined);
+      return [{ id: 'news', name: '新闻' }, { id: 'retired-eligible', name: '历史栏目' }];
     }
     requests.push(params);
     if (requests.length === 1) return firstPage;
     return [
       article('second', { publication_updated_at: '2026-11-11T01:00:00Z' }),
       article('topic', { category_id: 'unknown', topic_key: 'ice' }),
+      article('retired-eligible', { category_id: 'retired-eligible' }),
       article('blocked-category', { category_id: 'unknown' }),
       article('empty', { content: '<p>&nbsp;</p>' }),
       article('legacy', { publication_path: '' }),
@@ -44,9 +46,10 @@ test('live shard selects public eligible pinned URLs across pages at a shared pu
   assert.ok(requests[1].and.includes(`and(published_at.eq.${date},id.lt.first-0)`));
   assert.match(xml, /\/news\/second<\/loc><lastmod>2026-11-11T01:00:00.000Z/);
   assert.match(xml, /\/news\/topic<\/loc>/);
+  assert.match(xml, /\/news\/retired-eligible<\/loc>/);
   assert.match(xml, /\/news\/duplicate-winner<\/loc>/);
   assert.doesNotMatch(xml, /blocked-category|duplicate-body|\/news\/(?:empty|legacy)<\/loc>/);
-  assert.equal([...xml.matchAll(/<loc>/g)].length, 203);
+  assert.equal([...xml.matchAll(/<loc>/g)].length, 204);
 });
 
 test('a failed or invalid page does not produce a partial successful sitemap', async () => {

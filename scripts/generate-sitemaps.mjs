@@ -157,7 +157,6 @@ async function fetchCategories() {
   try {
     return await readWithRetry(() => rest('categories', {
       select: 'id,name,slug,is_active,sort_order,include_in_sitemap,include_in_google_news',
-      is_active: 'eq.true',
       order: 'sort_order.asc'
     }));
   } catch (error) {
@@ -170,9 +169,10 @@ async function fetchAllPublishedArticles() {
   return fetchPublishedArticles(rest, { publishedThrough: NOW.toISOString() });
 }
 
-const categories = await fetchCategories();
-const categoriesById = new Map(categories.map((row) => [String(row.id || ''), row]));
-const categoriesByName = new Map(categories.map((row) => [cleanText(row.name || ''), row]));
+const allCategories = await fetchCategories();
+const categories = allCategories.filter((row) => row.is_active !== false);
+const categoriesById = new Map(allCategories.map((row) => [String(row.id || ''), row]));
+const categoriesByName = new Map(allCategories.map((row) => [cleanText(row.name || ''), row]));
 
 function articleSection(article) {
   const topic = cleanText(article?.topic_key || '').toLowerCase();
@@ -212,12 +212,12 @@ if (categories.length) {
   console.log(`[routes] generated ${categoryRoutes.length} category rewrites plus ICE dashboard routes`);
 }
 
-const sitemapCategoryIds = new Set(categories.filter((item) => item.include_in_sitemap !== false).map((item) => String(item.id)));
-const sitemapCategoryNames = new Set(categories.filter((item) => item.include_in_sitemap !== false).map((item) => String(item.name)));
-const sitemapCategorySlugs = new Set(categories.filter((item) => item.include_in_sitemap !== false).map((item) => canonicalSection(item.slug)));
-const newsCategoryIds = new Set(categories.filter((item) => item.include_in_google_news !== false).map((item) => String(item.id)));
-const newsCategoryNames = new Set(categories.filter((item) => item.include_in_google_news !== false).map((item) => String(item.name)));
-const newsCategorySlugs = new Set(categories.filter((item) => item.include_in_google_news !== false).map((item) => canonicalSection(item.slug)));
+const sitemapCategoryIds = new Set(allCategories.filter((item) => item.include_in_sitemap !== false).map((item) => String(item.id)));
+const sitemapCategoryNames = new Set(allCategories.filter((item) => item.include_in_sitemap !== false).map((item) => String(item.name)));
+const sitemapCategorySlugs = new Set(allCategories.filter((item) => item.include_in_sitemap !== false).map((item) => canonicalSection(item.slug)));
+const newsCategoryIds = new Set(allCategories.filter((item) => item.include_in_google_news !== false).map((item) => String(item.id)));
+const newsCategoryNames = new Set(allCategories.filter((item) => item.include_in_google_news !== false).map((item) => String(item.name)));
+const newsCategorySlugs = new Set(allCategories.filter((item) => item.include_in_google_news !== false).map((item) => canonicalSection(item.slug)));
 
 const databaseArticles = await fetchAllPublishedArticles();
 console.log(`[sitemap] loaded ${databaseArticles.length} live published articles from Supabase`);
@@ -250,7 +250,7 @@ if (categories.length) {
 
 const isAllowed = (article, idSet, nameSet, slugSet) => {
   if (isSpecialTopicArticle(article)) return true;
-  if (!categories.length) return true;
+  if (!allCategories.length) return true;
   // Curated knowledge records use modules instead of a flat news category.
   if (article?.knowledge_migration_batch === '20260923-asylum-knowledge' && slugSet.has('immigrate')) {
     const module = `${SITE}/immigrate/center?path=${encodeURIComponent(article.knowledge_path || '')}&topic=${encodeURIComponent(article.knowledge_topic || '')}`;
@@ -317,10 +317,10 @@ const recentNews = entries
   .sort((a, b) => b.published.timestamp - a.published.timestamp)
   .slice(0, 1000);
 
-if (recentNews.length === 0 && (!categories.length || newsCategoryNames.size > 0 || newsCategoryIds.size > 0)) {
+if (recentNews.length === 0 && (!allCategories.length || newsCategoryNames.size > 0 || newsCategoryIds.size > 0)) {
   console.warn('[sitemap] no articles qualified for the 48-hour Google News sitemap');
 }
 
 const newsSitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${recentNews.map(({ loc, article, published }) => `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <news:news>\n      <news:publication><news:name>唐人日报</news:name><news:language>zh-cn</news:language></news:publication>\n      <news:publication_date>${published.value}</news:publication_date>\n      <news:title>${escapeXml(article.title || '唐人日报新闻')}</news:title>\n    </news:news>\n  </url>`).join('\n')}\n</urlset>\n`;
 fs.writeFileSync(path.join(ROOT, 'news-sitemap.xml'), newsSitemap);
-console.log(`[sitemap] policy ${ARTICLE_INDEXABILITY_POLICY}; generated ${entries.length} canonical URLs; eligible articles ${articleEntries.length}; static hubs ${STATIC_HUBS.length}; immigration knowledge ${IMMIGRATION_KNOWLEDGE_ENTRIES.length}; news ${recentNews.length}; categories ${categories.length}; excluded empty title/body ${emptyExcluded}; preserved special topic ${specialTopicPreserved}; excluded duplicate ${duplicateExcluded}`);
+console.log(`[sitemap] policy ${ARTICLE_INDEXABILITY_POLICY}; generated ${entries.length} canonical URLs; eligible articles ${articleEntries.length}; static hubs ${STATIC_HUBS.length}; immigration knowledge ${IMMIGRATION_KNOWLEDGE_ENTRIES.length}; news ${recentNews.length}; active categories ${categories.length}; all categories ${allCategories.length}; excluded empty title/body ${emptyExcluded}; preserved special topic ${specialTopicPreserved}; excluded duplicate ${duplicateExcluded}`);

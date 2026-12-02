@@ -17,7 +17,7 @@ export async function renderLiveSitemap(
   day: string,
 ) {
   const categories = await read("categories", {
-    select: "id,name", is_active: "eq.true", include_in_sitemap: "not.is.false",
+    select: "id,name", include_in_sitemap: "not.is.false",
   });
   const categoryIds = new Set(categories.map(row => row.id));
   const categoryNames = new Set(categories.map(row => row.name));

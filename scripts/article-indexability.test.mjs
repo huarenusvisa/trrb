@@ -16,13 +16,21 @@ const article = (overrides = {}) => ({
   status: 'published', visibility: 'public', published_at: new Date().toISOString(),
   ...overrides
 });
-const categories = [{ id: 'cat-1', name: '热门头条', slug: 'hot-headlines', is_active: true }];
+const categories = [
+  { id: 'cat-1', name: '热门头条', slug: 'hot-headlines', is_active: true },
+  { id: 'retired-eligible', name: '历史栏目', slug: 'historical', is_active: false, include_in_sitemap: true, include_in_google_news: true }
+];
 const template = '<!doctype html><html><head><title>唐人日报</title><meta name="robots" content="noindex"></head><body><article class="container article-page" id="article-root"></article></body></html>';
 
 function useFixture(t, articles) {
   t.mock.method(globalThis, 'fetch', async (input) => {
     const url = new URL(String(input));
-    if (url.pathname === '/rest/v1/categories') return Response.json(categories);
+    if (url.pathname === '/rest/v1/categories') {
+      if (url.searchParams.get('select')?.includes('include_in_google_news')) {
+        assert.equal(url.searchParams.get('is_active'), null);
+      }
+      return Response.json(categories);
+    }
     if (url.pathname === '/rest/v1/articles') {
       // This fixture enforces the same public/published boundary as production.
       assert.equal(url.searchParams.get('status'), 'eq.published');
@@ -92,12 +100,13 @@ test('public eligibility does not expose draft or private articles', async t => 
 });
 
 test('live and News sitemaps include short news but exclude empty and nonpublic records', async t => {
-  useFixture(t, [article(), article({ slug: 'empty', content: '' }), article({ slug: 'private', visibility: 'private' }), article({ slug: 'draft', status: 'draft' })]);
+  useFixture(t, [article(), article({ id: 'retired', slug: 'retired', category_id: 'retired-eligible', category_name: '历史栏目' }), article({ slug: 'empty', content: '' }), article({ slug: 'private', visibility: 'private' }), article({ slug: 'draft', status: 'draft' })]);
   for (const [handler, pathname] of [[liveSitemap, '/_internal/sitemap-live.xml'], [newsSitemap, '/news-sitemap.xml']]) {
     const response = await handler(new Request(`https://trrb.net${pathname}`), context);
     const xml = await response.text();
     assert.equal(response.status, 200);
     assert.match(xml, /<loc>https:\/\/trrb.net\/hot-headlines\/short-news<\/loc>/);
+    assert.match(xml, /<loc>https:\/\/trrb.net\/historical\/retired<\/loc>/);
     assert.doesNotMatch(xml, /\/hot-headlines\/(?:empty|private|draft)</);
   }
 });
@@ -110,7 +119,7 @@ test('News sitemap keeps its 48-hour eligibility window', async t => {
 
 test('production sitemap build includes short articles and only public published records', async t => {
   const knowledge = article({id:'knowledge',title:'庇护历史知识归档',slug:'knowledge-history',content:'经整理的历史知识正文',category_id:null,category_name:'移民美国·境内身份转换·历史知识文章',knowledge_migration_batch:'20260923-asylum-knowledge',knowledge_path:'change-status',knowledge_topic:'i485'});
-  useFixture(t, [article(),article({id:'same-title',slug:'same-title',content:'不同事实的独立报道'}), article({id:'policy-excluded',slug:'policy-excluded',category_id:'disabled'}), article({ id:'empty', slug: 'empty', content: '' }), article({ id:'private', slug: 'private', visibility: 'private' }),knowledge,{...knowledge,id:'private-knowledge',slug:'private-knowledge',visibility:'private'}]);
+  useFixture(t, [article(),article({id:'same-title',slug:'same-title',content:'不同事实的独立报道'}), article({id:'retired',slug:'retired',category_id:'retired-eligible',category_name:'历史栏目'}), article({id:'policy-excluded',slug:'policy-excluded',category_id:'disabled'}), article({ id:'empty', slug: 'empty', content: '' }), article({ id:'private', slug: 'private', visibility: 'private' }),knowledge,{...knowledge,id:'private-knowledge',slug:'private-knowledge',visibility:'private'}]);
   const originalFetch=globalThis.fetch;
   t.mock.method(globalThis,'fetch',async input=>new URL(String(input)).pathname==='/rest/v1/categories'
     ? Response.json([...categories,{id:'knowledge-cat',name:'移民美国知识库',slug:'immigrate',is_active:true,include_in_sitemap:true,include_in_google_news:false}]) : originalFetch(input));
@@ -127,6 +136,7 @@ test('production sitemap build includes short articles and only public published
     for (const name of ['sitemap.xml', 'news-sitemap.xml']) {
       const xml = readFileSync(path.join(working, name), 'utf8');
       assert.match(xml, /\/hot-headlines\/short-news<\/loc>/);
+      assert.match(xml, /\/historical\/retired<\/loc>/);
       assert.doesNotMatch(xml, /\/hot-headlines\/(?:empty|private)</);
       assert.doesNotMatch(xml, /private-knowledge/);
       if (name==='sitemap.xml') {

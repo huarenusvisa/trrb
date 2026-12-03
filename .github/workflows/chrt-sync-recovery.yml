@@ -3,10 +3,20 @@ name: CHRT 已发布内容同步恢复
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/chrt-sync-recovery.yml', 'scripts/chrt-sync-published.mjs', 'scripts/chrt-published-selection.mjs']
+    paths: ['.github/workflows/chrt-sync-recovery.yml']
+  workflow_call:
+    inputs:
+      lookback_hours:
+        type: string
+        default: '72'
+        required: false
   workflow_dispatch:
-  schedule:
-    - cron: '*/30 * * * *'
+    inputs:
+      lookback_hours:
+        description: 'Published reconciliation window: all or 6–672 hours'
+        type: string
+        default: 'all'
+        required: false
 
 permissions:
   contents: read
@@ -25,7 +35,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       NEWS_BUDGET_ENFORCE: "0"
       # Repair only records already published; do not collect or rewrite old news.
-      CHRT_SYNC_LOOKBACK_HOURS: ${{ github.event_name == 'schedule' && '72' || 'all' }}
+      CHRT_SYNC_LOOKBACK_HOURS: ${{ inputs.lookback_hours || 'all' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

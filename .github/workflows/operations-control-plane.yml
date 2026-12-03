@@ -188,6 +188,15 @@ jobs:
     uses: ./.github/workflows/secondhand-daily-ingest.yml
     secrets: inherit
 
+  chrt-published-sync:
+    needs: automation-gate
+    # Published-only reconciliation remains active when collection is paused.
+    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' }}
+    uses: ./.github/workflows/chrt-sync-recovery.yml
+    with:
+      lookback_hours: '72'
+    secrets: inherit
+
   china-hot-li-teacher:
     needs: automation-gate
     # This intake also serves U.S. politics; let it start without waiting for ICE editing.

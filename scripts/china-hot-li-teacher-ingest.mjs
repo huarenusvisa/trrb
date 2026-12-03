@@ -12,7 +12,7 @@ import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFie
 import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
 import {isBudgetDeferred} from './news-cost-model.mjs';
 import { readAllPages, readWithRetry } from "./paged-read.mjs";
-import {chrtPublishedQuery} from './chrt-published-selection.mjs';
+import {chrtPublishedQuery,chrtReceiptStats} from './chrt-published-selection.mjs';
 import process from "node:process";
 import {loadChinaPeople,CHINA_PEOPLE_QUERY,findChinaPeople,CHINA_REGISTRY_VERSION} from "../netlify/shared/china-person-registry.mjs";
 import {collectChinaMediaPosts, chinaMediaSource, politicalReviewReason} from "./china-x-sources.mjs";
@@ -1496,7 +1496,7 @@ export function buildChrtRecord(row) {
     sourceCreatedAt: row?.source_created_at || row?.published_at || row?.created_at || null,
     sourceUrl: cleanText(row?.source_url || (row?.id ? `https://trrb.net/a/${row.id}` : ''), 2_000),
     sourceHandle: cleanText(row?.source_account, 200),
-    section: cleanText(row?.primary_section || row?.category_name, 100),
+    section: cleanText(row?.category_name || row?.primary_section, 100),
     title: cleanText(row?.title, 240),
     summary: cleanText(row?.summary, 1_000),
     content: cleanText(row?.content, 20_000),
@@ -1516,7 +1516,7 @@ export async function syncPublishedArticlesToChrt() {
   if (!rows.length) return { received: 0, inserted: 0, duplicates: 0, rejected: 0, removed: 0 };
   const token = await githubOidcToken();
   const records = rows.map(buildChrtRecord);
-  const totals = {received:0,inserted:0,duplicates:0,rejected:0,removed:0};
+  const totals = {received:0,inserted:0,duplicates:0,rejected:0,removed:0,excluded:0};
   for(let offset=0;offset<records.length;offset+=40) {
   const batch=records.slice(offset,offset+40);
   const payload = await readJson(await request(CHRT_ENDPOINT, {
@@ -1524,10 +1524,9 @@ export async function syncPublishedArticlesToChrt() {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ records:batch, syncMode: "upsert" }),
   }, 45_000));
-  if (payload?.ok !== true || payload?.received !== batch.length) throw new Error("CHRT同步未返回有效接收确认");
-  for(const key of Object.keys(totals))totals[key]+=Number(payload[key])||0;
+  const receipt=chrtReceiptStats(payload,batch.length);
+  for(const key of Object.keys(totals))totals[key]+=receipt[key]||0;
   }
-  if(totals.rejected)throw new Error(`CHRT同步拒绝${totals.rejected}条记录`);
   console.log(JSON.stringify({ chrt: totals }, null, 2));
   return totals;
 }

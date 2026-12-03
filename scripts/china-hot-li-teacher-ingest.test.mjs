@@ -4,7 +4,7 @@ import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
+import { buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
 
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
@@ -703,4 +703,35 @@ test('中国境内拘押不能因后文的美国情报背景变成美国警情',
  const background='此前媒体报道讨论在中国被捕公民的案件记录及相关外交交涉。'.repeat(7)+'美国情报部门曾对相关提议表示反对。';
  const article={title:'韩国情报机构否认曾向中国提供涉台情报以换取被扣押公民获释',content:lead+background};
  assert.equal(resolvePublicationRoute(qualified,article),'china');
+});
+
+test('批次用完后保存私有待续候选，下轮不等65分钟且仍核实时效和明确人工决定',()=>{
+  const now=Date.now();
+  const tweet={...chinaTweet,created_at:new Date(now-60_000).toISOString()};
+  const qualified=qualifyTweet(tweet);
+  const row=buildBatchPendingCandidate(tweet,qualified,'processing-batch-limit');
+  assert.equal(row.decision,'processing');
+  assert.equal(row.ai_payload.status,'batch_pending');
+  assert.equal(row.ai_payload.batch_pending_reason,'processing-batch-limit');
+  assert.equal(row.raw_payload.source_created_at,tweet.created_at);
+  assert.equal(shouldRetryCandidate(row,qualified,now),true);
+  assert.equal(shouldRetryCandidate(row,qualified,now+25*3600_000),false);
+  assert.equal(shouldRetryCandidate({...row,article_id:'existing'},qualified,now),false);
+  for(const flag of ['manual_editor_lock','manual_override','editor_rejected','manual_review_required','quality_hold']){
+    assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,[flag]:true}},qualified,now),false);
+  }
+  const queued=tweetFromCandidate({...row,id:'saved'});
+  assert.equal(queued.id,tweet.id);
+  assert.ok(queued.batch_pending_since);
+  const manual={...tweet,editorial_processing_requested:true};
+  assert.deepEqual([tweet,queued,manual].sort(compareChinaQueue),[manual,queued,tweet]);
+});
+
+test('时长、处理额度与模型额度只产生分批等待原因，不是质量拒绝',()=>{
+  const initial={published:0,attempts:8,max:32,deadline:101,now:100};
+  assert.equal(chinaBatchLimitReason(initial),'');
+  assert.equal(chinaBatchLimitReason({...initial,attempts:32}),'processing-batch-limit');
+  assert.equal(chinaBatchLimitReason({...initial,published:32}),'publication-batch-limit');
+  assert.equal(chinaBatchLimitReason({...initial,now:101}),'time-batch-limit');
+  assert.equal(chinaBatchLimitReason({...initial,resourceStop:'budget-deferred'}),'budget-deferred');
 });

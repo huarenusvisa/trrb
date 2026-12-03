@@ -531,6 +531,11 @@ export function isProviderCreditFailure(error) {
 
 export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
   if (!candidate || !qualified?.accepted || candidate.ai_payload?.manual_editor_lock === true || candidate.ai_payload?.manual_override === true || candidate.ai_payload?.editor_rejected === true) return false;
+  if (candidate.decision === "processing" && candidate.ai_payload?.status === "batch_pending") {
+    return !candidate.article_id && candidate.ai_payload?.quality_hold !== true
+      && candidate.ai_payload?.manual_review_required !== true
+      && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at, now);
+  }
   if (automaticReviewRecoveryEligible(candidate, now)) return true;
   // Provider billing failures are technical holds, never exhausted editorial reviews.
   if (["failed", "review_required"].includes(candidate.decision) && isProviderCreditFailure(candidate.decision_reason)) {
@@ -666,13 +671,20 @@ async function reprocessableCandidates() {
     and: `(or(raw_payload->>topic_key.is.null,raw_payload->>topic_key.neq.ren-zhengfei))`,
     updated_at: `gte.${since}`, order: "collected_at.desc,id.desc", limit: String(Math.min(1000, MAX_FETCH * 10)),
   } });
+  // Read saved overflow independently so ordinary holds cannot crowd it out.
+  const pending = await supabase("news_candidates", { query: {
+    select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
+    pipeline: `eq.${PIPELINE}`, decision: "eq.processing", "ai_payload->>status": "eq.batch_pending",
+    "raw_payload->>source_created_at": `gte.${new Date(Date.now() - LOOKBACK_HOURS * 3_600_000).toISOString()}`,
+    order: "collected_at.asc,id.asc", limit: "1000",
+  } });
   const filtered = await supabase("news_candidates", { query: {
     select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
     pipeline: "like.china-hot-li-teacher-v*", decision: "eq.rejected", article_id: "is.null",
     "ai_payload->>status": "eq.filtered", "ai_payload->>filter_reason": "eq.outside-china-hot",
     updated_at: `gte.${since}`, order: "collected_at.desc,id.desc", limit: String(Math.min(1000, MAX_FETCH * 10)),
   } });
-  return [...(Array.isArray(rows) ? rows : []), ...(Array.isArray(filtered) ? filtered : [])];
+  return [...(Array.isArray(rows) ? rows : []), ...(Array.isArray(filtered) ? filtered : []), ...(Array.isArray(pending) ? pending : [])];
 }
 
 export function tweetFromCandidate(row) {
@@ -680,6 +692,7 @@ export function tweetFromCandidate(row) {
   const tweet = {
     id: cleanText(row.external_id, 200).split(":").pop(), text: cleanText(row.raw_text, 20_000),
     editorial_processing_requested: row.ai_payload?.editorial_processing_requested === true,
+    batch_pending_since: row.ai_payload?.status === "batch_pending" ? row.collected_at : null,
     created_at: payload.source_created_at || row.collected_at, lang: payload.lang || "zh",
     public_metrics: payload.source_public_metrics || payload.public_metrics || {},
     media: payload.source_media || payload.media || [], candidateId: row.id,
@@ -717,9 +730,18 @@ export function buildCandidate(tweet, qualified, collectedAt = new Date().toISOS
   };
 }
 
-async function createCandidate(tweet, qualified) {
-  if (DRY_RUN) return { id: null, ...buildCandidate(tweet, qualified) };
-  const rows = await supabase("news_candidates", { method: "POST", body: buildCandidate(tweet, qualified), prefer: "return=representation" });
+export function buildBatchPendingCandidate(tweet, qualified, reason) {
+  const row = buildCandidate(tweet, qualified);
+  return {
+    ...row, decision_reason: "已保留原始材料，等待下一次自动采编；尚未认定稿件不合格",
+    ai_payload: {...row.ai_payload, status: "batch_pending", batch_pending_reason: reason},
+  };
+}
+
+async function createCandidate(tweet, qualified, pendingReason = "") {
+  const body = pendingReason ? buildBatchPendingCandidate(tweet, qualified, pendingReason) : buildCandidate(tweet, qualified);
+  if (DRY_RUN) return { id: null, ...body };
+  const rows = await supabase("news_candidates", { method: "POST", body, prefer: "return=representation" });
   return Array.isArray(rows) ? rows[0] : rows;
 }
 
@@ -1102,6 +1124,7 @@ export async function recheckRetainedArticle(qualified, tweet) {
 }
 
 export function buildPublishedArticle(tweet, qualified, article, publishedAt = new Date().toISOString()) {
+  if (bodyCharacterCount(article.content) < 800) throw qualityError("正文不足800字，须补采后重新写作，不能降为短讯发布");
   const claimErrors=sourceClaims.sourceClaimErrors(article,{source:qualified.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
   if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined) && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified))) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
@@ -1458,6 +1481,25 @@ async function repairTodayBatch() {
   return report;
 }
 
+export function compareChinaQueue(a,b) {
+  const manual = Number(Boolean(b.editorial_processing_requested)) - Number(Boolean(a.editorial_processing_requested));
+  if (manual) return manual;
+  const pending = Number(Boolean(b.batch_pending_since)) - Number(Boolean(a.batch_pending_since));
+  if (pending) return pending;
+  if (a.batch_pending_since && b.batch_pending_since) {
+    const queuedAt = String(a.batch_pending_since).localeCompare(String(b.batch_pending_since));
+    if (queuedAt) return queuedAt;
+  }
+  return compareNewsPriority(a,b) || Number(Boolean(b.candidateId)) - Number(Boolean(a.candidateId));
+}
+
+export function chinaBatchLimitReason({published, attempts, max, deadline, now = Date.now(), resourceStop = ""}) {
+  if (resourceStop) return resourceStop;
+  if (published >= max) return "publication-batch-limit";
+  if (attempts >= max) return "processing-batch-limit";
+  return now >= deadline ? "time-batch-limit" : "";
+}
+
 export async function run() {
   requiredEnvironment();
   if (SYNC_ONLY) return syncPublishedArticlesToChrt();
@@ -1474,7 +1516,10 @@ export async function run() {
     report.chrt = await syncPublishedArticlesToChrt();
     return report;
   }
-  const collectedTweets = await collectXPosts();
+  let collectionError = null;
+  let collectedTweets = [];
+  try { collectedTweets = await collectXPosts(); }
+  catch (error) { collectionError = error; }
   const retryRows = (await reprocessableCandidates()).filter(inForwardScope);
   const tweetsById = new Map(collectedTweets.map((tweet) => [String(tweet.id), tweet]));
   for (const row of retryRows) {
@@ -1487,118 +1532,139 @@ export async function run() {
   const recentArticles = await recentChinaArticles();
   const recentRenArticles = [];
   const results = [];
-  const counters = { fetched: collectedTweets.length, queuedRetries: Math.max(0, tweets.length - collectedTweets.length), qualified: 0, published: 0, duplicate: 0, filtered: 0, review_required: 0, retry_scheduled: 0, deleted_unusable: deletedUnusableBacklog, deleted_duplicate: deletedDuplicateBacklog, failed: 0 };
+  const counters = { fetched: collectedTweets.length, queuedRetries: Math.max(0, tweets.length - collectedTweets.length), qualified: 0, published: 0, duplicate: 0, filtered: 0, review_required: 0, retry_scheduled: 0, batch_pending: 0, deleted_unusable: deletedUnusableBacklog, deleted_duplicate: deletedDuplicateBacklog, failed: 0 };
   const filteredReasons = {};
   let providerCreditFailure = null;
+  let resourceStop = "";
   let processingAttempts = 0;
   const processingDeadline = Date.now() + 40 * 60_000;
-  for (const tweet of tweets.sort((a, b) => Number(Boolean(b.editorial_processing_requested)) - Number(Boolean(a.editorial_processing_requested)) || compareNewsPriority(a,b) || Number(Boolean(b.candidateId)) - Number(Boolean(a.candidateId)))) {
-    const qualified = qualifyTweet(tweet);
-    if (!qualified.accepted) {
-      counters.filtered += 1;
-      // Out-of-scope API search matches are counted, not inserted into the editorial queue.
-      const candidate = await existingCandidate(tweet);
-      if (candidate && (["processing", "failed"].includes(candidate.decision) || (candidate.decision === "rejected" && candidate.ai_payload?.status === "filtered" && cleanText(candidate.decision_reason).startsWith("自动分类过滤:")))) await markFilteredCandidate(candidate, tweet, qualified);
-      filteredReasons[qualified.reason] = Number(filteredReasons[qualified.reason] || 0) + 1;
-      results.push({ tweetId: tweet.id, status: "filtered", reason: qualified.reason });
-      continue;
-    }
-    counters.qualified += 1;
-    const priorCandidate = await existingCandidate(tweet);
-    if (priorCandidate && !inForwardScope(priorCandidate)) {counters.duplicate++;results.push({tweetId:tweet.id,status:'historical-not-reprocessed'});continue;}
-    if (priorCandidate?.ai_payload?.manual_editor_lock) {counters.review_required++;results.push({tweetId:tweet.id,status:'editor-locked'});continue;}
-    if (priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified)) {
-      counters.review_required += 1;
-      results.push({ tweetId: tweet.id, status: "quality-held", articleId: priorCandidate.article_id });
-      continue;
-    }
-    const retryCandidate = shouldRetryCandidate(priorCandidate, qualified);
-    if (priorCandidate && priorCandidate.decision !== "failed" && !retryCandidate) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-pool", decision: priorCandidate.decision }); continue; }
-    const priorArticle = await existingArticle(tweet);
-    if (priorArticle?.status === "published" || (priorArticle && !retryCandidate && priorCandidate?.decision !== "failed")) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-article", articleId: priorArticle.id }); continue; }
-    const isRen = cleanText(tweet.topic_key, 100) === REN_ZHENGFEI_TOPIC;
-    const renSourceDuplicate = isRen ? findRenEventDuplicate(qualified.text, recentRenArticles) : null;
-    if (renSourceDuplicate) {
-      const candidate = priorCandidate || await createCandidate(tweet, qualified);
-      counters.duplicate += 1;
-      await discardDuplicateCandidate(candidate, renSourceDuplicate.id, `任正非时间线同一事件只保留一条：${renSourceDuplicate.id}；重复稿已删除`);
-      results.push({ tweetId: tweet.id, status: "duplicate-ren-event", articleId: renSourceDuplicate.id });
-      continue;
-    }
-    if (counters.published >= MAX_PUBLISH || processingAttempts >= MAX_PUBLISH || Date.now() >= processingDeadline) { results.push({ tweetId: tweet.id, status: "deferred" }); continue; }
-    const candidate = priorCandidate || await createCandidate(tweet, qualified);
-    processingAttempts += 1;
-    await patchCandidate(candidate?.id, { updated_at: new Date().toISOString() });
-    console.log(JSON.stringify({event:"processing", tweetId:tweet.id, attempt:processingAttempts, version:PROCESSING_VERSION}));
+  for (const tweet of tweets.sort(compareChinaQueue)) {
     try {
-      const generated = await recheckRetainedArticle(qualified,tweet) || await generateArticle(qualified, tweet);
-      if (generated.appears_old_news) {
+      const qualified = qualifyTweet(tweet);
+      if (!qualified.accepted) {
         counters.filtered += 1;
-        await retainForAutomatedReview(candidate,tweet,`时效复核待处理：${generated.old_news_reason || "未取得新进展依据"}`,{quality_hold:true});
-        results.push({ tweetId: tweet.id, status: "old-news", reason: generated.old_news_reason || "原帖明确在回顾旧事件" });
+        // Out-of-scope API search matches are counted, not inserted into the editorial queue.
+        const candidate = await existingCandidate(tweet);
+        if (candidate && (["processing", "failed"].includes(candidate.decision) || (candidate.decision === "rejected" && candidate.ai_payload?.status === "filtered" && cleanText(candidate.decision_reason).startsWith("自动分类过滤:")))) await markFilteredCandidate(candidate, tweet, qualified);
+        filteredReasons[qualified.reason] = Number(filteredReasons[qualified.reason] || 0) + 1;
+        results.push({ tweetId: tweet.id, status: "filtered", reason: qualified.reason });
         continue;
       }
-      const renGeneratedDuplicate = isRen ? findRenEventDuplicate(`${qualified.text}\n${generated.title}\n${generated.summary}`, recentRenArticles) : null;
-      const similar = renGeneratedDuplicate || await eventDuplicate(generated, recentArticles, true);
-      if (similar) {
-        if (!isRen && qualified.route !== "ice" && !DRY_RUN) {
-          const priorRows=await supabase("articles",{query:{select:"*",id:`eq.${similar.id}`,limit:"1"}});
-          const existing=priorRows?.[0];
-          const next=buildPublishedArticle(tweet,qualified,generated);
-          const reason=existing && inForwardScope(existing) && await verifyArticleUpdate(existing,next,{request:async(url,options)=>readJson(await request(url,options,90000))});
-          if(reason) {
-            const updated=await supabase("articles",{method:"PATCH",query:{id:`eq.${existing.id}`,updated_at:`eq.${existing.updated_at}`,status:"eq.published",visibility:"eq.public"},body:articleUpdateBody(existing,next,reason),prefer:"return=representation"});
-            if(!updated?.length) throw qualityError("更新期间原稿已被修改，保留待人工复核");
-            await patchCandidate(candidate.id,{decision:"published",article_id:existing.id,decision_reason:`实质进展更新原网址：${reason}`,processed_at:new Date().toISOString()});
-            counters.published += 1;results.push({tweetId:tweet.id,status:"updated-existing",articleId:existing.id});continue;
-          }
-        }
-        counters.duplicate += 1;
-        await discardDuplicateCandidate(candidate, similar.id, `与近两年跨栏目已发布内容属于同一事件：${similar.id}；重复稿已删除`);
-        results.push({ tweetId: tweet.id, status: "duplicate-content", articleId: similar.id });
-        continue;
-      }
-      const articleBody = buildPublishedArticle(tweet, qualified, generated);
-      // Every route uses the same completed automated factual review.
-      const saved = await publishArticle(articleBody, priorArticle);
-      recentArticles.unshift({ id: saved?.id, title: generated.title, summary: generated.summary, content: generated.content });
-      if (isRen) recentRenArticles.unshift({ ...articleBody, id: saved?.id });
-      await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
-      console.log(JSON.stringify({event:"published",tweetId:tweet.id,articleId:saved?.id,bodyChars:bodyCharacterCount(generated.content),contextSources:tweet.context_research?.sources?.length||0}));
-      counters.published += 1; results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
-    } catch (error) {
-      if (isProviderCreditFailure(error)) {
-        providerCreditFailure = error;
-        await patchCandidate(candidate?.id, {decision:"failed",decision_reason:`服务商额度不足，充值后自动重试：${cleanText(error.message,600)}`,processed_at:new Date().toISOString(),ai_payload:{...(candidate?.ai_payload || {}),status:"provider_credit_deferred",quality_hold:false,automatic_retry_exhausted:false,automatic_retry_attempts:0}});
-        results.push({tweetId:tweet.id,status:"provider-credit-deferred"});
-        break;
-      }
-      if (isBudgetDeferred(error)) {
-        await patchCandidate(candidate?.id, {decision:'review_required',decision_reason:'预算保护：等待下一可用额度，未视为质量失败',ai_payload:{...(candidate?.ai_payload || {}),quality_hold:true,automatic_retry_exhausted:false,automatic_retry_attempts:Number(candidate?.ai_payload?.automatic_retry_attempts || 0),budget_deferred:true},updated_at:new Date().toISOString()});
-        results.push({tweetId:tweet.id,status:'budget-deferred'});
-        break;
-      }
-      const reason = `自动扩写或发布失败：${cleanText(error?.message || error, 600)}`;
-      // A failed review is retained below; it must not become a public fallback.
-      const retryAttempts = Number(candidate?.ai_payload?.automatic_retry_attempts || 0) + 1;
-      const discardNow = error.code === "EDITORIAL_QUALITY_HOLD" || retryAttempts >= 3;
-      if (discardNow) {
-        await retainForAutomatedReview(candidate,tweet,`${reason}；保留原始材料及草稿待复核`,{quality_hold:true,automatic_retry_attempts:retryAttempts,automatic_retry_exhausted:true});
+      counters.qualified += 1;
+      const priorCandidate = await existingCandidate(tweet);
+      if (priorCandidate && !inForwardScope(priorCandidate)) {counters.duplicate++;results.push({tweetId:tweet.id,status:'historical-not-reprocessed'});continue;}
+      if (priorCandidate?.ai_payload?.manual_editor_lock) {counters.review_required++;results.push({tweetId:tweet.id,status:'editor-locked'});continue;}
+      if (priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified)) {
         counters.review_required += 1;
-        console.log(JSON.stringify({event:"editable-quality-hold",tweetId:tweet.id,reason}));
-        results.push({tweetId:tweet.id,status:"review-required",error:cleanText(error?.message || error,800)});
-      } else {
-        await scheduleTechnicalRetry(candidate, priorArticle, `${reason}；系统将在后台自动重试，已生成的草稿保留`, retryAttempts);
-        counters.retry_scheduled += 1;
-        console.log(JSON.stringify({event:"technical-retry-scheduled",tweetId:tweet.id,attempt:retryAttempts,reason}));
-        results.push({ tweetId: tweet.id, status: "technical-retry-scheduled", error: cleanText(error?.message || error, 800) });
+        results.push({ tweetId: tweet.id, status: "quality-held", articleId: priorCandidate.article_id });
+        continue;
       }
+      const retryCandidate = shouldRetryCandidate(priorCandidate, qualified);
+      if (priorCandidate && priorCandidate.decision !== "failed" && !retryCandidate) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-pool", decision: priorCandidate.decision }); continue; }
+      const priorArticle = await existingArticle(tweet);
+      if (priorArticle?.status === "published" || (priorArticle && !retryCandidate && priorCandidate?.decision !== "failed")) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-article", articleId: priorArticle.id }); continue; }
+      const isRen = cleanText(tweet.topic_key, 100) === REN_ZHENGFEI_TOPIC;
+      const renSourceDuplicate = isRen ? findRenEventDuplicate(qualified.text, recentRenArticles) : null;
+      if (renSourceDuplicate) {
+        const candidate = priorCandidate || await createCandidate(tweet, qualified);
+        counters.duplicate += 1;
+        await discardDuplicateCandidate(candidate, renSourceDuplicate.id, `任正非时间线同一事件只保留一条：${renSourceDuplicate.id}；重复稿已删除`);
+        results.push({ tweetId: tweet.id, status: "duplicate-ren-event", articleId: renSourceDuplicate.id });
+        continue;
+      }
+      const pendingReason = chinaBatchLimitReason({published:counters.published, attempts:processingAttempts,
+        max:MAX_PUBLISH, deadline:processingDeadline, resourceStop});
+      if (pendingReason) {
+        const saved = priorCandidate || await createCandidate(tweet, qualified, pendingReason);
+        if (!DRY_RUN && !saved?.id) throw new Error("未取得待续采编记录的保存确认");
+        counters.batch_pending++;
+        results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run-batch-pending" : "batch-pending",
+          reason:pendingReason, candidateId:saved?.id || null });
+        continue;
+      }
+      const candidate = priorCandidate || await createCandidate(tweet, qualified);
+      if (!DRY_RUN && !candidate?.id) throw new Error("未取得采编记录的保存确认");
+      processingAttempts += 1;
+      await patchCandidate(candidate?.id, { updated_at: new Date().toISOString(),
+        ...(candidate?.ai_payload?.status === "batch_pending" ? {ai_payload:{...candidate.ai_payload, status:"queued"}} : {}) });
+      console.log(JSON.stringify({event:"processing", tweetId:tweet.id, attempt:processingAttempts, version:PROCESSING_VERSION}));
+      try {
+        const generated = await recheckRetainedArticle(qualified,tweet) || await generateArticle(qualified, tweet);
+        if (generated.appears_old_news) {
+          counters.filtered += 1;
+          await retainForAutomatedReview(candidate,tweet,`时效复核待处理：${generated.old_news_reason || "未取得新进展依据"}`,{quality_hold:true});
+          results.push({ tweetId: tweet.id, status: "old-news", reason: generated.old_news_reason || "原帖明确在回顾旧事件" });
+          continue;
+        }
+        const renGeneratedDuplicate = isRen ? findRenEventDuplicate(`${qualified.text}\n${generated.title}\n${generated.summary}`, recentRenArticles) : null;
+        const similar = renGeneratedDuplicate || await eventDuplicate(generated, recentArticles, true);
+        if (similar) {
+          if (!isRen && qualified.route !== "ice" && !DRY_RUN) {
+            const priorRows=await supabase("articles",{query:{select:"*",id:`eq.${similar.id}`,limit:"1"}});
+            const existing=priorRows?.[0];
+            const next=buildPublishedArticle(tweet,qualified,generated);
+            const reason=existing && inForwardScope(existing) && await verifyArticleUpdate(existing,next,{request:async(url,options)=>readJson(await request(url,options,90000))});
+            if(reason) {
+              const updated=await supabase("articles",{method:"PATCH",query:{id:`eq.${existing.id}`,updated_at:`eq.${existing.updated_at}`,status:"eq.published",visibility:"eq.public"},body:articleUpdateBody(existing,next,reason),prefer:"return=representation"});
+              if(!updated?.length) throw qualityError("更新期间原稿已被修改，保留待人工复核");
+              await patchCandidate(candidate.id,{decision:"published",article_id:existing.id,decision_reason:`实质进展更新原网址：${reason}`,processed_at:new Date().toISOString()});
+              counters.published += 1;results.push({tweetId:tweet.id,status:"updated-existing",articleId:existing.id});continue;
+            }
+          }
+          counters.duplicate += 1;
+          await discardDuplicateCandidate(candidate, similar.id, `与近两年跨栏目已发布内容属于同一事件：${similar.id}；重复稿已删除`);
+          results.push({ tweetId: tweet.id, status: "duplicate-content", articleId: similar.id });
+          continue;
+        }
+        const articleBody = buildPublishedArticle(tweet, qualified, generated);
+        // Every route uses the same completed automated factual review.
+        const saved = await publishArticle(articleBody, priorArticle);
+        recentArticles.unshift({ id: saved?.id, title: generated.title, summary: generated.summary, content: generated.content });
+        if (isRen) recentRenArticles.unshift({ ...articleBody, id: saved?.id });
+        await patchCandidate(candidate?.id, { decision: "published", proposed_section: articleBody.category_name, decision_reason: `已采编并发布至${articleBody.category_name}`, article_id: saved?.id || null, processed_at: new Date().toISOString(), ai_payload: { status: "published", processing_version: PROCESSING_VERSION, automatic_review_version: AUTOMATIC_REVIEW_VERSION, routing_review_version: ROUTING_REVIEW_VERSION, title: generated.title, summary: generated.summary, content: generated.content, seo_keywords: generated.seo_keywords, target: generated.target } });
+        console.log(JSON.stringify({event:"published",tweetId:tweet.id,articleId:saved?.id,bodyChars:bodyCharacterCount(generated.content),contextSources:tweet.context_research?.sources?.length||0}));
+        counters.published += 1; results.push({ tweetId: tweet.id, status: DRY_RUN ? "dry-run" : "published", articleId: saved?.id || null, title: generated.title });
+      } catch (error) {
+        if (isProviderCreditFailure(error)) {
+          providerCreditFailure = error;
+          resourceStop = "provider-credit-deferred";
+          await patchCandidate(candidate?.id, {decision:"failed",decision_reason:`服务商额度不足，充值后自动重试：${cleanText(error.message,600)}`,processed_at:new Date().toISOString(),ai_payload:{...(candidate?.ai_payload || {}),status:"provider_credit_deferred",quality_hold:false,automatic_retry_exhausted:false,automatic_retry_attempts:0}});
+          results.push({tweetId:tweet.id,status:"provider-credit-deferred"});
+          continue;
+        }
+        if (isBudgetDeferred(error)) {
+          resourceStop = "budget-deferred";
+          await patchCandidate(candidate?.id, {decision:'review_required',decision_reason:'预算保护：等待下一可用额度，未视为质量失败',ai_payload:{...(candidate?.ai_payload || {}),quality_hold:true,automatic_retry_exhausted:false,automatic_retry_attempts:Number(candidate?.ai_payload?.automatic_retry_attempts || 0),budget_deferred:true},updated_at:new Date().toISOString()});
+          results.push({tweetId:tweet.id,status:'budget-deferred'});
+          continue;
+        }
+        const reason = `自动扩写或发布失败：${cleanText(error?.message || error, 600)}`;
+        // A failed review is retained below; it must not become a public fallback.
+        const retryAttempts = Number(candidate?.ai_payload?.automatic_retry_attempts || 0) + 1;
+        const discardNow = error.code === "EDITORIAL_QUALITY_HOLD" || retryAttempts >= 3;
+        if (discardNow) {
+          await retainForAutomatedReview(candidate,tweet,`${reason}；保留原始材料及草稿待复核`,{quality_hold:true,automatic_retry_attempts:retryAttempts,automatic_retry_exhausted:true});
+          counters.review_required += 1;
+          console.log(JSON.stringify({event:"editable-quality-hold",tweetId:tweet.id,reason}));
+          results.push({tweetId:tweet.id,status:"review-required",error:cleanText(error?.message || error,800)});
+        } else {
+          await scheduleTechnicalRetry(candidate, priorArticle, `${reason}；系统将在后台自动重试，已生成的草稿保留`, retryAttempts);
+          counters.retry_scheduled += 1;
+          console.log(JSON.stringify({event:"technical-retry-scheduled",tweetId:tweet.id,attempt:retryAttempts,reason}));
+          results.push({ tweetId: tweet.id, status: "technical-retry-scheduled", error: cleanText(error?.message || error, 800) });
+        }
+      }
+    } catch (error) {
+      // An item-level state/write failure cannot discard the rest of the batch.
+      counters.failed++;
+      results.push({tweetId:tweet.id,status:"candidate-state-error",error:cleanText(error?.message || error,800)});
     }
   }
   const chrt = await syncPublishedArticlesToChrt();
-  const report = { pipeline: PIPELINE, processingVersion: PROCESSING_VERSION, renZhengfeiCollection: "paused_by_editor", mode: DRY_RUN ? "dry-run" : "auto-publish", checkedAt: new Date().toISOString(), lookbackHours: LOOKBACK_HOURS, ...counters, filteredReasons, chrt, results };
+  const report = { pipeline: PIPELINE, processingVersion: PROCESSING_VERSION, renZhengfeiCollection: "paused_by_editor", mode: DRY_RUN ? "dry-run" : "auto-publish", checkedAt: new Date().toISOString(), lookbackHours: LOOKBACK_HOURS, processingAttempts, collectionError: collectionError ? cleanText(collectionError.message,800) : null, ...counters, filteredReasons, chrt, results };
   console.log(JSON.stringify(report, null, 2));
   if (providerCreditFailure) throw providerCreditFailure;
+  if (collectionError) throw collectionError;
   if (counters.failed) throw new Error("本轮仍有中国热门头条未能发布或保留为可编辑草稿");
   return report;
 }

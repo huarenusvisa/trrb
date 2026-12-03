@@ -12,6 +12,7 @@ import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFie
 import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
 import {isBudgetDeferred} from './news-cost-model.mjs';
 import { readAllPages, readWithRetry } from "./paged-read.mjs";
+import {chrtPublishedQuery} from './chrt-published-selection.mjs';
 import process from "node:process";
 import {loadChinaPeople,CHINA_PEOPLE_QUERY,findChinaPeople,CHINA_REGISTRY_VERSION} from "../netlify/shared/china-person-registry.mjs";
 import {collectChinaMediaPosts, chinaMediaSource, politicalReviewReason} from "./china-x-sources.mjs";
@@ -1490,10 +1491,10 @@ function tweetFromArticle(row) {
 
 export function buildChrtRecord(row) {
   return {
-    sourcePlatform: cleanText(row?.source_platform, 30),
+    sourcePlatform: cleanText(row?.source_platform || (/https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i.test(row?.source_url || '') ? 'x' : 'web'), 30),
     sourcePostId: cleanText(row?.source_post_id || row?.external_id || row?.id, 100),
-    sourceCreatedAt: row?.source_created_at || row?.created_at || null,
-    sourceUrl: cleanText(row?.source_url, 2_000),
+    sourceCreatedAt: row?.source_created_at || row?.published_at || row?.created_at || null,
+    sourceUrl: cleanText(row?.source_url || (row?.id ? `https://trrb.net/a/${row.id}` : ''), 2_000),
     sourceHandle: cleanText(row?.source_account, 200),
     section: cleanText(row?.primary_section || row?.category_name, 100),
     title: cleanText(row?.title, 240),
@@ -1505,12 +1506,7 @@ export function buildChrtRecord(row) {
 
 export async function recentPublishedArticlesForChrt() {
   const since = new Date(Date.now() - CHRT_SYNC_LOOKBACK_HOURS * 3_600_000).toISOString();
-  const rows = await supabase("articles", { query: {
-    select: "id,title,summary,content,category_name,source_url,source_account,source_platform,source_post_id,source_created_at,created_at,primary_section,topic_key,metadata",
-    automation_source: `eq.${PIPELINE}`,
-    status: "eq.published", visibility: "eq.public", created_at: `gte.${since}`,
-    order: "created_at.asc", limit: "500",
-  } });
+  const rows = await readAllPages(page=>supabase("articles", {query:{...chrtPublishedQuery(since),...page}}),{pageSize:100,maxRows:100000});
   return (Array.isArray(rows) ? rows : []).filter((row) => row.topic_key !== REN_ZHENGFEI_TOPIC);
 }
 
@@ -1519,20 +1515,19 @@ export async function syncPublishedArticlesToChrt() {
   const rows = await recentPublishedArticlesForChrt();
   if (!rows.length) return { received: 0, inserted: 0, duplicates: 0, rejected: 0, removed: 0 };
   const token = await githubOidcToken();
-  const records = rows.slice(0, 500).map(buildChrtRecord);
+  const records = rows.map(buildChrtRecord);
+  const totals = {received:0,inserted:0,duplicates:0,rejected:0,removed:0};
+  for(let offset=0;offset<records.length;offset+=40) {
+  const batch=records.slice(offset,offset+40);
   const payload = await readJson(await request(CHRT_ENDPOINT, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ records, syncMode: "upsert" }),
+    body: JSON.stringify({ records:batch, syncMode: "upsert" }),
   }, 45_000));
-  if (payload?.ok !== true || payload?.received !== records.length) throw new Error("CHRT同步未返回有效接收确认");
-  const totals = {
-    received: Number(payload?.received) || 0,
-    inserted: Number(payload?.inserted) || 0,
-    duplicates: Number(payload?.duplicates) || 0,
-    rejected: Number(payload?.rejected) || 0,
-    removed: Number(payload?.removed) || 0,
-  };
+  if (payload?.ok !== true || payload?.received !== batch.length) throw new Error("CHRT同步未返回有效接收确认");
+  for(const key of Object.keys(totals))totals[key]+=Number(payload[key])||0;
+  }
+  if(totals.rejected)throw new Error(`CHRT同步拒绝${totals.rejected}条记录`);
   console.log(JSON.stringify({ chrt: totals }, null, 2));
   return totals;
 }

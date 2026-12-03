@@ -13,6 +13,11 @@
   }
 
   async function fetchLatestTopic(topic) {
+    if (topic === "bia") {
+      const response = await fetch('/.netlify/functions/bia-articles?limit=1', {cache:'no-store'});
+      if (!response.ok) throw new Error(`BIA feed ${response.status}`);
+      return (await response.json()).articles?.[0] || null;
+    }
     const select = "id,title,content,topic_key,published_at,created_at,status";
     const url = new URL(`${SUPABASE_URL}/rest/v1/articles`);
     url.searchParams.set("select", select);
@@ -65,7 +70,7 @@
   async function loadTopicFeed() {
     syncFinanceCard();
     const fallback = await loadFallback();
-    const visibleTopics = ["trump", "ice", "xi"].filter((topic) => document.querySelector(`[data-topic-latest="${topic}"]`));
+    const visibleTopics = ["bia", "trump", "ice", "xi"].filter((topic) => document.querySelector(`[data-topic-latest="${topic}"]`));
     await Promise.all(visibleTopics.map(async (topic) => {
       try {
         const live = await fetchLatestTopic(topic);

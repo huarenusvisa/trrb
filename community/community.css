@@ -52,3 +52,5 @@
 .profile-link{display:inline-flex;text-decoration:none;color:inherit}
 .profile-name{color:var(--ink);text-decoration:none;font-weight:850}
 .profile-name:hover{color:var(--red);text-decoration:underline}
+
+.editorial-case-card{break-inside:avoid;display:inline-block;width:100%;background:white;border:1px solid #dbe2e8;border-radius:14px;padding:18px;margin-bottom:18px}.editorial-case-card h2{font-size:19px;line-height:1.5;margin:8px 0 12px}.editorial-case-card a{color:#10202e;text-decoration:none}.editorial-case-card p{font-size:14px;overflow-wrap:anywhere}.bia-pagination{display:flex;align-items:center;justify-content:center;gap:12px;column-span:all;padding:20px}

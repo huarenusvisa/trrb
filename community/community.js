@@ -8,7 +8,7 @@
   };
   const labelNames = { official_policy: '官方政策', personal_experience: '个人经历', community_summary: '社区整理', question: '问题求助' };
   const REQUEST_TIMEOUT_MS = 15000;
-  const state = { session: null, profile: null, category: '', mode: 'latest', posts: [], profilePosts: [], followingIds: new Set() };
+  const state = { session: null, profile: null, category: '', mode: 'latest', posts: [], profilePosts: [], editorialArticles: [], biaPage: 1, biaHasMore: false, followingIds: new Set() };
   const $ = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
   const initial = (post) => String(post?.profiles?.display_name || '唐').trim().slice(0, 1).toUpperCase();
@@ -170,19 +170,31 @@
 
   function profileCard(post) { return window.TrrbSocial.card(post,'profile',{client:window.supabaseClient}); }
 
+  function editorialCard(article) {
+    return `<article class="community-card editorial-case-card"><p class="eyebrow">唐人日报 · BIA判例实时解析</p><h2><a href="${esc(article.url)}">${esc(article.title)}</a></h2><a href="${esc(article.url)}" tabindex="-1" aria-hidden="true"><img src="${esc(article.cover_image)}" alt="" loading="lazy" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px" /></a><p>${esc(article.summary)}</p><small>${esc(dateText(article.published_at))}</small><p><a href="${esc(article.url)}">阅读全文 →</a></p></article>`;
+  }
+  async function loadEditorialArticles() {
+    if (['following','mine'].includes(state.mode) || (state.category && state.category !== 'bia')) return {articles:[],has_more:false};
+    const response=await fetchWithTimeout(`${sharedOrigin}/.netlify/functions/bia-articles?page=${state.biaPage}&limit=${state.category==='bia'?20:10}`,{cache:'no-store'});
+    if(!response.ok)throw new Error('BIA判例解析暂时无法读取');
+    return response.json();
+  }
   function mergedFeedItems() {
     const communityItems = state.posts.map((post) => ({ type:'community', created_at:post.created_at, post }));
     const profileItems = state.profilePosts.map((post) => ({ type:'profile', created_at:post.created_at, post }));
-    if (state.mode === 'community') return communityItems;
-    return [...communityItems, ...profileItems].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+    const editorialItems=state.editorialArticles.map(article=>({type:'editorial',created_at:article.published_at,post:article}));
+    if (state.mode === 'community') return [...editorialItems,...communityItems].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    return [...editorialItems,...communityItems, ...profileItems].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
   }
 
   function renderFeed() {
     const items = mergedFeedItems();
     $('post-feed').classList.toggle('community-only', state.mode === 'community');
     $('post-feed').innerHTML = items.length
-      ? items.map((item) => item.type === 'community' ? card(item.post) : profileCard(item.post)).join('')
+      ? items.map((item) => item.type === 'editorial' ? editorialCard(item.post) : item.type === 'community' ? card(item.post) : profileCard(item.post)).join('')
       : '<div class="empty">这里暂时还没有公开内容。</div>';
+    if(state.category==='bia')$('post-feed').insertAdjacentHTML('beforeend',`<nav class="bia-pagination" aria-label="BIA判例分页">${state.biaPage>1?'<button type="button" data-bia-page="'+(state.biaPage-1)+'">上一页</button>':''}<span>第 ${state.biaPage} 页</span>${state.biaHasMore?'<button type="button" data-bia-page="'+(state.biaPage+1)+'">下一页</button>':''}</nav>`);
+    else if(state.editorialArticles.length)$('post-feed').insertAdjacentHTML('beforeend','<p><a href="/community/?category=bia">查看全部BIA判例解析 →</a></p>');
   }
 
   async function loadFeed() {
@@ -192,12 +204,13 @@
       await token();
       await loadFollowingIds();
       const communityCategory = state.category && categoryNames[state.category] ? state.category : '';
-      const communityPromise = state.category && topicKeywords[state.category]
+      const communityPromise = state.category === 'bia' || (state.category && topicKeywords[state.category])
         ? Promise.resolve({ posts: [] })
         : api('GET', null, communityCategory ? `?category=${encodeURIComponent(communityCategory)}` : '');
-      const [communityData, profilePosts] = await Promise.all([
+      const [communityData, profilePosts, editorialData] = await Promise.all([
         communityPromise,
-        state.mode === 'community' ? Promise.resolve([]) : loadProfilePosts()
+        state.mode === 'community' || state.category === 'bia' ? Promise.resolve([]) : loadProfilePosts(),
+        loadEditorialArticles()
       ]);
       let communityPosts = communityData.posts || [];
       if (state.mode === 'following') {
@@ -210,6 +223,8 @@
       await window.TrrbSocial.hydrateCommunityMedia(communityPosts,window.supabaseClient);
       state.posts = communityPosts;
       state.profilePosts = profilePosts;
+      state.editorialArticles = editorialData.articles || [];
+      state.biaHasMore = editorialData.has_more === true;
       $('feed-message').classList.add('hidden');
       renderFeed();
     } catch (error) {
@@ -308,6 +323,10 @@
     $('composer-form').addEventListener('submit', handleCompose);
     $('post-category').addEventListener('change', renderStructuredFields);
     $('feed-refresh').addEventListener('click', loadFeed);
+    $('post-feed').addEventListener('click',event=>{
+      const button=event.target.closest('[data-bia-page]');if(!button)return;
+      state.biaPage=Number(button.dataset.biaPage);loadFeed();
+    });
     $('show-all').addEventListener('click', () => {
       state.category='';
       document.querySelectorAll('[data-category]').forEach((item)=>item.classList.toggle('active', item.dataset.category === ''));
@@ -316,8 +335,8 @@
     });
     $('category-grid').addEventListener('click', (event) => {
       const button = event.target.closest('[data-category]'); if (!button) return;
-      state.category = button.dataset.category || '';
-      $('feed-title').textContent = state.category ? (categoryNames[state.category] || button.textContent.trim()) : (state.mode === 'community' ? '社区帖子' : state.mode === 'following' ? '关注动态' : state.mode === 'mine' ? '我的主页' : '推荐内容');
+      state.biaPage=1; state.category = button.dataset.category || '';
+      $('feed-title').textContent = state.category ? ((state.category==='bia'?'BIA判例实时解析':categoryNames[state.category]) || button.textContent.trim()) : (state.mode === 'community' ? '社区帖子' : state.mode === 'following' ? '关注动态' : state.mode === 'mine' ? '我的主页' : '推荐内容');
       document.querySelectorAll('[data-category]').forEach((item)=>item.classList.toggle('active', item === button));
       loadFeed();
     });
@@ -345,10 +364,10 @@
 
   async function init() {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
-    if (requestedCategory && categoryNames[requestedCategory]) {
+    if (requestedCategory && (requestedCategory==='bia' || categoryNames[requestedCategory])) {
       state.category = requestedCategory;
-      $('feed-title').textContent = categoryNames[requestedCategory] || '推荐内容';
-      document.querySelector(`[data-category="${requestedCategory}"]`)?.classList.add('active');
+      $('feed-title').textContent = (requestedCategory==='bia'?'BIA判例实时解析':categoryNames[requestedCategory]) || '推荐内容';
+      document.querySelectorAll('[data-category]').forEach(button=>button.classList.toggle('active',button.dataset.category===requestedCategory));
     }
     renderStructuredFields(); bind(); await token(); syncAccountUi(); await loadFeed();
     const requestedPost=new URLSearchParams(location.search).get('post');

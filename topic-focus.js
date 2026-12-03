@@ -128,7 +128,7 @@
     document.querySelectorAll('[data-topic-latest]').forEach(function (el) {
       const key = el.getAttribute('data-topic-latest');
       // The live topic feed owns this card; home article refreshes must not replace its newer headline.
-      if (key === 'xi') return;
+      if (key === 'xi' || key === 'bia') return;
       const match = articles.find(function (article) {
         return matchesTopic(key, article);
       });

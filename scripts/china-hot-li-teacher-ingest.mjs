@@ -1491,7 +1491,7 @@ function tweetFromArticle(row) {
 
 export function buildChrtRecord(row) {
   return {
-    sourcePlatform: cleanText(row?.source_platform || (/https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i.test(row?.source_url || '') ? 'x' : 'web'), 30),
+    sourcePlatform: /^(?:x|twitter)$/i.test(cleanText(row?.source_platform,30)) || (!row?.source_platform && /https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i.test(row?.source_url || '')) ? 'x' : 'web',
     sourcePostId: cleanText(row?.source_post_id || row?.external_id || row?.id, 100),
     sourceCreatedAt: row?.source_created_at || row?.published_at || row?.created_at || null,
     sourceUrl: cleanText(row?.source_url || (row?.id ? `https://trrb.net/a/${row.id}` : ''), 2_000),

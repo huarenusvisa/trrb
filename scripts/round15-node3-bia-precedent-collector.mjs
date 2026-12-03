@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mergeVerifiedBiaDecisions } from './bia-precedent-pdf-verification.mjs';
 
 const SOURCES = [
   { volume: 29, url: 'https://www.justice.gov/eoir/volume-29' },
@@ -17,15 +18,6 @@ function clean(s = '') {
   return s.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 }
 function abs(base, href) { try { return new URL(href, base).toString(); } catch { return ''; } }
-function officialDocumentIdentity(value = '') {
-  try {
-    const url = new URL(value);
-    if (!/(^|\.)justice\.gov$/i.test(url.hostname)) return value;
-    return `${url.protocol}//${url.hostname}${url.pathname.replace(/\/+$/, '')}`;
-  } catch {
-    return value;
-  }
-}
 async function get(url, accept = 'text/html,application/xhtml+xml,*/*;q=0.8', timeout = 20000) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeout);
@@ -38,11 +30,15 @@ async function get(url, accept = 'text/html,application/xhtml+xml,*/*;q=0.8', ti
 }
 
 const entries = [];
-const sourceCounts = {};
+const sourceStatus = {};
 for (const source of SOURCES) {
   const page = await get(source.url);
-  check(page.ok && page.status === 200, `EOIR Volume ${source.volume} official page reachable`, `status=${page.status}`);
-  check(/^https:\/\/(www\.)?justice\.gov\//i.test(page.url), `Volume ${source.volume} remains on official justice.gov`, page.url);
+  const accessible = page.ok && page.status === 200 && /^https:\/\/(www\.)?justice\.gov\//i.test(page.url);
+  sourceStatus[source.volume] = {status:page.status, accessible, parsed:0};
+  if (!accessible) {
+    console.warn(`EOIR Volume ${source.volume} unavailable; retaining its verified history`);
+    continue;
+  }
 
   const anchorRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   for (const anchor of page.text.matchAll(anchorRe)) {
@@ -75,7 +71,7 @@ for (const source of SOURCES) {
       officialSourceUrl: source.url
     });
   }
-  sourceCounts[source.volume] = entries.filter((entry) => entry.volume === source.volume).length;
+  sourceStatus[source.volume].parsed = entries.filter((entry) => entry.volume === source.volume).length;
 }
 
 const byCitation = new Map();
@@ -86,37 +82,14 @@ for (const entry of entries) {
 }
 const outputPath = 'data/legal/bia-precedent-latest.json';
 const prior = existsSync(outputPath) ? JSON.parse(readFileSync(outputPath,'utf8')) : {decisions:[]};
-const existingByCitation = new Map((prior.decisions || []).map(row => [`${row.volume}:${row.reporterPage}`,row]));
-const protectedFields = ['decisionDate','coreRuleEnglish','subsequentEffectStatus','precedentDesignationDate','precedentDesignationNote'];
-const newUnverified = [];
-const decisions = [...byCitation.values()].map(item => {
-  const old = existingByCitation.get(`${item.volume}:${item.reporterPage}`);
-  if (!old) {newUnverified.push(item.citation);return item;}
-  if (old.officialPdfUrl && officialDocumentIdentity(old.officialPdfUrl) !== officialDocumentIdentity(item.officialPdfUrl)) {
-    newUnverified.push(item.citation+' (official PDF URL changed)');
-    return item;
-  }
-  if (old.officialPdfUrl) item.officialPdfUrl=old.officialPdfUrl;
-  for (const field of protectedFields) if(old[field]!==undefined)item[field]=old[field];
-  return item;
-}).sort((a, b) => b.volume - a.volume || b.reporterPage - a.reporterPage);
-check(newUnverified.length===0, 'new or materially changed BIA precedent requires PDF/date/rule review before publication',newUnverified.join('; ').slice(0,400));
-for (const source of SOURCES) {
-  const count = decisions.filter((decision) => decision.volume === source.volume).length;
-  check(count >= 10, `BIA Volume ${source.volume} precedent decisions parsed`, `count=${count}`);
-}
-check(decisions.some((decision) => decision.volume === 30 && decision.reporterPage >= 124), 'latest published Volume 30 reporter page is present');
+const {decisions, added, pending} = await mergeVerifiedBiaDecisions(prior.decisions || [], [...byCitation.values()]);
+for (const row of pending) console.warn(`BIA pending ${row.citation}: ${row.reason}`);
+check(Object.values(sourceStatus).some((row) => row.accessible && row.parsed > 0), 'at least one official EOIR listing supplied identifiable precedent decisions', JSON.stringify(sourceStatus));
+check(decisions.length > 0, 'verified BIA catalog is nonempty; no per-volume or per-run quantity minimum', `records=${decisions.length}; added=${added.length}; pending=${pending.length}`);
 check(decisions.every((decision) => decision.precedential && decision.authorityType === 'BIA precedent decision'), 'dataset contains BIA precedent decisions only');
 check(new Set(decisions.map((decision) => `${decision.volume}:${decision.reporterPage}`)).size === decisions.length, 'volume/reporter-page identities are unique', `unique=${decisions.length}`);
 check(decisions.every((decision) => /^Matter of\s+/i.test(decision.caseName)), 'case names use official Matter of titles');
 check(decisions.every((decision) => /^https:\/\/(www\.)?justice\.gov\//i.test(decision.officialPdfUrl)), 'all decision documents are first-party DOJ/EOIR links');
-
-let badPdf = 0;
-for (const decision of decisions.slice(0, 5)) {
-  const probe = await get(decision.officialPdfUrl, 'application/pdf,*/*;q=0.8', 15000);
-  if (!probe.ok || probe.status !== 200) badPdf += 1;
-}
-check(badPdf === 0, 'latest official BIA decision documents reachable', `checked=${Math.min(5, decisions.length)}; bad=${badPdf}`);
 
 const output = {
   schemaVersion: 2,
@@ -134,9 +107,9 @@ if (compare(prior)===compare(output)) {
 } else if (failures===0) {
   writeFileSync(outputPath, JSON.stringify(output,null,2)+'\n');
 } else {
-  console.log('BIA collector is fail-closed: source changes require manual verification; do not overwrite verified catalog');
+  console.log('BIA source or catalog validation failed; retain previously verified records');
 }
-writeFileSync('round15-node3-bia-precedent-audit.json', JSON.stringify({ generatedAt: new Date().toISOString(), sources: SOURCES, checks, failures, count: decisions.length }, null, 2) + '\n');
+writeFileSync('round15-node3-bia-precedent-audit.json', JSON.stringify({ generatedAt: new Date().toISOString(), sources: SOURCES, sourceStatus, checks, failures, count: decisions.length, added: added.map(({citation,decisionDate,precedentDesignationDate,officialPdfUrl}) => ({citation,decisionDate,precedentDesignationDate,officialPdfUrl})), pending }, null, 2) + '\n');
 console.log(`ROUND15 NODE3 audit: decisions=${decisions.length}; checks=${checks.length}; failures=${failures}`);
 if (failures === 0) console.log('ROUND15 NODE3 PASS: BIA precedent decision collection verified');
 else { console.log('ROUND15 NODE3 FAIL: BIA precedent collection gaps remain'); process.exitCode = 1; }

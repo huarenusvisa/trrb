@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
+const checkSyncOnly=process.argv.includes('--check-sync');
 const checks=[]; let failures=0;
 function check(ok,label,detail=''){checks.push({ok:Boolean(ok),label,detail});if(!ok)failures++;console.log(`${ok?'PASS':'FAIL'} ${label}${detail?` — ${detail}`:''}`)}
 function readJson(path){return JSON.parse(readFileSync(path,'utf8'))}
@@ -85,7 +86,18 @@ check(/^[a-f0-9]{64}$/.test(datasetVersion),'content-addressed dataset version g
 check(Object.keys(sourceCounts).length===5,'all five legal authority source systems represented',JSON.stringify(sourceCounts));
 
 const output={schemaVersion:1,datasetVersion,versionStrategy:'SHA-256 over normalized deduplicated records; identical legal content produces identical version.',scope:'TRRB U.S. judiciary and regulatory database. Database records remain separate from ordinary news articles.',sourceCounts,count:deduped.length,records:deduped};
-writeFileSync('data/legal/unified-legal-authorities-latest.json',JSON.stringify(output,null,2)+'\n');
-writeFileSync('round15-node6-unified-legal-database-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),schemaVersion:1,datasetVersion,count:deduped.length,sourceCounts,checks,failures},null,2)+'\n');
+if (checkSyncOnly) {
+  // This command must stay read-only. An interrupted dispatch leaves source
+  // datasets ahead of the checked-in DB even when the next run collects zero.
+  if (failures === 0) {
+    let priorVersion;
+    try { priorVersion = readJson('data/legal/unified-legal-authorities-latest.json').datasetVersion; }
+    catch { /* A missing or invalid prior output still needs the existing rebuild. */ }
+    console.log(priorVersion !== datasetVersion ? 'LEGAL_SYNC_NEEDS_DB_HANDOFF' : 'LEGAL_SYNC_DB_CURRENT');
+  }
+} else {
+  writeFileSync('data/legal/unified-legal-authorities-latest.json',JSON.stringify(output,null,2)+'\n');
+  writeFileSync('round15-node6-unified-legal-database-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),schemaVersion:1,datasetVersion,count:deduped.length,sourceCounts,checks,failures},null,2)+'\n');
+}
 console.log(`ROUND15 NODE6 audit: records=${deduped.length}; checks=${checks.length}; failures=${failures}; version=${datasetVersion}`);
 if(failures===0)console.log('ROUND15 NODE6 PASS: unified legal database, deduplication and version control verified');else{console.log('ROUND15 NODE6 FAIL: unified legal database governance gaps remain');process.exitCode=1}

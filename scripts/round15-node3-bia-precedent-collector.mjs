@@ -109,7 +109,7 @@ if (compare(prior)===compare(output)) {
 } else {
   console.log('BIA source or catalog validation failed; retain previously verified records');
 }
-writeFileSync('round15-node3-bia-precedent-audit.json', JSON.stringify({ generatedAt: new Date().toISOString(), sources: SOURCES, sourceStatus, checks, failures, count: decisions.length, added: added.map(({citation,decisionDate,officialPdfUrl}) => ({citation,decisionDate,officialPdfUrl})), pending }, null, 2) + '\n');
+writeFileSync('round15-node3-bia-precedent-audit.json', JSON.stringify({ generatedAt: new Date().toISOString(), sources: SOURCES, sourceStatus, checks, failures, count: decisions.length, added: added.map(({citation,decisionDate,precedentDesignationDate,officialPdfUrl}) => ({citation,decisionDate,precedentDesignationDate,officialPdfUrl})), pending }, null, 2) + '\n');
 console.log(`ROUND15 NODE3 audit: decisions=${decisions.length}; checks=${checks.length}; failures=${failures}`);
 if (failures === 0) console.log('ROUND15 NODE3 PASS: BIA precedent decision collection verified');
 else { console.log('ROUND15 NODE3 FAIL: BIA precedent collection gaps remain'); process.exitCode = 1; }

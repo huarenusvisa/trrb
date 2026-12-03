@@ -23,6 +23,32 @@ test('BIA official first-page verifier accepts one matching citation and exact d
   assert.match(a.coreRuleEnglish,/^\(1\).* \(2\)/);
   assert.doesNotMatch(a.coreRuleEnglish,/Example Counsel/);
 });
+
+test('Mares Villagomez-shaped official PDF accepts a single holding and preserves separate dates', () => {
+  const mares={...candidate,reporterPage:262,caseName:'Matter of MARES VILLAGOMEZ'};
+  const source=[
+    'Cite as 30 I&N Dec. 262 (BIA 2026)   Interim Decision #4278',
+    'Matter of Mario MARES VILLAGOMEZ, Respondent',
+    'Decided by Board October 8, 2026 1',
+    'U.S. Department of Justice',
+    'Executive Office for Immigration Review',
+    'Board of Immigration Appeals',
+    '',
+    'This synthetic headnote has a complete, unnumbered statement that precedes the counsel block.',
+    'FOR THE RESPONDENT: Example Counsel',
+    '1 Pursuant to Order No. 7354-2026, dated November 25, 2026, the Attorney General',
+    ' designated the Board’s decision in Matter of Mares Villagomez (BIA Oct. 8, 2026), as precedent.'
+  ].join('\n');
+  const result=verifyBiaPrecedentFirstPage(source,mares);
+  assert.equal(result.ok,true);
+  assert.equal(result.decisionDate,'2026-10-08');
+  assert.equal(result.precedentDesignationDate,'2026-11-25');
+  assert.match(result.precedentDesignationNote,/7354-2026/);
+  assert.match(result.coreRuleEnglish,/^This synthetic headnote/);
+  assert.doesNotMatch(result.coreRuleEnglish,/Counsel|Order No/);
+  assert.equal(verifyBiaPrecedentFirstPage(source.replace('November 25','September 25'),mares).ok,false);
+});
+
 test('identity mismatch, invalid date, name mismatch and untethered rule each stay pending', () => {
   for(const altered of [pdf.replace('Dec. 249','Dec. 259'),pdf.replace('November 23','February 31'),
     pdf.replace('GOMEZ PACHECO','ANOTHER RESPONDENT'), pdf.replace('FOR THE RESPONDENT:','Unexpected heading:')]) {
@@ -73,4 +99,13 @@ test('automated commits explicitly hand off only to the existing legal DB, AI an
   assert.match(f('.github/workflows/round16-node2-unified-db-sync.yml'),/gh workflow run round16-node3-ai-incremental-grounding.yml --ref main/);
   assert.match(f('.github/workflows/round16-node3-ai-incremental-grounding.yml'),/gh workflow run legal-synchronized-production-bridge.yml --ref main/);
   assert.doesNotMatch(f('.github/workflows/round15-node3-bia-precedent.yml'),/^\s+push:/m);
+});
+
+
+test('a missed DB handoff recovers on a subsequent unchanged source run without a second ingestion', () => {
+  const workflow = f('.github/workflows/round16-node1-legal-source-sync.yml');
+  const dbScript = f('scripts/round15-node6-unified-legal-database.mjs');
+  assert.match(workflow,/--check-sync/);
+  assert.match(workflow,/steps\.convergence\.outputs\.pending == 'true'/);
+  assert.match(dbScript,/if \(checkSyncOnly\)[\s\S]*priorVersion !== datasetVersion[\s\S]*\} else \{\s*writeFileSync/);
 });

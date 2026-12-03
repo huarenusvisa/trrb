@@ -46,6 +46,23 @@ const EXPANSION_VERSION = EDITORIAL_POLICY_VERSION;
 const LOOKBACK_HOURS = intEnv("LI_TEACHER_LOOKBACK_HOURS", 24, 3, 24);
 const MAX_FETCH = intEnv("LI_TEACHER_MAX_FETCH", 100, 10, 200);
 const REN_ZHENGFEI_MAX_FETCH = intEnv("REN_ZHENGFEI_MAX_FETCH", 300, 10, 500);
+// Exact immutable X manifest from run 47073789215, not an unrestricted backlog rescan.
+const REPLAY_0431_IDS = Object.freeze(`2128376207821414795 2128408739393007995 2128338443340038440 2128326457323823461 2128286170094211221 2128270626167087281 2128083755764215978 2128302838816120857 2128293300603953415 2128234248679354688 2128095737862885613 2128406383599223259 2128378700790177860 2128338444518625749 2128413936856805825 2128413935405822441 2128394244649869782 2128384706886402287 2128383735833690429 2128354740467626333 2128349731378045339 2128347494929011064 2128347187901764060 2128346174499201219 2128341721679265957 2128338855698825407 2128331516287570307 2128328525987950672 2128310387829608590 2128308239968399420 2128304713053651239 2128301197832474685 2128300745657057441 2128289362039181641 2128247944222527852 2128242355773886592 2128224951316492296 2128220846166839515 2128207266176221367 2128204267928322300 2128202930595504243 2128201140403945567 2128185682048721277 2128164467544670518 2128147554311327758 2128138130943525242 2128135405698715804 2128135138479378576 2128134360553386493 2128128938983727373 2128121469397835799 2128103625754865981 2128091137340559696 2128090818120458633 2128087459376361621 2128066646296211570 2128403866370572494 2128398835643036024 2128393800045449544 2128388767127925070 2128383735607558458 2128373667730178088 2128363601362878519 2128353537696641424 2128348501532712984 2128230818753732657 2128190289785335855 2128199561218793809 2128187263615906292 2128187155004391621`.split(" "));
+const REPLAY_0431_KEY = "2026-12-03-0431-ny";
+function replay0431Active(now = Date.now()) {
+  return process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_REF === "refs/heads/main"
+    && now >= Date.parse("2026-12-03T16:26:00Z") && now < Date.parse("2026-12-04T04:00:00Z");
+}
+export function replay0431Disposition(row, now = Date.now()) {
+  if (!row) return "candidate-not-found";
+  const p = row.ai_payload || {};
+  if (row.decision === "published") return "already-published";
+  if (p.manual_editor_lock || p.manual_override || p.editor_rejected || p.manual_review_required) return "editor-controlled";
+  if (!["review_required","processing","failed"].includes(row.decision) || !inForwardScope(row)) return "closed-or-historical";
+  if (p.china_replay_0431 === REPLAY_0431_KEY) return "already-replayed";
+  if (!sourceWithinCollectionWindow(row.raw_payload?.source_created_at || row.collected_at, now)) return "source-outside-24h";
+  return "eligible";
+}
 const MAX_PUBLISH = intEnv("LI_TEACHER_MAX_PUBLISH", RECOVER_ARCHIVED ? 150 : 20, 1, 150);
 const PUBLISH_CONCURRENCY = intEnv("LI_TEACHER_PUBLISH_CONCURRENCY", 4, 1, 8);
 const OPENAI_MODEL = cleanText(process.env.OPENAI_MODEL || "gpt-5-mini", 100);
@@ -1592,28 +1609,53 @@ export async function run() {
     report.chrt = await syncPublishedArticlesToChrt();
     return report;
   }
+  let exactReplay = replay0431Active();
   let collectionError = null;
   let collectedTweets = [];
-  try { collectedTweets = await collectXPosts(); }
-  catch (error) { collectionError = error; }
-  const retryRows = (await reprocessableCandidates()).filter(inForwardScope);
+  const replayResults = [];
+  let retryRows;
+  if (exactReplay) {
+    const rows = await supabase("news_candidates", { query: {
+      select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at,created_at,source_url,source_account,source_name",
+      pipeline: `eq.${PIPELINE}`,
+      "raw_payload->>tweet_id": `in.(${REPLAY_0431_IDS.join(",")})`, limit: "200",
+    } });
+    const byId = new Map((rows || []).map(row => [String(row.raw_payload?.tweet_id), row]));
+    retryRows = [];
+    for (const tweetId of REPLAY_0431_IDS) {
+      const row = byId.get(tweetId);
+      const status = replay0431Disposition(row);
+      if (status === "eligible") retryRows.push(row);
+      else replayResults.push({tweetId, status, articleId:row?.article_id || null});
+    }
+    console.log(JSON.stringify({event:"exact-china-recovery", batch:REPLAY_0431_KEY, manifest:REPLAY_0431_IDS.length, eligible:retryRows.length, readback:replayResults}));
+    if (!retryRows.length) exactReplay = false;
+  }
+  if (!exactReplay) {
+    try { collectedTweets = await collectXPosts(); }
+    catch (error) { collectionError = error; }
+    retryRows = (await reprocessableCandidates()).filter(inForwardScope);
+  }
   const tweetsById = new Map(collectedTweets.map((tweet) => [String(tweet.id), tweet]));
   for (const row of retryRows) {
     const tweet = tweetFromCandidate(row);
-    if (isRenZhengfeiCollectionPaused(tweet)) continue;
+    if (isRenZhengfeiCollectionPaused(tweet)) {
+      if (exactReplay) replayResults.push({tweetId:tweet.id,status:"topic-paused"});
+      continue;
+    }
     const qualified = qualifyTweet(tweet);
-    if (tweet.id && shouldRetryCandidate(row, qualified)) tweetsById.set(String(tweet.id), { ...tweetsById.get(String(tweet.id)), ...tweet });
+    if (tweet.id && (exactReplay || shouldRetryCandidate(row, qualified))) tweetsById.set(String(tweet.id), { ...tweetsById.get(String(tweet.id)), ...tweet });
   }
-  const tweets = [...tweetsById.values()].filter(tweet=>sourceWithinCollectionWindow(tweet.created_at));
+  const tweets = [...tweetsById.values()].filter(tweet=>exactReplay || sourceWithinCollectionWindow(tweet.created_at));
   const recentArticles = await recentChinaArticles();
   const recentRenArticles = [];
-  const results = [];
+  const results = [...replayResults];
   const counters = { fetched: collectedTweets.length, queuedRetries: Math.max(0, tweets.length - collectedTweets.length), qualified: 0, published: 0, duplicate: 0, filtered: 0, review_required: 0, retry_scheduled: 0, batch_pending: 0, deleted_unusable: deletedUnusableBacklog, deleted_duplicate: deletedDuplicateBacklog, failed: 0 };
   const filteredReasons = {};
   let providerCreditFailure = null;
   let resourceStop = "";
   let processingAttempts = 0;
-  const processingDeadline = Date.now() + 40 * 60_000;
+  const processingDeadline = Date.now() + (exactReplay ? 93 : 40) * 60_000;
   for (const tweet of tweets.sort(compareChinaQueue)) {
     try {
       const qualified = qualifyTweet(tweet);
@@ -1628,14 +1670,21 @@ export async function run() {
       }
       counters.qualified += 1;
       const priorCandidate = await existingCandidate(tweet);
+      if (exactReplay) {
+        const status = replay0431Disposition(priorCandidate);
+        if (status !== "eligible") {
+          results.push({tweetId:tweet.id,status,articleId:priorCandidate?.article_id || null});
+          continue;
+        }
+      }
       if (priorCandidate && !inForwardScope(priorCandidate)) {counters.duplicate++;results.push({tweetId:tweet.id,status:'historical-not-reprocessed'});continue;}
       if (priorCandidate?.ai_payload?.manual_editor_lock) {counters.review_required++;results.push({tweetId:tweet.id,status:'editor-locked'});continue;}
-      if (priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified)) {
+      if (!exactReplay && priorCandidate?.ai_payload?.quality_hold === true && !shouldRetryCandidate(priorCandidate, qualified)) {
         counters.review_required += 1;
         results.push({ tweetId: tweet.id, status: "quality-held", articleId: priorCandidate.article_id });
         continue;
       }
-      const retryCandidate = shouldRetryCandidate(priorCandidate, qualified);
+      const retryCandidate = exactReplay || shouldRetryCandidate(priorCandidate, qualified);
       if (chinaPostMaterialRetryEligible(priorCandidate,qualified)) {
         tweet.china_post_material_retry=true;
         const saved=priorCandidate.ai_payload?.last_generated_draft;
@@ -1648,7 +1697,7 @@ export async function run() {
       }
       if (priorCandidate && priorCandidate.decision !== "failed" && !retryCandidate) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-pool", decision: priorCandidate.decision }); continue; }
       const priorArticle = await existingArticle(tweet);
-      if (priorArticle?.status === "published" || (priorArticle && !retryCandidate && priorCandidate?.decision !== "failed")) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-article", articleId: priorArticle.id }); continue; }
+      if (priorArticle?.status === "published" || (priorArticle && !retryCandidate && priorCandidate?.decision !== "failed")) { counters.duplicate += 1; results.push({ tweetId: tweet.id, status: "duplicate-article", articleId: priorArticle.id }); if(exactReplay && priorCandidate?.id) await patchCandidate(priorCandidate.id,{decision:"published",article_id:priorArticle.id,processed_at:new Date().toISOString()}); continue; }
       const isRen = cleanText(tweet.topic_key, 100) === REN_ZHENGFEI_TOPIC;
       const renSourceDuplicate = isRen ? findRenEventDuplicate(qualified.text, recentRenArticles) : null;
       if (renSourceDuplicate) {
@@ -1659,7 +1708,7 @@ export async function run() {
         continue;
       }
       const pendingReason = chinaBatchLimitReason({published:counters.published, attempts:processingAttempts,
-        max:MAX_PUBLISH, deadline:processingDeadline, resourceStop});
+        max:exactReplay ? REPLAY_0431_IDS.length : MAX_PUBLISH, deadline:processingDeadline, resourceStop});
       if (pendingReason) {
         const saved = priorCandidate || await createCandidate(tweet, qualified, pendingReason);
         if (!DRY_RUN && !saved?.id) throw new Error("未取得待续采编记录的保存确认");
@@ -1671,7 +1720,17 @@ export async function run() {
       const candidate = priorCandidate || await createCandidate(tweet, qualified);
       if (!DRY_RUN && !candidate?.id) throw new Error("未取得采编记录的保存确认");
       processingAttempts += 1;
-      await patchCandidate(candidate?.id, { updated_at: new Date().toISOString(),
+      if (exactReplay) {
+        const claimed = await supabase("news_candidates", {method:"PATCH", query:{id:`eq.${candidate.id}`,
+          updated_at:`eq.${candidate.updated_at}`, decision:`eq.${candidate.decision}`},
+          body:{updated_at:new Date().toISOString(),ai_payload:{...candidate.ai_payload,china_replay_0431:REPLAY_0431_KEY}},
+          prefer:"return=representation"});
+        if (!claimed?.length) {
+          results.push({tweetId:tweet.id,status:"candidate-changed-during-replay"});
+          continue;
+        }
+        candidate.ai_payload = claimed[0].ai_payload;
+      } else await patchCandidate(candidate?.id, { updated_at: new Date().toISOString(),
         ...(candidate?.ai_payload?.status === "batch_pending" ? {ai_payload:{...candidate.ai_payload, status:"queued"}} : {}) });
       console.log(JSON.stringify({event:"processing", tweetId:tweet.id, attempt:processingAttempts, version:PROCESSING_VERSION}));
       try {
@@ -1747,7 +1806,7 @@ export async function run() {
     }
   }
   const chrt = await syncPublishedArticlesToChrt();
-  const report = { pipeline: PIPELINE, processingVersion: PROCESSING_VERSION, renZhengfeiCollection: "paused_by_editor", mode: DRY_RUN ? "dry-run" : "auto-publish", checkedAt: new Date().toISOString(), lookbackHours: LOOKBACK_HOURS, processingAttempts, collectionError: collectionError ? cleanText(collectionError.message,800) : null, ...counters, filteredReasons, chrt, results };
+  const report = { pipeline: PIPELINE, processingVersion: PROCESSING_VERSION, renZhengfeiCollection: "paused_by_editor", mode: DRY_RUN ? "dry-run" : exactReplay ? "exact-0431-replay" : "auto-publish", checkedAt: new Date().toISOString(), lookbackHours: LOOKBACK_HOURS, processingAttempts, collectionError: collectionError ? cleanText(collectionError.message,800) : null, ...counters, filteredReasons, chrt, results };
   console.log(JSON.stringify(report, null, 2));
   if (providerCreditFailure) throw providerCreditFailure;
   if (collectionError) throw collectionError;

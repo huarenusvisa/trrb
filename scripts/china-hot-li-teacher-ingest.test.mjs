@@ -748,10 +748,10 @@ test('新的原帖材料可成为有归属的普通报道，不需要第二个�
   assert.doesNotMatch(article.content,/^网传消息称/);
   assert.equal(reviewNewChinaPostMaterial(article,tweet,qualified,now),true);
   assert.equal(buildPublishedArticle(tweet,qualified,article).metadata.freshness_basis,"new_china_post_material");
-  const held={decision:"review_required",decision_reason:"时效证据不足，仍待复核",raw_payload:{source_created_at:tweet.created_at}};
+  const held={decision:"review_required",decision_reason:"时效证据不足，仍待复核",raw_payload:{source_created_at:tweet.created_at},ai_payload:{automatic_review_version:"ordinary-auto-review-20261129-v2",quality_hold:true,automatic_retry_exhausted:true}};
   assert.equal(shouldRetryCandidate(held,qualified,now),true);
-  assert.equal(shouldRetryCandidate({...held,ai_payload:{china_post_material_version:"china-original-material-20261203-v1"}},qualified,now),false);
-  assert.equal(shouldRetryCandidate({...held,ai_payload:{manual_editor_lock:true}},qualified,now),false);
+  assert.equal(shouldRetryCandidate({...held,ai_payload:{...held.ai_payload,china_post_material_version:"china-original-material-20261203-v1"}},qualified,now),false);
+  assert.equal(shouldRetryCandidate({...held,ai_payload:{...held.ai_payload,manual_editor_lock:true}},qualified,now),false);
   for(const suspect of [
     {...tweet, original_x_post:false},
     {...tweet, referenced_tweets:[{type:"quoted",id:"999"}]},

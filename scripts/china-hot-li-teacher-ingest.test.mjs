@@ -60,7 +60,7 @@ test('补写不足可以继续补齐，不能靠重复段落或素材不足标�
   const ungrounded={...draft,content:qualityBody,editorial_review:{...editorial_review,grounded:false}};
   assert.throws(()=>assertPublicationQuality(chinaTweet,ungrounded),/采编质量拦截/);
 });
-const editorial_review = { fresh_hot_event:true,freshness_evidence:"原文与原始公告支持本次新进展", independent_sources:true,data_verified:true,data_context:true,news_upstream:true,news_downstream:true,event_upstream:true,event_downstream:true,reader_impact_examined:true, single_event: true, grounded: true, sufficient: true, image_relevant: true, court_status_correct: true, depth_appropriate: true, analysis_grounded: true, source_chain_complete: true, cover_index: 0, image_description: "校方公布的开学安排通知", reason: "输入材料支持成稿" };
+const editorial_review = { reader_flow_ok: true, reader_flow_issue: "", fresh_hot_event:true,freshness_evidence:"原文与原始公告支持本次新进展", independent_sources:true,data_verified:true,data_context:true,news_upstream:true,news_downstream:true,event_upstream:true,event_downstream:true,reader_impact_examined:true, single_event: true, grounded: true, sufficient: true, image_relevant: true, court_status_correct: true, depth_appropriate: true, analysis_grounded: true, source_chain_complete: true, cover_index: 0, image_description: "校方公布的开学安排通知", reason: "输入材料支持成稿" };
 
 const chinaTweet = {
   id: "123", created_at: new Date(Date.now()-60000).toISOString(), lang: "zh",
@@ -770,4 +770,31 @@ test('新的原帖材料可成为有归属的普通报道，不需要第二个�
 test('非时间戳替代路径也阻止无可靠材料支撑的严重个人指控',()=>{
   const article={title:"重庆学校教职员工被指行贿",summary:"标题涉及未经独立支持的个人指控。",content:qualityBody,editorial_depth:"standard",appears_old_news:false,editorial_review};
   assert.throws(()=>buildPublishedArticle(chinaTweet,qualifyTweet(chinaTweet),article),/严重个人指控|栏目不一致/);
+});
+
+test("中国报道缺失或未通过可读性评价时不放行，其他路由不受影响", async()=>{
+  const {chinaReaderFlowPassed}=await import("./china-hot-li-teacher-ingest.mjs");
+  assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{grounded:true}}),false);
+  assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{reader_flow_ok:false,reader_flow_issue:"先出现一串拍品编号，导语未讲撤拍"}}),false);
+  assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{reader_flow_ok:true}}),true);
+  assert.equal(chinaReaderFlowPassed({route:"us-politics"},{editorial_review:{}}),true);
+});
+
+test("编辑描述具体难读段落；自动重写一遍后仍不通过则不发", async t=>{
+  let writes=0, reviews=0;
+  t.mock.method(globalThis,"fetch",async(_url,options)=>{
+    const input=JSON.parse(options.body);
+    if(input.text.format.name==="china_hot_editorial_review"){
+      reviews++;
+      assert.match(input.instructions,/第一次看到这条消息/);
+      assert.ok(input.text.format.schema.required.includes("reader_flow_ok"));
+      return Response.json({output_text:JSON.stringify({...editorial_review,reader_flow_ok:false,reader_flow_issue:"首段堆术语，没有先交代校门发生了什么"})});
+    }
+    writes++;
+    if(writes===2) assert.match(input.input[0].content[0].text,/首段堆术语/);
+    return Response.json({output_text:JSON.stringify({title:"高中教学楼密集栅栏引发讨论",summary:"学生分享教学楼画面。",content:"一位学生分享高中教学楼的视频，楼梯间向上可见密集栅栏。"+qualityBody.slice(10),seo_keywords:"校园,教学楼",appears_old_news:false,old_news_reason:"",source_sufficient:true,rejection_reason:""})});
+  });
+  await assert.rejects(generateArticle(qualifyTweet(socialExamples[1]), {...socialExamples[1], created_at:chinaTweet.created_at,media:chinaTweet.media}),/可读性复核未通过.*首段堆术语/);
+  assert.equal(writes,2);
+  assert.equal(reviews,2);
 });

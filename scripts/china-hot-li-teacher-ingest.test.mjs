@@ -4,7 +4,7 @@ import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
+import { chinaArticleFreshnessOptions, reviewNewChinaPostMaterial, polishChinaSourceLead, buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
 
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
@@ -734,4 +734,40 @@ test('时长、处理额度与模型额度只产生分批等待原因，不是�
   assert.equal(chinaBatchLimitReason({...initial,published:32}),'publication-batch-limit');
   assert.equal(chinaBatchLimitReason({...initial,now:101}),'time-batch-limit');
   assert.equal(chinaBatchLimitReason({...initial,resourceStop:'budget-deferred'}),'budget-deferred');
+});
+
+test('新的原帖材料可成为有归属的普通报道，不需要第二个来源或模板前缀',()=>{
+  const now=Date.now();
+  const tweet={id:"2128343468452053113",created_at:new Date(now-120_000).toISOString(),original_x_post:true,source_username:"whyyoutouzhele",text:"重庆某中学的学生投稿反映学校改变晚自习教室分配。随附校内安排表列出了三个教学楼的值班地点和使用范围，学生称不同年级将分开使用，因此有家长希望核对接送入口。"};
+  const qualified=qualifyTweet(tweet);
+  const article={title:"学生投稿反映重庆一所学校调整晚自习教室安排",summary:"不同年级使用的教学楼分开，学生贴出安排表。",content:"随附材料列出值班地点，学生提出如何核对接送入口。\n\n"+qualityBody,editorial_depth:"standard",appears_old_news:false};
+  const option=chinaArticleFreshnessOptions(tweet,qualified,article,now).at(-1);
+  assert.equal(option.kind,"new_china_post_material");
+  article.editorial_review={...editorial_review, independent_sources:false,source_chain_complete:false,attributed_source:true,attribution_evidence:"导语自然说清是随附材料和学生的反映",freshness_post_material:true,freshness_evidence_index:option.index,freshness_source_url:option.url,freshness_quote:option.quote,freshness_event_date:option.published_at};
+  assert.equal(polishChinaSourceLead(article,tweet),false);
+  assert.doesNotMatch(article.content,/^网传消息称/);
+  assert.equal(reviewNewChinaPostMaterial(article,tweet,qualified,now),true);
+  assert.equal(buildPublishedArticle(tweet,qualified,article).metadata.freshness_basis,"new_china_post_material");
+  const held={decision:"review_required",decision_reason:"时效证据不足，仍待复核",raw_payload:{source_created_at:tweet.created_at},ai_payload:{automatic_review_version:"ordinary-auto-review-20261129-v2",quality_hold:true,automatic_retry_exhausted:true}};
+  assert.equal(shouldRetryCandidate(held,qualified,now),true);
+  assert.equal(shouldRetryCandidate({...held,ai_payload:{...held.ai_payload,china_post_material_version:"china-original-material-20261203-v1"}},qualified,now),false);
+  assert.equal(shouldRetryCandidate({...held,ai_payload:{...held.ai_payload,manual_editor_lock:true}},qualified,now),false);
+  for(const suspect of [
+    {...tweet, original_x_post:false},
+    {...tweet, referenced_tweets:[{type:"quoted",id:"999"}]},
+    {...tweet, created_at:new Date(now-25*3600_000).toISOString()},
+    {...tweet, text:tweet.text+"这是旧视频重新流传。"},
+    {...tweet, text:tweet.text+"这张照片拍摄于2020年1月8日。"},
+    {...tweet, text:tweet.text+"有人声称一名教师有婚外情。"},
+  ])assert.equal(reviewNewChinaPostMaterial(article,suspect,qualifyTweet(suspect),now),false);
+  for(const change of [{freshness_post_material:false},{freshness_quote:"改写而非原话"},{freshness_source_url:"https://x.com/another/status/123"},{freshness_event_date:new Date(now).toISOString()},{grounded:false}]){
+    assert.equal(reviewNewChinaPostMaterial({...article,editorial_review:{...article.editorial_review,...change}},tweet,qualified,now),false);
+  }
+  assert.equal(reviewNewChinaPostMaterial({...article,title:"重庆学校今天已经改了教室",content:qualityBody},tweet,qualified,now),false);
+  assert.throws(()=>buildPublishedArticle(tweet,qualified,{...article,content:"照片里可见教学楼安排。"}),/800/);
+});
+
+test('非时间戳替代路径也阻止无可靠材料支撑的严重个人指控',()=>{
+  const article={title:"重庆学校教职员工被指行贿",summary:"标题涉及未经独立支持的个人指控。",content:qualityBody,editorial_depth:"standard",appears_old_news:false,editorial_review};
+  assert.throws(()=>buildPublishedArticle(chinaTweet,qualifyTweet(chinaTweet),article),/严重个人指控|栏目不一致/);
 });

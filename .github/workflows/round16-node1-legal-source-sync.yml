@@ -2,22 +2,42 @@ name: 美国官方判例与法律源增量同步
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/round16-node1-legal-source-sync.yml'
+      - '.github/workflows/round16-node2-unified-db-sync.yml'
+      - '.github/workflows/round16-node3-ai-incremental-grounding.yml'
+      - 'scripts/round15-node1-supreme-court-collector.mjs'
+      - 'scripts/round15-node3-bia-precedent-collector.mjs'
+      - 'scripts/round16-legal-source-isolation*'
+      - 'scripts/bia-precedent-pdf-verification*'
   schedule:
-    # Weekday mornings in New York. Collectors keep only genuine upstream
-    # changes, so a source timestamp by itself never creates a fake update.
     - cron: '17 13 * * 1-5'
 
 permissions:
-  contents: write
-
-concurrency:
-  group: trrb-round16-node1-legal-source-sync
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  collect-and-verify:
+  regression:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/round16-legal-source-isolation.test.mjs
+
+  collect-and-verify:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: trrb-round16-node1-legal-source-sync
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,52 +45,111 @@ jobs:
           node-version: 22
 
       - name: 同步美国最高法院官方判决
+        id: scotus
+        timeout-minutes: 4
+        continue-on-error: true
         run: node scripts/round15-node1-supreme-court-collector.mjs --write-data
 
       - name: 同步13个联邦巡回上诉法院官方判决
+        id: circuits
+        timeout-minutes: 4
+        continue-on-error: true
         run: node scripts/round15-node2-circuit-opinion-collector.mjs
 
+      - name: 确认BIA判决PDF文本工具
+        id: bia_tools
+        timeout-minutes: 3
+        continue-on-error: true
+        run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+
       - name: 同步BIA公开先例裁决
+        if: steps.bia_tools.outcome == 'success'
+        id: bia
+        timeout-minutes: 4
+        continue-on-error: true
         run: node scripts/round15-node3-bia-precedent-collector.mjs
 
       - name: 同步白宫行政命令
+        id: whitehouse
+        timeout-minutes: 4
+        continue-on-error: true
         run: node scripts/round15-node4-whitehouse-executive-orders.mjs
 
       - name: 同步Federal Register Final Rule
+        id: register
+        timeout-minutes: 4
+        continue-on-error: true
         run: node scripts/round15-node5-federal-register-final-rules.mjs
 
       - name: 验收五大官方法律源触发链
+        id: audit
+        continue-on-error: true
         run: node scripts/round16-node1-legal-source-sync-audit.mjs
 
-      - name: 官方源数据变化时统一提交
-        if: success()
+      - name: 只提交本轮已通过的官方源
+        id: commit
+        env:
+          SCOTUS: ${{ steps.scotus.outcome }}
+          CIRCUITS: ${{ steps.circuits.outcome }}
+          BIA: ${{ steps.bia.outcome }}
+          WHITEHOUSE: ${{ steps.whitehouse.outcome }}
+          REGISTER: ${{ steps.register.outcome }}
         run: |
           set -euo pipefail
           git config user.name "TRRB Round16 Legal Sync Bot"
           git config user.email "actions@users.noreply.github.com"
-          git add \
-            data/legal/supreme-court-latest.json \
-            data/legal/circuit-opinions-latest.json \
-            data/legal/bia-precedent-latest.json \
-            data/legal/whitehouse-executive-orders-latest.json \
-            data/legal/federal-register-final-rules-latest.json
+          stage_source() {
+            local status=$1 file=$2
+            if [ "$status" = success ]; then
+              git add -- "$file"
+            else
+              git restore -- "$file"
+              printf 'Source failed (%s); preserved existing %s\n' "$status" "$file"
+            fi
+          }
+          stage_source "$SCOTUS" data/legal/supreme-court-latest.json
+          stage_source "$CIRCUITS" data/legal/circuit-opinions-latest.json
+          stage_source "$BIA" data/legal/bia-precedent-latest.json
+          stage_source "$WHITEHOUSE" data/legal/whitehouse-executive-orders-latest.json
+          stage_source "$REGISTER" data/legal/federal-register-final-rules-latest.json
           if git diff --cached --quiet -I '"generatedAt"'; then
-            echo "Only generatedAt timestamps changed; no commit required."
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if git diff --cached --quiet; then
-            echo "Five-source legal datasets already converged; no commit required."
-          else
-            git commit -m "Round 16: sync five official legal sources"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+          git commit -m "Round 16: sync independently verified official legal sources"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
 
-      - name: 保存节点1验收报告
+      - name: 交棒既有统一法律库同步
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run round16-node2-unified-db-sync.yml --ref main
+
+      - name: 保存各源验收报告
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: round16-node1-legal-source-sync
-          path: round16-node1-legal-source-sync-audit.json
+          path: |
+            round15-node*-audit.json
+            round16-node1-legal-source-sync-audit.json
           if-no-files-found: warn
           retention-days: 30
+
+      - name: 如实标记失败源，不撤销已核数据
+        if: always()
+        env:
+          SCOTUS: ${{ steps.scotus.outcome }}
+          CIRCUITS: ${{ steps.circuits.outcome }}
+          BIA: ${{ steps.bia.outcome }}
+          WHITEHOUSE: ${{ steps.whitehouse.outcome }}
+          REGISTER: ${{ steps.register.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+        run: |
+          printf 'SCOTUS=%s circuits=%s BIA=%s White House=%s Federal Register=%s audit=%s\n' \
+            "$SCOTUS" "$CIRCUITS" "$BIA" "$WHITEHOUSE" "$REGISTER" "$AUDIT"
+          for outcome in "$SCOTUS" "$CIRCUITS" "$BIA" "$WHITEHOUSE" "$REGISTER" "$AUDIT"; do
+            test "$outcome" = success || exit 1
+          done

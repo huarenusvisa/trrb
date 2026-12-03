@@ -6,18 +6,18 @@ on:
     branches: [main]
     paths:
       - 'data/legal/unified-legal-authorities-latest.json'
-      - '.github/workflows/round16-node3-ai-incremental-grounding.yml'
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: trrb-round16-node3-ai-grounding
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   analyze-audit-production:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -43,13 +43,30 @@ jobs:
         run: |
           git config user.name 'TRRB Round16 Legal AI Bot'
           git config user.email 'actions@users.noreply.github.com'
-          git add data/legal/legal-ai-analysis-latest.json round16-node3-ai-incremental-grounding-audit.json
-          if git diff --cached --quiet; then
+          if git diff --quiet -- data/legal/legal-ai-analysis-latest.json; then
             echo 'No AI legal analysis changes to commit.'
           else
+            git add data/legal/legal-ai-analysis-latest.json round16-node3-ai-incremental-grounding-audit.json
             git commit -m 'Round 16 node3: sync grounded incremental Chinese legal analyses'
             git pull --rebase origin main
             git push origin HEAD:main
+          fi
+      - name: 交棒既有法律库生产桥
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXPECTED=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').datasetVersion")
+          if node --input-type=module - "$EXPECTED" <<'NODE'
+          const expected = process.argv[2];
+          try {
+            const r = await fetch('https://trrb.net/data/legal/legal-ai-analysis-latest.json', { signal: AbortSignal.timeout(10000), headers: {'cache-control':'no-cache'} });
+            process.exitCode = r.ok && (await r.json()).datasetVersion === expected ? 0 : 1;
+          } catch { process.exitCode = 1; }
+          NODE
+          then
+            echo 'The audited legal version is already public.'
+          else
+            gh workflow run legal-synchronized-production-bridge.yml --ref main
           fi
       - name: 验证生产AI解析数据版本
         run: |

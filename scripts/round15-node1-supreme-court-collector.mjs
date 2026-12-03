@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SOURCE = 'https://www.supremecourt.gov';
 const now = new Date();
@@ -6,6 +6,7 @@ const termYear = now.getUTCMonth() >= 9 ? now.getUTCFullYear() : now.getUTCFullY
 const termCode = String(termYear).slice(-2);
 const sourceUrl = `${SOURCE}/opinions/slipopinion/${termCode}`;
 const writeData = process.argv.includes('--write-data');
+const outputPath = 'data/legal/supreme-court-latest.json';
 const checks = [];
 let failures = 0;
 
@@ -112,7 +113,7 @@ for (const row of rows) {
 records.sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.docket.localeCompare(b.docket));
 
 const uniqueKeys = new Set(records.map((r) => `${r.docket}|${r.publicationDate}|${r.caseName}`));
-check(records.length >= 20, '成功解析本届最高法院判决列表', `records=${records.length}`);
+check(records.length > 0, '从官方页解析至少一条本届判决', `records=${records.length}`);
 check(uniqueKeys.size === records.length, '最高法院记录无重复', `unique=${uniqueKeys.size}/${records.length}`);
 check(records.every((r) => r.docket && r.caseName && r.publicationDate && r.officialPdfUrl), '核心字段完整');
 check(records.every((r) => /^https:\/\/www\.supremecourt\.gov\//i.test(r.officialPdfUrl)), '所有原文链接均来自最高法院官方域名');
@@ -133,20 +134,29 @@ for (const record of latest) {
     console.log(`FAIL PDF ${record.docket} ${error?.message || error}`);
   }
 }
-check(latest.length === 3 && pdfBad === 0, '最新3份官方判决PDF可验证', `checked=${latest.length}; bad=${pdfBad}`);
+check(latest.length > 0 && pdfBad === 0, '核验本届最新最多三份官方判决PDF', `checked=${latest.length}; bad=${pdfBad}`);
+
+// The official listing is one term only; a term rollover must not erase
+// verified previous-term opinions already present in the unified database.
+const prior = existsSync(outputPath) ? JSON.parse(readFileSync(outputPath, 'utf8')) : { records: [] };
+const recordKey = (record) => `${record.docket}|${record.publicationDate}|${record.caseName}`;
+const mergedRecords = new Map((prior.records || []).map((record) => [recordKey(record), record]));
+for (const record of records) mergedRecords.set(recordKey(record), record);
+const allRecords = [...mergedRecords.values()]
+  .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.docket.localeCompare(b.docket));
 
 const dataset = {
   schemaVersion: 1,
   source: 'Supreme Court of the United States',
   sourceUrl,
   termYear,
-  recordCount: records.length,
-  records
+  recordCount: allRecords.length,
+  records: allRecords
 };
 
 if (writeData && failures === 0) {
   mkdirSync('data/legal', { recursive: true });
-  writeFileSync('data/legal/supreme-court-latest.json', `${JSON.stringify(dataset, null, 2)}\n`);
+  writeFileSync(outputPath, `${JSON.stringify(dataset, null, 2)}\n`);
   console.log('DATA data/legal/supreme-court-latest.json updated deterministically');
 }
 

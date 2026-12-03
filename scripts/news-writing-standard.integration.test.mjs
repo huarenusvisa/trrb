@@ -45,3 +45,18 @@ test('restored collector queries the account within twenty-four hours and retain
 test('normal publication still rejects truncated US briefs',()=>{
  assert.throws(()=>assertPublicationQuality({media:[]},{title:'台湾首批美制战机交付',content:'美国对台军购66架F-16V(Block',editorial_depth:'brief',publication_scope:'topic_only'}),/800/);
 });
+
+test('共享语言检查拦截双重归因和病句，但不机械数逗号',()=>{
+ const fails=[
+  '据联合早报报道，2026年12月3日，据路透社报道，东部战区近日公布了消息。',
+  '配图说明：听证会资料图片。\n\n据美国参议院银行委员会公开证词报道，黄仁勋出席了听证会。',
+  '根据网友投稿的现场视频缩略图显示，现场有人停留。'
+ ];
+ for(const s of fails)assert.ok(standard.readerLeadErrors(s).length,s);
+ for(const s of [
+  '邦瀚斯12月2日确认撤下三件青铜器。图录公开后，有人比对了两张照片。',
+  '根据报告显示的比例，这批商品占当月成交的一成。',
+  '据联合早报报道，青铜器已撤拍。路透社稍早也报道了此事。',
+  '他在巴黎、伦敦和纽约工作过，返乡后教书。'
+ ])assert.deepEqual(standard.readerLeadErrors(s),[],s);
+});

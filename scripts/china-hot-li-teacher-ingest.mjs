@@ -1090,13 +1090,14 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
     if (dailyDeep) throw qualityError(deepQualityErrors(article,tweet.context_research).join("；"));
     return generateArticle(qualified, tweet, 0, {...article,rewrite_reason:"深度数据或上下游材料未通过独立复核："+deepQualityErrors(article,tweet.context_research).join("；")}, "standard");
   }
-  if (!chinaReaderFlowPassed(qualified, article)) {
-    const issue=cleanText(article.editorial_review?.reader_flow_issue,400) || "标题导语或段落衔接未通过可读性复核";
+  const leadErrors=writingStandard.readerLeadErrors(article.content);
+  if (leadErrors.length || !chinaReaderFlowPassed(qualified, article)) {
+    const issue=leadErrors.join("；") || cleanText(article.editorial_review?.reader_flow_issue,400) || "标题导语或段落衔接未通过可读性复核";
     if (!tweet.reader_flow_rewrite_attempted) {
       tweet.reader_flow_rewrite_attempted=true;
       return generateArticle(qualified,tweet,0,{...article,rewrite_reason:`可读性复核：${issue}`},mode);
     }
-    throw qualityError(`中国热门头条可读性复核未通过：${issue}`);
+    throw qualityError(`新闻可读性复核未通过：${issue}`);
   }
   assertPublicationQuality(tweet, article);
   if (!dailyDeep) logDepthOutcome(tweet.context_research,article.editorial_depth,bodyCharacterCount(article.content));
@@ -1142,7 +1143,7 @@ async function reviewArticle(qualified, tweet, article, previousReview=null) {
 }
 
 // The writer and the independent reviewer use the same reader-facing standard.
-const CHINA_READABLE_REPORT_INSTRUCTIONS = "\n中国热门头条写给第一次听说这件事的读者。标题先写谁或哪里发生了什么，重要结果再放后面；导语在一小段内交代这次发生的事和最关键细节，别先讲编号、文号、机构全称、核查步骤或一串日期。专有词第一次出现就用一句日常中文解释，后面用简短称呼。正文按事情相继发生的顺序或两三条清楚的线索铺开，每段推进一件新事，承接上一段；用具体人物、动作、记录和影响来补背景。句子当断则断，不把几个因果堆成一句，也不为断句机械加逗号。不自问自答、不训读者，不轮番列‘不能说明什么’，不写‘值得关注’式空话，不在结尾重述导语。需要交代不确定性时，在相关事实旁自然说清一次。字数、事实与时效标准不变，不能靠反复表述凑够800字。";
+const CHINA_READABLE_REPORT_INSTRUCTIONS = "\n中国热门头条写给第一次听说这件事的读者。标题先写谁或哪里发生了什么，重要结果再放后面；导语在一小段内交代这次发生的事和最关键细节，别先讲编号、文号、机构全称、核查步骤或一串日期。专有词第一次出现就用一句日常中文解释，后面用简短称呼。正文按事情相继发生的顺序或两三条清楚的线索铺开，每段推进一件新事，承接上一段；用具体人物、动作、记录和影响来补背景。句子当断则断，不把几个因果堆成一句。不要用逗号切开简单的主语和谓语，或在一个紧密短语里制造停顿；两个完整意思就分成两句。逗号本身不是坏事，不按数量硬删。不自问自答、不训读者，不轮番列‘不能说明什么’，不写‘值得关注’式空话，不在结尾重述导语。需要交代不确定性时，在相关事实旁自然说清一次。字数、事实与时效标准不变，不能靠反复表述凑够800字。";
 const CHINA_READER_REVIEW = "\n对中国新闻增加成稿自查。把自己当第一次看到这条消息的读者，先只读标题和第一段：能否说出谁做了什么、为什么现在要看？再顺读全文：句子是否顺口，前后是不是同一条线，有无术语抢在故事前、段落重复、编审口吻或只换词重说。如果明显存在一项，reader_flow_ok=false；reader_flow_issue指出具体句子或段落并说怎么改。事实过关不能抵消可读性失败。两项均不得出现在公开正文。";
 export function chinaReaderFlowPassed(qualified, article) {
   return qualified?.route !== "china" || article?.editorial_review?.reader_flow_ok === true;
@@ -1223,7 +1224,7 @@ export async function recheckRetainedArticle(qualified, tweet) {
     article.editorial_review = await reviewArticle(qualified,tweet,article,article.editorial_review);
   }
   // Retained copy was written under older rules; allow a fresh rewrite rather than releasing it.
-  if (!chinaReaderFlowPassed(qualified,article)) return null;
+  if (writingStandard.readerLeadErrors(article.content).length || !chinaReaderFlowPassed(qualified,article)) return null;
   assertPublicationQuality(tweet,article);
   return article;
 }

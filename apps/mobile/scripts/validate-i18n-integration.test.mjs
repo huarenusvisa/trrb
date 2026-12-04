@@ -376,7 +376,7 @@ test('localizes homepage topic entries and legal detail chrome while preserving 
   for (const key of ['legal.detailLoading', 'legal.detailDocket', 'legal.detailChineseAnalysis', 'legal.detailAnalysisUnavailable', 'legal.detailOpenOfficial', 'legal.detailShare']) {
     assert.ok(legal.includes(`t('${key}'`), `legal detail must translate ${key}`);
   }
-  assert.match(home, /latest \? titleFor\(latest\) : t\(topic\.key === 'taiwan' \? topic\.subtitleKey : 'home\.topicLoading'\)/);
+  assert.match(home, /latest \? latest\.title : t\(topic\.key === 'bia' \|\| topic\.key === 'taiwan' \? topic\.subtitleKey : 'home\.topicLoading'\)/);
   assert.match(legal, /record\.title \|\| record\.citation/);
   assert.match(legal, /analysis\.summary/);
   assert.match(legal, /analysis\.disclaimer/);

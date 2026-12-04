@@ -1,3 +1,4 @@
+import { useBiaArticles } from '../../src/hooks/useBiaArticles';
 import { knowledgePortals } from '../../src/navigation/knowledge-portals';
 import { ReaderServices } from '../../src/components/ReaderServices';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -39,6 +40,7 @@ const newsSections = [
 ] as const satisfies ReadonlyArray<{ key: string; titleKey: MessageKey; category: string; aliases: readonly string[] }>;
 
 const topicCards = [
+  { key: 'bia', titleKey: 'home.topicBiaTitle', subtitleKey: 'home.topicBiaSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp', url: 'https://trrb.net/bia' },
   { key: 'taiwan', titleKey: 'home.topicTaiwanTitle', subtitleKey: 'home.topicTaiwanSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://trrb.net/assets/topic-focus/taiwan-strait-2026-map.jpg?v=20261022', url: 'https://trrb.net/taiwan-strait-2026/' },
   {
     key: 'trump',
@@ -65,7 +67,7 @@ const topicCards = [
     url: 'https://trrb.net/midterm-elections',
   },
 
-] as const satisfies ReadonlyArray<{ key: 'taiwan' | 'trump' | 'xi' | 'election'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string; url: string }>;
+] as const satisfies ReadonlyArray<{ key: 'bia' | 'taiwan' | 'trump' | 'xi' | 'election'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string; url: string }>;
 
 const portalSections = [
   {
@@ -143,6 +145,7 @@ function articleDate(item: NewsArticle, locale: string) {
 }
 
 export default function HomeScreen() {
+  const biaArticles = useBiaArticles();
   const { languageChoicePending, locale, setPreference, t } = useI18n();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -326,11 +329,12 @@ export default function HomeScreen() {
   }, [imagePrefetchQueue]);
 
   const topicLatest = useMemo(() => ({
+    bia: biaArticles[0],
     taiwan: articles.find((item) => item.topic_key === 'taiwan-strait-2026'),
     trump: articles.find((item) => item.title.includes('特朗普')),
     xi: articles.find((item) => item.editorial_topics?.includes('xi')), 
     election: articles.find((item) => item.title.includes('中期选举') || item.title.includes('选举')),
-  }), [articles]);
+  }), [articles, biaArticles]);
   const titleFor = (article: NewsArticle) => article.title;
   const weatherInfo = weatherLabel(weather.code, weather.isDay);
   const dateLabel = useMemo(() => new Intl.DateTimeFormat(localeDateTag(locale), { month: 'numeric', day: 'numeric', weekday: 'short', timeZone: 'America/New_York' }).format(new Date()), [locale]);
@@ -547,13 +551,13 @@ export default function HomeScreen() {
           {topicCards.map((topic) => {
             const latest = topicLatest[topic.key];
             return (
-              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} accessibilityState={{ disabled: externalBusy }} disabled={externalBusy} style={[styles.focusCard, topic.key === 'trump' ? styles.focusTrump : topic.key === 'xi' ? styles.focusXi : styles.focusElection]} onPress={() => topic.key === 'taiwan' ? router.push({ pathname: '/knowledge', params: { kind: 'taiwan' } }) : openTopic(topic.url, t(topic.titleKey))}>
+              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} accessibilityState={{ disabled: externalBusy }} disabled={externalBusy} style={[styles.focusCard, topic.key === 'trump' ? styles.focusTrump : topic.key === 'xi' ? styles.focusXi : styles.focusElection]} onPress={() => topic.key === 'taiwan' ? router.push({ pathname: '/knowledge', params: { kind: 'taiwan' } }) : topic.key === 'bia' ? router.push({ pathname: '/knowledge', params: { kind: 'bia' } }) : openTopic(topic.url, t(topic.titleKey))}>
                 <NewsImage uri={showDeferredImages ? topic.image : undefined} style={styles.focusImage} testID={`home-topic-image-${topic.key}`} priority="low" />
                 <View style={styles.focusBody}>
                   <Text style={styles.focusTitle}>{t(topic.titleKey)}</Text>
                   <Text style={styles.focusSub}>{t(topic.subtitleKey)}</Text>
                   <View style={styles.focusStatusRow}><View style={styles.focusStatusDot} /><Text style={styles.focusStatus}>{t(topic.statusKey)}</Text></View>
-                  <Text style={styles.focusLatest} numberOfLines={1}>{latest ? titleFor(latest) : t(topic.key === 'taiwan' ? topic.subtitleKey : 'home.topicLoading')}</Text>
+                  <Text style={styles.focusLatest} numberOfLines={1}>{latest ? latest.title : t(topic.key === 'bia' || topic.key === 'taiwan' ? topic.subtitleKey : 'home.topicLoading')}</Text>
                 </View>
                 <Text style={styles.focusArrow}>›</Text>
               </Pressable>

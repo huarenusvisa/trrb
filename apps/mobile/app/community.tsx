@@ -1,3 +1,4 @@
+import { useBiaArticles } from '../src/hooks/useBiaArticles';
 import { useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect } from 'expo-router';
@@ -27,6 +28,7 @@ const categoryFilters: Array<CommunityCategory | ''> = ['', ...Object.keys(categ
 
 export default function CommunityScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { locale, t } = useI18n();
+  const biaArticles = useBiaArticles();
   const [items, setItems] = useState<CommunityPost[]>([]);
   const [category, setCategory] = useState<CommunityCategory | ''>('');
   const [loading, setLoading] = useState(true);
@@ -130,6 +132,10 @@ export default function CommunityScreen({ embedded = false }: { embedded?: boole
     setLoading(true);
     setRefreshing(false);
   };
+  const feed = [
+    ...items.map(post => ({ kind: 'post' as const, post, date: post.created_at })),
+    ...(category ? [] : biaArticles.map(article => ({ kind: 'bia' as const, article, date: article.published_at }))),
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const compose = () => router.push(signedIn ? '/community-compose' : '/auth');
   const toggleLike = async (post: CommunityPost) => {
     if (!signedIn) { router.push('/auth'); return; }
@@ -158,6 +164,7 @@ export default function CommunityScreen({ embedded = false }: { embedded?: boole
       </Pressable>
     </View>
     <ScrollView horizontal style={styles.filterStrip} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
+      <Pressable accessibilityRole="link" style={styles.filter} onPress={() => router.push({ pathname: '/knowledge', params: { kind: 'bia' } })}><Text style={styles.filterText}>{t('home.topicBiaTitle')}</Text></Pressable>
       {categoryFilters.map((filter) => {
         const selected = filter === category;
         const label = filter ? t(categoryKeys[filter]) : t('community.category.all');
@@ -171,8 +178,17 @@ export default function CommunityScreen({ embedded = false }: { embedded?: boole
           {cachedStatus.truncated ? <Text testID="community-cache-truncated" style={styles.cacheNoticeText}>{t('community.cacheTruncated')}</Text> : null}
         </View> : null}
         {error ? <AsyncStatePanel testID="community-error" tone="error" title={t('community.errorTitle')} message={error} actionLabel={t('community.reload')} onAction={retryCommunity} busy={refreshing} /> : null}
-        {!error && items.length === 0 ? <AsyncStatePanel testID="community-empty" title={category ? t('community.emptyCategory', { category: t(categoryKeys[category]) }) : t('community.emptyAll')} message={t('community.emptyBody')} actionLabel={signedIn ? t('community.publishFirst') : t('community.signInToPost')} onAction={compose} /> : null}
-        {items.map((post) => <Pressable testID={`community-post-${post.id}`} accessibilityRole="button" accessibilityLabel={t('community.openPostA11y', { title: post.title })} key={post.id} style={styles.card} onPress={() => router.push(`/community/${post.id}`)}>
+        {!error && feed.length === 0 ? <AsyncStatePanel testID="community-empty" title={category ? t('community.emptyCategory', { category: t(categoryKeys[category]) }) : t('community.emptyAll')} message={t('community.emptyBody')} actionLabel={signedIn ? t('community.publishFirst') : t('community.signInToPost')} onAction={compose} /> : null}
+        {feed.map(entry => {
+          if (entry.kind === 'bia') {
+            const { article } = entry;
+            return <Pressable key={`bia-${article.id}`} style={styles.card} accessibilityRole="link" onPress={() => router.push({ pathname: '/article/[id]', params: { id: String(article.id) } })}>
+              <View style={styles.metaRow}><Text style={styles.category}>{t('home.topicBiaTitle')}</Text><Text style={styles.time}>{new Date(entry.date).toLocaleString(localeDateTag(locale))}</Text></View>
+              <Text style={styles.postTitle}>{article.title}</Text><Text style={styles.body} numberOfLines={3}>{article.summary}</Text>
+            </Pressable>;
+          }
+          const { post } = entry;
+          return <Pressable testID={`community-post-${post.id}`} accessibilityRole="button" accessibilityLabel={t('community.openPostA11y', { title: post.title })} key={post.id} style={styles.card} onPress={() => router.push(`/community/${post.id}`)}>
           <View style={styles.metaRow}><Text style={styles.category}>{t(categoryKeys[post.category])}</Text><Text style={styles.time}>{new Date(post.created_at).toLocaleString(localeDateTag(locale))}</Text></View>
           <View style={styles.titleRow}><Text style={styles.postTitle}>{post.title}</Text>{post.status !== 'published' ? <Text style={styles.pending}>{t('community.pending')}</Text> : null}</View>
           <Text numberOfLines={5} style={styles.body}>{post.content}</Text>
@@ -192,7 +208,8 @@ export default function CommunityScreen({ embedded = false }: { embedded?: boole
             </View>
           </View>
           {likeError?.postId === post.id ? <View testID={`community-list-like-error-${post.id}`} accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.likeError}><Text style={styles.likeErrorText}>{likeError.message}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('community.retryLikeA11y')} onPress={(event) => { event.stopPropagation(); void toggleLike(post); }}><Text style={styles.retryLike}>{t('community.retry')}</Text></Pressable></View> : null}
-        </Pressable>)}
+        </Pressable>;
+        })}
         {pageError ? <AsyncStatePanel testID="community-page-error" tone="error" title={t('community.pageErrorTitle')} message={pageError} actionLabel={t('community.retryPage')} onAction={() => void loadMore()} busy={loadingMore} /> : null}
         {!pageError && nextOffset !== null ? <Pressable testID="community-load-more" accessibilityRole="button" accessibilityLabel={loadingMore ? t('community.loadingMoreA11y') : t('community.loadMoreA11y')} accessibilityState={{ disabled: loadingMore || refreshing }} disabled={loadingMore || refreshing} style={[styles.loadMore, (loadingMore || refreshing) && styles.disabled]} onPress={() => void loadMore()}><Text style={styles.loadMoreText}>{loadingMore ? t('community.loadingMore') : t('community.loadMore')}</Text></Pressable> : null}
       </ScrollView>}

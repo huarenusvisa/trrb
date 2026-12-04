@@ -140,7 +140,39 @@ jobs:
       - name: Build and upload Tang Daily iOS
         id: eas_release
         if: ${{ steps.release_scope.outputs.native == 'true' && (github.event_name == 'push' || inputs.release_action == 'build-and-upload') && !contains(github.event.head_commit.message, '[ota-only]') }}
-        run: eas build --platform ios --profile production --non-interactive --auto-submit --verbose-logs
+        run: |
+          eas build --platform ios --profile production --non-interactive --auto-submit --json > "$RUNNER_TEMP/tang-ios-build.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const builds = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/tang-ios-build.json'));
+          const build = builds.find(item => item.platform === 'IOS' && item.status === 'FINISHED');
+          if (!build || !/^\d+$/.test(build.appBuildVersion) || build.appVersion !== require('./app.json').expo.version) throw new Error('Could not verify the uploaded iOS build.');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'REVIEW_BUILD=' + build.appBuildVersion + '\n');
+          NODE
+
+      - name: Prepare Tang Daily App Store Connect access
+        if: steps.eas_release.outcome == 'success'
+        working-directory: .
+        env:
+          TANG_DAILY_APPLE_API_KEY: ${{ secrets.TANG_DAILY_APPLE_API_KEY }}
+        run: node scripts/macos/credentials.mjs
+
+      - name: Set up Fastlane for App Review
+        if: steps.eas_release.outcome == 'success'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Submit the uploaded iOS build for review and automatic release
+        if: steps.eas_release.outcome == 'success'
+        run: |
+          gem install fastlane --no-document
+          ruby -rjson -e 'File.open(ARGV[0], "w", 0600) { |f| f.write(JSON.generate(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key: File.read(ENV.fetch("ASC_KEY_PATH")))) }' "$RUNNER_TEMP/asc-review.json"
+          trap 'rm -f "$RUNNER_TEMP/asc-review.json" "$ASC_KEY_PATH"' EXIT
+          mkdir -p "$RUNNER_TEMP/store-notes/zh-Hans" "$RUNNER_TEMP/store-notes/en-US"
+          echo '首页和社区新增移民上诉委员会（BIA）判例专题，可查看最新判例及上诉进展。' > "$RUNNER_TEMP/store-notes/zh-Hans/release_notes.txt"
+          echo 'The homepage and community now include the latest Board of Immigration Appeals decisions and case coverage.' > "$RUNNER_TEMP/store-notes/en-US/release_notes.txt"
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc-review.json" --app_identifier com.tangrenribao.iosapp --app_version "$(node -p 'require("./app.json").expo.version')" --build_number "$REVIEW_BUILD" --platform ios --metadata_path "$RUNNER_TEMP/store-notes" --skip_binary_upload --skip_screenshots --run_precheck_before_submit false --submit_for_review --automatic_release --force
 
       - name: Print detailed EAS logs after a cloud build failure
         if: ${{ failure() && (steps.eas_build.outcome == 'failure' || steps.eas_release.outcome == 'failure') }}

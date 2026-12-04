@@ -1,11 +1,11 @@
 // One live collection for homepage, topic and community. Never duplicate articles.
 export const BIA_COVER = 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp';
-export const BIA_FILTER = '(title.ilike.*BIA*,summary.ilike.*BIA*,content.ilike.*BIA*,title.ilike.*移民上诉委员会*,content.ilike.*移民上诉委员会*,title.ilike.*移民上訴委員會*,content.ilike.*移民上訴委員會*,content.ilike.*Board of Immigration Appeals*)';
+export const BIA_FILTER = '(title.ilike.*BIA*,summary.ilike.*BIA*,title.ilike.*移民上诉委员会*,summary.ilike.*移民上诉委员会*,title.ilike.*移民上訴委員會*,summary.ilike.*移民上訴委員會*,title.ilike.*Board of Immigration Appeals*,summary.ilike.*Board of Immigration Appeals*)';
 export const BIA_FIELDS = 'id,title,summary,content,cover_image,category_name,publication_path,published_at,created_at,status,visibility';
 export function isBiaArticle(row) {
   if (row.status !== 'published' || row.visibility !== 'public') return false;
-  // Latin-letter boundaries also work when BIA is adjacent to Chinese text.
-  return /(?:^|[^a-z])BIA(?=$|[^a-z])|移民上诉委员会|移民上訴委員會|Board\s+of\s+Immigration\s+Appeals/i.test([row.title,row.summary,row.content].join(' '));
+  // Membership must be explicit in the headline or summary. Body-only references pull ordinary ICE and immigration explainers into the BIA feed.
+  return /(?:^|[^a-z])BIA(?=$|[^a-z])|移民上诉委员会|移民上訴委員會|Board\s+of\s+Immigration\s+Appeals/i.test([row.title,row.summary].join(' '));
 }
 export function biaArticleUrl(row) {
   const path = String(row.publication_path || '');

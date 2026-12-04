@@ -370,7 +370,7 @@ test('localizes homepage topic entries and legal detail chrome while preserving 
   const home = read('app/(tabs)/index.tsx');
   const legal = read('app/legal/[id].tsx');
   for (const source of [home, legal]) assert.match(source, /useI18n\(\)/);
-  for (const key of ['home.topicsHeading', 'home.moreTopics', 'home.topicBiaTitle', 'home.topicTrumpTitle', 'home.topicXiSubtitle', 'home.topicXiTitle', 'home.topicLoading', 'home.openTopicA11y']) {
+  for (const key of ['home.topicsHeading', 'home.topicBiaTitle', 'home.topicTrumpTitle', 'home.topicXiSubtitle', 'home.topicXiTitle', 'home.topicLoading', 'home.openTopicA11y']) {
     assert.ok(home.includes(`'${key}'`), `homepage topics must translate ${key}`);
   }
   for (const key of ['legal.detailLoading', 'legal.detailDocket', 'legal.detailChineseAnalysis', 'legal.detailAnalysisUnavailable', 'legal.detailOpenOfficial', 'legal.detailShare']) {

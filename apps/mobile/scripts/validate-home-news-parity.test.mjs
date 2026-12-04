@@ -119,7 +119,8 @@ test('Each focus topic opens its canonical webpage inside the App', () => {
  const cards = home.split('const topicCards = [')[1].split('] as const')[0];
  const pc = read('../../index.html').split('id="topic-focus"')[1].split('</section>')[0];
  assert.deepEqual([...cards.matchAll(/key: '([a-z]+)'/g)].map(m => m[1]), [...pc.matchAll(/data-topic="([a-z]+)"/g)].map(m => m[1]));
- assert.ok(home.includes("params: { kind: 'topics' }"));
+ assert.ok(!home.includes("params: { kind: 'topics' }"));
+ assert.doesNotMatch(pc.split("</header>")[0], /<a\b/);
  assert.ok(home.includes("router.push({ pathname: '/knowledge', params: { kind: topic.key } })"));
 
  assert.ok(screen.includes('knowledgePortalUrl(portal, item)'));

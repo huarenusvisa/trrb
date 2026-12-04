@@ -533,7 +533,6 @@ export default function HomeScreen() {
         <View testID="home-topics" style={styles.sectionCard}>
           <View style={styles.focusHeader}>
             <Text style={[styles.sectionTitle, styles.focusHeading]}>{t('home.topicsHeading')}</Text>
-            <Pressable accessibilityRole="link" style={styles.moreTopics} onPress={() => router.push({ pathname: '/knowledge', params: { kind: 'topics' } })}><Text style={styles.more}>{t('home.moreTopics')} ›</Text></Pressable>
           </View>
           {topicCards.map((topic) => {
             const latest = topicLatest[topic.key];
@@ -678,7 +677,6 @@ const styles = StyleSheet.create({
   rankTitle: { flex: 1, color: '#101828', fontSize: 13, lineHeight: 18, fontWeight: '700' },
   focusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   focusHeading: { borderLeftWidth: 4, borderLeftColor: '#ba141e', paddingLeft: 9 },
-  moreTopics: { minHeight: 40, justifyContent: 'center', borderWidth: 1, borderColor: '#e3e5e8', borderRadius: 22, paddingHorizontal: 12 },
   focusBlue: { color: '#14598b' },
   focusCard: { minHeight: 116, borderRadius: 12, paddingHorizontal: 9, marginBottom: 8, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderWidth: 1 },
   focusTrump: { backgroundColor: '#fff0f2', borderColor: '#ffd5dc' },

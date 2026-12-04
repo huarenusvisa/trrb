@@ -56,12 +56,19 @@ const response = await fetch('https://api.expo.dev/graphql', {
 const payload = await response.json();
 if (!response.ok || payload.errors) throw new Error('Could not read existing team distribution credentials from EAS.');
 const certs = payload.data?.app?.byId?.iosAppCredentials
-  ?.filter(row => row.appleTeam?.appleTeamIdentifier === TEAM && row.appleAppIdentifier?.bundleIdentifier === 'com.tangrenribao.iosapp')
+  ?.filter(row => row.appleAppIdentifier?.bundleIdentifier === 'com.tangrenribao.iosapp' && (!row.appleTeam || row.appleTeam.appleTeamIdentifier === TEAM))
   .flatMap(row => row.iosAppBuildCredentialsList)
   .filter(row => row.iosDistributionType === 'APP_STORE')
   .map(row => row.distributionCertificate)
   .filter(c => c?.certificateP12 && c.appleTeam?.appleTeamIdentifier === TEAM && Date.parse(c.validityNotAfter) > Date.now()+86400000) ?? [];
-if (!certs.length) throw new Error('No reusable, valid App Store distribution certificate is available.');
+if (!certs.length) {
+  const inventory = (payload.data?.app?.byId?.iosAppCredentials ?? []).map(row => ({
+    bundle: row.appleAppIdentifier?.bundleIdentifier, team: row.appleTeam?.appleTeamIdentifier,
+    builds: (row.iosAppBuildCredentialsList ?? []).map(b => ({type:b.iosDistributionType, hasCertificate:!!b.distributionCertificate, hasP12:!!b.distributionCertificate?.certificateP12, team:b.distributionCertificate?.appleTeam?.appleTeamIdentifier, expires:b.distributionCertificate?.validityNotAfter}))
+  }));
+  console.log('Non-secret signing inventory:', JSON.stringify(inventory));
+  throw new Error('No reusable, valid App Store distribution certificate is available.');
+}
 const certificate = certs.sort((a,b) => Date.parse(b.validityNotAfter)-Date.parse(a.validityNotAfter))[0];
 const listed = certificate.developerPortalIdentifier
   ? [(await apple(`certificates/${certificate.developerPortalIdentifier}`)).data]

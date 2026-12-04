@@ -1,5 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
+const { generateSummary } = require('./article-seo');
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HTTPS = /^https:\/\/[^\s]+$/;
 const RESERVED = /自动加工未完成|未经编辑不得发布|【编辑提示】|此稿未通过自动加工质量检查/;
@@ -54,11 +55,13 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
     };
     if (!HTTPS.test(cover)) metadata.homepage_focus_override = 'exclude';
   }
+  // A republished correction must not keep claims from the superseded draft in cards or social previews.
+  const summary = generateSummary(content, title);
   const rows = await rest('articles', {
     method: 'PATCH',
     query: { id: 'eq.' + id, updated_at: article.updated_at == null ? 'is.null' : 'eq.' + article.updated_at, select: 'id,status,visibility,category_name,publication_path' },
     body: {
-      title, content, cover_image: cover, category_id: category.id, category_name: category.name,
+      title, content, summary, seo_description: summary, cover_image: cover, category_id: category.id, category_name: category.name,
       seo_keywords: tags, seo_title: title, metadata, status: 'published', visibility: 'public',
       published_at: article.status === 'published' && article.published_at ? article.published_at : now,
       updated_at: now

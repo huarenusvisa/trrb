@@ -222,7 +222,7 @@
     const radiusLabel = recommendation ? ` · 附近 ${recommendation.radius_miles} 英里推荐` : '';
     const mapped=rows.filter(row=>row.latitude!=null&&row.longitude!=null).length;
     $('map-status').textContent=`本页 ${rows.length} 个岗位，${mapped} 个可在地图显示。标点按城市中心估算，非精确工作地址；距离为直线估算。${mapped<rows.length?'其余岗位未提供可识别的具体城市，请在列表查看。':''}`;
-    $('search-status').textContent = `本页找到 ${rows.length} 个岗位${radiusLabel}`;
+    $('search-status').textContent = `岗位搜索已更新${radiusLabel}`;
     $('results-heading').textContent = `${$('location-summary').textContent} · 招聘岗位`;
     renderList(rows);
     if (!$('jobs-map').classList.contains('hidden')) renderMap(rows);

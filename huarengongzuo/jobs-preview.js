@@ -54,7 +54,8 @@
   else {
     window.addEventListener('hw:preview-ready', boot, {once:true});
     const script = document.createElement('script');
-    script.src = '/huarengongzuo/site.js?v=20261002-location-search';
+    script.type = 'module';
+    script.src = '/huarengongzuo/site.js?v=20261204-readable-jobs';
     document.head.appendChild(script);
   }
 })();

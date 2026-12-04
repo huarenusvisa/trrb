@@ -1,3 +1,4 @@
+import { jobDescriptionHtml } from '../assets/job-description-layout.mjs';
 (() => {
   const searchPage = !!document.getElementById('jobs-results');
   const categoryNames = {restaurant:'餐饮','beauty-nail':'美甲/美容',massage:'按摩',construction:'装修/建筑','logistics-warehouse':'物流/仓库','truck-driver':'卡车/司机','retail-grocery':'超市/零售','home-care':'家政/护理',legal:'律师/法律','accounting-finance':'会计/金融','real-estate':'地产',education:'教育','it-tech':'IT/科技','office-admin':'办公室/行政',sales:'销售',other:'其他'};
@@ -103,7 +104,7 @@
       dialog.showModal();
     }
     const date = job.published_at && !Number.isNaN(Date.parse(job.published_at)) ? new Date(job.published_at).toLocaleDateString('zh-CN') : '';
-    $('job-detail-body').innerHTML = `<h2 id="job-detail-title" data-i18n-skip>${esc(job.title)}</h2><p class="detail-location">${esc(locationText(job) || '美国')}${date ? ` · 发布于 ${esc(date)}` : ''}</p><div class="job-highlights">${highlights(job).map((fact) => `<span>${esc(fact)}</span>`).join('')}</div><h3>工作详情</h3><div class="job-full-description" data-i18n-skip>${esc(description(job) || '招聘方未提供进一步描述，请直接联系确认岗位要求。')}</div><div class="detail-actions">${contactMarkup(job)}<a href="${detailUrl(job)}" class="job-permalink" target="_blank" rel="noopener">打开独立页面</a><button type="button" data-copy-job="${esc(job.id)}">复制岗位链接</button><span id="job-copy-status" role="status"></span></div><section id="job-related" aria-live="polite"></section>`;
+    $('job-detail-body').innerHTML = `<h2 id="job-detail-title" data-i18n-skip>${esc(job.title)}</h2><p class="detail-location">${esc(locationText(job) || '美国')}${date ? ` · 发布于 ${esc(date)}` : ''}</p><div class="job-highlights">${highlights(job).map((fact) => `<span>${esc(fact)}</span>`).join('')}</div><h3>工作详情</h3><div class="job-full-description" data-i18n-skip>${jobDescriptionHtml(description(job) || '招聘方未提供进一步描述，请直接联系确认岗位要求。')}</div><div class="detail-actions">${contactMarkup(job)}<a href="${detailUrl(job)}" class="job-permalink" target="_blank" rel="noopener">打开独立页面</a><button type="button" data-copy-job="${esc(job.id)}">复制岗位链接</button><span id="job-copy-status" role="status"></span></div><section id="job-related" aria-live="polite"></section>`;
     dialog.scrollTop = 0;
     dialog.querySelector('[data-close-detail]').focus({preventScroll:true});
     renderRelated(job, true);
@@ -217,7 +218,7 @@
     const place = document.getElementById('place-q').value.trim();
     const state = document.getElementById('filter-state');
     state.hidden = !q && !place && !selectedCategory;
-    state.textContent = `当前筛选：${[selectedCategory && `类别“${categoryNames[selectedCategory]}”`, q && `工作“${q}”`, place && `地区“${place}”`].filter(Boolean).join('，')} · 已加载 ${jobs.length} 个${recommendation ? '附近推荐' : '匹配'}岗位`;
+    state.textContent = `当前筛选：${[selectedCategory && `类别“${categoryNames[selectedCategory]}”`, q && `工作“${q}”`, place && `地区“${place}”`].filter(Boolean).join('，')}`;
     if (recommendation) state.textContent += `。所选地区暂无匹配岗位，已自动扩大至 ${recommendation.radius_miles} 英里内，按距离推荐（城市中心距离为估算）`;
     if (!state.hidden) state.insertAdjacentHTML('beforeend', ' <button type="button" data-clear-filters>清除筛选</button>');
     if (loading && !shown.length) {
@@ -237,7 +238,6 @@
     const featured = document.getElementById('featured-jobs');
     const jobs = allJobs.slice(0, 6);
     featured.innerHTML = jobs.map((job) => `<a class="featured-card" data-job-open="${esc(job.id)}" href="/jobs/listing.html?id=${encodeURIComponent(job.id)}"><strong data-i18n-skip>${esc(job.title)}</strong><small>${esc(locationText(job) || '美国')} · ${esc(categoryNames[category(job)] || '其他')}</small></a>`).join('');
-    document.getElementById('job-count').textContent = `展示 ${jobs.length} 条`;
   }
 
   async function loadMore() {

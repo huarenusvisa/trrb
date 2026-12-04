@@ -68,3 +68,14 @@ test('sitemap timeout and invalid cursor fall back to the complete published sna
   t.mock.restoreAll();
  }
 });
+test('server-rendered job details format paragraphs while preserving source facts and structured data',async()=>{
+ const description="Location: Glens Falls, NY Schedule: Monday-Friday Pay: $22.50/hour Requirements: Call 212-555-0100. <img src=x onerror=alert(1)>";
+ const original=globalThis.fetch;globalThis.fetch=async()=>Response.json([{...job,description}]);
+ try{
+  const html=await(await pageHandler(new Request(`https://huarengongzuo.com/jobs/listing.html?id=${id}`),context)).text();
+  assert.ok(html.includes('<p>Pay: $22.50/hour</p>'));
+  assert.ok(html.includes('<p>Location: Glens Falls, NY</p>'));
+  assert.ok(html.includes('212-555-0100. &lt;img'));
+  assert.ok(!html.includes('<img src=x'));
+ }finally{globalThis.fetch=original;}
+});

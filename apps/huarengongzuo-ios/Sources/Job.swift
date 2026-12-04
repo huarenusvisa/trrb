@@ -84,11 +84,11 @@ struct Job: Codable, Identifiable, Hashable {
     var salary: String {
         func money(_ n: Double) -> String { n.formatted(.currency(code: "USD").precision(.fractionLength(0...2))) }
         let min = salary_min.flatMap { $0 > 0 ? $0 : nil }, max = salary_max.flatMap { $0 > 0 ? $0 : nil }
-        guard min != nil || max != nil else { return "薪资面议" }
-        let period = ["hour":"小时", "day":"天", "week":"周", "month":"月", "year":"年", "job":"次"][salary_period ?? ""].map { "/" + $0 } ?? ""
+        guard min != nil || max != nil else { return localizedJobText("薪资面议") }
+        let period = ["hour":"小时", "day":"天", "week":"周", "month":"月", "year":"年", "job":"次"][salary_period ?? ""].map { "/" + localizedJobText($0) } ?? ""
         if let min, let max { return "\(money(min))–\(money(max))\(period)" }
-        if let min { return "\(money(min))起\(period)" }
-        return "最高\(money(max!))\(period)"
+        if let min { return "\(money(min))+\(period)" }
+        return "≤\(money(max!))\(period)"
     }
     var publicURL: URL {
         var c = URLComponents(string: "https://huarengongzuo.com/jobs/listing.html")!
@@ -121,12 +121,13 @@ struct JobQuery: Equatable {
     var category = ""
     var employment = ""
     var minimumSalary = ""
+    var radius: Int?
     func url(offset: Int = 0, nearbyMiles: Int? = nil) -> URL {
         var c = URLComponents(string: "https://huarengongzuo.com/.netlify/functions/public-jobs")!
         let location = place.trimmingCharacters(in: .whitespacesAndNewlines)
         let zip = location.range(of: "^[0-9]{5}(-[0-9]{4})?$", options: .regularExpression) != nil
         c.queryItems = [URLQueryItem(name: "limit", value: "30"), URLQueryItem(name: "offset", value: String(offset)), URLQueryItem(name: "q", value: keyword), URLQueryItem(name: "category", value: category), URLQueryItem(name: "employment", value: employment), URLQueryItem(name: "salary", value: minimumSalary), URLQueryItem(name: zip ? "zip" : "place", value: location)]
-        if let nearbyMiles, nearbyMiles > 0 { c.queryItems?.append(URLQueryItem(name: "nearby", value: String(nearbyMiles))) }
+        if let nearbyMiles = nearbyMiles ?? radius, nearbyMiles > 0 { c.queryItems?.append(URLQueryItem(name: "nearby", value: String(nearbyMiles))) }
         return c.url!
     }
 }
@@ -144,4 +145,11 @@ enum JobsAPI {
         c.queryItems = [URLQueryItem(name: "ids", value: id)]
         return try await feed(url: c.url!).items.first { $0.id == id && $0.contactable }
     }
+}
+
+// Localize computed metadata without changing original employer titles/descriptions.
+func localizedJobText(_ key: String) -> String {
+    let language = UserDefaults.standard.string(forKey: "huarenJobs.language") ?? "zh-Hans"
+    guard let path = Bundle.main.path(forResource: language, ofType: "lproj"), let bundle = Bundle(path: path) else { return key }
+    return bundle.localizedString(forKey: key, value: key, table: nil)
 }

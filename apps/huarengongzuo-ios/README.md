@@ -30,7 +30,7 @@ Use an available simulator name from `xcrun simctl list devices available`. CI d
 5. Complete TestFlight real-device checks: calls/SMS, email report (send/cancel/failure), employer links, stale/closed jobs, offline behavior, iPad, dark mode and larger text. UI-test screenshots are evidence, not a complete final screenshot set.
 6. Create signing assets in the confirmed account, archive a signed release, upload to the new app, complete age rating, screenshots, review contact, pricing and territories; submit for review after validation. Apple decides review approval and release availability.
 
-Public job browsing remains available without login. Optional account, job publishing, seeker profile and messages use the existing first-party website inside SFSafariViewController. Native bookmarks are device-local; there is no claim that they synchronize with a website account. No payments or push-notification implementation is added.
+Public job browsing remains available without login. Optional account, job publishing, seeker profile and messages use the existing first-party website inside embedded WKWebView pages with shared persistent first-party login storage. Native bookmarks are device-local; there is no claim that they synchronize with a website account. No payments or push-notification implementation is added.
 
 ## Existing-app standards
 
@@ -39,3 +39,11 @@ The existing Tang Daily and AsylumJudge apps use Expo/EAS pipelines; this first 
 Keep jobs as the primary screen; publishing is a secondary account-service entry. Reuse the live public jobs API and existing website account/business pages. Content changes load from the service; native app changes require a new signed build. Do not add a separate backend, account system, or ingestion/SEO scheduler. Verify PC, mobile web and iOS behavior. Do not equate an uploaded or processed build with App Review approval or store release.
 
 Before releasing account-service access, verify account deletion within those pages, account privacy/data-retention disclosures, moderation and reports, and working reviewer login. Website pages can expose messaging/attachments and job publishing; do not mark those features absent in Apple questionnaires without auditing their accessible scope.
+
+## Native interaction revision (December 4, 2026)
+- Continuous feed pagination, retry on failure, de-duplicated jobs, and radius retained between pages.
+- Filters sheet for job type and pay, with Apply and Reset controls.
+- First-entry foreground location permission, coarse accuracy and on-device reverse geocoding; only a U.S. ZIP/city reaches the jobs API. Denied/unavailable location keeps manual search usable.
+- Account, publishing, seeker profiles, and messages stay in native navigation; existing first-party pages share persistent WebKit storage. This is embedded service UI, not a separately reimplemented native messaging backend.
+- English, Simplified Chinese, Traditional Chinese; compact standard text and two larger sizes, with system accessibility sizes preserved. Employer job text is kept as supplied.
+- Apple device-side location prompts, real account publishing, and two-party messages still need real-device acceptance. No App Review submission is implied by successful CI or upload.

@@ -18,23 +18,37 @@ final class ServiceSession: NSObject, ObservableObject, WKNavigationDelegate, WK
         webView.navigationDelegate = self; webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
     }
+    private var displaySignature = ""
     func load(_ url: URL, language: String, fontSize: String) {
+        updateDisplay(language: language, fontSize: fontSize)
         guard !initialized else { return }; initialized = true
         var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "lang" } + [URLQueryItem(name: "lang", value: language)]
+        webView.load(URLRequest(url: parts.url!))
+    }
+    func updateDisplay(language: String, fontSize: String) {
+        let language = ["en", "zh-Hans", "zh-Hant"].contains(language) ? language : "zh-Hans"
+        let signature = language + ":" + fontSize
+        guard signature != displaySignature else { return }; displaySignature = signature
         let size = fontSize == "extraLarge" ? 21 : fontSize == "large" ? 18 : 16
         let script = """
         if (location.origin === 'https://huarengongzuo.com') {
           try { localStorage.setItem('huarengongzuo-language', '\(language)'); } catch (_) {}
-          document.addEventListener('DOMContentLoaded', () => {
-            const style = document.createElement('style');
+          const applyDisplay = () => {
+            let style = document.getElementById('huaren-native-display');
+            if (!style) { style = document.createElement('style'); style.id = 'huaren-native-display'; document.head.appendChild(style); }
             style.textContent = 'body{font-size:\(size)px!important;-webkit-text-size-adjust:100%}h1{font-size:1.5em!important}.shell{padding-top:12px!important}.hg-language-row,.hg-language-control{display:none!important}';
-            document.head.appendChild(style);
-          });
+            window.HuarenJobsI18n?.setLocale('\(language)', {explicit:true});
+          };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyDisplay, {once:true});
+          else applyDisplay();
         }
         """
-        webView.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        webView.load(URLRequest(url: parts.url!))
+        let controller = webView.configuration.userContentController
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Update existing screens without a reload, preserving typed drafts.
+        if let url = webView.url, Self.isInternal(url) { webView.evaluateJavaScript(script, completionHandler: nil) }
     }
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loading = true; error = false }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loading = false; canGoBack = webView.canGoBack }
@@ -102,5 +116,7 @@ struct ServiceScreen: View {
             }
         }
         .task { session.load(url, language: preferences.language, fontSize: preferences.fontSize) }
+        .onChange(of: preferences.language) { _, _ in session.updateDisplay(language: preferences.language, fontSize: preferences.fontSize) }
+        .onChange(of: preferences.fontSize) { _, _ in session.updateDisplay(language: preferences.language, fontSize: preferences.fontSize) }
     }
 }

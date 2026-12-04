@@ -105,7 +105,7 @@ struct SearchView: View {
             .navigationTitle("华人工作").navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 guard !didStart else { return }; didStart = true
-                if !ProcessInfo.processInfo.arguments.contains("--ui-testing") { location.request() }
+                if !ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { location.request() }
             }
             .onChange(of: location.updateID) { _, _ in
                 guard !manualSearch, let region = location.region else { return }

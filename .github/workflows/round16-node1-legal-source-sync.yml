@@ -118,8 +118,20 @@ jobs:
             exit 0
           fi
           git commit -m "Round 16: sync independently verified official legal sources"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          # Collectors also modify audit reports. Preserve those files for the
+          # artifact step, and publish only the verified-source commit.
+          sync_commit=$(git rev-parse HEAD)
+          publish_dir=$(mktemp -d)
+          publish_tree="$publish_dir/tree"
+          cleanup_publish_tree() {
+            git worktree remove --force "$publish_tree" 2>/dev/null || true
+            rmdir "$publish_dir" 2>/dev/null || true
+          }
+          trap cleanup_publish_tree EXIT
+          git fetch --no-tags origin refs/heads/main
+          git worktree add --detach "$publish_tree" FETCH_HEAD
+          git -C "$publish_tree" cherry-pick "$sync_commit"
+          git -C "$publish_tree" push origin HEAD:refs/heads/main
           echo 'changed=true' >> "$GITHUB_OUTPUT"
 
       - name: 检查是否有未交棒的既有源数据

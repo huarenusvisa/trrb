@@ -52,4 +52,23 @@ final class JobTests: XCTestCase {
         restored.clearLocalData()
         XCTAssertTrue(JobStore(defaults: defaults).saved.isEmpty)
     }
+    func testNearbyPaginationRetainsRadiusAndZIP() throws {
+        var query = JobQuery(); query.place = "11377"
+        let url = query.url(offset: 30, nearbyMiles: 50)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(items.first { $0.name == "nearby" }?.value, "50")
+        XCTAssertEqual(items.first { $0.name == "zip" }?.value, "11377")
+        XCTAssertEqual(items.first { $0.name == "offset" }?.value, "30")
+        XCTAssertFalse(query.url().absoluteString.contains("nearby="))
+    }
+
+    func testMessagingRequiresAWebsiteEmployerAndUsesTheFirstPartyContactPage() throws {
+        XCTAssertFalse(try decode().can_message)
+        let job = try decode(",\"can_message\":true")
+        XCTAssertTrue(job.can_message)
+        XCTAssertEqual(job.messageURL.host, "huarengongzuo.com")
+        XCTAssertEqual(job.messageURL.path, "/jobs/contact.html")
+        XCTAssertEqual(URLComponents(url: job.messageURL, resolvingAgainstBaseURL: false)!.queryItems?.first?.value, job.id)
+    }
+
 }

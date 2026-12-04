@@ -65,7 +65,7 @@ final class JobSearch: ObservableObject {
         let token = generation; let query = activeQuery
         loading = true; error = nil
         do {
-            let feed = try await JobsAPI.feed(url: query.url(offset: offset))
+            let feed = try await JobsAPI.feed(url: query.url(offset: offset, nearbyMiles: nearbyMiles))
             guard generation == token, !Task.isCancelled else { return }
             jobs = unique(jobs + feed.items.filter(\.contactable)); nextOffset = feed.nextOffset
         } catch {

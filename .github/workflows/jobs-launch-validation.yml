@@ -1,0 +1,33 @@
+name: Jobs search and messaging regression
+on:
+  pull_request:
+    paths:
+      - 'jobs/**'
+      - 'netlify/functions/public-jobs*'
+      - 'netlify/functions/_shared/job-*'
+      - 'scripts/jobs-*'
+      - 'supabase/migrations/*jobs*'
+      - '.github/workflows/jobs-launch-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/**'
+      - 'netlify/functions/public-jobs*'
+      - 'netlify/functions/_shared/job-*'
+      - 'scripts/jobs-*'
+      - 'supabase/migrations/*jobs*'
+      - '.github/workflows/jobs-launch-validation.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --check jobs/messages.js && node --check jobs/contact.js
+      - run: node --test netlify/functions/public-jobs.test.js scripts/jobs-daily-ingest.test.mjs scripts/jobs-messages-runtime.test.mjs
+      - run: node scripts/jobs-user-workflows.test.mjs

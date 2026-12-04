@@ -6,6 +6,7 @@
   let user = null;
   let listing = null;
   let conversation = null;
+  let opening = false;
 
   async function loadListing() {
     if (!listingId || !client) { $('contact-state').textContent = '岗位参数无效。'; return; }
@@ -21,6 +22,13 @@
   async function renderActions() {
     if (!listing) return;
     const actions = [];
+    if (listing.status !== 'open' || listing.moderation_hold) {
+      $('contact-actions').innerHTML = '<span class="muted">该岗位已关闭或暂停联系。</span>';
+      $('auth-card').classList.add('hidden');
+      $('message-section').classList.add('hidden');
+      $('contact-state').textContent = '请返回列表查看仍在招聘的岗位。';
+      return;
+    }
     const ownsListing = user && listing.employer_user_id === user.id;
     if (listing.employer_user_id && !ownsListing) actions.push('<button type="button" data-method="platform">发送站内信</button>');
     if (listing.contact_public && listing.contact_value && listing.contact_method === 'phone') {
@@ -53,37 +61,26 @@
     if (found.error) throw found.error;
     if (found.data) { conversation = found.data; return conversation; }
     const created = await client.from('job_conversations').insert({listing_id:listing.id, employer_user_id:listing.employer_user_id, seeker_user_id:user.id}).select('id,status').single();
+    if (created.error?.code === '23505') {
+      const retry = await client.from('job_conversations').select('id,status').eq('listing_id',listing.id).eq('employer_user_id',listing.employer_user_id).eq('seeker_user_id',user.id).single();
+      if (retry.error) throw retry.error;
+      conversation=retry.data; return conversation;
+    }
     if (created.error) throw created.error;
     conversation = created.data;
     await client.from('job_contact_events').insert({listing_id:listing.id, actor_user_id:user.id, employer_user_id:listing.employer_user_id, method:'platform', conversation_id:conversation.id});
     return conversation;
   }
 
-  async function loadMessages() {
-    await ensureConversation();
-    $('message-section').classList.remove('hidden');
-    const result = await client.from('job_messages').select('id,sender_user_id,body,created_at,read_at').eq('conversation_id', conversation.id).order('created_at');
-    if (result.error) throw result.error;
-    $('messages').innerHTML = (result.data || []).map((message) => `<div class="bubble ${message.sender_user_id === user.id ? 'mine' : ''}">${esc(message.body)}<small>${new Date(message.created_at).toLocaleString()}</small></div>`).join('') || '<p class="muted">还没有消息，请输入第一条站内信。</p>';
-    await client.from('job_messages').update({read_at:new Date().toISOString()}).eq('conversation_id', conversation.id).neq('sender_user_id', user.id).is('read_at', null);
-  }
-
   async function openPlatform() {
     if (!user) { $('auth-card').classList.remove('hidden'); $('identifier').focus(); return; }
-    try { await loadMessages(); $('message-body').focus(); } catch (error) { alert(error.message); }
-  }
-
-  async function send(event) {
-    event.preventDefault();
+    if (opening) return;
+    opening=true;
     try {
       await ensureConversation();
-      const body = $('message-body').value.trim();
-      if (!body) return;
-      const result = await client.from('job_messages').insert({conversation_id:conversation.id, sender_user_id:user.id, body});
-      if (result.error) throw result.error;
-      $('message-body').value = '';
-      await loadMessages();
-    } catch (error) { alert(error.message || '发送失败'); }
+      location.assign(`/jobs/messages.html?conversation=${encodeURIComponent(conversation.id)}`);
+    } catch (error) { $('contact-state').textContent=`打开站内信失败：${error.message}`; }
+    finally { opening=false; }
   }
 
   $('login').addEventListener('click', login);
@@ -93,7 +90,6 @@
     if (target.dataset.method === 'platform') { event.preventDefault(); await openPlatform(); return; }
     if (user && listing?.employer_user_id) await client.from('job_contact_events').insert({listing_id:listing.id, actor_user_id:user.id, employer_user_id:listing.employer_user_id, method:target.dataset.method});
   });
-  $('message-form').addEventListener('submit', send);
   document.addEventListener('DOMContentLoaded', async () => {
     const session = await client?.auth.getSession();
     user = session?.data?.session?.user || null;

@@ -46,9 +46,10 @@ struct Job: Codable, Identifiable, Hashable {
     let status: String
     let published_at: String?
     let contact: Contact?
+    let can_message: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, title, description, category_slug, employment_type, salary_min, salary_max, salary_period, state_code, city, neighborhood, status, published_at, contact
+        case id, title, description, category_slug, employment_type, salary_min, salary_max, salary_period, state_code, city, neighborhood, status, published_at, contact, can_message
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -70,6 +71,7 @@ struct Job: Codable, Identifiable, Hashable {
         status = try c.decode(String.self, forKey: .status)
         published_at = try c.decodeIfPresent(String.self, forKey: .published_at)
         contact = try c.decodeIfPresent(Contact.self, forKey: .contact)
+        can_message = try c.decodeIfPresent(Bool.self, forKey: .can_message) ?? false
     }
     var location: String {
         let parts = [neighborhood, city, state_code].compactMap { $0 }.filter { !$0.isEmpty }
@@ -94,6 +96,11 @@ struct Job: Codable, Identifiable, Hashable {
         return c.url!
     }
     var contactable: Bool { status == "open" && contact?.actionURL != nil }
+    var messageURL: URL {
+        var c = URLComponents(string: "https://huarengongzuo.com/jobs/contact.html")!
+        c.queryItems = [URLQueryItem(name: "id", value: id)]
+        return c.url!
+    }
 }
 
 struct JobCategory: Identifiable {
@@ -114,11 +121,12 @@ struct JobQuery: Equatable {
     var category = ""
     var employment = ""
     var minimumSalary = ""
-    func url(offset: Int = 0) -> URL {
+    func url(offset: Int = 0, nearbyMiles: Int? = nil) -> URL {
         var c = URLComponents(string: "https://huarengongzuo.com/.netlify/functions/public-jobs")!
         let location = place.trimmingCharacters(in: .whitespacesAndNewlines)
         let zip = location.range(of: "^[0-9]{5}(-[0-9]{4})?$", options: .regularExpression) != nil
         c.queryItems = [URLQueryItem(name: "limit", value: "30"), URLQueryItem(name: "offset", value: String(offset)), URLQueryItem(name: "q", value: keyword), URLQueryItem(name: "category", value: category), URLQueryItem(name: "employment", value: employment), URLQueryItem(name: "salary", value: minimumSalary), URLQueryItem(name: zip ? "zip" : "place", value: location)]
+        if let nearbyMiles, nearbyMiles > 0 { c.queryItems?.append(URLQueryItem(name: "nearby", value: String(nearbyMiles))) }
         return c.url!
     }
 }

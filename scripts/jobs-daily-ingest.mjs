@@ -396,7 +396,7 @@ function normalizeCandidate(url, html) {
   const title = cleanTitle(html, text);
   const fields = extractJobFields(html, title);
   const contact = pickContact(fields.contactText);
-  const location = pickLocation(title) || pickLocation(fields.location);
+  const location = fields.location ? pickEnglishLocation(fields.location) : pickLocation(title);
   const published = pickPublishedAt(fields.published);
   const ageDays = published ? (NOW.getTime() - published.getTime()) / 86400000 : null;
   const errors = [];
@@ -405,7 +405,7 @@ function normalizeCandidate(url, html) {
   if (!location) errors.push("no_verifiable_us_location");
   if (!published) errors.push("missing_source_date");
   else if (ageDays < -1 || ageDays > 30) errors.push("stale_or_invalid_source_date");
-  if (suspicious.test(fields.coreText)) errors.push("high_risk_or_prohibited_content");
+  if (prohibitedContent(fields.coreText)) errors.push("high_risk_or_prohibited_content");
   const externalId = url.match(/\/page\/(\d+)/)?.[1] || crypto.randomUUID();
   const description = fields.description || extractDescription(fields.coreText, title);
   const payload = {
@@ -435,7 +435,8 @@ function normalizeEmploymentType(value) {
 function normalizeAtsCandidate(source, job) {
   const greenhouse = source.type === "greenhouse";
   const title = decodeHtml(greenhouse ? job.title : job.text).slice(0, 120);
-  const description = decodeHtml(greenhouse ? job.content : (job.descriptionPlain || job.description || "")).slice(0, 4000);
+  const fullDescription = decodeHtml(greenhouse ? job.content : (job.descriptionPlain || job.description || ""));
+  const description = fullDescription.slice(0, 4000);
   const locationText = greenhouse ? job.location?.name : job.categories?.location;
   const location = pickEnglishLocation(locationText);
   const category = pickCategory(title, description);
@@ -454,6 +455,7 @@ function normalizeAtsCandidate(source, job) {
   // incomplete source records in raw storage instead of failing the insert.
   if (!location) errors.push("no_verifiable_us_location");
   if (!safeHttpUrl(applicationUrl)) errors.push("missing_official_application_url");
+  if (prohibitedContent(`${title} ${fullDescription}`)) errors.push("high_risk_or_prohibited_content");
   return { sourceKey: source.key, externalId: String(job.id), url: applicationUrl, payload, errors, payloadHash: sha256(payload) };
 }
 
@@ -516,7 +518,7 @@ export async function storeCandidate(candidate, request = rest) {
     rawId = existingRaw[0].id;
     await request("job_ingest_raw", `id=eq.${rawId}`, { method: "PATCH", body: {
       fetched_at: NOW_ISO, last_seen_at: NOW_ISO,
-      ...(candidate.errors.length && !existingRaw[0].normalized_job_listing_id
+      ...(candidate.errors.length
         ? { stage: "rejected", validation_errors: candidate.errors } : {}),
     } });
   } else {
@@ -535,7 +537,13 @@ export async function storeCandidate(candidate, request = rest) {
     rawId = inserted?.[0]?.id;
   }
 
-  if (candidate.errors.length) return "rejected";
+  if (candidate.errors.length) {
+    if (candidate.errors.includes("high_risk_or_prohibited_content")) {
+      const held = await request("job_listings", `${sourceFilter}&listing_origin=eq.external&status=eq.open&moderation_hold=eq.false`, {method:"PATCH",body:{status:"unlisted",moderation_hold:true,status_reason:"auto_ingest_content_risk_hold",source_checked_at:NOW_ISO,updated_at:NOW_ISO}});
+      if (held?.length) return "held";
+    }
+    return "rejected";
+  }
 
   const existingListing = await request("job_listings", `${sourceFilter}&listing_origin=eq.external&select=id,status,status_reason,moderation_hold&limit=1`);
   if (existingListing?.[0]) {
@@ -783,3 +791,9 @@ async function main() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
 
 export { ensureSourceRegistry, fetchChineseCandidates, normalizeAtsCandidate, normalizeCandidate, pickCategory, pickEnglishLocation, shouldExpand };
+
+// Apply the same content gate to Chinese-source and official English feeds.
+export function prohibitedContent(value) {
+  const text=String(value||'').normalize('NFKC');
+  return suspicious.test(text) || /(?:招募|招聘|诚聘|誠聘).{0,20}(?:洗錢|刷單)|\bmoney[ -]mule\b|\b(?:rent|lease)\s+(?:out\s+)?(?:your\s+)?(?:personal\s+)?bank\s+account\b|\buse\s+your\s+(?:personal\s+)?bank\s+account\s+to\s+(?:receive|transfer)\b/i.test(text);
+}

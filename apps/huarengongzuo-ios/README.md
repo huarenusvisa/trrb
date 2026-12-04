@@ -30,4 +30,12 @@ Use an available simulator name from `xcrun simctl list devices available`. CI d
 5. Complete TestFlight real-device checks: calls/SMS, email report (send/cancel/failure), employer links, stale/closed jobs, offline behavior, iPad, dark mode and larger text. UI-test screenshots are evidence, not a complete final screenshot set.
 6. Create signing assets in the confirmed account, archive a signed release, upload to the new app, complete age rating, screenshots, review contact, pricing and territories; submit for review after validation. Apple decides review approval and release availability.
 
-No paid services, purchase flow, login, publishing, chat or push-notification claims are part of this version.
+Public job browsing remains available without login. Optional account, job publishing, seeker profile and messages use the existing first-party website inside SFSafariViewController. Native bookmarks are device-local; there is no claim that they synchronize with a website account. No payments or push-notification implementation is added.
+
+## Existing-app standards
+
+The existing Tang Daily and AsylumJudge apps use Expo/EAS pipelines; this first Huaren Jobs implementation uses SwiftUI/Xcode. The shared requirements are data/business consistency, separate app identity, real native regression, signed builds, TestFlight acceptance and independently verified Apple review/distribution states. It is not yet an Expo/EAS project and must not be described as one.
+
+Keep jobs as the primary screen; publishing is a secondary account-service entry. Reuse the live public jobs API and existing website account/business pages. Content changes load from the service; native app changes require a new signed build. Do not add a separate backend, account system, or ingestion/SEO scheduler. Verify PC, mobile web and iOS behavior. Do not equate an uploaded or processed build with App Review approval or store release.
+
+Before releasing account-service access, verify account deletion within those pages, account privacy/data-retention disclosures, moderation and reports, and working reviewer login. Website pages can expose messaging/attachments and job publishing; do not mark those features absent in Apple questionnaires without auditing their accessible scope.

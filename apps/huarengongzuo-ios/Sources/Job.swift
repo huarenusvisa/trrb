@@ -112,11 +112,13 @@ struct JobQuery: Equatable {
     var keyword = ""
     var place = ""
     var category = ""
+    var employment = ""
+    var minimumSalary = ""
     func url(offset: Int = 0) -> URL {
         var c = URLComponents(string: "https://huarengongzuo.com/.netlify/functions/public-jobs")!
         let location = place.trimmingCharacters(in: .whitespacesAndNewlines)
         let zip = location.range(of: "^[0-9]{5}(-[0-9]{4})?$", options: .regularExpression) != nil
-        c.queryItems = [URLQueryItem(name: "limit", value: "30"), URLQueryItem(name: "offset", value: String(offset)), URLQueryItem(name: "q", value: keyword), URLQueryItem(name: "category", value: category), URLQueryItem(name: zip ? "zip" : "place", value: location)]
+        c.queryItems = [URLQueryItem(name: "limit", value: "30"), URLQueryItem(name: "offset", value: String(offset)), URLQueryItem(name: "q", value: keyword), URLQueryItem(name: "category", value: category), URLQueryItem(name: "employment", value: employment), URLQueryItem(name: "salary", value: minimumSalary), URLQueryItem(name: zip ? "zip" : "place", value: location)]
         return c.url!
     }
 }

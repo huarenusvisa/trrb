@@ -21,10 +21,12 @@ final class JobTests: XCTestCase {
         XCTAssertEqual(Contact(type: "phone", value: "(631) 517-0022").blockKey, Contact(type: "phone", value: "631-517-0022").blockKey)
     }
     func testPostalCodeDoesNotBecomeTextPlace() {
-        var query = JobQuery(); query.place = "11354"; query.keyword = "美甲 & front desk"
+        var query = JobQuery(); query.place = "11354"; query.keyword = "美甲 & front desk"; query.employment = "part_time"; query.minimumSalary = "20"
         let parts = URLComponents(url: query.url(), resolvingAgainstBaseURL: false)!.queryItems!
         XCTAssertEqual(parts.first { $0.name == "zip" }?.value, "11354")
         XCTAssertNil(parts.first { $0.name == "place" })
+        XCTAssertEqual(parts.first { $0.name == "employment" }?.value, "part_time")
+        XCTAssertEqual(parts.first { $0.name == "salary" }?.value, "20")
         XCTAssertEqual(parts.first { $0.name == "q" }?.value, query.keyword)
         query.place = "Woodside, NY"
         XCTAssertTrue(query.url().absoluteString.contains("place="))

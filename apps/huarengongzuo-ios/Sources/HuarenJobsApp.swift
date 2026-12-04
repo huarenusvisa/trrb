@@ -1,6 +1,7 @@
 import SwiftUI
 import MapKit
 import MessageUI
+import SafariServices
 
 @main
 struct HuarenJobsApp: App {
@@ -10,6 +11,7 @@ struct HuarenJobsApp: App {
             TabView {
                 SearchView().tabItem { Label("找工作", systemImage: "briefcase.fill") }
                 SavedView().tabItem { Label("我的收藏", systemImage: "bookmark.fill") }
+                ServicesView().tabItem { Label("账户与招聘", systemImage: "person.crop.rectangle") }
                 SettingsView().tabItem { Label("设置与帮助", systemImage: "person.crop.circle") }
             }
             .tint(.blue).environmentObject(store)
@@ -40,6 +42,20 @@ struct SearchView: View {
                             .accessibilityIdentifier("job-place")
                         Picker("行业", selection: $draft.category) {
                             ForEach(categories) { category in Text(category.name).tag(category.id) }
+                        }
+                        DisclosureGroup("更多筛选") {
+                            Picker("工作类型", selection: $draft.employment) {
+                                Text("全部类型").tag("")
+                                Text("全职").tag("full_time")
+                                Text("兼职").tag("part_time")
+                                Text("合同工").tag("contract")
+                                Text("临时工").tag("temporary")
+                                Text("实习").tag("internship")
+                            }
+                            TextField("最低薪资（美元，按岗位标注的计薪周期）", text: $draft.minimumSalary)
+                                .keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
+                            Text("不同岗位可能按小时、天、月或年计薪，比较时请核对岗位详情中的周期。")
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
                         Button(action: submit) { Text("搜索岗位").frame(maxWidth: .infinity).padding(.vertical, 4) }
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("search-jobs")
@@ -286,11 +302,58 @@ struct SettingsView: View {
 struct PolicyView: View {
     var body: some View {
         List {
-            Section("华人工作网 iOS 隐私政策") { Text("本应用由 Tang Daily LLC 提供，帮助用户浏览美国公开招聘信息。无需注册或登录。") }
-            Section("搜索与网络") { Text("你输入的岗位关键词、城市、地区或邮政编码会通过 HTTPS 发送至 huarengongzuo.com 的岗位接口，用于返回搜索结果。提供网络服务时，服务器及托管服务商可能处理 IP 地址和基本请求日志。本应用不读取设备定位、通讯录、照片或广告标识符，也不包含广告或分析 SDK。") }
+            Section("华人工作网 iOS 隐私政策") { Text("本应用由 Tang Daily LLC 提供，帮助用户浏览美国公开招聘信息。公开岗位无需注册或登录；账户与招聘服务使用现有网站登录。") }
+            Section("搜索与网络") { Text("你输入的岗位关键词、城市、地区、邮政编码及筛选条件会通过 HTTPS 发送至 huarengongzuo.com 的岗位接口，用于返回搜索结果。提供网络服务时，服务器及托管服务商可能处理 IP 地址和基本请求日志。本应用不读取设备定位、通讯录、照片或广告标识符，也不包含广告或分析 SDK。") }
             Section("本机收藏与屏蔽") { Text("收藏的岗位和屏蔽的联系方式保存在本设备的应用存储内，不上传至平台账户。你可以在“设置与帮助”清除这些记录；删除应用也会删除应用本地数据，设备系统备份按你的系统设置处理。") }
+            Section("网站账户服务") { Text("如你使用账户与招聘功能，登录、求职资料、招聘内容、站内信及附件等由现有网站服务处理，适用页面内公布的隐私政策及账户管理规则。应用内浏览页面可能使用 Cookie 或网站存储维持会话。本机收藏清理按钮不会删除网站账户、消息或浏览会话；账户及网站数据的删除请通过网站账户设置或联系平台申请。") }
             Section("联系招聘方与举报") { Text("只有点击电话、短信、邮件或申请按钮后，才会打开相应应用或招聘方网站。发送邮件举报时，你提供的说明及邮件地址将发送给平台支持人员，用于处理投诉。外部网站及邮件、电话服务适用其各自的隐私政策。") }
             Section("联系") { Text("隐私、数据删除和投诉问题请联系 tangrenribao@gmail.com。") }
         }.navigationTitle("隐私政策").navigationBarTitleDisplayMode(.inline)
     }
+}
+
+
+struct ServicePage: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    var url: URL { URL(string: "https://huarengongzuo.com/jobs/" + id + ".html")! }
+    static let pages = [
+        ServicePage(id: "manage", title: "我的招聘与账户登录", symbol: "person.crop.circle"),
+        ServicePage(id: "seeker", title: "我的求职资料", symbol: "person.text.rectangle"),
+        ServicePage(id: "messages", title: "站内信", symbol: "message"),
+        ServicePage(id: "publish", title: "发布招聘", symbol: "square.and.pencil")
+    ]
+}
+
+struct ServicesView: View {
+    @State private var selected: ServicePage?
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("账户与招聘服务") {
+                    ForEach(ServicePage.pages) { page in
+                        Button { selected = page } label: { Label(page.title, systemImage: page.symbol) }
+                    }
+                }
+                Section {
+                    Text("使用华人工作网现有账户。登录、求职资料、招聘管理及站内信在 App 内打开网站服务页面，数据与网站保持一致。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text("“我的收藏”为保存在本设备的岗位书签。网站账户中的资料与记录由网站服务管理。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }.navigationTitle("账户与招聘")
+            .sheet(item: $selected) { page in ServiceBrowser(url: page.url).ignoresSafeArea() }
+        }
+    }
+}
+
+struct ServiceBrowser: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let controller = SFSafariViewController(url: url)
+        controller.dismissButtonStyle = .close
+        return controller
+    }
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }

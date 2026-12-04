@@ -16,7 +16,6 @@
 <main class="shell">
   <a class="back" href="/">← 返回华人工作网</a>
   <h1>发布招聘</h1>
-  <p class="muted">只填最重要的信息。地区、行业和工作类型由系统自动识别，发布后与唐人日报共用同一数据和审核后台。</p>
   <section class="card" id="auth-card">
     <h2>统一账号</h2>
     <p class="muted auth-copy">首次输入邮箱或手机号和密码，会自动创建账号并直接登录，不需要另行注册。</p>
@@ -25,7 +24,6 @@
       <div><label for="login-password">密码</label><input id="login-password" type="password" minlength="8" autocomplete="current-password" placeholder="至少8位" /></div>
       <button id="login-btn" class="primary" type="button">登录 / 注册</button>
     </div>
-    <div class="account hidden" id="account-summary"><span class="avatar" id="account-avatar">用</span><div><b id="account-name">统一账号</b><small id="account-label"></small></div></div>
     <div class="status" id="auth-status">正在检查登录状态…</div>
   </section>
   <form class="card hidden" id="publish-form">
@@ -48,6 +46,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/huarengongzuo/i18n.js?v=20260831-i18n-v1"></script>
 <script src="/jobs/unified-account.js?v=20260831-auto-register-v1"></script>
-<script src="/jobs/publish.js?v=20260831-auto-register-v1"></script>
+<script src="/jobs/publish.js?v=20261204-compact-publish"></script>
 </body>
 </html>

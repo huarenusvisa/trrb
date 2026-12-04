@@ -4,6 +4,7 @@ final class NavigationTests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]; app.launch()
         XCTAssertTrue(app.textFields["job-keyword"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["search-jobs"].exists)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "个已加载岗位")).count, 0)
         capture("01-search")
         app.tabBars.buttons["我的收藏"].tap()
         XCTAssertTrue(app.staticTexts["还没有收藏岗位"].waitForExistence(timeout: 5))

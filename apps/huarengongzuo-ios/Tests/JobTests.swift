@@ -130,3 +130,21 @@ final class FeedPagingTests: XCTestCase {
         XCTAssertEqual(params.first { $0.name == "zip" }?.value, "11354")
     }
 }
+
+final class JobDescriptionLayoutTests: XCTestCase {
+    func testFeedLabelsSeparateWithoutChangingPayOrLocation() {
+        let source = "Participant Care Associate Location: Glens Falls, NY Client: PACE Schedule: Monday-Friday | 8:00 AM - 4:30 PM Pay: $22.50/hour Employment Type: Full-Time What You'll Do Provide hands-on assistance."
+        let parts = JobDescriptionLayout.paragraphs(source)
+        XCTAssertGreaterThan(parts.count, 4)
+        XCTAssertTrue(parts.contains { $0.hasPrefix("Pay: $22.50/hour") })
+        XCTAssertTrue(parts.contains { $0.hasPrefix("Location: Glens Falls, NY") })
+        XCTAssertEqual(parts.joined(separator: " "), source)
+    }
+    func testChineseAndEnglishLongTextPreserveWords() {
+        let source = String(repeating: "核实岗位要求，保留招聘方原文。", count: 60)
+        let parts = JobDescriptionLayout.paragraphs(source)
+        XCTAssertGreaterThan(parts.count, 1)
+        XCTAssertEqual(parts.joined().filter { !$0.isWhitespace }, source.filter { !$0.isWhitespace })
+        XCTAssertEqual(JobDescriptionLayout.paragraphs("Pay: $22.50/hour\nCall 212-555-0100"), ["Pay: $22.50/hour", "Call 212-555-0100"])
+    }
+}

@@ -1,9 +1,9 @@
-# 华人工作网 iOS
+# 华人工作 iOS
 
 Independent SwiftUI application for huarengongzuo.com. Uses the existing public jobs API; no backend/schema changes. Scope is isolated from `apps/mobile` (Tang Daily).
 
-- Proposed bundle ID: `com.huarengongzuo.ios` (must register in the confirmed developer account).
-- Team: `ZJ2LNXPXH3`, reused at the user's direction. App Store Connect app ID has not been created or verified.
+- Registered bundle ID: `com.huarengongzuo.ios` (verified in Apple Developer, 2026-12-04).
+- Team: `ZJ2LNXPXH3`, reused at the user's direction. Independent App Store Connect app ID: `6843123249`; SKU: `huarengongzuo-ios`; primary language: Simplified Chinese; platform: iOS; status: Prepare for Submission (verified 2026-12-04).
 - iOS 17+, iPhone and iPad, native SwiftUI, no third-party SDK dependencies.
 - Keyword/city/ZIP/industry search, server pagination and nearby recommendation labels.
 - Local bookmarks, live job status verification before contact, native phone/SMS/email/application links, sharing and region maps.
@@ -23,7 +23,7 @@ Use an available simulator name from `xcrun simctl list devices available`. CI d
 
 ## Remaining App Store release gates
 
-1. Verify developer-account access, register the independent bundle ID and create its App Store Connect app record (new SKU; never use Tang Daily's app ID or build 37).
+1. Developer-account access, the independent bundle ID and App Store Connect record have been verified/created. The new app has no uploaded binary yet; never use Tang Daily's app ID or build 37.
 2. Validate current production data/content moderation and the end-to-end report inbox/response process; local contact blocking is device-local, not service-wide account blocking. Complete any additional moderation needed for Apple guideline 1.2.
 3. Publish dedicated Huaren Jobs support/privacy pages. The native policy explains network queries/IP logs, local storage, reporting and external employer services. Public URLs are deliberately unset in store metadata until verified; they are required for submission.
 4. Verify App Privacy answers against server logs, retention and complaint handling rather than assuming “no data collected” from the absence of analytics SDKs. Review `PrivacyInfo.xcprivacy` accordingly.

@@ -1,15 +1,16 @@
 {
-  "name": "华人工作网",
+  "name": "华人工作",
   "subtitle": "美国华人招聘求职与岗位收藏",
   "version": "1.0.0",
   "bundleIdentifier": "com.huarengongzuo.ios",
   "appleTeamId": "ZJ2LNXPXH3",
   "primaryCategory": "BUSINESS",
-  "description": "华人工作网帮助在美国的华人浏览招聘岗位，按关键词、城市、地区、邮政编码和行业查找工作。涵盖餐饮、美甲美容、家政护理、物流仓库、司机、零售、办公室等行业。\n\n无需注册即可浏览岗位。在岗位详情中查看招聘说明和公开联系方式，收藏感兴趣的岗位，并通过电话、短信、邮件或招聘方申请页面继续联系。收藏保存在本机，打开详情时会重新核实岗位状态。支持系统分享、地图地区查询、岗位举报及在本机屏蔽相同联系方式的岗位。\n\n求职前请核实招聘方身份、工作地点、薪资及具体要求。不要向陌生人提供银行卡密码或验证码。\n\n账户与招聘服务在 App 内打开华人工作网的现有网页，使用现有网站账户处理求职资料、招聘管理、站内信及招聘发布，相关数据由网站服务维护。",
+  "description": "华人工作帮助在美国的华人浏览招聘岗位，按关键词、城市、地区、邮政编码和行业查找工作。涵盖餐饮、美甲美容、家政护理、物流仓库、司机、零售、办公室等行业。\n\n无需注册即可浏览岗位。在岗位详情中查看招聘说明和公开联系方式，收藏感兴趣的岗位，并通过电话、短信、邮件或招聘方申请页面继续联系。收藏保存在本机，打开详情时会重新核实岗位状态。支持系统分享、地图地区查询、岗位举报及在本机屏蔽相同联系方式的岗位。\n\n求职前请核实招聘方身份、工作地点、薪资及具体要求。不要向陌生人提供银行卡密码或验证码。\n\n账户与招聘服务在 App 内打开华人工作网的现有网页，使用现有网站账户处理求职资料、招聘管理、站内信及招聘发布，相关数据由网站服务维护。",
   "keywords": "美国招聘,华人工作,找工作,纽约招聘,餐饮,美甲,保姆,司机,求职",
   "marketingUrl": "https://huarengongzuo.com",
   "supportEmail": "tangrenribao@gmail.com",
   "supportUrl": null,
   "privacyPolicyUrl": null,
-  "reviewNotes": "Standalone Chinese-language job search app. No account is needed. Search and job status use the existing public huarengongzuo.com jobs API. Bookmarks and contact blocks are stored locally. Job contact buttons are enabled only after a fresh status check. Phone/SMS/email use system apps; official applications open the employer website. Reports are composed by the user through Mail and require the user to send. App has native SwiftUI search, filters, bookmarks, share sheet and maps integration. Public support/privacy URLs, screenshots, age rating, privacy disclosures and signing must be completed and verified before submission. Optional account/recruiting services open existing first-party jobs pages in SFSafariViewController. Website login is required for those services; verify reviewer access and in-app website account deletion before submission. Existing service moderation, messages/attachments, and account privacy disclosures must be audited."
+  "reviewNotes": "Standalone Chinese-language job search app. No account is needed. Search and job status use the existing public huarengongzuo.com jobs API. Bookmarks and contact blocks are stored locally. Job contact buttons are enabled only after a fresh status check. Phone/SMS/email use system apps; official applications open the employer website. Reports are composed by the user through Mail and require the user to send. App has native SwiftUI search, filters, bookmarks, share sheet and maps integration. Public support/privacy URLs, screenshots, age rating, privacy disclosures and signing must be completed and verified before submission. Optional account/recruiting services open existing first-party jobs pages in SFSafariViewController. Website login is required for those services; verify reviewer access and in-app website account deletion before submission. Existing service moderation, messages/attachments, and account privacy disclosures must be audited.",
+  "ascAppId": "6843123249"
 }

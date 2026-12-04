@@ -96,7 +96,7 @@ struct SearchView: View {
                     Label("求职请先核实招聘方身份，不要提供银行密码或验证码。", systemImage: "checkmark.shield").font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("华人工作网")
+            .navigationTitle("华人工作")
             .task(id: revision) { await search.search(submitted) }
             .refreshable { await search.search(submitted) }
             .scrollDismissesKeyboard(.interactively)
@@ -213,7 +213,7 @@ struct ReportView: View {
     @State private var details = ""
     @State private var composing = false
     @State private var message: String?
-    private var reportBody: String { "华人工作网岗位举报\n岗位：\(job.title)\n编号：\(job.id)\n链接：\(job.publicURL.absoluteString)\n原因：\(reason)\n补充说明：\(details)" }
+    private var reportBody: String { "华人工作岗位举报\n岗位：\(job.title)\n编号：\(job.id)\n链接：\(job.publicURL.absoluteString)\n原因：\(reason)\n补充说明：\(details)" }
     var body: some View {
         NavigationStack {
             Form {
@@ -229,7 +229,7 @@ struct ReportView: View {
                         if MFMailComposeViewController.canSendMail() { composing = true }
                         else {
                             var c = URLComponents(); c.scheme = "mailto"; c.path = "tangrenribao@gmail.com"
-                            c.queryItems = [URLQueryItem(name: "subject", value: "华人工作网岗位举报"), URLQueryItem(name: "body", value: reportBody)]
+                            c.queryItems = [URLQueryItem(name: "subject", value: "华人工作岗位举报"), URLQueryItem(name: "body", value: reportBody)]
                             if let url = c.url { openURL(url) { ok in if !ok { message = "请复制举报内容，发送到下方平台联系邮箱。" } } }
                         }
                     }
@@ -241,7 +241,7 @@ struct ReportView: View {
             .navigationTitle("举报岗位").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } } }
             .sheet(isPresented: $composing) {
-                MailComposer(subject: "华人工作网岗位举报", bodyText: reportBody) { result in
+                MailComposer(subject: "华人工作岗位举报", bodyText: reportBody) { result in
                     composing = false
                     switch result { case .sent: message = "邮件已发送。"; case .saved: message = "邮件已保存为草稿，尚未发送。"; default: message = "邮件尚未发送。" }
                 }
@@ -275,7 +275,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("华人工作网", systemImage: "briefcase.fill").font(.title2.bold())
+                    Label("华人工作", systemImage: "briefcase.fill").font(.title2.bold())
                     Text("美国华人招聘求职 · 1.0.0").foregroundStyle(.secondary)
                     Link("访问华人工作网", destination: URL(string: "https://huarengongzuo.com")!)
                 }
@@ -302,7 +302,7 @@ struct SettingsView: View {
 struct PolicyView: View {
     var body: some View {
         List {
-            Section("华人工作网 iOS 隐私政策") { Text("本应用由 Tang Daily LLC 提供，帮助用户浏览美国公开招聘信息。公开岗位无需注册或登录；账户与招聘服务使用现有网站登录。") }
+            Section("华人工作 iOS 隐私政策") { Text("本应用由 Tang Daily LLC 提供，帮助用户浏览美国公开招聘信息。公开岗位无需注册或登录；账户与招聘服务使用现有网站登录。") }
             Section("搜索与网络") { Text("你输入的岗位关键词、城市、地区、邮政编码及筛选条件会通过 HTTPS 发送至 huarengongzuo.com 的岗位接口，用于返回搜索结果。提供网络服务时，服务器及托管服务商可能处理 IP 地址和基本请求日志。本应用不读取设备定位、通讯录、照片或广告标识符，也不包含广告或分析 SDK。") }
             Section("本机收藏与屏蔽") { Text("收藏的岗位和屏蔽的联系方式保存在本设备的应用存储内，不上传至平台账户。你可以在“设置与帮助”清除这些记录；删除应用也会删除应用本地数据，设备系统备份按你的系统设置处理。") }
             Section("网站账户服务") { Text("如你使用账户与招聘功能，登录、求职资料、招聘内容、站内信及附件等由现有网站服务处理，适用页面内公布的隐私政策及账户管理规则。应用内浏览页面可能使用 Cookie 或网站存储维持会话。本机收藏清理按钮不会删除网站账户、消息或浏览会话；账户及网站数据的删除请通过网站账户设置或联系平台申请。") }

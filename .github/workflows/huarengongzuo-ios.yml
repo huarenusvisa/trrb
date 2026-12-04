@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: huaren-jobs-ios-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: macos-15-intel

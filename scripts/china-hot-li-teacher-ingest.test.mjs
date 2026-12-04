@@ -795,6 +795,27 @@ test('非时间戳替代路径也阻止无可靠材料支撑的严重个人指�
   assert.throws(()=>buildPublishedArticle(chinaTweet,qualifyTweet(chinaTweet),article),/严重个人指控|栏目不一致/);
 });
 
+test('最高层权力变化不能凭单一非官方网页来源自动发布',()=>{
+  const source={url:'https://chinanewscenter.com/power-report',title:'单一评论网站',kind:'web_evidence',tool_cited:true};
+  const tweet={...chinaTweet,context_research:{text:'单一网页声称最高层权力发生变化。',sources:[source]}};
+  const article={title:'协调小组允许习近平保留宣传权以维护政权稳定',summary:'单一网页声称习近平失去军权和组织权，只保留宣传权。',content:qualityBody,editorial_depth:'standard',appears_old_news:false,editorial_review:{...editorial_review,independent_sources:false}};
+  assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),article),/高影响政治权力主张/);
+});
+
+test('最高层权力报道须由两家独立事实来源共同支持或有官方原始材料',()=>{
+  const article={title:'中共中央调整最高层权力分工',summary:'公开材料说明有关权力分工已经调整。',content:qualityBody,editorial_depth:'standard',appears_old_news:false,editorial_review};
+  const independentTweet={...chinaTweet,context_research:{web_search_completed:true,text:'两家独立报道说明同一项权力调整。',sources:[
+    {url:'https://apnews.com/article/china-power',title:'AP',kind:'web_evidence',tool_cited:true},
+    {url:'https://www.reuters.com/world/china/power',title:'Reuters',kind:'web_evidence',tool_cited:true},
+  ]}};
+  assert.equal(buildPublishedArticle(independentTweet,qualifyTweet(independentTweet),article).status,'published');
+
+  const officialTweet={...chinaTweet,context_research:{web_search_completed:true,text:'中央纪委国家监委发布原始通报。',sources:[
+    {url:'https://www.ccdi.gov.cn/toutiaon/202612/t20261204_1.html',title:'官方通报',kind:'web_evidence',tool_cited:true},
+  ]}};
+  assert.equal(buildPublishedArticle(officialTweet,qualifyTweet(officialTweet),{...article,editorial_review:{...editorial_review,independent_sources:false}}).status,'published');
+});
+
 test("中国报道缺失或未通过可读性评价时不放行，其他路由不受影响", async()=>{
   const {chinaReaderFlowPassed}=await import("./china-hot-li-teacher-ingest.mjs");
   assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{grounded:true}}),false);

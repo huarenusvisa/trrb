@@ -40,15 +40,14 @@ const newsSections = [
 ] as const satisfies ReadonlyArray<{ key: string; titleKey: MessageKey; category: string; aliases: readonly string[] }>;
 
 const topicCards = [
-  { key: 'bia', titleKey: 'home.topicBiaTitle', subtitleKey: 'home.topicBiaSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp', url: 'https://trrb.net/bia' },
-  { key: 'taiwan', titleKey: 'home.topicTaiwanTitle', subtitleKey: 'home.topicTaiwanSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://trrb.net/assets/topic-focus/taiwan-strait-2026-map.jpg?v=20261022', url: 'https://trrb.net/taiwan-strait-2026/' },
+  { key: 'bia', titleKey: 'home.topicBiaTitle', subtitleKey: 'home.topicBiaSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp' },
+  { key: 'taiwan', titleKey: 'home.topicTaiwanTitle', subtitleKey: 'home.topicTaiwanSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://trrb.net/assets/topic-focus/taiwan-strait-2026-map.jpg?v=20261022' },
   {
     key: 'trump',
     titleKey: 'home.topicTrumpTitle',
     subtitleKey: 'home.topicTrumpSubtitle',
     statusKey: 'home.topicLiveTracking',
     image: 'https://trrb.net/assets/topic-focus/trump-portrait.jpg?v=30',
-    url: 'https://trrb.net/trump',
   },
   {
     key: 'xi',
@@ -56,7 +55,6 @@ const topicCards = [
     subtitleKey: 'home.topicXiSubtitle',
     statusKey: 'home.topicAutoUpdate',
     image: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/Xi_Jinping_March_2017.jpg',
-    url: 'https://trrb.net/xijinping',
   },
   {
     key: 'election',
@@ -64,10 +62,9 @@ const topicCards = [
     subtitleKey: 'home.topicElectionSubtitle',
     statusKey: 'home.topicLiveUpdate',
     image: 'https://trrb.net/assets/topic-focus/election-ballot.jpg?v=30',
-    url: 'https://trrb.net/midterm-elections',
   },
 
-] as const satisfies ReadonlyArray<{ key: 'bia' | 'taiwan' | 'trump' | 'xi' | 'election'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string; url: string }>;
+] as const satisfies ReadonlyArray<{ key: 'bia' | 'taiwan' | 'trump' | 'xi' | 'election'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string }>;
 
 const portalSections = [
   {
@@ -546,12 +543,11 @@ export default function HomeScreen() {
         <View testID="home-topics" style={styles.sectionCard}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('home.topicsHeading')}</Text>
-            <Text style={styles.more}>{t('home.syncedWithWeb')}</Text>
           </View>
           {topicCards.map((topic) => {
             const latest = topicLatest[topic.key];
             return (
-              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} accessibilityState={{ disabled: externalBusy }} disabled={externalBusy} style={[styles.focusCard, topic.key === 'trump' ? styles.focusTrump : topic.key === 'xi' ? styles.focusXi : styles.focusElection]} onPress={() => topic.key === 'taiwan' ? router.push({ pathname: '/knowledge', params: { kind: 'taiwan' } }) : topic.key === 'bia' ? router.push({ pathname: '/knowledge', params: { kind: 'bia' } }) : openTopic(topic.url, t(topic.titleKey))}>
+              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} style={[styles.focusCard, topic.key === 'trump' ? styles.focusTrump : topic.key === 'xi' ? styles.focusXi : styles.focusElection]} onPress={() => router.push({ pathname: '/knowledge', params: { kind: topic.key } })}>
                 <NewsImage uri={showDeferredImages ? topic.image : undefined} style={styles.focusImage} testID={`home-topic-image-${topic.key}`} priority="low" />
                 <View style={styles.focusBody}>
                   <Text style={styles.focusTitle}>{t(topic.titleKey)}</Text>

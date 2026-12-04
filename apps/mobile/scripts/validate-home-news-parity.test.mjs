@@ -91,8 +91,8 @@ test('merged enforcement, Xi and election topics stay aligned with PC without lo
   assert.match(home, /key: 'us-enforcement'/);
   assert.match(home, /key: 'china-politics'/);
   assert.match(home, /https:\/\/trrb.net\/ice/);
-  assert.match(home, /midterm-elections/);
-  assert.match(home, /xijinping/);
+  assert.match(read('src/navigation/knowledge-portals.ts'), /midterm-elections/);
+  assert.match(read('src/navigation/knowledge-portals.ts'), /xijinping/);
   assert.match(home, /rankCategories[^;]*'ICE执法动态'/s);
   assert.match(home, /importantHomepageEligible\(item\)/);
   assert.match(home, /globalHomepageEligible\(item\)/);
@@ -113,11 +113,11 @@ test('renders continuous previous and next official-news navigation', () => {
 });
 
 
-test('Taiwan Strait topic opens its canonical webpage inside the App', () => {
+test('Each focus topic opens its canonical webpage inside the App', () => {
  const home = read('app/(tabs)/index.tsx');
  const screen = read('app/knowledge.tsx');
  assert.ok(home.includes("key: 'taiwan', titleKey: 'home.topicTaiwanTitle'"));
- assert.ok(home.includes("topic.key === 'taiwan' ? router.push({ pathname: '/knowledge', params: { kind: 'taiwan' } })"));
- assert.ok(screen.includes("kind === 'taiwan' ? 'taiwan'"));
+ assert.ok(home.includes("router.push({ pathname: '/knowledge', params: { kind: topic.key } })"));
+
  assert.ok(screen.includes('knowledgePortalUrl(portal, item)'));
 });

@@ -1,4 +1,7 @@
 export const knowledgePortals = {
+  trump: { url: 'https://trrb.net/trump', paths: [] },
+  xi: { url: 'https://trrb.net/xijinping', paths: [] },
+  election: { url: 'https://trrb.net/midterm-elections', paths: [] },
   bia: { url: 'https://trrb.net/bia/', paths: [] },
   taiwan: { url: 'https://trrb.net/taiwan-strait-2026/', paths: [] },
   immigration: { url: 'https://trrb.net/immigrate/', paths: ['study', 'work', 'employment', 'family', 'humanitarian', 'change-status', 'citizenship'] },

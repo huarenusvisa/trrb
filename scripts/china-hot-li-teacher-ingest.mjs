@@ -1078,7 +1078,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
   if (polished) article.editorial_review=await reviewArticle(qualified,tweet,article);
   const core=publicationReviewFields(article);
   const freshnessContext = (process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined)
-    && !reviewNewChinaPostMaterial(article,tweet,qualified) ? articleFreshnessContext(tweet,qualified) : null;
+    && !reviewNewChinaPostMaterial(article,tweet,qualified) ? articleFreshnessContext(tweet,qualified,article) : null;
   if (needsReviewRecheck(article.editorial_review,core,freshnessContext)) article.editorial_review=await reviewArticle(qualified,tweet,article,article.editorial_review);
   if (article.editorial_review.image_relevant !== true && usableMedia(tweet).length && publicationReviewFields(article).every(k => article.editorial_review[k] === true)) {
     // A new factual review must pass without images before a text-only copy is accepted.
@@ -1173,7 +1173,7 @@ function chinaPostMaterialRetryEligible(candidate,qualified,now=Date.now()) {
 }
 
 export function chinaArticleFreshnessOptions(tweet,qualified,article,now=Date.now()) {
-  const options=freshnessEvidenceOptions(articleFreshnessContext(tweet,qualified));
+  const options=freshnessEvidenceOptions(articleFreshnessContext(tweet,qualified,article));
   if(qualified?.route!=="china" || article?.editorial_depth!=="standard" || article?.daily_deep_commission===true
     || article?.appears_old_news!==false || tweet.original_x_post!==true || tweet.referenced_tweets?.length
     || !/^\d{15,24}$/.test(String(tweet.id||"")) || !sourceWithinCollectionWindow(tweet.created_at,now)
@@ -1202,8 +1202,12 @@ export function reviewNewChinaPostMaterial(article,tweet,qualified,now=Date.now(
     && review.freshness_quote===option.quote && review.freshness_source_url===option.url);
 }
 
-function articleFreshnessContext(tweet, qualified) {
-  return {research:tweet.context_research,sources:[
+export function articleFreshnessContext(tweet, qualified, article=null) {
+  // Once the published byline/source is an independently researched web source,
+  // the event date must come from that research. A later X repost can establish
+  // when the post appeared, but it cannot move the underlying event to that day.
+  const primary=article ? preferredPublicationSource(article,tweet.context_research) : null;
+  return {research:tweet.context_research,sources:primary ? [] : [
     {url:`https://x.com/i/web/status/${tweet.id}`,text:qualified.text,date:tweet.created_at},
     {url:`https://x.com/${sourceFor(tweet).username}/status/${tweet.id}`,text:qualified.text,date:tweet.created_at}
   ]};
@@ -1235,7 +1239,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
   if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   const newPostMaterial=reviewNewChinaPostMaterial(article,tweet,qualified);
   if ((process.env.NEWS_REQUIRE_FRESHNESS_EVIDENCE==='1' || article.editorial_review?.freshness_event_date!==undefined)
-    && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified)) && !newPostMaterial) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
+    && !reviewFreshness(article.editorial_review,articleFreshnessContext(tweet,qualified,article)) && !newPostMaterial) throw qualityError('时效证据不足：未确认最近24小时事件或实质进展');
   const tweetId = cleanText(tweet.id, 100);
   const source = sourceFor(tweet);
   const sourceUrl = source.username === "unknown" ? `https://x.com/i/web/status/${tweetId}` : `https://x.com/${encodeURIComponent(source.username)}/status/${tweetId}`;

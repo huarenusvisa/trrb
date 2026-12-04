@@ -56,7 +56,7 @@ const response = await fetch('https://api.expo.dev/graphql', {
 const payload = await response.json();
 if (!response.ok || payload.errors) throw new Error('Could not read existing team distribution credentials from EAS.');
 const certs = payload.data?.app?.byId?.iosAppCredentials
-  ?.filter(row => row.appleTeam?.appleTeamIdentifier === TEAM && row.appleAppIdentifier?.bundleIdentifier === 'com.tangrenribao.iosapp')
+  ?.filter(row => row.appleAppIdentifier?.bundleIdentifier === 'com.tangrenribao.iosapp' && (!row.appleTeam || row.appleTeam.appleTeamIdentifier === TEAM))
   .flatMap(row => row.iosAppBuildCredentialsList)
   .filter(row => row.iosDistributionType === 'APP_STORE')
   .map(row => row.distributionCertificate)

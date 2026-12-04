@@ -4,7 +4,7 @@ import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { chinaArticleFreshnessOptions, reviewNewChinaPostMaterial, polishChinaSourceLead, buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
+import { articleFreshnessContext, chinaArticleFreshnessOptions, reviewNewChinaPostMaterial, polishChinaSourceLead, buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
 
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
@@ -67,6 +67,29 @@ const chinaTweet = {
   text: "8月23日，重庆市一所中学发布通知，因持续高温天气调整开学安排。当地教育部门表示将根据天气情况继续评估。",
   public_metrics: { like_count: 20 }, media: [{ type: "photo", url: "https://pbs.twimg.com/media/school.jpg", width: 1200, height: 800 }],
 };
+
+test("独立原始报道存在时，X转帖日期不能替代事件日期", () => {
+  const apUrl = "https://apnews.com/article/hearing";
+  const tweet = {
+    id: "2128796453862551581",
+    created_at: "2026-12-04T10:20:00.000Z",
+    context_research: {
+      web_search_completed: true,
+      text: "2026年12月3日，美国参议院举行公开听证会。",
+      sources: [{ url: apUrl, kind: "web_evidence", tool_cited: true }],
+    },
+  };
+  const qualified = { text: "12月4日，社交平台转发了听证会片段。" };
+  const article = { editorial_review: {
+    primary_source_url: apUrl,
+    primary_source_name: "AP News",
+    primary_source_supports_core: true,
+  }};
+  const primaryContext = articleFreshnessContext(tweet, qualified, article);
+  assert.deepEqual(primaryContext.sources, []);
+  assert.equal(primaryContext.research, tweet.context_research);
+  assert.equal(articleFreshnessContext(tweet, qualified, {}).sources.length, 2);
+});
 
 test("中国新闻及中国政治人物内容进入中国热门头条池", () => {
   const result = qualifyTweet(chinaTweet);

@@ -1,0 +1,33 @@
+# 华人工作网 iOS
+
+Independent SwiftUI application for huarengongzuo.com. Uses the existing public jobs API; no backend/schema changes. Scope is isolated from `apps/mobile` (Tang Daily).
+
+- Proposed bundle ID: `com.huarengongzuo.ios` (must register in the confirmed developer account).
+- Team: `ZJ2LNXPXH3`, reused at the user's direction. App Store Connect app ID has not been created or verified.
+- iOS 17+, iPhone and iPad, native SwiftUI, no third-party SDK dependencies.
+- Keyword/city/ZIP/industry search, server pagination and nearby recommendation labels.
+- Local bookmarks, live job status verification before contact, native phone/SMS/email/application links, sharing and region maps.
+- Local block by contact, email report composer with explicit send step, clear local data and in-app privacy policy.
+- Existing platform operator contact: `tangrenribao@gmail.com` (the website's published support/privacy address). Confirm it will handle Huaren Jobs complaints before store submission.
+
+## Build and test on macOS
+
+Install Xcode and XcodeGen, then from the repository root:
+
+```sh
+xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO test
+```
+
+Use an available simulator name from `xcrun simctl list devices available`. CI discovers one automatically, runs unit/UI tests, builds an unsigned physical-device release, and saves logs and actual interface screenshots. CI does not upload or submit an app.
+
+## Remaining App Store release gates
+
+1. Verify developer-account access, register the independent bundle ID and create its App Store Connect app record (new SKU; never use Tang Daily's app ID or build 37).
+2. Validate current production data/content moderation and the end-to-end report inbox/response process; local contact blocking is device-local, not service-wide account blocking. Complete any additional moderation needed for Apple guideline 1.2.
+3. Publish dedicated Huaren Jobs support/privacy pages. The native policy explains network queries/IP logs, local storage, reporting and external employer services. Public URLs are deliberately unset in store metadata until verified; they are required for submission.
+4. Verify App Privacy answers against server logs, retention and complaint handling rather than assuming “no data collected” from the absence of analytics SDKs. Review `PrivacyInfo.xcprivacy` accordingly.
+5. Complete TestFlight real-device checks: calls/SMS, email report (send/cancel/failure), employer links, stale/closed jobs, offline behavior, iPad, dark mode and larger text. UI-test screenshots are evidence, not a complete final screenshot set.
+6. Create signing assets in the confirmed account, archive a signed release, upload to the new app, complete age rating, screenshots, review contact, pricing and territories; submit for review after validation. Apple decides review approval and release availability.
+
+No paid services, purchase flow, login, publishing, chat or push-notification claims are part of this version.

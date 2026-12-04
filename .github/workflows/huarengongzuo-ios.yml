@@ -1,0 +1,53 @@
+name: Huaren Jobs iOS
+on:
+  push:
+    branches: [main, feat/huarengongzuo-ios]
+    paths: ['apps/huarengongzuo-ios/**', '.github/workflows/huarengongzuo-ios.yml']
+  pull_request:
+    paths: ['apps/huarengongzuo-ios/**', '.github/workflows/huarengongzuo-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: huaren-jobs-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest stable Xcode
+        run: |
+          XCODE_PATH=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_*.app") if re.search(r"Xcode_[0-9.]+\.app$",p)]; print(max(paths,key=lambda p:tuple(map(int,re.search(r"Xcode_([0-9.]+)\.app",p)[1].split(".")))))')
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          xcodebuild -version
+      - name: Generate independent Huaren Jobs project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+          plutil -lint apps/huarengongzuo-ios/Info.plist apps/huarengongzuo-ios/Resources/PrivacyInfo.xcprivacy
+      - name: Select available iPhone simulator
+        run: |
+          SIMULATOR_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for runtime,devices in d["devices"].items() if "iOS" in runtime for x in devices if "iPhone" in x["name"]))')
+          echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+      - name: Run native unit and interface tests
+        run: |
+          mkdir -p ios-artifacts
+          set -o pipefail
+          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test > ios-artifacts/test.log 2>&1 || { tail -100 ios-artifacts/test.log; exit 1; }
+      - name: Build unsigned iPhone release
+        run: |
+          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/huaren-release" CODE_SIGNING_ALLOWED=NO build > ios-artifacts/release.log 2>&1 || { tail -100 ios-artifacts/release.log; exit 1; }
+      - name: Export interface screenshots
+        if: always()
+        run: |
+          if [ -d ios-artifacts/HuarenJobs.xcresult ]; then
+            xcrun xcresulttool export attachments --path ios-artifacts/HuarenJobs.xcresult --output-path ios-artifacts/screenshots || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huarengongzuo-ios-validation
+          path: ios-artifacts/
+          retention-days: 14

@@ -3,10 +3,10 @@
   document.documentElement.classList.add('huarengongzuo-domain');
   if (/^\/jobs\/(?:index\.html)?$/.test(location.pathname)) {
     const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = '/huarengongzuo/jobs-preview.css?v=20260914-1';
+    css.rel = 'stylesheet'; css.href = '/huarengongzuo/jobs-preview.css?v=20261204-readable-jobs';
     document.head.appendChild(css);
     const adapter = document.createElement('script');
-    adapter.src = '/huarengongzuo/jobs-preview.js?v=20260914-1';
+    adapter.src = '/huarengongzuo/jobs-preview.js?v=20261204-readable-jobs';
     document.head.appendChild(adapter);
   }
   const canonicalPath = location.pathname === '/jobs/index.html' ? '/jobs/' : location.pathname;

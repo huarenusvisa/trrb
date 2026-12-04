@@ -1,3 +1,4 @@
+import { jobDescriptionHtml } from '../../assets/job-description-layout.mjs';
 const SITE = "https://huarengongzuo.com";
 const MIN_DESCRIPTION = 100;
 const OFFICIAL_APPLY_SOURCE = /^(greenhouse_|jazzhr_|lever_|workday_|ashby_)/i;
@@ -136,7 +137,7 @@ function schemaFor(job: any, canonical: string) {
 function page(job: any, canonical: string, richResultEligible: boolean) {
   const title = clean(job.title);
   const company = clean(job.company_name);
-  const description = clean(job.description);
+  const description = String(job.description || "");
   const place = [job.neighborhood, job.borough || job.county, job.city, job.state_code].map(clean).filter(Boolean).join(" · ");
   const action = publicAction(job);
   const robots = "index,follow,max-image-preview:large,max-snippet:-1";
@@ -154,13 +155,13 @@ function page(job: any, canonical: string, richResultEligible: boolean) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description.slice(0,160))}">
 <meta property="og:url" content="${esc(canonical)}">
 ${schema}
-<style>body{margin:0;background:#f7faff;color:#0b172a;font-family:system-ui,"Noto Sans SC","Microsoft YaHei",sans-serif}.bar{background:#fff;border-bottom:1px solid #dce6f2}.bar div,.wrap{max-width:900px;margin:auto;padding:18px}.bar a{color:#1769d2;text-decoration:none;font-weight:800}.card{margin-top:28px;background:#fff;border:1px solid #dce6f2;border-radius:16px;padding:26px;box-shadow:0 8px 30px rgba(15,42,77,.06)}h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:5px 0 12px}.company{font-size:18px;font-weight:800;color:#1769d2}.meta{color:#64748b;margin:10px 0 22px}.description{white-space:pre-wrap;line-height:1.8}.apply{display:inline-block;margin-top:24px;background:#1769d2;color:#fff;text-decoration:none;font-weight:850;padding:12px 18px;border-radius:10px}.note{margin-top:25px;padding:13px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412}</style>
+<style>body{margin:0;background:#f7faff;color:#0b172a;font-family:system-ui,"Noto Sans SC","Microsoft YaHei",sans-serif}.bar{background:#fff;border-bottom:1px solid #dce6f2}.bar div,.wrap{max-width:900px;margin:auto;padding:18px}.bar a{color:#1769d2;text-decoration:none;font-weight:800}.card{margin-top:28px;background:#fff;border:1px solid #dce6f2;border-radius:16px;padding:26px;box-shadow:0 8px 30px rgba(15,42,77,.06)}h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:5px 0 12px}.company{font-size:18px;font-weight:800;color:#1769d2}.meta{color:#64748b;margin:10px 0 22px}.description{line-height:1.85;font-size:17px;overflow-wrap:anywhere}.description p{margin:0 0 1em}.apply{display:inline-block;margin-top:24px;background:#1769d2;color:#fff;text-decoration:none;font-weight:850;padding:12px 18px;border-radius:10px}.note{margin-top:25px;padding:13px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412}</style>
 </head><body>
 <header class="bar"><div><a href="/">华人工作网</a> · <a href="/#latest-jobs">返回最新招聘</a></div></header>
 <main class="wrap"><article class="card">
 <div class="company" data-i18n-skip>${esc(company || "招聘方未公开名称")}</div><h1 data-i18n-skip>${esc(title)}</h1>
 <div class="meta">${esc(place || "美国")} · 发布于 ${esc(iso(job.source_published_at || job.published_at).slice(0,10))}</div>
-<div class="description" data-i18n-skip>${esc(description)}</div>
+<div class="description" data-i18n-skip>${jobDescriptionHtml(description)}</div>
 ${action ? `<a class="apply" href="${esc(action.href)}" rel="nofollow noopener">${esc(action.label)}</a>` : ""}
 ${expired ? '<div class="note">该职位已过有效期，不再接受申请。</div>' : '<div class="note">联系前请核实雇主身份、工作地点、薪资和用工条件；不要向陌生人提供银行卡密码或验证码。</div>'}
 </article></main><script src="/huarengongzuo/i18n.js?v=20260831-i18n-v1"></script></body></html>`;

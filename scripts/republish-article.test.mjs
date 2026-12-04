@@ -37,6 +37,8 @@ test('authorized edit publishes the same article without a cover and replaces st
   assert.equal(query.id,'eq.'+id);
   assert.equal(query.updated_at,'eq.'+now);
   assert.equal(body.published_at,now);
+  assert.match(body.summary,/^这是一段由编辑明确确认发布的内容。/);
+  assert.equal(body.seo_description,body.summary);
   assert.equal(body.metadata.collector,'china-hot-li-teacher-v2');
   assert.equal(body.metadata.homepage_focus_override,'exclude');
   assert.equal(body.metadata.publisher_authorized_release.approved_by,actor.user.id);

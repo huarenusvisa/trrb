@@ -35,12 +35,14 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       NEWS_BUDGET_ENFORCE: "0"
       # Repair only records already published; do not collect or rewrite old news.
-      CHRT_SYNC_LOOKBACK_HOURS: ${{ inputs.lookback_hours || 'all' }}
+      CHRT_SYNC_LOOKBACK_HOURS: ${{ inputs.lookback_hours || '72' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify OIDC renewal and bounded retries
+        run: node --test scripts/chrt-oidc.test.mjs
       - name: Read database automation switches
         id: gate
         run: node scripts/automation-gate.mjs

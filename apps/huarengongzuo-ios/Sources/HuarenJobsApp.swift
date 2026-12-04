@@ -107,8 +107,8 @@ struct SearchView: View {
                 guard !didStart else { return }; didStart = true
                 if !ProcessInfo.processInfo.arguments.contains("--ui-testing") { location.request() }
             }
-            .onChange(of: location.region) { _, region in
-                guard !manualSearch, let region else { return }
+            .onChange(of: location.updateID) { _, _ in
+                guard !manualSearch, let region = location.region else { return }
                 draft.place = region; submitted = draft; submitted.radius = 25; revision += 1
             }
             .sheet(isPresented: $filtersPresented) {
@@ -194,7 +194,7 @@ struct JobDetailView: View {
                 if let date = job.published_at { Text("发布时间：\(String(date.prefix(10)))").font(.footnote).foregroundStyle(.secondary) }
             }
             Section("岗位详情") {
-                Text(job.description ?? "招聘方未提供进一步描述，请联系确认岗位要求。").textSelection(.enabled)
+                Text(job.description ?? localizedJobText("招聘方未提供进一步描述，请联系确认岗位要求。")).textSelection(.enabled)
             }
             Section("联系招聘方") {
                 if checking { ProgressView("正在核实招聘状态…") }
@@ -209,7 +209,7 @@ struct JobDetailView: View {
                         Button("发送站内信") { showMessages = true }.buttonStyle(.bordered)
                         Text("使用现有网站账户，在 App 内联系发布岗位的招聘方。").font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text(contact.type == "official_apply" ? "将在浏览器打开招聘方的申请页面。" : contact.value).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(contact.type == "official_apply" ? localizedJobText("将在浏览器打开招聘方的申请页面。") : contact.value).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
             Section {

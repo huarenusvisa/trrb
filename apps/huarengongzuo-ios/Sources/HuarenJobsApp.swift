@@ -17,7 +17,7 @@ struct HuarenJobsApp: App {
             }
             .tint(.blue).environmentObject(store).environmentObject(preferences)
             .environment(\.locale, Locale(identifier: preferences.language))
-            .modifier(AppDisplay())
+            .modifier(AppDisplay(preferences: preferences))
         }
     }
 }

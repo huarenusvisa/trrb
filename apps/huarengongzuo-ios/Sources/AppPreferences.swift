@@ -18,7 +18,7 @@ final class AppPreferences: ObservableObject {
 }
 
 struct AppDisplay: ViewModifier {
-    @EnvironmentObject private var preferences: AppPreferences
+    @ObservedObject var preferences: AppPreferences
     @Environment(\.dynamicTypeSize) private var systemSize
     func body(content: Content) -> some View { content.dynamicTypeSize(preferences.effectiveSize(systemSize)) }
 }

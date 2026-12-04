@@ -2,6 +2,7 @@ name: Jobs search and messaging regression
 on:
   pull_request:
     paths:
+      - 'huarengongzuo/i18n.js'
       - 'jobs/**'
       - 'netlify/functions/public-jobs*'
       - 'netlify/functions/_shared/job-*'
@@ -11,6 +12,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'huarengongzuo/i18n.js'
       - 'jobs/**'
       - 'netlify/functions/public-jobs*'
       - 'netlify/functions/_shared/job-*'
@@ -31,3 +33,4 @@ jobs:
       - run: node --check jobs/messages.js && node --check jobs/contact.js
       - run: node --test netlify/functions/public-jobs.test.js scripts/jobs-daily-ingest.test.mjs scripts/jobs-messages-runtime.test.mjs
       - run: node scripts/jobs-user-workflows.test.mjs
+      - run: node scripts/huarengongzuo-i18n.test.mjs

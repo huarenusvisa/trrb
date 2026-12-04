@@ -5,13 +5,13 @@
   let user=null, conversations=[], selected=null, channel=null;
   let listingById=new Map(), profileById=new Map();
   let sessionGeneration=0, inboxGeneration=0, threadGeneration=0, messageLimit=100, sending=false;
-  let refreshTimer=null, pollTimer=null;
+  let refreshTimer=null, pollTimer=null, pendingMessage=null;
   const sendButton=()=> $('send-form').querySelector('button[type="submit"]');
   const otherUserId=c=>c.employer_user_id===user.id?c.seeker_user_id:c.employer_user_id;
   const active=(generation,id)=>generation===sessionGeneration && user?.id===id;
 
   function clearThread() {
-    selected=null; threadGeneration++; messageLimit=100;
+    selected=null; threadGeneration++; messageLimit=100; pendingMessage=null;
     $('thread-title').textContent='选择一条对话'; $('thread-party').textContent='';
     $('message-list').textContent='从左侧选择对话。'; $('message-body').value='';
     $('send-status').textContent=''; $('send-form').classList.add('hidden');
@@ -63,7 +63,7 @@
     if(!active(generation,account) || request!==inboxGeneration) return;
     conversations=rows; listingById=new Map((listings.data||[]).map(x=>[x.id,x])); profileById=new Map((profiles.data||[]).map(x=>[x.id,x]));
     $('inbox-status').textContent=rows.length?`${rows.length} 个对话`:'目前没有站内信。可从招聘详情的“联系招聘方”发起对话。';
-    $('conversation-list').innerHTML=rows.map(c=>`<button class="conversation ${selected?.id===c.id?'active':''}" data-conversation="${esc(c.id)}">${c.has_unread?'<span class="unread">未读</span>':''}<b>${esc(profileById.get(otherUserId(c))?.display_name||'对方用户')}</b><small>${esc(listingById.get(c.listing_id)?.title||'招聘对话')} · ${esc({open:'进行中',closed:'已关闭',blocked:'已屏蔽'}[c.status]||c.status)}</small><small>${esc((c.preview||'尚未发送消息').slice(0,60))}</small></button>`).join('');
+    $('conversation-list').innerHTML=rows.map(c=>`<button class="conversation ${selected?.id===c.id?'active':''}" data-conversation="${esc(c.id)}">${c.has_unread?'<span class="unread">未读</span>':''}<b data-i18n-skip>${esc(profileById.get(otherUserId(c))?.display_name||'对方用户')}</b><small>${esc(listingById.get(c.listing_id)?.title||'招聘对话')} · ${esc({open:'进行中',closed:'已关闭',blocked:'已屏蔽'}[c.status]||c.status)}</small><small data-i18n-skip>${esc((c.preview||'尚未发送消息').slice(0,60))}</small></button>`).join('');
     const wanted=selected?.id || new URLSearchParams(location.search).get('conversation');
     if(rows.some(c=>c.id===wanted)) await openConversation(wanted,false);
     else if(selected) clearThread();
@@ -82,7 +82,7 @@
     if(result.error) { $('send-status').textContent=`消息读取失败：${result.error.message}`; return; }
     const box=$('message-list'), atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
     const rows=(result.data||[]).slice(0,messageLimit).reverse();
-    box.innerHTML=rows.map(m=>`<div class="bubble ${m.sender_user_id===account?'mine':''}">${esc(m.body)}<small>${new Date(m.created_at).toLocaleString()}${m.sender_user_id===account&&m.read_at?' · 已读':''}</small></div>`).join('')||'<p class="muted">还没有消息。</p>';
+    box.innerHTML=rows.map(m=>`<div data-i18n-skip class="bubble ${m.sender_user_id===account?'mine':''}">${esc(m.body)}<small>${new Date(m.created_at).toLocaleString()}${m.sender_user_id===account&&m.read_at?' · 已读':''}</small></div>`).join('')||'<p class="muted">还没有消息。</p>';
     $('load-older').classList.toggle('hidden',(result.data||[]).length<=messageLimit);
     if(switched || atBottom) box.scrollTop=box.scrollHeight;
     $('conversation-list').querySelectorAll('[data-conversation]').forEach(b=>b.classList.toggle('active',b.dataset.conversation===id));
@@ -97,10 +97,18 @@
     if(sending || !user || !selected || selected.status!=='open') return;
     const body=$('message-body').value.trim(); if(!body || body.length>5000) return;
     const id=selected.id, generation=sessionGeneration, account=user.id;
+    if(!pendingMessage || pendingMessage.conversation_id!==id || pendingMessage.sender_user_id!==account || pendingMessage.body!==body) {
+      pendingMessage={id:crypto.randomUUID(),conversation_id:id,sender_user_id:account,body};
+    }
+    const outgoing=pendingMessage;
     sending=true; sendButton().disabled=true; $('send-status').textContent='正在发送…';
     try {
-      const result=await client.from('job_messages').insert({conversation_id:id,sender_user_id:account,body});
-      if(result.error) throw result.error;
+      const result=await client.from('job_messages').insert(outgoing);
+      if(result.error?.code==='23505') {
+        const existing=await client.from('job_messages').select('id,conversation_id,sender_user_id,body').eq('id',outgoing.id).maybeSingle();
+        if(existing.error || !existing.data || existing.data.conversation_id!==id || existing.data.sender_user_id!==account || existing.data.body!==body) throw result.error;
+      } else if(result.error) throw result.error;
+      if(pendingMessage===outgoing) pendingMessage=null;
       if(active(generation,account) && selected?.id===id) {
         if($('message-body').value.trim()===body) $('message-body').value='';
         $('send-status').textContent='已发送。';

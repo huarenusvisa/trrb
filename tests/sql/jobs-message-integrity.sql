@@ -37,6 +37,9 @@ BEGIN
  INSERT INTO public.job_messages(conversation_id,sender_user_id,body) VALUES(conversation,employer,'仍在招聘。 Yes, it is available.');
  UPDATE public.job_conversations SET status='closed' WHERE id=conversation;
  PERFORM set_config('request.jwt.claim.sub',seeker::text,true);
+ UPDATE public.job_conversations SET status='open' WHERE id=conversation;
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>0 THEN RAISE EXCEPTION 'FAIL: participant reopened a closed conversation'; END IF;
  BEGIN
   INSERT INTO public.job_messages(conversation_id,sender_user_id,body) VALUES(conversation,seeker,'closed reply');
   RAISE EXCEPTION 'FAIL: closed conversation accepted message';

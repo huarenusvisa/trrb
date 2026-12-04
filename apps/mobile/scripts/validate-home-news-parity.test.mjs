@@ -116,7 +116,10 @@ test('renders continuous previous and next official-news navigation', () => {
 test('Each focus topic opens its canonical webpage inside the App', () => {
  const home = read('app/(tabs)/index.tsx');
  const screen = read('app/knowledge.tsx');
- assert.ok(home.includes("key: 'taiwan', titleKey: 'home.topicTaiwanTitle'"));
+ const cards = home.split('const topicCards = [')[1].split('] as const')[0];
+ const pc = read('../../index.html').split('id="topic-focus"')[1].split('</section>')[0];
+ assert.deepEqual([...cards.matchAll(/key: '([a-z]+)'/g)].map(m => m[1]), [...pc.matchAll(/data-topic="([a-z]+)"/g)].map(m => m[1]));
+ assert.ok(home.includes("params: { kind: 'topics' }"));
  assert.ok(home.includes("router.push({ pathname: '/knowledge', params: { kind: topic.key } })"));
 
  assert.ok(screen.includes('knowledgePortalUrl(portal, item)'));

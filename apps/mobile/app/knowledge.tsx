@@ -4,7 +4,7 @@ import { knowledgePortalUrl, knowledgePortals, type KnowledgePortal } from '../s
 import { useI18n } from '../src/i18n/I18nProvider';
 
 const titles = {
-  trump: 'home.topicTrumpTitle', xi: 'home.topicXiTitle', election: 'home.topicElectionTitle',
+  topics: 'home.moreTopics', trump: 'home.topicTrumpTitle', xi: 'home.topicXiTitle', election: 'home.topicElectionTitle',
   taiwan: 'home.topicTaiwanTitle', bia: 'home.topicBiaTitle',
   legal: 'home.portalLegalTitle', immigration: 'home.portalImmigrationTitle',
 } as const satisfies Record<KnowledgePortal, string>;

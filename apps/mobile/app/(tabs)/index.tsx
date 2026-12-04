@@ -41,7 +41,6 @@ const newsSections = [
 
 const topicCards = [
   { key: 'bia', titleKey: 'home.topicBiaTitle', subtitleKey: 'home.topicBiaSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp' },
-  { key: 'taiwan', titleKey: 'home.topicTaiwanTitle', subtitleKey: 'home.topicTaiwanSubtitle', statusKey: 'home.topicLiveTracking', image: 'https://trrb.net/assets/topic-focus/taiwan-strait-2026-map.jpg?v=20261022' },
   {
     key: 'trump',
     titleKey: 'home.topicTrumpTitle',
@@ -56,15 +55,8 @@ const topicCards = [
     statusKey: 'home.topicAutoUpdate',
     image: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/Xi_Jinping_March_2017.jpg',
   },
-  {
-    key: 'election',
-    titleKey: 'home.topicElectionTitle',
-    subtitleKey: 'home.topicElectionSubtitle',
-    statusKey: 'home.topicLiveUpdate',
-    image: 'https://trrb.net/assets/topic-focus/election-ballot.jpg?v=30',
-  },
 
-] as const satisfies ReadonlyArray<{ key: 'bia' | 'taiwan' | 'trump' | 'xi' | 'election'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string }>;
+] as const satisfies ReadonlyArray<{ key: 'bia' | 'trump' | 'xi'; titleKey: MessageKey; subtitleKey: MessageKey; statusKey: MessageKey; image: string }>;
 
 const portalSections = [
   {
@@ -304,7 +296,7 @@ export default function HomeScreen() {
         const time = Date.parse(item.published_at || item.created_at || '');
         return Number.isFinite(time) && time >= cutoff && time <= Date.now();
       })
-      .slice(0, 8);
+      .slice(0, 10);
   }, [articles]);
   const categoryGroups = useMemo(() => newsSections.map((section) => ({
     ...section,
@@ -327,10 +319,8 @@ export default function HomeScreen() {
 
   const topicLatest = useMemo(() => ({
     bia: biaArticles[0],
-    taiwan: articles.find((item) => item.topic_key === 'taiwan-strait-2026'),
     trump: articles.find((item) => item.title.includes('特朗普')),
     xi: articles.find((item) => item.editorial_topics?.includes('xi')), 
-    election: articles.find((item) => item.title.includes('中期选举') || item.title.includes('选举')),
   }), [articles, biaArticles]);
   const titleFor = (article: NewsArticle) => article.title;
   const weatherInfo = weatherLabel(weather.code, weather.isDay);
@@ -541,21 +531,21 @@ export default function HomeScreen() {
         </View>
 
         <View testID="home-topics" style={styles.sectionCard}>
-          <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t('home.topicsHeading')}</Text>
+          <View style={styles.focusHeader}>
+            <Text style={[styles.sectionTitle, styles.focusHeading]}>{t('home.topicsHeading')}</Text>
+            <Pressable accessibilityRole="link" style={styles.moreTopics} onPress={() => router.push({ pathname: '/knowledge', params: { kind: 'topics' } })}><Text style={styles.more}>{t('home.moreTopics')} ›</Text></Pressable>
           </View>
           {topicCards.map((topic) => {
             const latest = topicLatest[topic.key];
             return (
-              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} style={[styles.focusCard, topic.key === 'trump' ? styles.focusTrump : topic.key === 'xi' ? styles.focusXi : styles.focusElection]} onPress={() => router.push({ pathname: '/knowledge', params: { kind: topic.key } })}>
+              <Pressable key={topic.key} accessibilityRole="link" accessibilityLabel={t('home.openTopicA11y', { title: t(topic.titleKey) })} style={[styles.focusCard, topic.key === 'xi' ? styles.focusXi : styles.focusTrump]} onPress={() => router.push({ pathname: '/knowledge', params: { kind: topic.key } })}>
                 <NewsImage uri={showDeferredImages ? topic.image : undefined} style={styles.focusImage} testID={`home-topic-image-${topic.key}`} priority="low" />
                 <View style={styles.focusBody}>
-                  <Text style={styles.focusTitle}>{t(topic.titleKey)}</Text>
+                  <Text style={[styles.focusTitle, topic.key === 'xi' && styles.focusBlue]}>{t(topic.titleKey)}</Text>
                   <Text style={styles.focusSub}>{t(topic.subtitleKey)}</Text>
                   <View style={styles.focusStatusRow}><View style={styles.focusStatusDot} /><Text style={styles.focusStatus}>{t(topic.statusKey)}</Text></View>
-                  <Text style={styles.focusLatest} numberOfLines={1}>{latest ? latest.title : t(topic.key === 'bia' || topic.key === 'taiwan' ? topic.subtitleKey : 'home.topicLoading')}</Text>
+                  <Text style={styles.focusLatest} numberOfLines={1}>{latest ? latest.title : t('home.topicLoading')}</Text>
                 </View>
-                <Text style={styles.focusArrow}>›</Text>
               </Pressable>
             );
           })}
@@ -686,19 +676,21 @@ const styles = StyleSheet.create({
   rankNo: { width: 31, color: '#98a2b3', fontSize: 13, fontWeight: '900' },
   rankNoHot: { color: '#c8211e' },
   rankTitle: { flex: 1, color: '#101828', fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  focusCard: { minHeight: 92, borderRadius: 12, paddingHorizontal: 9, marginBottom: 8, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#eaecf0' },
+  focusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  focusHeading: { borderLeftWidth: 4, borderLeftColor: '#ba141e', paddingLeft: 9 },
+  moreTopics: { minHeight: 40, justifyContent: 'center', borderWidth: 1, borderColor: '#e3e5e8', borderRadius: 22, paddingHorizontal: 12 },
+  focusBlue: { color: '#14598b' },
+  focusCard: { minHeight: 116, borderRadius: 12, paddingHorizontal: 9, marginBottom: 8, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderWidth: 1 },
   focusTrump: { backgroundColor: '#fff0f2', borderColor: '#ffd5dc' },
   focusXi: { backgroundColor: '#eef6ff', borderColor: '#c8deff' },
-  focusElection: { backgroundColor: '#effcf7', borderColor: '#bde9d8' },
   focusImage: { width: 68, height: 76, borderRadius: 7, backgroundColor: '#eaecf0' },
   focusBody: { flex: 1, paddingHorizontal: 10 },
-  focusTitle: { color: '#101828', fontSize: 14, fontWeight: '900' },
+  focusTitle: { color: '#b8202c', fontSize: 17, fontWeight: '900' },
   focusSub: { color: '#667085', fontSize: 10, lineHeight: 15, marginTop: 3 },
-  focusStatusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
-  focusStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#16a34a', marginRight: 5 },
+  focusStatusRow: { alignSelf: 'flex-start', borderRadius: 12, paddingVertical: 2, paddingHorizontal: 6, backgroundColor: '#ffffff', flexDirection: 'row', alignItems: 'center', marginTop: 5 },
+  focusStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ea2347', marginRight: 5 },
   focusStatus: { color: '#667085', fontSize: 9, fontWeight: '700' },
   focusLatest: { color: '#98a2b3', fontSize: 9, marginTop: 4 },
-  focusArrow: { color: '#98a2b3', fontSize: 23 },
   categoryLead: { marginBottom: 7 },
   categoryLeadImage: { width: '100%', height: 154, borderRadius: 7, backgroundColor: '#e4e7ec' },
   categoryLeadTitle: { color: '#101828', fontSize: 16, lineHeight: 22, fontWeight: '900', marginTop: 8 },

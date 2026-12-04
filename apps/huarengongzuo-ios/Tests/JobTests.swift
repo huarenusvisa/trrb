@@ -62,4 +62,13 @@ final class JobTests: XCTestCase {
         XCTAssertFalse(query.url().absoluteString.contains("nearby="))
     }
 
+    func testMessagingRequiresAWebsiteEmployerAndUsesTheFirstPartyContactPage() throws {
+        XCTAssertFalse(try decode().can_message)
+        let job = try decode(",\"can_message\":true")
+        XCTAssertTrue(job.can_message)
+        XCTAssertEqual(job.messageURL.host, "huarengongzuo.com")
+        XCTAssertEqual(job.messageURL.path, "/jobs/contact.html")
+        XCTAssertEqual(URLComponents(url: job.messageURL, resolvingAgainstBaseURL: false)!.queryItems?.first?.value, job.id)
+    }
+
 }

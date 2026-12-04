@@ -145,6 +145,7 @@ struct JobDetailView: View {
     @State private var checking = true
     @State private var notice: String?
     @State private var showReport = false
+    @State private var showMessages = false
     @State private var showBlock = false
     @State private var openError = false
     private var job: Job { current ?? snapshot }
@@ -166,6 +167,10 @@ struct JobDetailView: View {
                 if !checking, let current, !store.isBlocked(current), let contact = current.contact, let url = contact.actionURL {
                     Button(contact.label) { open(url) }.buttonStyle(.borderedProminent)
                     if let sms = contact.smsURL { Button("发送短信") { open(sms) }.buttonStyle(.bordered) }
+                    if current.can_message {
+                        Button("发送站内信") { showMessages = true }.buttonStyle(.bordered)
+                        Text("使用现有网站账户，在 App 内联系发布岗位的招聘方。").font(.footnote).foregroundStyle(.secondary)
+                    }
                     Text(contact.type == "official_apply" ? "将在浏览器打开招聘方的申请页面。" : contact.value).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
@@ -184,6 +189,7 @@ struct JobDetailView: View {
         .navigationTitle("岗位详情").navigationBarTitleDisplayMode(.inline)
         .task { await verify() }
         .sheet(isPresented: $showReport) { ReportView(job: job) }
+        .sheet(isPresented: $showMessages) { ServiceBrowser(url: job.messageURL).ignoresSafeArea() }
         .confirmationDialog("屏蔽后，本设备将隐藏使用相同联系方式的岗位。", isPresented: $showBlock, titleVisibility: .visible) {
             Button("确认屏蔽", role: .destructive) { store.block(job); dismiss() }
         }

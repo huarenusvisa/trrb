@@ -183,3 +183,16 @@ test('Chinese and English bank-account scams are held while ordinary work is ret
  const item=normalizeAtsCandidate({type:'lever',key:'lever_test',board:'test'},{id:'risk',text:'Office clerk',descriptionPlain:'Use your personal bank account to receive transfers',hostedUrl:'https://jobs.lever.co/test/risk',categories:{location:'New York, NY'}});
  assert.ok(item.errors.includes('high_risk_or_prohibited_content'));
 });
+
+test('a newly detected risk also removes the previously published source row from public results',async()=>{
+ const calls=[];const candidate={sourceKey:'lever_test',externalId:'risk',url:'https://jobs.lever.co/test/risk',payloadHash:'same',payload:{title:'risk'},errors:['high_risk_or_prohibited_content']};
+ const result=await storeCandidate(candidate,async(table,query,options)=>{
+  calls.push({table,query,options});
+  if(table==='job_ingest_raw'&&!options)return [{id:'raw',stage:'published',normalized_job_listing_id:'listing'}];
+  if(table==='job_listings'&&options?.method==='PATCH')return [{id:'listing'}];
+  return [];
+ });
+ assert.equal(result,'held');
+ const hold=calls.find(c=>c.table==='job_listings');assert.match(hold.query,/moderation_hold=eq.false/);assert.equal(hold.options.body.status,'unlisted');assert.equal(hold.options.body.moderation_hold,true);
+ assert.equal(calls.find(c=>c.table==='job_ingest_raw'&&c.options).options.body.stage,'rejected');
+});

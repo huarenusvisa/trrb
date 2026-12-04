@@ -518,7 +518,7 @@ export async function storeCandidate(candidate, request = rest) {
     rawId = existingRaw[0].id;
     await request("job_ingest_raw", `id=eq.${rawId}`, { method: "PATCH", body: {
       fetched_at: NOW_ISO, last_seen_at: NOW_ISO,
-      ...(candidate.errors.length && !existingRaw[0].normalized_job_listing_id
+      ...(candidate.errors.length
         ? { stage: "rejected", validation_errors: candidate.errors } : {}),
     } });
   } else {
@@ -537,7 +537,13 @@ export async function storeCandidate(candidate, request = rest) {
     rawId = inserted?.[0]?.id;
   }
 
-  if (candidate.errors.length) return "rejected";
+  if (candidate.errors.length) {
+    if (candidate.errors.includes("high_risk_or_prohibited_content")) {
+      const held = await request("job_listings", `${sourceFilter}&listing_origin=eq.external&status=eq.open&moderation_hold=eq.false`, {method:"PATCH",body:{status:"unlisted",moderation_hold:true,status_reason:"auto_ingest_content_risk_hold",source_checked_at:NOW_ISO,updated_at:NOW_ISO}});
+      if (held?.length) return "held";
+    }
+    return "rejected";
+  }
 
   const existingListing = await request("job_listings", `${sourceFilter}&listing_origin=eq.external&select=id,status,status_reason,moderation_hold&limit=1`);
   if (existingListing?.[0]) {

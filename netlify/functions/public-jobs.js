@@ -73,6 +73,7 @@ function safeItem(row, contactRow = row) {
     published_at: row.published_at || row.created_at || null,
     updated_at: row.updated_at || row.created_at || null,
     contact: actionFor(contactRow),
+    can_message: row.listing_origin === 'user' && Boolean(row.employer_user_id),
     latitude: row.map_latitude ?? row.latitude ?? null,
     longitude: row.map_longitude ?? row.longitude ?? null,
     location_approximate: row.location_approximate || false,

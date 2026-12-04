@@ -7,6 +7,13 @@ const spelling = value=>normalize(value).replace(/\bsaint\b/g,'st').replace(/[^a
 const catalogPath=[path.join(__dirname,'geography/catalog.json.gz'),path.join(process.cwd(),'netlify/functions/_shared/geography/catalog.json.gz')].find(file=>fs.existsSync(file));
 if(!catalogPath)throw new Error('Job geography catalog is missing from the function bundle');
 const catalog = JSON.parse(zlib.gunzipSync(fs.readFileSync(catalogPath)));
+// NYC identifies Woodside with ZIP 11377; use the existing Census ZCTA center
+// only as an approximate search origin, never as an employer's street address.
+// https://neighborhoodexplorer.cityofnewyork.us/11377-2/
+const woodsideCenter = catalog.zips['11377'];
+if (woodsideCenter && !catalog.cities.some(c=>c.state==='NY' && c.en==='Woodside')) {
+ catalog.cities.push({id:'woodside-ny',state:'NY',en:'Woodside',zh:'伍德赛德',aliases:['木边'],county:'Queens',lat:woodsideCenter[0],lng:woodsideCenter[1],center_source:'Census ZCTA 11377 (approximate)'});
+}
 const index = new Map();
 for (const city of catalog.cities) for (const alias of [city.en,city.en.replace(/ Town$/,'').replace(/ urban county$/,''),city.zh,city.id,...city.aliases].filter(Boolean)) {
  const key=spelling(alias); const found=index.get(key)||[]; if(!found.includes(city)) found.push(city); index.set(key,found);

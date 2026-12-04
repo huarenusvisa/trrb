@@ -1,5 +1,6 @@
 const { rest } = require('./_shared/supabase-admin');
 const geography = require('./_shared/job-geography');
+const { searchTerms } = require('./_shared/job-search-terms');
 
 const OFFICIAL_APPLY_SOURCE = /^(greenhouse_|jazzhr_|lever_|workday_|ashby_)/i;
 const PUBLIC_FIELDS = 'id,title,description,category_slug,employment_type,salary_min,salary_max,salary_period,state_code,city,county,borough,neighborhood,latitude,longitude,status,published_at,updated_at,listing_origin,contact_method,contact_value,contact_public,application_url,source_key';
@@ -87,7 +88,7 @@ exports.handler = async (event) => {
     const requestedIds = idsFrom(event);
     const limit = boundedInteger(event.queryStringParameters?.limit, 30, 1, 60);
     const offset = boundedInteger(event.queryStringParameters?.offset, 0, 0, 1_000_000);
-    const keyword = safeQuery(event.queryStringParameters?.q);
+    const keyword = safeQuery(String(event.queryStringParameters?.q || '').normalize('NFKC'));
     const category = safeQuery(event.queryStringParameters?.category);
     const place = String(event.queryStringParameters?.place || '').slice(0,800);
     const places = place.split(';').map(safeQuery).filter(Boolean).slice(0,10);
@@ -121,6 +122,7 @@ exports.handler = async (event) => {
     const rawLat=event.queryStringParameters?.lat,rawLng=event.queryStringParameters?.lng;
     if(rawLat!=null && rawLng!=null && rawLat!=='' && rawLng!=='' && Number.isFinite(Number(rawLat)) && Number.isFinite(Number(rawLng)) && Math.abs(Number(rawLat))<=90 && Math.abs(Number(rawLng))<=180)origins.push({lat:Number(rawLat),lng:Number(rawLng)});
     const opts={centers:facets.centers,places:filters,origins,state:hint,zip,q:keyword,category,employment:safeQuery(event.queryStringParameters?.employment),salary: /^\d+(?:\.\d+)?$/.test(event.queryStringParameters?.salary||'')?event.queryStringParameters.salary:'',sort:safeQuery(event.queryStringParameters?.sort),limit:limit+1,offset};
+    opts.q_terms=searchTerms(keyword);
     if(requestedIds.length)opts.ids=requestedIds;
     let recommendation=null;
     opts.radius=origins.length?boundedInteger(event.queryStringParameters?.nearby||event.queryStringParameters?.radius,zipCenter?10:0,0,250):0;

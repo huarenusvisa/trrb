@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ensureSourceRegistry, fetchChineseCandidates, fetchEnglishCandidates, storeCandidate, retryAfterMs, normalizeAtsCandidate, pickCategory, pickEnglishLocation, shouldExpand } from "./jobs-daily-ingest.mjs";
+import { ensureSourceRegistry, fetchChineseCandidates, fetchEnglishCandidates, storeCandidate, retryAfterMs, normalizeAtsCandidate, normalizeCandidate, prohibitedContent, pickCategory, pickEnglishLocation, shouldExpand } from "./jobs-daily-ingest.mjs";
 
 test("registers source parents idempotently without re-enabling disabled sources", async () => {
   const registry = new Map([["500work", { source_key: "500work", is_enabled: false, priority: 95 }]]);
@@ -168,4 +168,18 @@ test('does not import foreign state abbreviations as US locations',()=>{
 });
 test('nursing titles take precedence over driver and assistant keywords',()=>{
  for(const title of ['HHA/CNA - ALL SHIFTS','Certified Nursing Assistant','CNA Driver','Registered Nurse'])assert.equal(pickCategory(title),'home-care');
+});
+
+test('explicit source location outranks city words in the employer title',()=>{
+ const html=`<h1>纽约公司招聘厨师</h1><div>位置：Newark, NJ</div><div>发布日期：${new Date().toISOString().slice(0,10)}</div><div>电话：212-555-0100</div><div class="desc">招聘全职厨师</div>`;
+ const item=normalizeCandidate('https://500work.com/page/123',html);
+ assert.equal(item.payload.state_code,'NJ');assert.equal(item.payload.city,'Newark');
+ const foreign=normalizeCandidate('https://500work.com/page/124',html.replace('Newark, NJ','Toronto, ON'));
+ assert.ok(foreign.errors.includes('no_verifiable_us_location'));
+});
+test('Chinese and English bank-account scams are held while ordinary work is retained',()=>{
+ for(const text of ['招聘洗钱跑分','招募刷單人员','Rent your bank account','Use your personal bank account to receive transfers','Money mule wanted'])assert.equal(prohibitedContent(text),true,text);
+ assert.equal(prohibitedContent('Cook wanted. We never ask for bank account passwords.'),false);
+ const item=normalizeAtsCandidate({type:'lever',key:'lever_test',board:'test'},{id:'risk',text:'Office clerk',descriptionPlain:'Use your personal bank account to receive transfers',hostedUrl:'https://jobs.lever.co/test/risk',categories:{location:'New York, NY'}});
+ assert.ok(item.errors.includes('high_risk_or_prohibited_content'));
 });

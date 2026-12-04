@@ -52,4 +52,14 @@ final class JobTests: XCTestCase {
         restored.clearLocalData()
         XCTAssertTrue(JobStore(defaults: defaults).saved.isEmpty)
     }
+    func testNearbyPaginationRetainsRadiusAndZIP() throws {
+        var query = JobQuery(); query.place = "11377"
+        let url = query.url(offset: 30, nearbyMiles: 50)
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(items.first { $0.name == "nearby" }?.value, "50")
+        XCTAssertEqual(items.first { $0.name == "zip" }?.value, "11377")
+        XCTAssertEqual(items.first { $0.name == "offset" }?.value, "30")
+        XCTAssertFalse(query.url().absoluteString.contains("nearby="))
+    }
+
 }

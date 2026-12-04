@@ -97,7 +97,7 @@ struct SearchView: View {
                     } else if !rows.isEmpty && !search.loading && search.error == nil {
                         Text("已显示全部匹配岗位").font(.footnote).foregroundStyle(.secondary)
                     }
-                } header: { Text("\(rows.count) 个已加载岗位") }
+                }
                 Section {
                     Label("求职请先核实招聘方身份，不要提供银行密码或验证码。", systemImage: "checkmark.shield").font(.footnote).foregroundStyle(.secondary)
                 }
@@ -194,7 +194,12 @@ struct JobDetailView: View {
                 if let date = job.published_at { Text("发布时间：\(String(date.prefix(10)))").font(.footnote).foregroundStyle(.secondary) }
             }
             Section("岗位详情") {
-                Text(job.description ?? localizedJobText("招聘方未提供进一步描述，请联系确认岗位要求。")).textSelection(.enabled)
+                let paragraphs = JobDescriptionLayout.paragraphs(job.description ?? localizedJobText("招聘方未提供进一步描述，请联系确认岗位要求。"))
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(paragraph).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }.textSelection(.enabled)
             }
             Section("联系招聘方") {
                 if checking { ProgressView("正在核实招聘状态…") }

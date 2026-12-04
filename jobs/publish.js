@@ -3,7 +3,7 @@
   const SUPABASE_KEY = 'sb_publishable_hSmKJghvQoJKg0m5loDQ2g_f1gu8qak';
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = (id) => document.getElementById(id);
-  let currentUser = null, currentProfile = null, preparedPhoto = null;
+  let currentUser = null, preparedPhoto = null;
   let categories = [], areas = [];
   const aliases = {'纽约':'new york city','纽约市':'new york city','法拉盛':'flushing','皇后区':'queens','布鲁克林':'brooklyn','曼哈顿':'manhattan','长岛':'long island','洛杉矶':'los angeles','蒙特利公园':'monterey park','圣盖博':'san gabriel','旧金山':'san francisco','奥克兰':'oakland','圣何塞':'san jose','费利蒙':'fremont','波士顿':'boston','芝加哥':'chicago','西雅图':'seattle','休斯顿':'houston','休斯敦':'houston','达拉斯':'dallas','拉斯维加斯':'las vegas','华盛顿':'washington dc'};
   const stateNames = {ny:'New York',ca:'California',ma:'Massachusetts',il:'Illinois',wa:'Washington',tx:'Texas',nv:'Nevada',nj:'New Jersey',dc:'Washington'};
@@ -23,13 +23,8 @@
     currentUser = user || null;
     $('publish-form').classList.toggle('hidden', !currentUser);
     $('login-fields').classList.toggle('hidden', Boolean(currentUser));
-    $('account-summary').classList.toggle('hidden', !currentUser);
+    $('auth-card').classList.toggle('hidden', Boolean(currentUser));
     if (!currentUser) { $('auth-status').textContent = '输入账号后即可发布。'; return; }
-    currentProfile = await window.TRUnifiedAccount.loadProfile(client, currentUser.id);
-    $('account-avatar').textContent = window.TRUnifiedAccount.avatarInitial(currentProfile);
-    $('account-name').textContent = currentProfile?.display_name || '统一账号';
-    $('account-label').textContent = window.TRUnifiedAccount.accountLabel(currentUser);
-    $('auth-status').textContent = '已登录。这个账号和头像可在唐人日报关联网站继续使用。';
     const label = window.TRUnifiedAccount.accountLabel(currentUser);
     if (!$('contact').value && (/^\+\d{10,15}$/.test(label) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(label))) $('contact').value = label;
   }

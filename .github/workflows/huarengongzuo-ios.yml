@@ -35,10 +35,11 @@ jobs:
         run: |
           mkdir -p ios-artifacts
           set -o pipefail
-          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test > ios-artifacts/test.log 2>&1 || { tail -100 ios-artifacts/test.log; exit 1; }
+          NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios-artifacts/test.log
       - name: Build unsigned iPhone release
         run: |
-          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/huaren-release" CODE_SIGNING_ALLOWED=NO build > ios-artifacts/release.log 2>&1 || { tail -100 ios-artifacts/release.log; exit 1; }
+          set -o pipefail
+          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/huaren-release" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ios-artifacts/release.log
       - name: Export interface screenshots
         if: always()
         run: |

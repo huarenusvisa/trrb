@@ -12,8 +12,8 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 40
     env:
-      VALIDATED_APP_COMMIT: 66e83e94fb78145a21833c1d0e5004f6adbed4c9
-      VALIDATED_RUN_ID: '47417507153'
+      VALIDATED_APP_COMMIT: 8a868ba302183c96cd2e9a3fe1ffd555dbc26dc3
+      VALIDATED_RUN_ID: '47430041906'
     steps:
       - uses: actions/checkout@v5
         with:

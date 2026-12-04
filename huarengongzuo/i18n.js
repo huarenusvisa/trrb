@@ -119,6 +119,18 @@
 
   const dictionaries = Object.fromEntries(locales.map((locale) => [locale, new Map()]));
   rows.forEach((row) => locales.forEach((locale) => dictionaries[locale].set(row[0], row[columns.indexOf(locale)])));
+  // Shared dynamic category labels are supplied in Chinese by the database.
+  // Translate these UI labels without translating user-authored job/message text.
+  const englishLabels = {
+    '餐饮':'Restaurant / Food Service','美甲/美容':'Nails / Beauty','按摩':'Massage',
+    '装修/建筑':'Construction','物流/仓库':'Warehouse / Logistics','卡车/司机':'Driving / Trucking',
+    '超市/零售':'Grocery / Retail','家政/护理':'Household / Caregiving','律师/法律':'Legal',
+    '会计/金融':'Accounting / Finance','地产':'Real Estate','教育':'Education',
+    'IT/科技':'IT / Technology','办公室/行政':'Office / Administration','销售':'Sales',
+    '未读':'Unread','进行中':'Open','已关闭':'Closed','已屏蔽':'Blocked',
+    '加载更早消息':'Older messages','发送站内信':'Message employer','关闭对话':'Close conversation'
+  };
+  Object.entries(englishLabels).forEach(([key,value])=>dictionaries.en.set(key,value));
   const textSources = new WeakMap();
   const attributeSources = new WeakMap();
   let translating = false;

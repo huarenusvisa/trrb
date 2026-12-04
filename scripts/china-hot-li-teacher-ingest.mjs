@@ -1154,6 +1154,29 @@ const CHINA_POST_REVIEW_INSTRUCTIONS = '\n仅当输入提供 kind=new_china_post
 const CHINA_POST_SIGNAL = /帖文|发帖|發帖|发文|發文|投稿|来信|來信|(?:当事人|當事人|居民|学生|學生|业主|業主)(?:反映|讲述|講述|提出)|(?:画面|畫面|照片|视频|視頻)(?:中|里|裏|可见|可見|显示|顯示|记录|記錄)|(?:附上|附有|随附|隨附)(?:材料|图片|圖片|照片|文件|通知|视频|視頻)|(?:材料|文件|通知)(?:写明|寫明|列出)/u;
 const CHINA_OLD_SIGNAL = /旧(?:图|照|视频|片段|闻)|舊(?:圖|照|視頻|片段|聞)|去年|前年|多年前|当年|當年|周年纪念|周年紀念|回顾|回顧|重传|重傳|旧事重提|舊事重提|重新流传|重新流傳|翻出.{0,6}(?:旧|舊)/u;
 const CHINA_SEVERE_CLAIM = /婚外情|性侵|强奸|強姦|猥亵|猥褻|杀人|殺人|谋杀|謀殺|行贿|行賄|受贿|受賄|间谍|間諜|卖国|賣國|贩卖人口|販賣人口|诈骗犯|詐騙犯|贪污|貪污|贪腐|貪腐|涉毒|贩毒|販毒|被秘密处决|被秘密處決/u;
+const CHINA_NATIONAL_POWER_SUBJECT = /习近平|習近平|中共中央|中央政治局|政治局常委|中央军委|中央軍委|中共领导层|中共領導層|中共最高层|中共最高層|中央高层|中央高層|最高领导人|最高領導人/u;
+const CHINA_NATIONAL_POWER_ACTION = /(?:失去|丧失|喪失|交出|移交|被夺|被奪|剥夺|剝奪|保留|允许保留|允許保留|调整|調整|分配|掌握|控制|接管|架空|下台|政变|政變).{0,16}(?:军权|軍權|组织权|組織權|纪检权|紀檢權|宣传权|宣傳權|最高权力|最高權力|党权|黨權|政权|政權|权力|權力)|(?:军权|軍權|组织权|組織權|纪检权|紀檢權|宣传权|宣傳權|最高权力|最高權力|党权|黨權|政权|政權|权力|權力).{0,16}(?:失去|丧失|喪失|交出|移交|被夺|被奪|剥夺|剝奪|保留|调整|調整|分配|掌握|控制|接管|架空)/u;
+const CHINA_OFFICIAL_SOURCE_DOMAINS = ["gov.cn", "ccdi.gov.cn", "npc.gov.cn", "court.gov.cn", "spp.gov.cn"];
+
+function isChinaOfficialEvidence(source) {
+  if (!source || source.tool_cited !== true || source.kind !== "web_evidence") return false;
+  try {
+    const hostname = new URL(source.url).hostname.toLowerCase().replace(/^www\./, "");
+    return CHINA_OFFICIAL_SOURCE_DOMAINS.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
+function unsupportedNationalPowerClaim(tweet, article) {
+  const text = `${article?.title || ""}\n${article?.summary || ""}\n${String(article?.content || "").slice(0, 600)}`;
+  if (!CHINA_NATIONAL_POWER_SUBJECT.test(text) || !CHINA_NATIONAL_POWER_ACTION.test(text)) return false;
+  const sources = factualSources(tweet?.context_research);
+  const official = sources.some(isChinaOfficialEvidence);
+  const independentlyReviewed = article?.editorial_review?.independent_sources === true
+    && independentSourceCount(tweet?.context_research) >= 2;
+  return !official && !independentlyReviewed;
+}
 
 export function polishChinaSourceLead(article,tweet) {
   if(preferredPublicationSource(article,tweet.context_research)) return makeAttributionExplicit(article,sourceFor(tweet).name,tweet.context_research);
@@ -1250,6 +1273,9 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
   const primarySource=preferredPublicationSource(article,tweet.context_research);
   const usNews = route !== "china";
   const section = primaryPublicationSection(route,article,{title:qualified.title,summary:qualified.text});
+  if(section===CHINA_HOT_CATEGORY && unsupportedNationalPowerClaim(tweet,article)) {
+    throw qualityError("中国高影响政治权力主张缺少官方原始材料或两家独立事实来源，不得自动发布");
+  }
   if(section===CHINA_HOT_CATEGORY && article.editorial_depth==="standard" && !primarySource
     && CHINA_SEVERE_CLAIM.test(`${article.title}\n${article.summary}\n${String(article.content||"").slice(0,350)}`)) throw qualityError("严重个人指控须有明确可靠材料支持，不能单凭普通原帖直发");
 

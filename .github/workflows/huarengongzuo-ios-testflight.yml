@@ -1,0 +1,86 @@
+name: Huaren Jobs TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: huaren-jobs-testflight
+  cancel-in-progress: false
+jobs:
+  testflight:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    env:
+      VALIDATED_APP_COMMIT: 66e83e94fb78145a21833c1d0e5004f6adbed4c9
+      VALIDATED_RUN_ID: '47417507153'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Require the validated app source and independent identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code "$VALIDATED_APP_COMMIT" HEAD -- apps/huarengongzuo-ios
+          node - <<'NODE'
+          const fs = require('node:fs');
+          (async () => {
+            const meta = JSON.parse(fs.readFileSync('apps/huarengongzuo-ios/store/zh-Hans.json'));
+            if (meta.name !== '华人工作' || meta.bundleIdentifier !== 'com.huarengongzuo.ios' || meta.ascAppId !== '6843123249' || meta.appleTeamId !== 'ZJ2LNXPXH3') throw Error('Independent app identity mismatch.');
+            const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.VALIDATED_RUN_ID}`, {headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});
+            const run = await r.json();
+            if (!r.ok || run.head_sha !== process.env.VALIDATED_APP_COMMIT || run.conclusion !== 'success') throw Error('The exact native app revision has not passed iOS validation.');
+            console.log('Verified successful native tests and Release compilation for this exact app source.');
+          })().catch(e => { console.error(e.message); process.exit(1); });
+          NODE
+      - name: Select newest stable Xcode
+        run: |
+          XCODE_PATH=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_*.app") if re.search(r"Xcode_[0-9.]+\.app$",p)]; print(max(paths,key=lambda p:tuple(map(int,re.search(r"Xcode_([0-9.]+)\.app",p)[1].split(".")))))')
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+      - name: Reuse existing confirmed Apple team API access
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          TANG_DAILY_APPLE_API_KEY: ${{ secrets.TANG_DAILY_APPLE_API_KEY }}
+        run: node scripts/macos/credentials.mjs
+      - name: Prepare existing team certificate and independent app profile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/huarengongzuo-ios/signing.mjs
+      - name: Archive signed 华人工作
+        run: |
+          mkdir -p ios-testflight-artifacts
+          set -o pipefail
+          xcodebuild -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/HuarenJobs.xcarchive" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=ZJ2LNXPXH3 CODE_SIGN_IDENTITY="$HUAREN_SIGNING_IDENTITY" PROVISIONING_PROFILE_SPECIFIER="$HUAREN_PROFILE_UUID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive 2>&1 | tee ios-testflight-artifacts/archive.log
+      - name: Export App Store IPA
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/HuarenJobs.xcarchive" -exportPath "$RUNNER_TEMP/huaren-ipa" -exportOptionsPlist "$HUAREN_EXPORT_OPTIONS" 2>&1 | tee ios-testflight-artifacts/export.log
+      - name: Verify binary identity and upload to the new TestFlight app
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+          const info=path.join(process.env.RUNNER_TEMP,'HuarenJobs.xcarchive/Products/Applications/HuarenJobs.app/Info.plist');
+          const read=k=>cp.execFileSync('/usr/libexec/PlistBuddy',['-c',`Print :${k}`,info],{encoding:'utf8'}).trim();
+          if(read('CFBundleIdentifier')!=='com.huarengongzuo.ios'||read('CFBundleDisplayName')!=='华人工作')throw Error('Archive identity mismatch.');
+          const dir=path.join(process.env.RUNNER_TEMP,'huaren-ipa');const ipa=fs.readdirSync(dir).find(n=>n.endsWith('.ipa'));if(!ipa)throw Error('Signed IPA missing.');
+          const keys=path.join(process.env.HOME,'.appstoreconnect/private_keys');fs.mkdirSync(keys,{recursive:true,mode:0o700});fs.copyFileSync(process.env.ASC_KEY_PATH,path.join(keys,`AuthKey_${process.env.ASC_KEY_ID}.p8`));
+          fs.writeFileSync('ios-testflight-artifacts/identity.json',JSON.stringify({name:read('CFBundleDisplayName'),bundleIdentifier:read('CFBundleIdentifier'),version:read('CFBundleShortVersionString'),build:read('CFBundleVersion'),ascAppId:'6843123249',source:process.env.GITHUB_SHA,validatedAppSource:process.env.VALIDATED_APP_COMMIT},null,2));
+          cp.execFileSync('xcrun',['altool','--validate-app','--type','ios','--file',path.join(dir,ipa),'--apiKey',process.env.ASC_KEY_ID,'--apiIssuer',process.env.ASC_ISSUER_ID],{stdio:'inherit'});
+          cp.execFileSync('xcrun',['altool','--upload-app','--type','ios','--file',path.join(dir,ipa),'--apiKey',process.env.ASC_KEY_ID,'--apiIssuer',process.env.ASC_ISSUER_ID],{stdio:'inherit'});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huaren-jobs-testflight-evidence
+          path: ios-testflight-artifacts/
+          retention-days: 14
+      - name: Remove temporary signing material
+        if: always()
+        run: node scripts/huarengongzuo-ios/cleanup.mjs

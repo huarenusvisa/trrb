@@ -1,7 +1,7 @@
 name: Huaren Jobs iOS
 on:
   push:
-    branches: [main, feat/huarengongzuo-ios]
+    branches: [main]
     paths: ['apps/huarengongzuo-ios/**', '.github/workflows/huarengongzuo-ios.yml']
   pull_request:
     paths: ['apps/huarengongzuo-ios/**', '.github/workflows/huarengongzuo-ios.yml']
@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: huaren-jobs-ios-${{ github.ref }}
+  group: huaren-jobs-ios-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 jobs:
   validate:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5

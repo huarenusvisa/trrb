@@ -1,0 +1,80 @@
+name: Tang Daily homepage TestFlight
+on:
+  push:
+    branches: [testflight/homepage-20261204]
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Set up Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install Tang Daily dependencies
+        run: npm ci
+
+      - name: Verify Tang Daily release identity
+        run: |
+          node - <<'NODE'
+          const app = require('./app.json').expo;
+          const eas = require('./eas.json');
+          const expected = {
+            projectId: 'cc29573d-d20c-4c3b-a7d6-1bc74838127a',
+            bundleIdentifier: 'com.tangrenribao.iosapp',
+            ascAppId: '6744951884',
+            appleTeamId: 'ZJ2LNXPXH3'
+          };
+          const actual = {
+            projectId: app.extra?.eas?.projectId,
+            bundleIdentifier: app.ios?.bundleIdentifier,
+            ascAppId: eas.submit?.production?.ios?.ascAppId,
+            appleTeamId: eas.submit?.production?.ios?.appleTeamId
+          };
+          for (const [key, value] of Object.entries(expected)) {
+            if (actual[key] !== value) {
+              throw new Error(`Tang Daily identity mismatch for ${key}: expected ${value}, received ${actual[key]}`);
+            }
+          }
+          if (app.name !== '唐人日报' || app.slug !== 'trrb') {
+            throw new Error('This workflow can only release the 唐人日报 / trrb Expo project.');
+          }
+          if (eas.cli?.appVersionSource !== 'remote') {
+            throw new Error('Tang Daily production releases must use the remote EAS build-number source.');
+          }
+          console.log(`Verified 唐人日报 iOS ${app.version}; EAS will apply remote production autoIncrement.`);
+          NODE
+          npm run config:check
+
+      - name: Validate shared homepage and article placement
+        run: |
+          npm run typecheck
+          npm run test:news-parity
+          npm run test:i18n
+          npm run test:social
+          npm run test:chat
+          npm run test:txt-publish
+
+      - name: Preflight Tang Daily iOS JavaScript bundle
+        run: npx expo export --platform ios --output-dir /tmp/tang-daily-ios-preflight --clear
+
+      - name: Build and upload to TestFlight
+        run: eas build --platform ios --profile production --auto-submit --non-interactive --wait

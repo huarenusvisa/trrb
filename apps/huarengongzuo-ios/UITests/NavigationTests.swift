@@ -1,7 +1,7 @@
 import XCTest
 final class NavigationTests: XCTestCase {
     func testGuestNavigationAndPrivacy() {
-        let app = XCUIApplication(); app.launch()
+        let app = XCUIApplication(); app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]; app.launch()
         XCTAssertTrue(app.textFields["job-keyword"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["search-jobs"].exists)
         capture("01-search")
@@ -9,8 +9,17 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["还没有收藏岗位"].waitForExistence(timeout: 5))
         capture("02-saved")
         app.tabBars.buttons["账户与招聘"].tap()
-        XCTAssertTrue(app.buttons["我的招聘与账户登录"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["站内信"].exists)
+        XCTAssertTrue(app.buttons["service-manage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["service-messages"].exists)
+        app.buttons["service-messages"].tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Done"].exists)
+        capture("04-embedded-messages")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["service-publish"].tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        capture("05-embedded-publishing")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         capture("03-account-services")
         app.tabBars.buttons["设置与帮助"].tap()
         app.buttons["隐私政策"].tap()

@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import HuarenJobs
 
 final class JobTests: XCTestCase {
@@ -71,4 +72,61 @@ final class JobTests: XCTestCase {
         XCTAssertEqual(URLComponents(url: job.messageURL, resolvingAgainstBaseURL: false)!.queryItems?.first?.value, job.id)
     }
 
+}
+
+final class NativeIntegrationTests: XCTestCase {
+    func testNearbyRegionRadiusSurvivesPagination() {
+        var query = JobQuery(); query.place = "11354"; query.radius = 25
+        let first = URLComponents(url: query.url(), resolvingAgainstBaseURL: false)!.queryItems!
+        let next = URLComponents(url: query.url(offset: 30, nearbyMiles: 50), resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(first.first { $0.name == "nearby" }?.value, "25")
+        XCTAssertEqual(next.first { $0.name == "nearby" }?.value, "50")
+        XCTAssertEqual(next.first { $0.name == "zip" }?.value, "11354")
+        XCTAssertFalse(next.contains { ["lat", "lng"].contains($0.name) })
+    }
+    @MainActor func testEmbeddedNavigationOnlyTrustsFirstPartyHTTPS() {
+        for raw in ["http://huarengongzuo.com/jobs/", "https://huarengongzuo.com.evil.example/jobs/", "javascript:alert(1)", "https://user:pass@huarengongzuo.com/jobs/"] {
+            XCTAssertFalse(ServiceSession.isInternal(URL(string: raw)!))
+        }
+        XCTAssertTrue(ServiceSession.isInternal(URL(string: "https://huarengongzuo.com/jobs/messages.html")!))
+    }
+    @MainActor func testFontPreferencesRespectSystemAccessibility() {
+        let preferences = AppPreferences()
+        let original = preferences.fontSize; defer { preferences.fontSize = original }
+        preferences.fontSize = "standard"
+        XCTAssertEqual(preferences.effectiveSize(.large), .medium)
+        XCTAssertEqual(preferences.effectiveSize(.accessibility3), .accessibility3)
+        preferences.fontSize = "extraLarge"
+        XCTAssertEqual(preferences.effectiveSize(.large), .xxxLarge)
+    }
+    func testAllThreeNativeLocalizationsAreBundled() {
+        for language in ["en", "zh-Hans", "zh-Hant"] {
+            guard let path = Bundle.main.path(forResource: language, ofType: "lproj"), let bundle = Bundle(path: path) else { XCTFail("Missing language: \(language)"); continue }
+            let value = bundle.localizedString(forKey: "找工作", value: nil, table: nil)
+            XCTAssertEqual(value, language == "en" ? "Find jobs" : "找工作")
+        }
+    }
+}
+
+@MainActor
+final class FeedPagingTests: XCTestCase {
+    func testAutomaticPageRequestsDeduplicateAndKeepNearbyRadius() async throws {
+        let page1 = try JSONDecoder().decode(Feed.self, from: Data(#"{"items":[{"id":"a","title":"Job A","status":"open","contact":{"type":"phone","value":"2125550101"}}],"nextOffset":30,"recommendation":{"radius_miles":50}}"#.utf8))
+        let page2 = try JSONDecoder().decode(Feed.self, from: Data(#"{"items":[{"id":"a","title":"Job A","status":"open","contact":{"type":"phone","value":"2125550101"}},{"id":"b","title":"Job B","status":"open","contact":{"type":"phone","value":"2125550102"}}],"nextOffset":null}"#.utf8))
+        var urls: [URL] = []
+        let search = JobSearch { url in
+            urls.append(url); await Task.yield()
+            return urls.count == 1 ? page1 : page2
+        }
+        var query = JobQuery(); query.place = "11354"; query.radius = 25
+        await search.search(query)
+        let first = Task { await search.more() }; let duplicate = Task { await search.more() }
+        await first.value; await duplicate.value
+        XCTAssertEqual(urls.count, 2)
+        XCTAssertEqual(search.jobs.map(\.id), ["a", "b"])
+        XCTAssertNil(search.nextOffset)
+        let params = URLComponents(url: urls[1], resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(params.first { $0.name == "nearby" }?.value, "50")
+        XCTAssertEqual(params.first { $0.name == "zip" }?.value, "11354")
+    }
 }

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-27T13:44:22.045Z",
+  "generatedAt": "2026-12-04T21:38:46.599Z",
   "node": "3 AI中文解析增量更新与事实约束",
-  "datasetVersion": "469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a",
-  "count": 720,
-  "currentVersionAnalyses": 720,
+  "datasetVersion": "e3466f725619d974ecb330f5fc743799ed3ac7d0260679b2911feb518e5ecad8",
+  "count": 722,
+  "currentVersionAnalyses": 722,
   "orphan": 0,
   "urlMismatch": 0,
   "authorityMismatch": 0,
@@ -16,17 +16,17 @@
     {
       "ok": true,
       "label": "AI dataset pointer synchronized to unified database",
-      "detail": "ai=469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a; db=469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a"
+      "detail": "ai=e3466f725619d974ecb330f5fc743799ed3ac7d0260679b2911feb518e5ecad8; db=e3466f725619d974ecb330f5fc743799ed3ac7d0260679b2911feb518e5ecad8"
     },
     {
       "ok": true,
       "label": "AI count metadata matches analyses",
-      "detail": "metadata=720; analyses=720"
+      "detail": "metadata=722; analyses=722"
     },
     {
       "ok": true,
       "label": "incremental AI analysis corpus is non-empty",
-      "detail": "analyses=720"
+      "detail": "analyses=722"
     },
     {
       "ok": true,
@@ -71,7 +71,7 @@
     {
       "ok": true,
       "label": "current dataset produced or refreshed incremental analyses",
-      "detail": "currentVersion=720/720"
+      "detail": "currentVersion=722/722"
     },
     {
       "ok": true,

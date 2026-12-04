@@ -45,12 +45,14 @@ final class JobSearch: ObservableObject {
     @Published private(set) var nextOffset: Int?
     private var generation = UUID()
     private var activeQuery = JobQuery()
+    private let loadFeed: (URL) async throws -> Feed
+    init(loadFeed: @escaping (URL) async throws -> Feed = JobsAPI.feed) { self.loadFeed = loadFeed }
 
     func search(_ query: JobQuery) async {
         let token = UUID(); generation = token; activeQuery = query
         loading = true; error = nil; jobs = []; nextOffset = nil; nearbyMiles = nil
         do {
-            let feed = try await JobsAPI.feed(url: query.url())
+            let feed = try await loadFeed(query.url())
             guard generation == token, !Task.isCancelled else { return }
             jobs = unique(feed.items.filter(\.contactable)); nextOffset = feed.nextOffset
             nearbyMiles = feed.recommendation?.radius_miles
@@ -65,7 +67,7 @@ final class JobSearch: ObservableObject {
         let token = generation; let query = activeQuery
         loading = true; error = nil
         do {
-            let feed = try await JobsAPI.feed(url: query.url(offset: offset, nearbyMiles: nearbyMiles))
+            let feed = try await loadFeed(query.url(offset: offset, nearbyMiles: nearbyMiles))
             guard generation == token, !Task.isCancelled else { return }
             jobs = unique(jobs + feed.items.filter(\.contactable)); nextOffset = feed.nextOffset
         } catch {

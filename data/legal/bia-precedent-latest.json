@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T13:08:53.011Z",
+  "generatedAt": "2026-12-04T21:29:40.632Z",
   "scope": "Published/precedential BIA decisions in the current EOIR reporter volumes; unpublished BIA decisions are intentionally excluded.",
   "sources": [
     "https://www.justice.gov/eoir/volume-29",
@@ -8,10 +8,40 @@
   ],
   "sourceCounts": {
     "29": 143,
-    "30": 37
+    "30": 39
   },
-  "count": 180,
+  "count": 182,
   "decisions": [
+    {
+      "court": "Board of Immigration Appeals",
+      "authorityType": "BIA precedent decision",
+      "precedential": true,
+      "volume": 30,
+      "reporterPage": 267,
+      "year": 2026,
+      "caseName": "Matter of M-K-M-",
+      "citation": "Matter of M-K-M-, 30 I&N Dec. 267 (BIA 2026)",
+      "officialPdfUrl": "https://www.justice.gov/eoir/media/1475696/dl?inline",
+      "officialSourceUrl": "https://www.justice.gov/eoir/volume-30",
+      "decisionDate": "2026-12-04",
+      "coreRuleEnglish": "(1) The Board has a duty to apply precedent rendered by the Supreme Court of the United States, even on constitutional issues and even where the application of the precedent would require the Board to decide constitutional issues. (2) The Board has the authority to consider constitutional arguments raised by the parties when necessary for the disposition of the appeal. Matter of C-P-Y-, 29 I&N Dec. 610 (BIA 2026), Matter of G-K-, 26 I&N Dec. 88 (BIA 2013), and Matter of H-, 3 I&N Dec. 411 (BIA 1949), overruled in part. (3) Section 237(a)(4)(C) of the Immigration and Nationality Act (“INA”), 8 U.S.C. § 1227(a)(4)(C) (2024), is not unconstitutional as applied to the respondent. (4) The Secretary of State’s memorandum under section 237(a)(4)(C) of the INA, 8 U.S.C. § 1227(a)(4)(C), is sufficiently reliable for the document to be properly admitted in these proceedings."
+    },
+    {
+      "court": "Board of Immigration Appeals",
+      "authorityType": "BIA precedent decision",
+      "precedential": true,
+      "volume": 30,
+      "reporterPage": 262,
+      "year": 2026,
+      "caseName": "Matter of MARES VILLAGOMEZ",
+      "citation": "Matter of MARES VILLAGOMEZ, 30 I&N Dec. 262 (BIA 2026)",
+      "officialPdfUrl": "https://www.justice.gov/eoir/media/1474811/dl?inline",
+      "officialSourceUrl": "https://www.justice.gov/eoir/volume-30",
+      "decisionDate": "2026-10-08",
+      "coreRuleEnglish": "The Immigration Judge erred in concluding that the respondent’s United States citizen children would suffer exceptional and extremely unusual hardship if the respondent were removed, where the children, one of whom is in the National Guard, would remain in the United States with their mother and any mental health issues the children are experiencing due to the respondent’s detention and potential removal could continue to be treated through a state-run program.",
+      "precedentDesignationDate": "2026-11-25",
+      "precedentDesignationNote": "Attorney General designation under Order No. 7354-2026."
+    },
     {
       "court": "Board of Immigration Appeals",
       "authorityType": "BIA precedent decision",

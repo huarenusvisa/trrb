@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /trrb_admin_v1/
+Disallow: /.netlify/
+Disallow: /*?preview=
+Disallow: /*&preview=
+
+Sitemap: https://trrb.net/sitemap.xml
+Sitemap: https://trrb.net/news-sitemap.xml
+Sitemap: https://trrb.net/sitemap-legal.xml

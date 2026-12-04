@@ -1,0 +1,28 @@
+name: Editorial dates and category routing checks
+on:
+  pull_request:
+    paths:
+      - 'article-taxonomy.js'
+      - 'admin/**'
+      - 'netlify/functions/public-reading-articles.ts'
+      - 'netlify/edge-functions/editorial-reading.ts'
+      - 'scripts/editorial-taxonomy.test.mjs'
+      - '.github/workflows/editorial-taxonomy-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate category UI and real reading/publication handlers
+        run: |
+          node --check article-taxonomy.js
+          node --check admin/admin.js
+          node --check admin/article-edit-manager.js
+          node --experimental-strip-types --test scripts/editorial-taxonomy.test.mjs scripts/admin-bootstrap.test.mjs scripts/republish-article.test.mjs scripts/public-editorial-articles.test.mjs scripts/article-share-links.test.mjs scripts/seo-discovery.test.mjs scripts/publication-inventory.test.mjs scripts/article-indexability.test.mjs scripts/article-crawl-links.test.mjs scripts/sitemap-article-reader.test.mjs

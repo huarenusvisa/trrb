@@ -1,0 +1,9 @@
+{
+  "changed_files": [
+    "scripts/article-search-pin.test.mjs"
+  ],
+  "version": "admin-search-pin-20260930-v2",
+  "database_changes": false,
+  "history_mutations": false,
+  "verification_run": "36671499024"
+}

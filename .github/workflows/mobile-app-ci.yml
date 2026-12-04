@@ -1,0 +1,240 @@
+name: Mobile App CI
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'netlify/functions/community-api.js'
+      - 'netlify/functions/community-api.test.js'
+      - 'netlify/functions/public-jobs.js'
+      - 'netlify/functions/public-jobs.test.js'
+      - 'netlify/functions/public-article-translation.js'
+      - 'netlify/functions/public-article-translation.test.js'
+      - 'netlify/functions/admin-article-translations.js'
+      - 'netlify/functions/admin-article-translations.test.js'
+      - 'netlify/functions/_shared/article-ai.js'
+      - 'netlify/functions/_shared/article-ai-translation.test.js'
+      - 'admin/article-translations.*'
+      - 'admin/translation-review-audit.*'
+      - 'admin/translation-batch-plan.*'
+      - 'admin/index.html'
+      - 'admin/admin.js'
+      - 'admin/community-center.*'
+      - 'scripts/validate-admin-article-translations.test.mjs'
+      - 'netlify/functions/admin-push.js'
+      - 'netlify/functions/push-receipts.mjs'
+      - 'netlify/functions/push-receipts-core.js'
+      - 'netlify/functions/push-receipts-core.test.js'
+      - 'netlify/functions/community-push.mjs'
+      - 'netlify/functions/community-push-core.js'
+      - 'netlify/functions/community-push-core.test.js'
+      - 'netlify/functions/_shared/expo-push-client.js'
+      - 'netlify/functions/_shared/expo-push-client.test.js'
+      - 'netlify/functions/push-token-registration.js'
+      - 'netlify/functions/push-token-registration-core.js'
+      - 'netlify/functions/push-token-registration-core.test.js'
+      - 'netlify/functions/unified-account-change-password.mjs'
+      - 'netlify/functions/unified-account-change-password.test.mjs'
+      - 'netlify/functions/unified-account-login.js'
+      - 'netlify/functions/unified-account-login.test.js'
+      - 'netlify/functions/unified-account-recovery.mjs'
+      - 'netlify/functions/unified-account-recovery.test.mjs'
+      - 'netlify/functions/unified-account-security.mjs'
+      - 'netlify/functions/unified-account-security.test.mjs'
+      - 'supabase/functions/direct-message-media/**'
+      - 'supabase/migrations/20260910120000_mobile_rich_messages_and_profile_update.sql'
+      - 'supabase/migrations/20260910143000_harden_direct_message_attachment_paths.sql'
+      - 'assets/brand/tangren-avatar-512.png'
+      - 'scripts/audit-app-batch2-node7.mjs'
+      - 'scripts/validate-mobile-store-config.mjs'
+      - 'supabase/migrations/20260816220100_app_batch2_push_tokens.sql'
+      - 'supabase/migrations/20260817031500_app_batch2_push_governance.sql'
+      - 'supabase/migrations/20260903110000_push_receipt_lifecycle.sql'
+      - 'supabase/migrations/20260903202000_article_translation_cache.sql'
+      - 'supabase/migrations/20260903202500_article_translation_reviewer_index.sql'
+      - 'supabase/migrations/20260904012615_mobile_social_profile.sql'
+      - 'supabase/migrations/20260907122247_claim_mobile_push_token.sql'
+      - 'supabase/migrations/20260909092000_repair_authenticated_storage_search_path.sql'
+      - 'supabase/migrations/20260910025323_account_recovery_channels.sql'
+      - 'supabase/migrations/20260910031500_account_recovery_explicit_deny_policies.sql'
+      - 'netlify.toml'
+      - 'scripts/netlify-ignore-build.sh'
+      - 'scripts/validate-mobile-build-cost-control.test.mjs'
+      - '.github/workflows/mobile-app-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'netlify/functions/community-api.js'
+      - 'netlify/functions/community-api.test.js'
+      - 'netlify/functions/public-jobs.js'
+      - 'netlify/functions/public-jobs.test.js'
+      - 'netlify/functions/public-article.js'
+      - 'netlify/functions/public-articles.js'
+      - 'netlify/functions/public-article-translation.js'
+      - 'netlify/functions/public-article-translation.test.js'
+      - 'netlify/functions/admin-article-translations.js'
+      - 'netlify/functions/admin-article-translations.test.js'
+      - 'netlify/functions/_shared/article-ai.js'
+      - 'netlify/functions/_shared/article-ai-translation.test.js'
+      - 'admin/article-translations.*'
+      - 'admin/translation-review-audit.*'
+      - 'admin/translation-batch-plan.*'
+      - 'admin/index.html'
+      - 'admin/admin.js'
+      - 'admin/community-center.*'
+      - 'scripts/validate-admin-article-translations.test.mjs'
+      - 'netlify/functions/admin-push.js'
+      - 'netlify/functions/push-receipts.mjs'
+      - 'netlify/functions/push-receipts-core.js'
+      - 'netlify/functions/push-receipts-core.test.js'
+      - 'netlify/functions/community-push.mjs'
+      - 'netlify/functions/community-push-core.js'
+      - 'netlify/functions/community-push-core.test.js'
+      - 'netlify/functions/_shared/expo-push-client.js'
+      - 'netlify/functions/_shared/expo-push-client.test.js'
+      - 'netlify/functions/push-token-registration.js'
+      - 'netlify/functions/push-token-registration-core.js'
+      - 'netlify/functions/push-token-registration-core.test.js'
+      - 'netlify/functions/unified-account-change-password.mjs'
+      - 'netlify/functions/unified-account-change-password.test.mjs'
+      - 'netlify/functions/unified-account-login.js'
+      - 'netlify/functions/unified-account-login.test.js'
+      - 'netlify/functions/unified-account-recovery.mjs'
+      - 'netlify/functions/unified-account-recovery.test.mjs'
+      - 'netlify/functions/unified-account-security.mjs'
+      - 'netlify/functions/unified-account-security.test.mjs'
+      - 'supabase/functions/direct-message-media/**'
+      - 'supabase/migrations/20260910120000_mobile_rich_messages_and_profile_update.sql'
+      - 'supabase/migrations/20260910143000_harden_direct_message_attachment_paths.sql'
+      - 'assets/brand/tangren-avatar-512.png'
+      - 'scripts/audit-app-batch2-node7.mjs'
+      - 'scripts/validate-mobile-store-config.mjs'
+      - 'supabase/migrations/20260816220100_app_batch2_push_tokens.sql'
+      - 'supabase/migrations/20260817031500_app_batch2_push_governance.sql'
+      - 'supabase/migrations/20260903110000_push_receipt_lifecycle.sql'
+      - 'supabase/migrations/20260903202000_article_translation_cache.sql'
+      - 'supabase/migrations/20260903202500_article_translation_reviewer_index.sql'
+      - 'supabase/migrations/20260904012615_mobile_social_profile.sql'
+      - 'supabase/migrations/20260907122247_claim_mobile_push_token.sql'
+      - 'supabase/migrations/20260909092000_repair_authenticated_storage_search_path.sql'
+      - 'supabase/migrations/20260910025323_account_recovery_channels.sql'
+      - 'supabase/migrations/20260910031500_account_recovery_explicit_deny_policies.sql'
+      - 'netlify.toml'
+      - 'scripts/netlify-ignore-build.sh'
+      - 'scripts/validate-mobile-build-cost-control.test.mjs'
+      - '.github/workflows/mobile-app-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: trrb-mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    # Draft PRs can receive many automated commits; defer the expensive mobile
+    # suite until the PR is ready for review. Main pushes and manual runs still run.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Validate mobile build cost controls
+        run: node --test scripts/validate-mobile-build-cost-control.test.mjs
+      - name: Check mobile API syntax
+        run: |
+          node --test scripts/public-home-latency.test.mjs
+          node --check netlify/functions/public-article.js
+          node --check netlify/functions/public-articles.js
+          node --test netlify/functions/public-article-translation.test.js
+          node --test netlify/functions/admin-article-translations.test.js
+          node --test netlify/functions/_shared/article-ai-translation.test.js
+          node --test admin/translation-review-audit.test.js
+          node --test admin/translation-batch-plan.test.js
+          node --test scripts/validate-admin-article-translations.test.mjs
+          node --check netlify/functions/admin-push.js
+          node --check netlify/functions/push-receipts.mjs
+          node --test netlify/functions/push-receipts-core.test.js
+          node --check netlify/functions/community-push.mjs
+          node --test netlify/functions/community-push-core.test.js
+          node --test netlify/functions/_shared/expo-push-client.test.js
+          node --check netlify/functions/push-token-registration.js
+          node --test netlify/functions/push-token-registration-core.test.js
+          node --test netlify/functions/unified-account-login.test.js
+          node --check netlify/functions/unified-account-change-password.mjs
+          node --test netlify/functions/unified-account-change-password.test.mjs
+          node --check netlify/functions/unified-account-recovery.mjs
+          node --test netlify/functions/unified-account-recovery.test.mjs
+          node --test netlify/functions/unified-account-security.test.mjs
+          node --test netlify/functions/community-api.test.js
+          node --check netlify/functions/public-jobs.js
+          node --test netlify/functions/public-jobs.test.js
+      - name: Install mobile dependencies
+        working-directory: apps/mobile
+        run: npm ci
+      - name: Typecheck mobile app
+        working-directory: apps/mobile
+        run: npm run typecheck
+      - name: Test unified mobile account client
+        working-directory: apps/mobile
+        run: npm run test:auth
+      - name: Test mobile community API client
+        working-directory: apps/mobile
+        run: npm run test:community
+      - name: Test mobile news comment threads
+        working-directory: apps/mobile
+        run: npm run test:comments
+      - name: Test mobile library cloud merge
+        working-directory: apps/mobile
+        run: npm run test:library
+      - name: Test profile, notifications and reading settings
+        working-directory: apps/mobile
+        run: npm run test:data-settings
+      - name: Test mobile push routing and permission lifecycle
+        working-directory: apps/mobile
+        run: npm run test:push
+      - name: Test mobile interface languages
+        working-directory: apps/mobile
+        run: npm run test:i18n
+      - name: Test mobile and PC news structure parity
+        working-directory: apps/mobile
+        run: npm run test:news-parity
+      - name: Test social profile privacy and messaging gates
+        working-directory: apps/mobile
+        run: npm run test:social
+      - name: Test chat recording gestures and upload progress
+        working-directory: apps/mobile
+        run: npm run test:chat
+
+      - name: Verify TXT publishing
+        working-directory: apps/mobile
+        run: npm run test:txt-publish
+      - name: Audit push security and lifecycle contract
+        run: node scripts/audit-app-batch2-node7.mjs
+      - name: Validate store build configuration
+        working-directory: apps/mobile
+        run: |
+          npm run config:check
+          npm run test:store-assets
+          npm run test:store-screenshot-evidence
+          npm run test:store-release-candidate
+          npm run test:store-support
+          npm run test:store-data
+          npm run test:store-review
+          npm run test:store-release
+          npm run test:store-runbook
+          npm run test:store-build-evidence
+          npm run test:store-build-evidence-generate
+          npm run test:store-distribution-evidence
+          npm run test:store-device-acceptance
+          npm run test:store-review-submission
+          npm run store:release-preflight
+      - name: Export Expo web bundle
+        working-directory: apps/mobile
+        run: npm run export:web

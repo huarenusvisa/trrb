@@ -1,0 +1,15 @@
+name: JOBS-R1 Node 6
+
+on:
+  workflow_dispatch:
+
+jobs:
+  audit-node6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Strict JOBS-R1-N6 acceptance audit
+        run: node scripts/audit-jobs-r1-node6.mjs

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>美国招聘求职｜唐人日报</title>
+  <meta name="robots" content="noindex,follow" />
+  <link rel="canonical" href="https://trrb.net/jobs/" />
+  <meta http-equiv="refresh" content="0;url=/jobs/" />
+</head>
+<body>
+  <p>正在进入招聘主页… <a id="jobs-legacy-link" href="/jobs/">继续</a></p>
+  <script>
+    const target = `/jobs/${location.search || ''}${location.hash || ''}`;
+    document.getElementById('jobs-legacy-link').href = target;
+    location.replace(target);
+  </script>
+</body>
+</html>

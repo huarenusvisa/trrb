@@ -1,0 +1,24 @@
+name: 第十三轮节点1-最新文章发布实时性验收
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: trrb-round13-node1-freshness
+  cancel-in-progress: true
+
+jobs:
+  freshness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 给Netlify开始部署的最小缓冲
+        run: sleep 5
+      - name: 检查最新文章发布链路并等待生产收敛
+        env:
+          SITE_ORIGIN: https://trrb.net
+        run: node scripts/round13-publish-freshness-audit.mjs

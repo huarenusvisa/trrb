@@ -1,0 +1,67 @@
+name: News forward-only repair and verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/news-forward-fix-install.yml'
+      - 'scripts/news-research-budget-contract.test.mjs'
+      - 'scripts/news-budget-preload.mjs'
+      - 'scripts/china-context-research.mjs'
+      - 'scripts/news-retire-obsolete-runs*.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: news-forward-fix-install
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEWS_BUDGET_ENFORCE: '0'
+      NEWS_DEPTH_COMMISSION: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test actual guarded research, event identity and factual publication rules
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test \
+            scripts/news-retire-obsolete-runs.test.mjs \
+            scripts/news-research-budget-contract.test.mjs \
+            scripts/news-forward-policy.test.mjs \
+            scripts/news-editorial-support.test.mjs \
+            scripts/china-hot-editor.test.mjs \
+            scripts/news-budget.test.mjs \
+            scripts/news-priority.test.mjs \
+            scripts/news-editorial-policy.test.mjs \
+            scripts/ice-news-quality-gate.test.mjs \
+            scripts/official-content-routing.test.mjs \
+            scripts/ice-original-posts.test.mjs
+      - name: Verify active fixed cutoff and canonical producer configuration
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          const receipt=JSON.parse(readFileSync('scripts/news-forward-installation.json','utf8'));
+          for(const path of ['.github/workflows/ice-unified-pipeline.yml','.github/workflows/china-hot-li-teacher-ingest.yml']){
+            const workflow=readFileSync(path,'utf8');
+            if(!workflow.includes('NEWS_BUDGET_ENFORCE: "1"')||!workflow.includes('NEWS_DEPTH_COMMISSION: "0"')||!workflow.includes('NEWS_REQUIRE_FRESHNESS_EVIDENCE: "1"')||!workflow.includes(receipt.cutoff))throw new Error('Production policy missing: '+path);
+          }
+          // The operations control plane already wakes the canonical producers
+          // on a code change. Verification must not queue duplicate paid runs.
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## Forward-only runtime verification\n\nProduction budget and event freshness guards are enabled. Automatic deep commissioning remains paused. Existing operations control plane owns collection wakeups; this verification dispatches no duplicate jobs and adds no schedule.\n');
+          JS
+      - name: Retire unresponsive news producers running obsolete code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: node scripts/news-retire-obsolete-runs.mjs

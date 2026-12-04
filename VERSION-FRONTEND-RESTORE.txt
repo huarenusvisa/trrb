@@ -1,0 +1,1 @@
+TRRB v29.7 repair: restored index, CSS, JS, manifest, logo, QR image and Netlify headers.

@@ -1,0 +1,14 @@
+name: JOBS-R1 Node 9
+on:
+  workflow_dispatch:
+
+jobs:
+  strict-acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: JOBS-R1 N9 strict audit
+        run: node scripts/audit-jobs-r1-node9.mjs

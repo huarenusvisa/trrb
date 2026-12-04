@@ -1,0 +1,49 @@
+2026-09-09 final consolidated AsylumJudge production validation run. Workflow now preserves hard link/brand failures while allowing the dedicated meta-description normalizer to run after hygiene; package covers independent branding, multilingual routing, ranking/search intent, crawl-budget prioritization, sitemap/index strategy, internal links and citation signals.
+
+2026-09-14: prerender home and court directories, preserve API fallback, repair localized navigation.
+2026-09-14: remove forced trailing-slash self redirects detected during live verification.
+
+2026-09-14 Publish state landing pages and fiscal-year approval-rate comparison with verified annual samples.
+
+2026-09-15: redeploy verified meta-description, unique-title, sitemap and internal-link SEO output; central robot now dispatches all AsylumJudge canonical URLs to Bing/IndexNow.
+
+2026-09-15: publish official immigration tools hub, EOIR court-case lookup, and nationwide court address/map navigation sourced from the DOJ/EOIR directory.
+
+2026-09-15: publish Chinese/English search-intent pages for immigration judges, EOIR case status, ICE detainee lookup, EOIR-33 address changes, USCIS case status and immigration-court asylum-fee payments; refresh Google Search Console, Bing Webmaster and IndexNow through the existing central SEO workflow.
+
+2026-09-16: add voluntary site support with side-by-side desktop Zelle/Alipay QR codes and mobile payment tabs/swipe.
+
+2026-09-16: restore an explicit Home navigation entry and keep all brand links on the current-language homepage.
+
+2026-09-16: compact desktop support card and remove the permanent nationality navigation highlight; highlight only the current page.
+
+2026-09-16: restore trend/search and national overview at the top of the homepage; place state shortcuts below the dashboard and compact support below the right-hand overview.
+
+2026-09-16: remove redundant Home navigation, tighten dashboard spacing, and move compact payment codes beside search city shortcuts.
+
+2026-09-19: deploy USCIS affirmative-asylum data dashboard, interview approval-rate navigation, official data API, and daily asylum knowledge updates.
+
+2026-09-19: restore the visible homepage interview-data entry and publish the shared USCIS office dashboard at the canonical route on both sites.
+
+2026-09-19: retain the USCIS interview-rate entry after the runtime language navigation rebuilds the production header.
+
+2026-09-19: bundle the complete USCIS office snapshot as an automatic fallback when the shared production API is unavailable.
+
+2026-09-20: expose USCIS office data through a browser-safe public API route instead of a client-visible Netlify function path.
+
+2026-09-20: ship the complete USCIS office snapshot with the page so tables and trends render even when every browser data request is blocked.
+
+2026-09-20: inline the complete USCIS office snapshot inside the HTML so no separate data resource can be blocked.
+
+2026-09-20: store the inline USCIS snapshot as inert application/json so strict browsers can read it without authorizing inline script execution.
+
+2026-09-20: keep the USCIS dashboard rendering when the optional official-source link is intentionally absent from the article body.
+
+2026-09-21: prerender verified judge annual/nationality tables and court profile links with explicit periods; reject invalid or mismatched profile API responses.
+
+2026-09-23: restore indexing eligibility for 8,700 localized public detail pages, reciprocal hreflang, all-language sitemaps and localized hierarchy; verify all 14,650 canonical sitemap URLs and prevent language-based deletion tasks.
+2026-10-26: deploy AsylumJudge homepage brand-search title and bilingual Immigration Judge Approval Rates description; validate prerendered SEO sitemap and canonical URLs.
+2026-10-26: repair AsylumJudge standalone build by excluding redundant TRRB community HTML, preserving shared community assets, routing user profiles to active TRRB pages, and enforcing production regression checks.
+2026-10-26: finalize standalone community fix: canonical sitemap route /community/ now contains the branded AsylumJudge HTML; fixes secondary SEO sitemap regression after broken href guard.
+2026-10-26: unblock production validation by making FY2026 EOIR court and state regression tests validate the current source snapshot instead of hardcoded 2026-07-01.
+2026-10-26: deploy search-indexing quality update: move AsylumJudge priority search links before judge directory, provide original bilingual data-interpretation guides and EOIR lookup instructions, and verify homepage priority link visibility before publishing.

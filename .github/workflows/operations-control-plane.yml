@@ -1,0 +1,235 @@
+# Newest-canonical sitemap final verification: 2026-09-02T22:54Z
+name: TRRB Operations Control Plane
+run-name: TRRB Operations [${{ inputs.module || github.event_name }}]
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/operations-control-plane.yml'
+      - '.github/workflows/news-forward-fix-install.yml'
+      # Deploying the China Hot classifier or publisher must immediately run
+      # the production recovery path instead of waiting for the next heartbeat.
+      - '.github/workflows/china-hot-li-teacher-ingest.yml'
+      - 'netlify/functions/_shared/china-hot-headlines.js'
+      - 'scripts/china-hot-li-teacher-ingest.mjs'
+      - 'scripts/china-x-sources.mjs'
+      - 'scripts/news-short-copy-expand.mjs'
+      - 'scripts/china-context-research.mjs'
+      - 'scripts/news-editorial-policy.mjs'
+      - 'scripts/news-daily-acceptance.mjs'
+      - 'scripts/news-editorial-support.mjs'
+      - 'netlify/functions/_shared/news-freshness.js'
+      - 'scripts/news-editorial-policy.test.mjs'
+      - 'scripts/news-office-scope.test.mjs'
+      - 'scripts/news-budget*.mjs'
+      - 'scripts/news-cost-model.mjs'
+      - 'scripts/news-priority.mjs'
+      - 'scripts/news-daily-depth*.mjs'
+      - 'scripts/news-depth-compose*.mjs'
+      - 'scripts/news-forward-policy.mjs'
+      - 'scripts/news-forward-policy.test.mjs'
+      - 'scripts/news-repair-short-published.mjs'
+      - 'scripts/news-article-updates.mjs'
+      - 'scripts/ice-official-web-discovery.mjs'
+      - 'scripts/ice-drop-stale-posts.mjs'
+      - 'netlify/functions/_shared/news-editorial-policy.js'
+      - 'netlify/functions/_shared/news-collection-scope.js'
+      - 'scripts/china-hot-li-teacher-ingest.test.mjs'
+      - 'scripts/china-editorial-update.test.mjs'
+      - 'scripts/ren-zhengfei-news.test.mjs'
+      - 'ren-zhengfei/**'
+      # ICE production coverage fixes must wake the collector immediately.
+      - '.github/workflows/ice-unified-pipeline.yml'
+      - 'scripts/ice-candidate-gate.mjs'
+      - 'scripts/ice-clean-existing-review-duplicates.mjs'
+      - 'scripts/ice-translate-title-body.mjs'
+      - 'scripts/ice-trusted-source-promote.mjs'
+      - 'scripts/ice-publish-due.mjs'
+      - 'scripts/ice-dedupe-v3.mjs'
+      - 'scripts/ice-precollect-published-dedupe.mjs'
+      - 'scripts/ice-original-posts.test.mjs'
+      - 'scripts/ice-high-recall-discovery.mjs'
+      - 'scripts/ice-high-recall-production.test.mjs'
+      - 'scripts/ice-news-quality-gate.mjs'
+      - 'scripts/ice-news-quality-gate.test.mjs'
+      - 'topic/ice/index.html'
+      - 'topic/ice/ice.js'
+      - 'scripts/ice-history-list.test.mjs'
+  workflow_dispatch:
+    inputs:
+      module:
+        description: "选择需要运行的模块"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - ice
+          - seo
+          - ico
+          - monitor
+          - maintenance
+          - china-hot
+          - trump-x
+          - jobs
+          - secondhand
+  schedule:
+    # Enabled collectors run on every hourly heartbeat. Manual switch-on dispatches
+    # immediately and must never be blocked by an internal cadence lock.
+    # Changes here also wake enabled collectors so production coverage fixes are verified immediately.
+    # ICE switch-on synchronizes category fetch/rewrite/publish flags before immediate dispatch.
+    - cron: "7,37 * * * *"
+    - cron: "37 4 * * *"
+    - cron: "7 7 * * *"
+    - cron: "23 7 * * *"
+    - cron: "23 8 * * 1"
+    - cron: "12 13 * * *"
+    - cron: "12 23 * * *"
+
+permissions:
+  contents: write
+  actions: write
+  id-token: write
+
+concurrency:
+  group: trrb-operations-control-${{ github.event.schedule || inputs.module || github.ref }}
+  # Keep the active production run. A deployment can replace a pending push,
+  # but it must not interrupt a writer that may already be saving articles.
+  cancel-in-progress: false
+
+jobs:
+  automation-gate:
+    name: 读取机器人硬开关
+    # The database-backed gate fails closed if controls cannot be read.
+    # Scheduled and push wakeups must reach this gate; UI switches alone do not dispatch jobs.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      global: ${{ steps.gate.outputs.global }}
+      ice: ${{ steps.gate.outputs.ice }}
+      china_hot: ${{ steps.gate.outputs.china_hot }}
+      trump_x: ${{ steps.gate.outputs.trump_x }}
+      jobs: ${{ steps.gate.outputs.jobs }}
+      secondhand: ${{ steps.gate.outputs.secondhand }}
+      seo_indexnow: ${{ steps.gate.outputs.seo_indexnow }}
+      seo_search_engine: ${{ steps.gate.outputs.seo_search_engine }}
+      monitor: ${{ steps.gate.outputs.monitor }}
+      maintenance: ${{ steps.gate.outputs.maintenance }}
+      seo_metadata: ${{ steps.gate.outputs.seo_metadata }}
+      legacy_recovery: ${{ steps.gate.outputs.legacy_recovery }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        name: 从正式数据库读取开关（失败即暂停）
+        env:
+          SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/automation-gate.mjs
+
+
+  ice:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.ice == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'ice')) }}
+    uses: ./.github/workflows/ice-unified-pipeline.yml
+    secrets: inherit
+
+  seo-metadata:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.seo_metadata == 'true' && (github.event_name == 'push' || github.event.schedule == '12 13 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'seo')) }}
+    uses: ./.github/workflows/round13-publish-seo-sync.yml
+    secrets: inherit
+
+  seo-search-engine:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.seo_indexnow == 'true' && needs.automation-gate.outputs.seo_search_engine == 'true' && needs.automation-gate.outputs.monitor == 'true' && (github.event.schedule == '23 7 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'seo' || inputs.module == 'monitor')) }}
+    uses: ./.github/workflows/seo-search-engine-ops.yml
+    secrets: inherit
+
+  ico-accelerated-recovery:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.legacy_recovery == 'true' && (github.event_name == 'push' || github.event.schedule == '37 4 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'ico')) }}
+    uses: ./.github/workflows/legacy-search-recovery.yml
+    with:
+      limit: 1000
+    secrets: inherit
+
+  jobs-daily-ingest:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.jobs == 'true' && (github.event.schedule == '12 13 * * *' || github.event.schedule == '12 23 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'jobs')) }}
+    uses: ./.github/workflows/jobs-daily-ingest.yml
+    secrets: inherit
+
+  secondhand-daily-ingest:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.secondhand == 'true' && (github.event.schedule == '12 13 * * *' || github.event.schedule == '12 23 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'secondhand')) }}
+    uses: ./.github/workflows/secondhand-daily-ingest.yml
+    secrets: inherit
+
+  chrt-published-sync:
+    needs: automation-gate
+    # Published-only reconciliation remains active when collection is paused.
+    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' }}
+    uses: ./.github/workflows/chrt-sync-recovery.yml
+    with:
+      lookback_hours: '72'
+    secrets: inherit
+
+  china-hot-li-teacher:
+    needs: automation-gate
+    # This intake also serves U.S. politics; let it start without waiting for ICE editing.
+    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.china_hot == 'true' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'china-hot')) }}
+    uses: ./.github/workflows/china-hot-li-teacher-ingest.yml
+    secrets: inherit
+
+  trump-x:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.trump_x == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'trump-x')) }}
+    uses: ./.github/workflows/trump-x-ingest.yml
+    secrets: inherit
+
+
+  backend-night-maintenance:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.maintenance == 'true' && (github.event.schedule == '7 7 * * *' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'maintenance')) }}
+    uses: ./.github/workflows/ice-night-maintenance.yml
+    secrets: inherit
+
+  ice-orphan-cleanup:
+    needs: automation-gate
+    if: ${{ needs.automation-gate.outputs.global == 'true' && needs.automation-gate.outputs.maintenance == 'true' && (github.event.schedule == '23 8 * * 1' || github.event_name == 'workflow_dispatch' && (inputs.module == 'all' || inputs.module == 'maintenance')) }}
+    uses: ./.github/workflows/ice-orphan-media-cleanup.yml
+    secrets: inherit
+
+
+  notify-failure:
+    name: 发送机器人站内错误通知
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    needs:
+      - automation-gate
+      - ice
+      - seo-metadata
+      - seo-search-engine
+      - ico-accelerated-recovery
+      - jobs-daily-ingest
+      - secondhand-daily-ingest
+      - china-hot-li-teacher
+      - trump-x
+      - backend-night-maintenance
+      - ice-orphan-cleanup
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 写入机器人管理站内通知
+        env:
+          SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AUTOMATION_CONTROL_KEY: global
+          AUTOMATION_NOTIFICATION_TITLE: 机器人任务流执行失败
+          AUTOMATION_FAILURE_RESULTS: ${{ toJSON(needs) }}
+          AUTOMATION_FAILURE_LABELS: '{"automation-gate":"读取机器人开关","ice":"ICE 采集","seo-metadata":"SEO 元数据同步","seo-search-engine":"总 SEO 任务","ico-accelerated-recovery":"旧稿恢复","jobs-daily-ingest":"招聘采集","secondhand-daily-ingest":"二手信息采集","china-hot-li-teacher":"中国热门头条采集","trump-x":"特朗普动态采集","backend-night-maintenance":"后台维护","ice-orphan-cleanup":"ICE 媒体清理"}'
+          AUTOMATION_NOTIFICATION_MESSAGE: "控制面任务失败；触发模块：${{ inputs.module || 'scheduled' }}。请查看 GitHub Actions 运行日志。"
+        run: node scripts/automation-notify.mjs
+

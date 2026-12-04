@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-11-27T13:44:22.045Z",
+  "node": "3 AI中文解析增量更新与事实约束",
+  "datasetVersion": "469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a",
+  "count": 720,
+  "currentVersionAnalyses": 720,
+  "orphan": 0,
+  "urlMismatch": 0,
+  "authorityMismatch": 0,
+  "incomplete": 0,
+  "disclaimerBad": 0,
+  "commercialLeak": 0,
+  "biaOverclaim": 0,
+  "duplicateIds": 0,
+  "checks": [
+    {
+      "ok": true,
+      "label": "AI dataset pointer synchronized to unified database",
+      "detail": "ai=469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a; db=469c5a7a32567e9894ac3d429694bcb9047d2baa0627fa6eac26c711a2b68a3a"
+    },
+    {
+      "ok": true,
+      "label": "AI count metadata matches analyses",
+      "detail": "metadata=720; analyses=720"
+    },
+    {
+      "ok": true,
+      "label": "incremental AI analysis corpus is non-empty",
+      "detail": "analyses=720"
+    },
+    {
+      "ok": true,
+      "label": "all AI analyses map to current legal records",
+      "detail": "orphans=0"
+    },
+    {
+      "ok": true,
+      "label": "official source URLs remain bound to source records",
+      "detail": "mismatches=0"
+    },
+    {
+      "ok": true,
+      "label": "authority metadata is preserved from unified records",
+      "detail": "mismatches=0"
+    },
+    {
+      "ok": true,
+      "label": "required Chinese analysis fields are complete",
+      "detail": "incomplete=0"
+    },
+    {
+      "ok": true,
+      "label": "all analyses include legal-information disclaimer",
+      "detail": "bad=0"
+    },
+    {
+      "ok": true,
+      "label": "no Westlaw/Lexis/headnote material appears in generated analysis",
+      "detail": "hits=0"
+    },
+    {
+      "ok": true,
+      "label": "BIA scope is not overstated as all decisions",
+      "detail": "hits=0"
+    },
+    {
+      "ok": true,
+      "label": "incremental analysis does not duplicate record IDs",
+      "detail": "duplicates=0"
+    },
+    {
+      "ok": true,
+      "label": "current dataset produced or refreshed incremental analyses",
+      "detail": "currentVersion=720/720"
+    },
+    {
+      "ok": true,
+      "label": "AI scope explicitly requires first-party official grounding",
+      "detail": "Chinese legal-information analyses grounded only in first-party official source text or, when the bound official text is unavailable, strictly limited to first-party record metadata with explicit insufficiency disclosure. Each analysis is bound to an exact official-record fingerprint. Database layer; not ordinary news articles."
+    }
+  ],
+  "failures": 0
+}

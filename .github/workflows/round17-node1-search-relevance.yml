@@ -1,0 +1,23 @@
+name: Round 17 Node 1 - Legal Search Relevance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit Round 17 node 1
+        run: node scripts/round17-node1-search-relevance-audit.mjs
+
+# Strict node 1 revalidates on relevant user-authored dataset changes.
+# Revalidation marker: workflow-generated backfill commits do not recursively trigger GitHub Actions.
+# Strict restart revalidation after current 603/603 grounded analysis synchronization: 2026-08-17T02:24Z.

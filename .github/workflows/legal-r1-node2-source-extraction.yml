@@ -1,0 +1,75 @@
+name: LEGAL-R1 N2 - Official Source Extraction
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extraction-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate extractor syntax
+        run: node --check scripts/legal-r1-node2-extract-official-source.mjs
+      - name: Install PDF text-layer utility
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Extract all current official full-text candidates
+        run: node scripts/legal-r1-node2-extract-official-source.mjs --output /tmp/legal-r1-n2-source | tee /tmp/legal-r1-n2-summary.json
+      - name: Verify full candidate coverage and auditable structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const dataset = JSON.parse(fs.readFileSync('data/legal/unified-legal-authorities-latest.json', 'utf8'));
+          const eligible = (dataset.records || []).filter(r => r?.officialPdfUrl || r?.officialUrl);
+          const dir = '/tmp/legal-r1-n2-source';
+          const files = fs.readdirSync(dir).filter(n => n.endsWith('.json'));
+          if (files.length !== eligible.length) throw new Error(`candidate coverage mismatch: files=${files.length} eligible=${eligible.length}`);
+          const ids = new Set();
+          let extracted = 0;
+          let needsOcr = 0;
+          let failed = 0;
+          const failures = [];
+          for (const name of files) {
+            const x = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+            if (!x.recordId || !x.datasetVersion || !x.sourceUrl) throw new Error(`missing audit binding: ${name}`);
+            if (x.datasetVersion !== dataset.datasetVersion) throw new Error(`dataset version mismatch: ${name}`);
+            if (ids.has(x.recordId)) throw new Error(`duplicate recordId: ${x.recordId}`);
+            ids.add(x.recordId);
+            if (x.status === 'EXTRACTED') {
+              extracted++;
+              if (!Array.isArray(x.segments) || x.segments.length === 0) throw new Error(`empty extracted body: ${name}`);
+              if (x.segments.some((s, i) => !s.segmentId || s.order !== i + 1 || !s.text)) throw new Error(`bad segment structure: ${name}`);
+            } else if (x.status === 'NEEDS_OCR') {
+              needsOcr++;
+              failures.push({recordId:x.recordId,status:x.status,error:x.error});
+            } else if (x.status === 'FAILED') {
+              failed++;
+              failures.push({recordId:x.recordId,status:x.status,error:x.error});
+            } else {
+              throw new Error(`unknown extraction status: ${name}`);
+            }
+          }
+          const audit = {audit:'LEGAL-R1-N2-FULL-COVERAGE', eligible:eligible.length, files:files.length, extracted, needsOcr, failed, failures};
+          console.log(JSON.stringify(audit, null, 2));
+          if (extracted !== eligible.length || needsOcr !== 0 || failed !== 0) {
+            throw new Error(`LEGAL-R1-N2 incomplete extraction: eligible=${eligible.length} extracted=${extracted} needsOcr=${needsOcr} failed=${failed}`);
+          }
+          console.log('LEGAL-R1-N2 FULL EXTRACTION: 100% PASS');
+          NODE
+      - name: Upload full extraction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legal-r1-node2-extraction-evidence
+          path: |
+            /tmp/legal-r1-n2-source
+            /tmp/legal-r1-n2-summary.json

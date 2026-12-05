@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { applyReviewedBiaAnalysis } from './legal-bia-reviewed-analysis.mjs';
 
 const KEY=process.env.OPENAI_API_KEY||'';
 const MODEL=process.env.OPENAI_MODEL||'gpt-5-mini';
@@ -47,7 +48,7 @@ async function fetchText(url,id){
 }
 async function analyze(record,sourceText){
   const schema={type:'object',additionalProperties:false,required:['chineseTitle','summary','legalIssue','holdingOrRule','impact','sourceGrounding','disclaimer'],properties:{chineseTitle:{type:'string'},summary:{type:'string'},legalIssue:{type:'string'},holdingOrRule:{type:'string'},impact:{type:'string'},sourceGrounding:{type:'string'},disclaimer:{type:'string'}}};
-  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。必须只依据下方官方一手材料生成中文解析，不得引用或模仿Westlaw、Lexis等商业摘要，不得补充材料中没有的事实，不得把行政命令/行政规则称为国会法律。若材料不足以确认裁判结果，holdingOrRule必须明确写“官方材料不足，无法确认裁判结论”。必须尽量覆盖官方材料能够确认的标题、核心规则、裁判结论和重要结构，不得用一句泛化摘要代替可确认的官方内容。\n\n记录元数据：${JSON.stringify({sourceSystem:record.sourceSystem,authorityType:record.authorityType,issuingBody:record.issuingBody,title:record.title,citation:record.citation,docket:record.docket,publicationDate:record.publicationDate,officialUrl:record.officialUrl})}\n\n官方材料：\n${sourceText}\n\n要求：summary 120-320个汉字；legalIssue说明核心法律问题；holdingOrRule说明裁判结论/行政规则核心内容；impact说明可能影响的对象和范围，并明确区分“直接法律效力”和“可能影响”；sourceGrounding说明解析依据官方来源；disclaimer固定说明“${DISCLAIMER}”。只返回JSON。`;
+  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。必须只依据下方官方一手材料生成中文解析，不得引用或模仿Westlaw、Lexis等商业摘要，不得补充材料中没有的事实，不得把行政命令/行政规则称为国会法律。如为BIA案件，称移民上诉委员会、移民法官及当事人。逐项保留裁判的权限边界，区分下令递解与已经执行、裁决日期与指定为先例日期。若材料不足以确认裁判结果，holdingOrRule必须明确写“官方材料不足，无法确认裁判结论”。必须尽量覆盖官方材料能够确认的标题、核心规则、裁判结论和重要结构，不得用一句泛化摘要代替可确认的官方内容。\n\n记录元数据：${JSON.stringify({sourceSystem:record.sourceSystem,authorityType:record.authorityType,issuingBody:record.issuingBody,title:record.title,citation:record.citation,docket:record.docket,publicationDate:record.publicationDate,decisionDate:record.decisionDate,precedentDesignationDate:record.precedentDesignationDate,officialUrl:record.officialUrl})}\n\n官方材料：\n${sourceText}\n\n要求：summary 120-320个汉字；legalIssue说明核心法律问题；holdingOrRule说明裁判结论/行政规则核心内容；impact说明可能影响的对象和范围，并明确区分“直接法律效力”和“可能影响”；sourceGrounding说明解析依据官方来源；disclaimer固定说明“${DISCLAIMER}”。只返回JSON。`;
   const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,input:prompt,max_output_tokens:2200,text:{format:{type:'json_schema',name:'trrb_legal_analysis',strict:true,schema}}})});
   const raw=await res.text();if(!res.ok)throw new Error(`OpenAI ${res.status}: ${raw.slice(0,500)}`);const data=JSON.parse(raw),text=outputText(data);if(!text)throw new Error('OpenAI returned no output text');return JSON.parse(text)
 }
@@ -66,6 +67,8 @@ async function unavailableSourceFallback(record,reason){
   if(record.issuingBody)metadata.push(`发布机构为${record.issuingBody}`);
   if(record.docket)metadata.push(`案号为${record.docket}`);
   if(record.citation)metadata.push(`官方引证为${record.citation}`);
+  if(record.decisionDate)metadata.push(`裁决日期为${record.decisionDate}`);
+  if(record.precedentDesignationDate)metadata.push(`指定为先例日期为${record.precedentDesignationDate}`);
   if(record.publicationDate)metadata.push(`发布日期为${record.publicationDate}`);
   const known=metadata.length?metadata.join('；'):'统一法律数据库仅保留了该条官方记录的基础元数据';
   return {chineseTitle,summary:`${known}。${reasonText}本条仅展示当前能够由官方元数据直接支持的信息；对于案件事实、争议焦点、裁判理由、裁判结论或规则细节，不作推测性补充。应以所列官方链接恢复后的原文为准。`,legalIssue:'官方材料不足，无法确认核心法律问题。',holdingOrRule:'官方材料不足，无法确认裁判结论或规则内容。',impact:'官方材料不足，无法确认直接法律效力或可能影响范围。',sourceGrounding:`依据统一法律数据库绑定的第一方官方记录元数据及官方链接；${reasonText}`,disclaimer:DISCLAIMER};
@@ -118,7 +121,7 @@ for(const r of candidates){
     try{const a=await analyze(r,sourceText);map.set(String(r.id),{...binding,...a,disclaimer:DISCLAIMER});generated++;console.log(`PASS AI analysis ${r.sourceSystem} ${r.id}`)}catch(e){modelFailures++;console.log(`WARN model ${r.id}: ${e.message}`)}
   }catch(e){sourceFailures++;console.log(`WARN source ${r.id}: ${e.message}`);try{const a=await unavailableSourceFallback(r,'unavailable');map.set(String(r.id),{...binding,...a,disclaimer:DISCLAIMER});generated++;fallbacks++;console.log(`PASS grounded unavailable-source fallback ${r.sourceSystem} ${r.id}`)}catch(fallbackError){modelFailures++;console.log(`WARN fallback ${r.id}: ${fallbackError.message}`)}}
 }
-const analyses=[...map.values()].sort((a,b)=>a.sourceSystem.localeCompare(b.sourceSystem)||String(a.recordId).localeCompare(String(b.recordId)));
+const analyses=[...map.values()].map(applyReviewedBiaAnalysis).sort((a,b)=>a.sourceSystem.localeCompare(b.sourceSystem)||String(a.recordId).localeCompare(String(b.recordId)));
 check(analyses.length>=Math.min(3,Math.max(1,candidates.length)),'Chinese legal analyses generated/preserved',`analyses=${analyses.length}; generated=${generated}`);
 check(analyses.every(a=>a.chineseTitle&&a.summary&&a.legalIssue&&a.holdingOrRule&&a.impact&&a.sourceGrounding&&a.disclaimer),'AI analysis fields complete');
 check(analyses.every(a=>a.disclaimer===DISCLAIMER),'all analyses include legal-information disclaimer');

@@ -160,3 +160,6 @@
 "餐饮" = "Restaurants";
 "餐饮 · 美甲 · 家政 · 物流及更多行业" = "Restaurants · Beauty · Home care · Logistics and more";
 "默认采用更紧凑的标准字号；系统辅助功能大字仍然生效。" = "Standard uses a more compact layout. System accessibility text sizes are always respected.";
+
+"账户" = "Account";
+"退出登录" = "Sign out";

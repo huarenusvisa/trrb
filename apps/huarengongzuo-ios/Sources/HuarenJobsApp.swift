@@ -329,6 +329,11 @@ struct SettingsView: View {
                     Text("美国华人招聘求职 · 1.0.0").foregroundStyle(.secondary)
                     Link("访问华人工作网", destination: URL(string: "https://huarengongzuo.com")!)
                 }
+                Section("账户") {
+                    NavigationLink("退出登录") {
+                        ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/logout.html")!, title: "退出登录")
+                    }
+                }
                 Section("显示与语言") {
                     Picker("语言", selection: $preferences.language) {
                         Text("简体中文").tag("zh-Hans")

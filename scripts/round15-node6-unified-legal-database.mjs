@@ -7,6 +7,11 @@ function check(ok,label,detail=''){checks.push({ok:Boolean(ok),label,detail});if
 function readJson(path){return JSON.parse(readFileSync(path,'utf8'))}
 function sha(value){return createHash('sha256').update(value).digest('hex')}
 function canonicalUrl(url=''){try{const u=new URL(url);u.hash='';return u.toString()}catch{return url||''}}
+function dateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(value + 'T00:00:00Z');
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== value ? null : value;
+}
 function id(parts){return sha(parts.filter(Boolean).join('|')).slice(0,24)}
 
 const scotus=readJson('data/legal/supreme-court-latest.json');
@@ -43,7 +48,9 @@ for(const r of bia.decisions||[]){
     id:id(['bia',String(r.volume),String(r.reporterPage)]),sourceSystem:'BIA',authorityType:'BIA Precedent Decision',
     issuingBody:'Board of Immigration Appeals',jurisdiction:'United States',publicationDate:null,docket:null,title:r.caseName||null,
     citation:r.citation||null,precedentialStatus:'precedential',officialUrl:url,officialPdfUrl:url,
-    sourceKey:`BIA:${r.volume||''}:${r.reporterPage||''}`
+    sourceKey:`BIA:${r.volume||''}:${r.reporterPage||''}`,
+    decisionDate:dateOnly(r.decisionDate),
+    precedentDesignationDate:dateOnly(r.precedentDesignationDate)
   });
 }
 for(const r of whitehouse.orders||[]){

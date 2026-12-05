@@ -1,0 +1,40 @@
+name: Huaren Jobs TestFlight Distribution
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Existing 华人工作 build number to add to the existing internal group
+        required: true
+        default: '7'
+permissions:
+  contents: read
+concurrency:
+  group: huaren-jobs-testflight-distribution
+  cancel-in-progress: false
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Reuse the existing confirmed team submission key
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          TANG_DAILY_APPLE_API_KEY: ${{ secrets.TANG_DAILY_APPLE_API_KEY }}
+        run: node scripts/macos/credentials.mjs
+      - name: Verify app identity and add processed build to the existing group
+        env:
+          HUAREN_BUILD_NUMBER: ${{ inputs.build_number }}
+        run: node scripts/huarengongzuo-ios/distribute.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huaren-jobs-distribution-evidence
+          path: ios-distribution-evidence/
+          retention-days: 14
+      - name: Remove temporary key material
+        if: always()
+        run: node scripts/huarengongzuo-ios/cleanup.mjs

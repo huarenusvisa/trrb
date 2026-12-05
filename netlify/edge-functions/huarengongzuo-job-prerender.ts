@@ -164,7 +164,7 @@ ${schema}
 <div class="description" data-i18n-skip>${jobDescriptionHtml(description)}</div>
 ${action ? `<a class="apply" href="${esc(action.href)}" rel="nofollow noopener">${esc(action.label)}</a>` : ""}
 ${expired ? '<div class="note">该职位已过有效期，不再接受申请。</div>' : '<div class="note">联系前请核实雇主身份、工作地点、薪资和用工条件；不要向陌生人提供银行卡密码或验证码。</div>'}
-</article></main><script src="/huarengongzuo/i18n.js?v=20260831-i18n-v1"></script></body></html>`;
+</article></main><script src="/huarengongzuo/i18n.js?v=20261205-work-circle"></script><script src="/jobs/work-summary.js?v=20261205-circle"></script></body></html>`;
 }
 
 export default async (request: Request, context: any) => {

@@ -118,7 +118,7 @@
     finally {sending=false; sendButton().disabled=false;}
   }
   $('login').addEventListener('click',login);
-  $('logout').addEventListener('click',async()=>{await signedIn(null);const result=await client.auth.signOut();if(result.error)$('auth-status').textContent=result.error.message;});
+  $('logout').addEventListener('click',async()=>{const result=await client.auth.signOut({scope:'local'});if(result.error){$('auth-status').textContent=result.error.message;return;}await signedIn(null);});
   $('conversation-list').addEventListener('click',event=>{const button=event.target.closest('[data-conversation]');if(button)openConversation(button.dataset.conversation).catch(showInboxError);});
   $('send-form').addEventListener('submit',send);
   $('load-older').addEventListener('click',async()=>{if(selected){messageLimit+=100;await openConversation(selected.id,false);}});

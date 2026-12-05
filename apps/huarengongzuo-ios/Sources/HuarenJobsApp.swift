@@ -11,6 +11,9 @@ struct HuarenJobsApp: App {
         WindowGroup {
             TabView {
                 SearchView().tabItem { Label("找工作", systemImage: "briefcase.fill") }
+                NavigationStack {
+                    ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/work-circle.html")!, title: "工作圈")
+                }.tabItem { Label("工作圈", systemImage: "bubble.left.and.bubble.right.fill") }
                 SavedView().tabItem { Label("我的收藏", systemImage: "bookmark.fill") }
                 ServicesView().tabItem { Label("账户与招聘", systemImage: "person.crop.rectangle") }
                 SettingsView().tabItem { Label("设置与帮助", systemImage: "person.crop.circle") }
@@ -201,6 +204,11 @@ struct JobDetailView: View {
                     }
                 }.textSelection(.enabled)
             }
+            Section("招聘评价与讨论") {
+                NavigationLink("查看评分、写评语") {
+                    ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/work-circle.html?id=\(job.id)")!, title: "招聘评价与讨论")
+                }
+            }
             Section("联系招聘方") {
                 if checking { ProgressView("正在核实招聘状态…") }
                 if let notice {
@@ -328,6 +336,11 @@ struct SettingsView: View {
                     Label("华人工作", systemImage: "briefcase.fill").font(.title2.bold())
                     Text("美国华人招聘求职 · 1.0.0").foregroundStyle(.secondary)
                     Link("访问华人工作网", destination: URL(string: "https://huarengongzuo.com")!)
+                }
+                Section("账户") {
+                    NavigationLink("退出登录") {
+                        ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/logout.html")!, title: "退出登录")
+                    }
                 }
                 Section("显示与语言") {
                     Picker("语言", selection: $preferences.language) {

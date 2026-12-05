@@ -110,3 +110,5 @@
     await signedIn(data.session?.user || null);
   });
 })();
+
+window.addEventListener("storage", e => { if(e.key?.includes("auth-token") && !e.newValue) location.reload(); });

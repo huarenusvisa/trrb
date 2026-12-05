@@ -75,7 +75,10 @@ test('server-rendered job details format paragraphs while preserving source fact
   const html=await(await pageHandler(new Request(`https://huarengongzuo.com/jobs/listing.html?id=${id}`),context)).text();
   assert.ok(html.includes('<p>Pay: $22.50/hour</p>'));
   assert.ok(html.includes('<p>Location: Glens Falls, NY</p>'));
-  assert.ok(html.includes('212-555-0100. &lt;img'));
+  const body=html.split('<div class="description" data-i18n-skip>')[1].split('</div>')[0];
+  assert.ok(body.includes('212-555-0100.'));
+  assert.ok(!body.includes('onerror'));
+  assert.ok(!body.includes('&lt;img'));
   assert.ok(!html.includes('<img src=x'));
  }finally{globalThis.fetch=original;}
 });

@@ -36,3 +36,11 @@ test('scraped HTML becomes inert paragraphs without tag attributes, executable c
   assert.ok(!html.includes('content-intro'));
   assert.ok(!html.includes('alert(1)'));
 });
+
+test('truncated source markup does not leak unfinished tag attributes into the last paragraph', () => {
+  const html = jobDescriptionHtml('<p>Pay: $22.50/hour</p><ul><li>Call 212-555-0100</li><li data-leveltext="●" data-list-defn-props="{"');
+  assert.ok(html.includes('<p>Pay: $22.50/hour</p>'));
+  assert.ok(html.includes('<p>Call 212-555-0100</p>'));
+  assert.ok(!html.includes('data-leveltext'));
+  assert.ok(!jobDescriptionHtml('<p>Real job</p><script>alert(1)').includes('alert(1)'));
+});

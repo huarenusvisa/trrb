@@ -101,7 +101,10 @@
       await ensureEmployerRole(currentUser.id);
       const payload={employer_user_id:currentUser.id,category_slug:inferCategory(combined),title:$('title').value.trim(),description:$('description').value.trim(),employment_type:inferEmployment(combined),...salary,country_code:'US',state_code:area.state_code,city:area.city,county:area.county||null,borough:area.borough||null,neighborhood:area.neighborhood||null,contact_method:contact.method,contact_value:contact.value,contact_public:true,status:'open',published_at:new Date().toISOString(),updated_at:new Date().toISOString()};
       const {data,error}=await client.from('job_listings').insert(payload).select('id').single(); if(error)throw error; await uploadPhoto(data.id);
-      setStatus('发布成功，岗位已进入统一招聘数据和审核后台。'); $('publish-form').reset(); preparedPhoto=null; $('photo-preview').classList.add('hidden'); $('location-state').textContent='输入常用地区名称，系统会自动匹配。';
+      $('published-job').href = `/jobs/listing.html?id=${encodeURIComponent(data.id)}`;
+      $('publish-result').classList.remove('hidden');
+      $('publish-result').scrollIntoView({behavior:'smooth',block:'start'});
+      setStatus('发布成功。可查看岗位或管理我的招聘。'); $('publish-form').reset(); preparedPhoto=null; $('photo-preview').classList.add('hidden'); $('location-state').textContent='输入常用地区名称，系统会自动匹配。';
       const label=window.TRUnifiedAccount.accountLabel(currentUser); if(/^\+\d{10,15}$/.test(label)||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(label))$('contact').value=label;
     } catch(error){setStatus(`无法发布：${error.message}`)} finally{button.disabled=false}
   }

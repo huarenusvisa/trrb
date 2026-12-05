@@ -96,6 +96,10 @@ exports.handler = async (event) => {
     const zip = safeQuery(event.queryStringParameters?.zip);
     if (zip && !/^\d{5}(?:-\d{4})?$/.test(zip)) return json(400, {error:'Invalid ZIP Code'});
 
+    const salaryPeriod = safeQuery(event.queryStringParameters?.salary_period);
+    if (salaryPeriod && !['hour','day','week','month','year','job'].includes(salaryPeriod)) return json(400, {error:'Invalid salary period'});
+    // Older clients omitted the period; use hourly rather than mixing annual and hourly pay.
+    const effectiveSalaryPeriod = salaryPeriod || (event.queryStringParameters?.salary ? 'hour' : '');
     const facets = await geography.locations();
     if (event.queryStringParameters?.catalog === '1') {
       const stateCode = safeQuery(event.queryStringParameters?.state).toUpperCase();
@@ -123,6 +127,7 @@ exports.handler = async (event) => {
     const rawLat=event.queryStringParameters?.lat,rawLng=event.queryStringParameters?.lng;
     if(rawLat!=null && rawLng!=null && rawLat!=='' && rawLng!=='' && Number.isFinite(Number(rawLat)) && Number.isFinite(Number(rawLng)) && Math.abs(Number(rawLat))<=90 && Math.abs(Number(rawLng))<=180)origins.push({lat:Number(rawLat),lng:Number(rawLng)});
     const opts={centers:facets.centers,places:filters,origins,state:hint,zip,q:keyword,category,employment:safeQuery(event.queryStringParameters?.employment),salary: /^\d+(?:\.\d+)?$/.test(event.queryStringParameters?.salary||'')?event.queryStringParameters.salary:'',sort:safeQuery(event.queryStringParameters?.sort),limit:limit+1,offset};
+    opts.salary_period=effectiveSalaryPeriod;
     opts.q_terms=searchTerms(keyword);
     if(requestedIds.length)opts.ids=requestedIds;
     let recommendation=null;

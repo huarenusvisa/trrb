@@ -54,7 +54,7 @@ struct SearchView: View {
                             ForEach(categories) { category in Text(LocalizedStringKey(category.name)).tag(category.id) }
                         }
                         HStack {
-                            Button { filtersPresented = true } label: { Label("筛选", systemImage: "slider.horizontal.3") }
+                            Button { filtersPresented = true } label: { Label("工作类型与薪资", systemImage: "slider.horizontal.3") }
                                 .accessibilityIdentifier("job-filters")
                             Spacer()
                             Button { manualSearch = false; location.request() } label: { Label("附近工作", systemImage: "location") }
@@ -64,6 +64,11 @@ struct SearchView: View {
                         if location.loading { ProgressView("正在定位附近地区…") }
                         Button(action: submit) { Text("搜索岗位").frame(maxWidth: .infinity).padding(.vertical, 4) }
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("search-jobs")
+                        NavigationLink {
+                            ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/publish.html")!, title: "发布招聘")
+                        } label: {
+                            Label("发布招聘", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
+                        }.buttonStyle(.bordered).accessibilityIdentifier("home-publish-job")
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
                                 ForEach(["纽约", "洛杉矶", "旧金山", "芝加哥", "波士顿"], id: \.self) { city in
@@ -125,16 +130,23 @@ struct SearchView: View {
                                 Text("临时工").tag("temporary")
                                 Text("实习").tag("internship")
                             }
-                            TextField("最低薪资（美元，按岗位标注的计薪周期）", text: $draft.minimumSalary)
+                            Picker("计薪周期", selection: $draft.salaryPeriod) {
+                                Text("时薪").tag("hour")
+                                Text("日薪").tag("day")
+                                Text("周薪").tag("week")
+                                Text("月薪").tag("month")
+                                Text("年薪").tag("year")
+                            }
+                            TextField("最低薪资（美元）", text: $draft.minimumSalary)
                                 .keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                            Text("不同岗位可能按小时、天、月或年计薪，比较时请核对岗位详情中的周期。")
+                            Text("填写金额后，只显示同一计薪周期且达到最低薪资的岗位；薪资面议或未标明周期的岗位不参与比较。")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
 
-                    .navigationTitle("筛选")
+                    .navigationTitle("工作类型与薪资")
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) { Button("应用筛选") { filtersPresented = false; submit() } }
-                        ToolbarItem(placement: .cancellationAction) { Button("重置") { draft.employment = ""; draft.minimumSalary = "" } }
+                        ToolbarItem(placement: .cancellationAction) { Button("重置") { draft.employment = ""; draft.minimumSalary = ""; draft.salaryPeriod = "hour" } }
                     }
                 }.presentationDetents([.medium, .large])
             }

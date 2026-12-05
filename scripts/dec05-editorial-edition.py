@@ -21,6 +21,7 @@ def active():
  return db('articles',{'select':'id,title,slug,category_name,source_url','metadata->>editorial_batch':'eq.'+batch,'status':'eq.published','visibility':'eq.public','limit':100})
 def count(cat):
  return sum(x['category_name']==cat for x in added)
+live=recent();lock=threading.Lock()
 added=active()
 def get_source(ref):
  url,title,date,_,_,name=ref
@@ -30,6 +31,10 @@ def get_source(ref):
  nodes=doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," left_zw ") or @id="News_Body_Txt_A" or @id="Content" or @id="UCAP-CONTENT" or @id="Content_Region" or @class="pages_content" or @id="Tex" or @id="ContentBody"]')
  area=nodes[0] if nodes else doc
  pars=area.xpath('.//p');body='\n'.join(dict.fromkeys(' '.join(el.text_content().split()) for el in pars if len(el.text_content().strip())>=25))
+ if len(body)<300:
+  for box in doc.xpath('//*[@id="pressrelease" or @id="contentBody" or @class="TRS_Editor" or @class="article" or @id="UCAP-CONTENT"]'):
+   b=' '.join(box.text_content().split())
+   if len(b)>len(body):body=b
  images=area.xpath('.//img/@src') if nodes else []
  images+=doc.xpath('//meta[@property="og:image"]/@content|//article//img/@src')
  imgs=[p.urljoin(url,i) for i in images if not re.search('default|placeholder|logo|icon|share|qrcode|erweima|jiucuo|\.gif',i,re.I)]

@@ -1,16 +1,31 @@
 name: TRRB 生产发布同步警报
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/trrb-production-sync-alert.yml'
+      - 'scripts/monitor-production-sync.mjs'
+      - 'scripts/production-topic-policy*.mjs'
+      - 'scripts/production-parity-policy*.mjs'
   schedule:
     - cron: "*/15 * * * *"
 permissions:
   contents: read
 concurrency:
-  group: trrb-production-sync-monitor
+  group: trrb-production-sync-monitor-${{ github.event.pull_request.number || 'live' }}
   cancel-in-progress: false
 jobs:
+  regression:
+    name: 当前专题与发布同步回归
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test scripts/production-topic-policy.test.mjs scripts/production-parity-policy.test.mjs
   parity-check:
-    name: 核查 Netlify、新闻栏目及台海专题
+    name: 核查 Netlify、新闻栏目及当前首页专题
+    if: github.event_name != 'pull_request'
+    needs: regression
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     env:
@@ -18,5 +33,5 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: 检查发布同步与图片
+      - name: 检查发布同步、当前首页专题与图片
         run: node scripts/monitor-production-sync.mjs

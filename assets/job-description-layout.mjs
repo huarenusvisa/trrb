@@ -5,6 +5,8 @@ export function jobDescriptionText(source) {
   if (!/<\/?[a-z][^>]*>/i.test(text)) return text;
   text = text.replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*$/gi, '')
+    .replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^>]*)?$/gi, '')
     .replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|ul|ol|section|article|tr)\s*>/gi, '\n')
     .replace(/<\/?[a-z][^>]*>/gi, '');
   const entities = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',hellip:'…',bull:'•',copy:'©',reg:'®',trade:'™'};

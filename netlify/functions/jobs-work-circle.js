@@ -37,7 +37,12 @@ function createHandler(api=db){return async event=>{
    const entries=await rest('hg_work_entries',{query});
    let mine=null;
    if(user&&listing){const rows=await rest('hg_work_entries',{query:{author_id:`eq.${user.id}`,rating_subject:query.rating_subject,limit:'1'}});if(rows[0]&&rows[0].status!=='deleted')mine=publicEntry(rows[0],user,blocked,liked);}
-   return json(200,{entries:entries.slice(0,30).map(e=>publicEntry(e,user,blocked,liked)),nextOffset:entries.length>30?offset+30:null,stats,mine,parent:parentRecord,listing:listing?{id:listing.id,title:listing.title,scope:listing.employer_user_id?'employer':'listing'}:null});
+   // Reuse only active public profiles; anonymous content never exposes an author link.
+   const visible=entries.slice(0,30),authorIds=[...new Set([...visible,...(parentRecord?[await one(p.parent)]:[])].filter(e=>e.anonymous===false).map(e=>e.author_id))];
+   const profiles=authorIds.length?await rest('profiles',{query:{id:`in.(${authorIds.join(',')})`,select:'id,display_name,avatar_key,avatar_path,status,is_private',status:'eq.active',is_private:'eq.false',limit:'31'}}):[];
+   const byAuthor=new Map(profiles.filter(p=>p.status==='active'&&p.is_private===false).map(p=>[p.id,{id:p.id,display_name:p.display_name,avatar_key:p.avatar_key,avatar_path:p.avatar_path}]));
+   const project=e=>{const out=publicEntry(e,user,blocked,liked);if(e.anonymous===false&&byAuthor.has(e.author_id))out.profile=byAuthor.get(e.author_id);return out;};
+   return json(200,{entries:visible.map(project),nextOffset:entries.length>30?offset+30:null,stats,mine,parent:parentRecord,listing:listing?{id:listing.id,title:listing.title,scope:listing.employer_user_id?'employer':'listing'}:null});
   }
   if(event.httpMethod!=='POST')return json(405,{error:'method_not_allowed'});
   if(!user)fail('请先登录',401);

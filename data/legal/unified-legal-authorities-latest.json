@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "datasetVersion": "e3466f725619d974ecb330f5fc743799ed3ac7d0260679b2911feb518e5ecad8",
+  "datasetVersion": "fcbc361c5a8bad3f6e666a9ea3f32b98630e99d1d04d839b4a8703ec5c5e6167",
   "versionStrategy": "SHA-256 over normalized deduplicated records; identical legal content produces identical version.",
   "scope": "TRRB U.S. judiciary and regulatory database. Database records remain separate from ordinary news articles.",
   "sourceCounts": {
@@ -25,7 +25,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1388206/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1388206/dl?inline",
-      "sourceKey": "BIA:29:1"
+      "sourceKey": "BIA:29:1",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "80cca02821513545830d5f2f",
@@ -40,7 +42,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1403191/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1403191/dl?inline",
-      "sourceKey": "BIA:29:103"
+      "sourceKey": "BIA:29:103",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3d4e19d7136df5cb7ad74678",
@@ -55,7 +59,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1404086/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1404086/dl?inline",
-      "sourceKey": "BIA:29:106"
+      "sourceKey": "BIA:29:106",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1d2d1417f88c04c0896b9a49",
@@ -70,7 +76,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1404721/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1404721/dl?inline",
-      "sourceKey": "BIA:29:110"
+      "sourceKey": "BIA:29:110",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1b13ee76433f683e36aafd05",
@@ -85,7 +93,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1404921/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1404921/dl?inline",
-      "sourceKey": "BIA:29:114"
+      "sourceKey": "BIA:29:114",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "7d1a937e46250ad826a43c4a",
@@ -100,7 +110,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1422536/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1422536/dl?inline",
-      "sourceKey": "BIA:29:118"
+      "sourceKey": "BIA:29:118",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "39f154fce8ebed9f7d1018fc",
@@ -115,7 +127,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1407026/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1407026/dl?inline",
-      "sourceKey": "BIA:29:123"
+      "sourceKey": "BIA:29:123",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "2b585941a003981e539eb258",
@@ -130,7 +144,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1407386/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1407386/dl?inline",
-      "sourceKey": "BIA:29:129"
+      "sourceKey": "BIA:29:129",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "67d6b7309dcec6f358bd3af1",
@@ -145,7 +161,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1399376/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1399376/dl?inline",
-      "sourceKey": "BIA:29:13"
+      "sourceKey": "BIA:29:13",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "0c474cb53b85e6c81d16eb7f",
@@ -160,7 +178,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1407581/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1407581/dl?inline",
-      "sourceKey": "BIA:29:136"
+      "sourceKey": "BIA:29:136",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b48b0873121ba7ec9680e708",
@@ -175,7 +195,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1407986/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1407986/dl?inline",
-      "sourceKey": "BIA:29:141"
+      "sourceKey": "BIA:29:141",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f5f03a8452e194df35256af5",
@@ -190,7 +212,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1408366/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1408366/dl?inline",
-      "sourceKey": "BIA:29:145"
+      "sourceKey": "BIA:29:145",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ddd2d8983081e49dbf887938",
@@ -205,7 +229,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1409436/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1409436/dl?inline",
-      "sourceKey": "BIA:29:157"
+      "sourceKey": "BIA:29:157",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e60fa623181ab2329af45641",
@@ -220,7 +246,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1410181/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1410181/dl?inline",
-      "sourceKey": "BIA:29:166"
+      "sourceKey": "BIA:29:166",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "fbf5592824f9a2855c0ad6ba",
@@ -235,7 +263,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1410586/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1410586/dl?inline",
-      "sourceKey": "BIA:29:169"
+      "sourceKey": "BIA:29:169",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "40b6030c6b52c92089168a46",
@@ -250,7 +280,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1411216/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1411216/dl?inline",
-      "sourceKey": "BIA:29:173"
+      "sourceKey": "BIA:29:173",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8ba8ce75f392b8b45be98665",
@@ -265,7 +297,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1411476/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1411476/dl?inline",
-      "sourceKey": "BIA:29:176"
+      "sourceKey": "BIA:29:176",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c8b25ffe17d5a8d3092fb2d5",
@@ -280,7 +314,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1411661/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1411661/dl?inline",
-      "sourceKey": "BIA:29:186"
+      "sourceKey": "BIA:29:186",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f930aa9b00b7f788fc2c0489",
@@ -295,7 +331,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1411806/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1411806/dl?inline",
-      "sourceKey": "BIA:29:190"
+      "sourceKey": "BIA:29:190",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "6ecd6e2252f7126ec1286b99",
@@ -310,7 +348,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1412281/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1412281/dl?inline",
-      "sourceKey": "BIA:29:195"
+      "sourceKey": "BIA:29:195",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ceb069a62e4cd4ca0f6d3336",
@@ -325,7 +365,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1395581/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1395581/dl?inline",
-      "sourceKey": "BIA:29:20"
+      "sourceKey": "BIA:29:20",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c9b66b4a34f153590ff3a6f7",
@@ -340,7 +382,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1413266/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1413266/dl?inline",
-      "sourceKey": "BIA:29:211"
+      "sourceKey": "BIA:29:211",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "cde0657843ba7f48ebf00322",
@@ -355,7 +399,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1413311/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1413311/dl?inline",
-      "sourceKey": "BIA:29:216"
+      "sourceKey": "BIA:29:216",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "bb4778d466d34a0ed5356da7",
@@ -370,7 +416,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1413661/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1413661/dl?inline",
-      "sourceKey": "BIA:29:230"
+      "sourceKey": "BIA:29:230",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "becca7addb1aebd11182cbad",
@@ -385,7 +433,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1413846/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1413846/dl?inline",
-      "sourceKey": "BIA:29:233"
+      "sourceKey": "BIA:29:233",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3fd06b96934cfcf50a9734d8",
@@ -400,7 +450,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1414326/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1414326/dl?inline",
-      "sourceKey": "BIA:29:240"
+      "sourceKey": "BIA:29:240",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e4e3f81b5fbfd5904b53d8d7",
@@ -415,7 +467,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1414981/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1414981/dl?inline",
-      "sourceKey": "BIA:29:249"
+      "sourceKey": "BIA:29:249",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "147ee36a2d5a73ea71ba08d3",
@@ -430,7 +484,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1415011/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1415011/dl?inline",
-      "sourceKey": "BIA:29:253"
+      "sourceKey": "BIA:29:253",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "241e3114821d205354879675",
@@ -445,7 +501,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1415141/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1415141/dl?inline",
-      "sourceKey": "BIA:29:259"
+      "sourceKey": "BIA:29:259",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8ed76ab79251f47a2f7f6213",
@@ -460,7 +518,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1395961/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1395961/dl?inline",
-      "sourceKey": "BIA:29:26"
+      "sourceKey": "BIA:29:26",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "363a2839a9e040793e71f876",
@@ -475,7 +535,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1415166/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1415166/dl?inline",
-      "sourceKey": "BIA:29:264"
+      "sourceKey": "BIA:29:264",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ea443ab4922519b76ec63049",
@@ -490,7 +552,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1415356/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1415356/dl?inline",
-      "sourceKey": "BIA:29:269"
+      "sourceKey": "BIA:29:269",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e887ca7c02a7d7b6d595e12c",
@@ -505,7 +569,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1415986/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1415986/dl?inline",
-      "sourceKey": "BIA:29:278"
+      "sourceKey": "BIA:29:278",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "912a9c0ae677fd577c4e15b6",
@@ -520,7 +586,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1416591/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1416591/dl?inline",
-      "sourceKey": "BIA:29:287"
+      "sourceKey": "BIA:29:287",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e43aa9dde1a90a26dd208ad4",
@@ -535,7 +603,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1416811/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1416811/dl?inline",
-      "sourceKey": "BIA:29:291"
+      "sourceKey": "BIA:29:291",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "4d85afddc97e2ebf8b87c144",
@@ -550,7 +620,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1396826/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1396826/dl?inline",
-      "sourceKey": "BIA:29:30"
+      "sourceKey": "BIA:29:30",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1634abe365d35499a4420f2c",
@@ -565,7 +637,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1417396/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1417396/dl?inline",
-      "sourceKey": "BIA:29:300"
+      "sourceKey": "BIA:29:300",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3bd5c3957f112b9e540bc516",
@@ -580,7 +654,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1417811/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1417811/dl?inline",
-      "sourceKey": "BIA:29:307"
+      "sourceKey": "BIA:29:307",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "6e78e9478cb87341590d4fad",
@@ -595,7 +671,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1418881/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1418881/dl?inline",
-      "sourceKey": "BIA:29:313"
+      "sourceKey": "BIA:29:313",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8ca090f2ba60f330c6787a9a",
@@ -610,7 +688,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420631/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420631/dl?inline",
-      "sourceKey": "BIA:29:319"
+      "sourceKey": "BIA:29:319",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8f41bdee111e9af0edb3475c",
@@ -625,7 +705,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420746/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420746/dl?inline",
-      "sourceKey": "BIA:29:331"
+      "sourceKey": "BIA:29:331",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "93de4f8335c300157f7c79bb",
@@ -640,7 +722,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420751/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420751/dl?inline",
-      "sourceKey": "BIA:29:335"
+      "sourceKey": "BIA:29:335",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b8ac3405b9d28dbe5ec444b9",
@@ -655,7 +739,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420851/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420851/dl?inline",
-      "sourceKey": "BIA:29:339"
+      "sourceKey": "BIA:29:339",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "101e2004a1aff6c91ff4b9c5",
@@ -670,7 +756,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420856/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420856/dl?inline",
-      "sourceKey": "BIA:29:343"
+      "sourceKey": "BIA:29:343",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d30dbc82c9f3c0b337a333fb",
@@ -685,7 +773,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420981/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420981/dl?inline",
-      "sourceKey": "BIA:29:347"
+      "sourceKey": "BIA:29:347",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "4538e39c5711faf712aeac28",
@@ -700,7 +790,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1420986/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1420986/dl?inline",
-      "sourceKey": "BIA:29:351"
+      "sourceKey": "BIA:29:351",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "9d92763c771cbe1417bba117",
@@ -715,7 +807,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1421101/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1421101/dl?inline",
-      "sourceKey": "BIA:29:355"
+      "sourceKey": "BIA:29:355",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "08a247ccba28ef48d79f4ba6",
@@ -730,7 +824,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1421106/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1421106/dl?inline",
-      "sourceKey": "BIA:29:358"
+      "sourceKey": "BIA:29:358",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b801c682deb74873d721258b",
@@ -745,7 +841,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1421286/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1421286/dl?inline",
-      "sourceKey": "BIA:29:362"
+      "sourceKey": "BIA:29:362",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "7a6abb280c4672a5919212a2",
@@ -760,7 +858,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1421901/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1421901/dl?inline",
-      "sourceKey": "BIA:29:376"
+      "sourceKey": "BIA:29:376",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e8bb9d9cd36394bfee8353a7",
@@ -775,7 +875,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1422766/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1422766/dl?inline",
-      "sourceKey": "BIA:29:379"
+      "sourceKey": "BIA:29:379",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "a3e4e0559bc39eab399deee3",
@@ -790,7 +892,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1397791/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1397791/dl?inline",
-      "sourceKey": "BIA:29:38"
+      "sourceKey": "BIA:29:38",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e64ea8049f4cb60222ec5e67",
@@ -805,7 +909,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1423351/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1423351/dl?inline",
-      "sourceKey": "BIA:29:389"
+      "sourceKey": "BIA:29:389",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8e4c41b2b083ae60b3a38e12",
@@ -820,7 +926,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1423546/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1423546/dl?inline",
-      "sourceKey": "BIA:29:392"
+      "sourceKey": "BIA:29:392",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "39a104ec894cd3526b3212e5",
@@ -835,7 +943,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1424031/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1424031/dl?inline",
-      "sourceKey": "BIA:29:401"
+      "sourceKey": "BIA:29:401",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8a051bc1f3e1d27170368df3",
@@ -850,7 +960,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1425081/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1425081/dl?inline",
-      "sourceKey": "BIA:29:412"
+      "sourceKey": "BIA:29:412",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "56e8887c29cf9e22ec2349e5",
@@ -865,7 +977,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1425671/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1425671/dl?inline",
-      "sourceKey": "BIA:29:419"
+      "sourceKey": "BIA:29:419",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d91cf34e4580847dbb5d50e4",
@@ -880,7 +994,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1426071/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1426071/dl?inline",
-      "sourceKey": "BIA:29:422"
+      "sourceKey": "BIA:29:422",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f2f512cc708bb4e1a8c8f055",
@@ -895,7 +1011,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1426556/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1426556/dl?inline",
-      "sourceKey": "BIA:29:431"
+      "sourceKey": "BIA:29:431",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1e62257f7e0b2ce03802ed0d",
@@ -910,7 +1028,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1426906/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1426906/dl?inline",
-      "sourceKey": "BIA:29:438"
+      "sourceKey": "BIA:29:438",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3f79ecb4ec1df5bfbdb05cce",
@@ -925,7 +1045,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1427631/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1427631/dl?inline",
-      "sourceKey": "BIA:29:441"
+      "sourceKey": "BIA:29:441",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "9c24ecb1075f1aec16c31917",
@@ -940,7 +1062,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1428161/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1428161/dl?inline",
-      "sourceKey": "BIA:29:451"
+      "sourceKey": "BIA:29:451",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "9afd14a346c04249377b8ea1",
@@ -955,7 +1079,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1428266/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1428266/dl?inline",
-      "sourceKey": "BIA:29:456"
+      "sourceKey": "BIA:29:456",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "30c31cebce9ad44875452e79",
@@ -970,7 +1096,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1429116/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1429116/dl?inline",
-      "sourceKey": "BIA:29:463"
+      "sourceKey": "BIA:29:463",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "dc3ab6b5aa3d84bb1d254b98",
@@ -985,7 +1113,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1430046/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1430046/dl?inline",
-      "sourceKey": "BIA:29:485"
+      "sourceKey": "BIA:29:485",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3d8760793082b165d4aa23ac",
@@ -1000,7 +1130,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1430191/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1430191/dl?inline",
-      "sourceKey": "BIA:29:499"
+      "sourceKey": "BIA:29:499",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "902c4857c0c5c4d7b868c9db",
@@ -1015,7 +1147,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1430766/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1430766/dl?inline",
-      "sourceKey": "BIA:29:507"
+      "sourceKey": "BIA:29:507",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1aead7d4112c3ff54172f610",
@@ -1030,7 +1164,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1430911/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1430911/dl?inline",
-      "sourceKey": "BIA:29:511"
+      "sourceKey": "BIA:29:511",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "cce5a258e46c5b36051839ad",
@@ -1045,7 +1181,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1431066/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1431066/dl?inline",
-      "sourceKey": "BIA:29:514"
+      "sourceKey": "BIA:29:514",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3711f56889a3b198b0130ef8",
@@ -1060,7 +1198,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1431246/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1431246/dl?inline",
-      "sourceKey": "BIA:29:519"
+      "sourceKey": "BIA:29:519",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c34137a10aa5912a8bf03980",
@@ -1075,7 +1215,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1400301/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1400301/dl?inline",
-      "sourceKey": "BIA:29:52"
+      "sourceKey": "BIA:29:52",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "7b802312cf52ce05feea4294",
@@ -1090,7 +1232,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1431711/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1431711/dl?inline",
-      "sourceKey": "BIA:29:523"
+      "sourceKey": "BIA:29:523",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f8f810ad193bd5e48610f7c4",
@@ -1105,7 +1249,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1432826/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1432826/dl?inline",
-      "sourceKey": "BIA:29:529"
+      "sourceKey": "BIA:29:529",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "853b397a18386e9dfc3e990e",
@@ -1120,7 +1266,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1434026/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1434026/dl?inline",
-      "sourceKey": "BIA:29:536"
+      "sourceKey": "BIA:29:536",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ff51a57b0f98c05a298ab4ff",
@@ -1135,7 +1283,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1434771/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1434771/dl?inline",
-      "sourceKey": "BIA:29:542"
+      "sourceKey": "BIA:29:542",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d5461d7a696cb9fd6379e4c8",
@@ -1150,7 +1300,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1435616/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1435616/dl?inline",
-      "sourceKey": "BIA:29:548"
+      "sourceKey": "BIA:29:548",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "92a5c4de2d13aa8e251107b8",
@@ -1165,7 +1317,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1436011/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1436011/dl?inline",
-      "sourceKey": "BIA:29:551"
+      "sourceKey": "BIA:29:551",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d078db8bdf303445b31f8564",
@@ -1180,7 +1334,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1436196/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1436196/dl?inline",
-      "sourceKey": "BIA:29:556"
+      "sourceKey": "BIA:29:556",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c4d0da8d36480295048e0b1e",
@@ -1195,7 +1351,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1436936/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1436936/dl?inline",
-      "sourceKey": "BIA:29:570"
+      "sourceKey": "BIA:29:570",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "279313c6fd47d2c89a3dddbe",
@@ -1210,7 +1368,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1437046/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1437046/dl?inline",
-      "sourceKey": "BIA:29:582"
+      "sourceKey": "BIA:29:582",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f5692c540efa1740dca19871",
@@ -1225,7 +1385,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1437311/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1437311/dl?inline",
-      "sourceKey": "BIA:29:586"
+      "sourceKey": "BIA:29:586",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "0d70ff22289c4920fc469cec",
@@ -1240,7 +1402,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1437801/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1437801/dl?inline",
-      "sourceKey": "BIA:29:589"
+      "sourceKey": "BIA:29:589",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "156aacef23e969fe3775f030",
@@ -1255,7 +1419,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1438116/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1438116/dl?inline",
-      "sourceKey": "BIA:29:595"
+      "sourceKey": "BIA:29:595",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3741cc60635b231c10153c0c",
@@ -1270,7 +1436,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1438621/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1438621/dl?inline",
-      "sourceKey": "BIA:29:600"
+      "sourceKey": "BIA:29:600",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c254bb42a908154a5e56e8ce",
@@ -1285,7 +1453,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1439331/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1439331/dl?inline",
-      "sourceKey": "BIA:29:605"
+      "sourceKey": "BIA:29:605",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e7e9777101454023d34f3a85",
@@ -1300,7 +1470,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1400351/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1400351/dl?inline",
-      "sourceKey": "BIA:29:61"
+      "sourceKey": "BIA:29:61",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "a5e7671e64a51b3dfade840c",
@@ -1315,7 +1487,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1439601/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1439601/dl?inline",
-      "sourceKey": "BIA:29:610"
+      "sourceKey": "BIA:29:610",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c895a364b7fa6ea64bc80842",
@@ -1330,7 +1504,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1439986/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1439986/dl?inline",
-      "sourceKey": "BIA:29:621"
+      "sourceKey": "BIA:29:621",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "aa5759729e0fa9187750538d",
@@ -1345,7 +1521,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1441211/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1441211/dl?inline",
-      "sourceKey": "BIA:29:628"
+      "sourceKey": "BIA:29:628",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "72859384644372ecf760edcc",
@@ -1360,7 +1538,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442186/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442186/dl?inline",
-      "sourceKey": "BIA:29:634"
+      "sourceKey": "BIA:29:634",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1a832589f29094cd9b75ffc4",
@@ -1375,7 +1555,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442386/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442386/dl?inline",
-      "sourceKey": "BIA:29:642"
+      "sourceKey": "BIA:29:642",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "fe975e73f64cec1a9d1f2d71",
@@ -1390,7 +1572,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442486/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442486/dl?inline",
-      "sourceKey": "BIA:29:648"
+      "sourceKey": "BIA:29:648",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d9c213ac9d12a9d8db4e49c6",
@@ -1405,7 +1589,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442531/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442531/dl?inline",
-      "sourceKey": "BIA:29:651"
+      "sourceKey": "BIA:29:651",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "850f8e5d4d2e5569ee83e587",
@@ -1420,7 +1606,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442701/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442701/dl?inline",
-      "sourceKey": "BIA:29:656"
+      "sourceKey": "BIA:29:656",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8e5d036173279f9bc0b14a1a",
@@ -1435,7 +1623,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1442711/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1442711/dl?inline",
-      "sourceKey": "BIA:29:658"
+      "sourceKey": "BIA:29:658",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "0c47d7ec4fcdf3d95bbbf6d3",
@@ -1450,7 +1640,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1400431/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1400431/dl?inline",
-      "sourceKey": "BIA:29:66"
+      "sourceKey": "BIA:29:66",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "40293b8e3dce4e6ff49f0523",
@@ -1465,7 +1657,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1443566/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1443566/dl?inline",
-      "sourceKey": "BIA:29:662"
+      "sourceKey": "BIA:29:662",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b318d122b673d8ca49e46e69",
@@ -1480,7 +1674,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1443916/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1443916/dl?inline",
-      "sourceKey": "BIA:29:668"
+      "sourceKey": "BIA:29:668",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "960293edce468484b0380c48",
@@ -1495,7 +1691,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1444231/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1444231/dl?inline",
-      "sourceKey": "BIA:29:672"
+      "sourceKey": "BIA:29:672",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "42e1e2c249e3e31109da32c2",
@@ -1510,7 +1708,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1444566/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1444566/dl?inline",
-      "sourceKey": "BIA:29:680"
+      "sourceKey": "BIA:29:680",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "154d29c815c9cb7231ff9381",
@@ -1525,7 +1725,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1445646/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1445646/dl?inline",
-      "sourceKey": "BIA:29:691"
+      "sourceKey": "BIA:29:691",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "a38bbffed7148a558a32acfc",
@@ -1540,7 +1742,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1445651/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1445651/dl?inline",
-      "sourceKey": "BIA:29:695"
+      "sourceKey": "BIA:29:695",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "59c06e96d6203297be041dab",
@@ -1555,7 +1759,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1446391/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1446391/dl?inline",
-      "sourceKey": "BIA:29:698"
+      "sourceKey": "BIA:29:698",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e7ab4dc1184a396a76ec77bd",
@@ -1570,7 +1776,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1388011/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1388011/dl?inline",
-      "sourceKey": "BIA:29:7"
+      "sourceKey": "BIA:29:7",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1d0d5a230e01c8c3ccbddd8d",
@@ -1585,7 +1793,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1446476/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1446476/dl?inline",
-      "sourceKey": "BIA:29:703"
+      "sourceKey": "BIA:29:703",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "7fd779176c88220982e43976",
@@ -1600,7 +1810,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1447056/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1447056/dl?inline",
-      "sourceKey": "BIA:29:708"
+      "sourceKey": "BIA:29:708",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1710cfefdbb39ffb1e12dc12",
@@ -1615,7 +1827,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1449081/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1449081/dl?inline",
-      "sourceKey": "BIA:29:715"
+      "sourceKey": "BIA:29:715",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d4860047bf257c0b0454cb0a",
@@ -1630,7 +1844,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1449211/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1449211/dl?inline",
-      "sourceKey": "BIA:29:717"
+      "sourceKey": "BIA:29:717",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "fde11685da47a6bb2aba599a",
@@ -1645,7 +1861,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1401621/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1401621/dl?inline",
-      "sourceKey": "BIA:29:72"
+      "sourceKey": "BIA:29:72",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "0e7391d4a4739fe40b959ac1",
@@ -1660,7 +1878,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1449611/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1449611/dl?inline",
-      "sourceKey": "BIA:29:723"
+      "sourceKey": "BIA:29:723",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "2a04e4c1786d88688b059cd3",
@@ -1675,7 +1895,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1449436/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1449436/dl?inline",
-      "sourceKey": "BIA:29:726"
+      "sourceKey": "BIA:29:726",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d6c75818511b8258e44ae7da",
@@ -1690,7 +1912,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1450076/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1450076/dl?inline",
-      "sourceKey": "BIA:29:732"
+      "sourceKey": "BIA:29:732",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f5a3d046bbb5ed085e0a7697",
@@ -1705,7 +1929,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1450581/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1450581/dl?inline",
-      "sourceKey": "BIA:29:736"
+      "sourceKey": "BIA:29:736",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "82a0eb899bbab83679fd0d84",
@@ -1720,7 +1946,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1451396/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1451396/dl?inline",
-      "sourceKey": "BIA:29:739"
+      "sourceKey": "BIA:29:739",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "152a4606dfb3b08853cb27ca",
@@ -1735,7 +1963,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1451996/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1451996/dl?inline",
-      "sourceKey": "BIA:29:746"
+      "sourceKey": "BIA:29:746",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f0fcfdcd5044a8b24b42f946",
@@ -1750,7 +1980,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1452016/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1452016/dl?inline",
-      "sourceKey": "BIA:29:753"
+      "sourceKey": "BIA:29:753",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "f677e20623f37b25732c032c",
@@ -1765,7 +1997,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1452566/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1452566/dl?inline",
-      "sourceKey": "BIA:29:757"
+      "sourceKey": "BIA:29:757",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1b65877dfb597cba3f364db6",
@@ -1780,7 +2014,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1401626/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1401626/dl?inline",
-      "sourceKey": "BIA:29:76"
+      "sourceKey": "BIA:29:76",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "321c3e59634c761919ac2ef3",
@@ -1795,7 +2031,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1452826/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1452826/dl?inline",
-      "sourceKey": "BIA:29:763"
+      "sourceKey": "BIA:29:763",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ed5c0f58948cfaebcad845fb",
@@ -1810,7 +2048,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1453181/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1453181/dl?inline",
-      "sourceKey": "BIA:29:767"
+      "sourceKey": "BIA:29:767",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "738f5a2beccc5de9096289a5",
@@ -1825,7 +2065,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1453426/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1453426/dl?inline",
-      "sourceKey": "BIA:29:772"
+      "sourceKey": "BIA:29:772",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "fab13288a79a9e1d48f45bd4",
@@ -1840,7 +2082,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1453536/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1453536/dl?inline",
-      "sourceKey": "BIA:29:776"
+      "sourceKey": "BIA:29:776",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "dd6f41031cfe66e5036bba1e",
@@ -1855,7 +2099,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1453751/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1453751/dl?inline",
-      "sourceKey": "BIA:29:780"
+      "sourceKey": "BIA:29:780",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "cd0c195f9284611264e0ce48",
@@ -1870,7 +2116,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1454066/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1454066/dl?inline",
-      "sourceKey": "BIA:29:787"
+      "sourceKey": "BIA:29:787",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "55b3129d8f73c6c800f26b05",
@@ -1885,7 +2133,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1401691/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1401691/dl?inline",
-      "sourceKey": "BIA:29:79"
+      "sourceKey": "BIA:29:79",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "97539004fede9b832830bd09",
@@ -1900,7 +2150,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1454391/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1454391/dl?inline",
-      "sourceKey": "BIA:29:794"
+      "sourceKey": "BIA:29:794",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c5da33c4c6310ae082e456cd",
@@ -1915,7 +2167,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1455106/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1455106/dl?inline",
-      "sourceKey": "BIA:29:799"
+      "sourceKey": "BIA:29:799",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "9318a5d829e013640adba295",
@@ -1930,7 +2184,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1455176/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1455176/dl?inline",
-      "sourceKey": "BIA:29:805"
+      "sourceKey": "BIA:29:805",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "4154530609708ab4f82f43b9",
@@ -1945,7 +2201,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1458131/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1458131/dl?inline",
-      "sourceKey": "BIA:29:811"
+      "sourceKey": "BIA:29:811",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "91d7d12e2bef8feaad844cc9",
@@ -1960,7 +2218,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1455276/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1455276/dl?inline",
-      "sourceKey": "BIA:29:816"
+      "sourceKey": "BIA:29:816",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b71e64a6712e638f74ca48af",
@@ -1975,7 +2235,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1455811/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1455811/dl?inline",
-      "sourceKey": "BIA:29:820"
+      "sourceKey": "BIA:29:820",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ca5214a8a1dac0ae220654b8",
@@ -1990,7 +2252,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1456346/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1456346/dl?inline",
-      "sourceKey": "BIA:29:823"
+      "sourceKey": "BIA:29:823",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "a7dd3a0a5c57b1d4d2a59764",
@@ -2005,7 +2269,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1457656/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1457656/dl?inline",
-      "sourceKey": "BIA:29:826"
+      "sourceKey": "BIA:29:826",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "faa29e9662fc421685625689",
@@ -2020,7 +2286,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1401736/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1401736/dl?inline",
-      "sourceKey": "BIA:29:83"
+      "sourceKey": "BIA:29:83",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "438518db6ce716b939c6c008",
@@ -2035,7 +2303,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1457741/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1457741/dl?inline",
-      "sourceKey": "BIA:29:830"
+      "sourceKey": "BIA:29:830",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "142fec7559441ac9a10b10b9",
@@ -2050,7 +2320,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1458041/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1458041/dl?inline",
-      "sourceKey": "BIA:29:839"
+      "sourceKey": "BIA:29:839",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "4fcaaf69103f3d338509ece3",
@@ -2065,7 +2337,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1458296/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1458296/dl?inline",
-      "sourceKey": "BIA:29:843"
+      "sourceKey": "BIA:29:843",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "5a14e14ac80aaa0efc9f3921",
@@ -2080,7 +2354,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1458896/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1458896/dl?inline",
-      "sourceKey": "BIA:29:850"
+      "sourceKey": "BIA:29:850",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "37fac866c13b3d607c34ed31",
@@ -2095,7 +2371,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1459006/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1459006/dl?inline",
-      "sourceKey": "BIA:29:854"
+      "sourceKey": "BIA:29:854",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "17b2a40fb73a131ec4837df6",
@@ -2110,7 +2388,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1459551/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1459551/dl?inline",
-      "sourceKey": "BIA:29:859"
+      "sourceKey": "BIA:29:859",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "8e4e6a725084cf7f29040a54",
@@ -2125,7 +2405,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1459986/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1459986/dl?inline",
-      "sourceKey": "BIA:29:865"
+      "sourceKey": "BIA:29:865",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "921820774642308ec59016e7",
@@ -2140,7 +2422,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1402101/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1402101/dl?inline",
-      "sourceKey": "BIA:29:90"
+      "sourceKey": "BIA:29:90",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "fd56c456d7754a87899ffcbe",
@@ -2155,7 +2439,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1402756/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1402756/dl?inline",
-      "sourceKey": "BIA:29:96"
+      "sourceKey": "BIA:29:96",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "31c5bc49cdb13df399e698ee",
@@ -2170,7 +2456,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1460146/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1460146/dl?inline",
-      "sourceKey": "BIA:30:1"
+      "sourceKey": "BIA:30:1",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "e6070fdcc01a7696b5bad71e",
@@ -2185,7 +2473,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463256/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463256/dl?inline",
-      "sourceKey": "BIA:30:102"
+      "sourceKey": "BIA:30:102",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "06b95fcf2ee469b4dfb07a36",
@@ -2200,7 +2490,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463461/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463461/dl?inline",
-      "sourceKey": "BIA:30:105"
+      "sourceKey": "BIA:30:105",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "bc7a6562723368c846601987",
@@ -2215,7 +2507,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463666/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463666/dl?inline",
-      "sourceKey": "BIA:30:112"
+      "sourceKey": "BIA:30:112",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "b0afe57107f8cbdafaed197e",
@@ -2230,7 +2524,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463806/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463806/dl?inline",
-      "sourceKey": "BIA:30:121"
+      "sourceKey": "BIA:30:121",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "97d6697577bcfa31096e387c",
@@ -2245,7 +2541,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463836/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463836/dl?inline",
-      "sourceKey": "BIA:30:124"
+      "sourceKey": "BIA:30:124",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "602b7b577fb67a1d33a953d3",
@@ -2260,7 +2558,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1464431/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1464431/dl?inline=",
-      "sourceKey": "BIA:30:130"
+      "sourceKey": "BIA:30:130",
+      "decisionDate": "2026-10-06",
+      "precedentDesignationDate": null
     },
     {
       "id": "b49d28e06849b918c15ed0d9",
@@ -2275,7 +2575,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1464646/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1464646/dl?inline=",
-      "sourceKey": "BIA:30:137"
+      "sourceKey": "BIA:30:137",
+      "decisionDate": "2026-10-07",
+      "precedentDesignationDate": null
     },
     {
       "id": "8c53182386d7f8f780d97d1a",
@@ -2290,7 +2592,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1465531/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1465531/dl?inline=",
-      "sourceKey": "BIA:30:145"
+      "sourceKey": "BIA:30:145",
+      "decisionDate": "2026-10-09",
+      "precedentDesignationDate": null
     },
     {
       "id": "02a08a2253c96a34641e229c",
@@ -2305,7 +2609,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1466591/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1466591/dl?inline=",
-      "sourceKey": "BIA:30:157"
+      "sourceKey": "BIA:30:157",
+      "decisionDate": "2026-10-16",
+      "precedentDesignationDate": null
     },
     {
       "id": "6f9f4f2b1874d66c7430e4a6",
@@ -2320,7 +2626,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1466896/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1466896/dl?inline=",
-      "sourceKey": "BIA:30:162"
+      "sourceKey": "BIA:30:162",
+      "decisionDate": "2026-10-19",
+      "precedentDesignationDate": null
     },
     {
       "id": "20583a0ea54b74a16da022b3",
@@ -2335,7 +2643,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1467521/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1467521/dl?inline=",
-      "sourceKey": "BIA:30:170"
+      "sourceKey": "BIA:30:170",
+      "decisionDate": "2026-10-22",
+      "precedentDesignationDate": null
     },
     {
       "id": "9ce734494719d2838e1d34d5",
@@ -2350,7 +2660,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1468646/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1468646/dl?inline=",
-      "sourceKey": "BIA:30:177"
+      "sourceKey": "BIA:30:177",
+      "decisionDate": "2026-10-26",
+      "precedentDesignationDate": null
     },
     {
       "id": "061f5b1a831bb1e45b564ad2",
@@ -2365,7 +2677,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1468861/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1468861/dl?inline=",
-      "sourceKey": "BIA:30:185"
+      "sourceKey": "BIA:30:185",
+      "decisionDate": "2026-10-27",
+      "precedentDesignationDate": null
     },
     {
       "id": "7d24159ea23416320830bdc0",
@@ -2380,7 +2694,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469096/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469096/dl?inline=",
-      "sourceKey": "BIA:30:191"
+      "sourceKey": "BIA:30:191",
+      "decisionDate": "2026-09-15",
+      "precedentDesignationDate": null
     },
     {
       "id": "45e174a1206a4da0b5d1f09b",
@@ -2395,7 +2711,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469146/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469146/dl?inline=",
-      "sourceKey": "BIA:30:195"
+      "sourceKey": "BIA:30:195",
+      "decisionDate": "2026-09-29",
+      "precedentDesignationDate": null
     },
     {
       "id": "44ef50afb937ff9146285b48",
@@ -2410,7 +2728,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469341/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469341/dl?inline=",
-      "sourceKey": "BIA:30:199"
+      "sourceKey": "BIA:30:199",
+      "decisionDate": "2026-09-21",
+      "precedentDesignationDate": null
     },
     {
       "id": "2fef0cec903f18dbbacccb59",
@@ -2425,7 +2745,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1460306/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1460306/dl?inline",
-      "sourceKey": "BIA:30:20"
+      "sourceKey": "BIA:30:20",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "68efdf18249199cefb68e7b1",
@@ -2440,7 +2762,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469346/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469346/dl?inline=",
-      "sourceKey": "BIA:30:203"
+      "sourceKey": "BIA:30:203",
+      "decisionDate": "2026-09-10",
+      "precedentDesignationDate": null
     },
     {
       "id": "3909ab29738f3930c7cf7c68",
@@ -2455,7 +2779,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469381/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469381/dl?inline=",
-      "sourceKey": "BIA:30:207"
+      "sourceKey": "BIA:30:207",
+      "decisionDate": "2026-09-09",
+      "precedentDesignationDate": null
     },
     {
       "id": "8eeeb589fb7f28300ef08cf7",
@@ -2470,7 +2796,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469491/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469491/dl?inline=",
-      "sourceKey": "BIA:30:212"
+      "sourceKey": "BIA:30:212",
+      "decisionDate": "2026-10-30",
+      "precedentDesignationDate": null
     },
     {
       "id": "c4af5e29e7d04ffd2adbb59b",
@@ -2485,7 +2813,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1469771/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1469771/dl?inline=",
-      "sourceKey": "BIA:30:218"
+      "sourceKey": "BIA:30:218",
+      "decisionDate": "2026-11-02",
+      "precedentDesignationDate": null
     },
     {
       "id": "d76436d67867d1c317c482e2",
@@ -2500,7 +2830,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1470361/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1470361/dl?inline=",
-      "sourceKey": "BIA:30:222"
+      "sourceKey": "BIA:30:222",
+      "decisionDate": "2026-11-05",
+      "precedentDesignationDate": null
     },
     {
       "id": "1ea75dc9a7825550cb7e480f",
@@ -2515,7 +2847,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1471311/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1471311/dl?inline=",
-      "sourceKey": "BIA:30:228"
+      "sourceKey": "BIA:30:228",
+      "decisionDate": "2026-11-10",
+      "precedentDesignationDate": null
     },
     {
       "id": "ffbf22455f24931b22bc6939",
@@ -2530,7 +2864,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1471516/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1471516/dl?inline=",
-      "sourceKey": "BIA:30:236"
+      "sourceKey": "BIA:30:236",
+      "decisionDate": "2026-11-12",
+      "precedentDesignationDate": null
     },
     {
       "id": "5e789e70a8b0bdea79114e17",
@@ -2545,7 +2881,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1472791/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1472791/dl?inline=",
-      "sourceKey": "BIA:30:241"
+      "sourceKey": "BIA:30:241",
+      "decisionDate": "2026-11-18",
+      "precedentDesignationDate": null
     },
     {
       "id": "bbc176d326eada67b2235be2",
@@ -2560,7 +2898,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1473971/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1473971/dl?inline=",
-      "sourceKey": "BIA:30:249"
+      "sourceKey": "BIA:30:249",
+      "decisionDate": "2026-11-23",
+      "precedentDesignationDate": null
     },
     {
       "id": "fad41656b30008f588991cc5",
@@ -2575,7 +2915,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1474116/dl?inline=",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1474116/dl?inline=",
-      "sourceKey": "BIA:30:259"
+      "sourceKey": "BIA:30:259",
+      "decisionDate": "2026-11-24",
+      "precedentDesignationDate": null
     },
     {
       "id": "43f37be3917074e09e73fa1c",
@@ -2590,7 +2932,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1474811/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1474811/dl?inline",
-      "sourceKey": "BIA:30:262"
+      "sourceKey": "BIA:30:262",
+      "decisionDate": "2026-10-08",
+      "precedentDesignationDate": "2026-11-25"
     },
     {
       "id": "b8091b49fc88737049d34303",
@@ -2605,7 +2949,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1475696/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1475696/dl?inline",
-      "sourceKey": "BIA:30:267"
+      "sourceKey": "BIA:30:267",
+      "decisionDate": "2026-12-04",
+      "precedentDesignationDate": null
     },
     {
       "id": "6218c8702e456e252734a397",
@@ -2620,7 +2966,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1460421/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1460421/dl?inline",
-      "sourceKey": "BIA:30:27"
+      "sourceKey": "BIA:30:27",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "5cf693fdfa90d2d9dd07c7ca",
@@ -2635,7 +2983,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1460501/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1460501/dl?inline",
-      "sourceKey": "BIA:30:34"
+      "sourceKey": "BIA:30:34",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "01ebc3415e2ba752a0184793",
@@ -2650,7 +3000,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1460841/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1460841/dl?inline",
-      "sourceKey": "BIA:30:37"
+      "sourceKey": "BIA:30:37",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "d192fc7cd0d1bb3a0f3fcb1f",
@@ -2665,7 +3017,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1461651/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1461651/dl?inline",
-      "sourceKey": "BIA:30:44"
+      "sourceKey": "BIA:30:44",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "3d9036dcb62cf2cafdc385ee",
@@ -2680,7 +3034,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1461826/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1461826/dl?inline",
-      "sourceKey": "BIA:30:59"
+      "sourceKey": "BIA:30:59",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "4ae7c642812e8020a284a02c",
@@ -2695,7 +3051,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1462126/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1462126/dl?inline",
-      "sourceKey": "BIA:30:62"
+      "sourceKey": "BIA:30:62",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "1d79c892557988e2015e09a4",
@@ -2710,7 +3068,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1462356/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1462356/dl?inline",
-      "sourceKey": "BIA:30:81"
+      "sourceKey": "BIA:30:81",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "c628731319af770a757b9121",
@@ -2725,7 +3085,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1462911/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1462911/dl?inline",
-      "sourceKey": "BIA:30:84"
+      "sourceKey": "BIA:30:84",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "ea0c2b3493c22e0cb2b8db3e",
@@ -2740,157 +3102,9 @@
       "precedentialStatus": "precedential",
       "officialUrl": "https://www.justice.gov/eoir/media/1463051/dl?inline",
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1463051/dl?inline",
-      "sourceKey": "BIA:30:99"
-    },
-    {
-      "id": "2c8ba2e0bbe4ad5ec2a36d16",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Justice Department",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-27",
-      "docket": null,
-      "title": "Implementation of HAVANA Act of 2021; Correction",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/27/2026-24141/implementation-of-havana-act-of-2021-correction",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-27/pdf/2026-24141.pdf",
-      "sourceKey": "FR:2026-24141"
-    },
-    {
-      "id": "b32d92cefd267b6644f6cb3b",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Homeland Security Department; Coast Guard",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-27",
-      "docket": null,
-      "title": "Special Local Regulation; Savannah River, Savannah, GA",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/27/2026-24144/special-local-regulation-savannah-river-savannah-ga",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-27/pdf/2026-24144.pdf",
-      "sourceKey": "FR:2026-24144"
-    },
-    {
-      "id": "9f7e42b1dcf29461fd042029",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Commodity Futures Trading Commission",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Data Reporting Requirements for Certain Event Contracts",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24209/data-reporting-requirements-for-certain-event-contracts",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24209.pdf",
-      "sourceKey": "FR:2026-24209"
-    },
-    {
-      "id": "0c2c0027afe7e0628329d96c",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Health and Human Services Department; Food and Drug Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Medical Devices; Gastroenterology-Urology Devices; Classification of the Gastrointestinal Capsule Endoscopy Analysis Software Device",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24213/medical-devices-gastroenterology-urology-devices-classification-of-the-gastrointestinal-capsule",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24213.pdf",
-      "sourceKey": "FR:2026-24213"
-    },
-    {
-      "id": "8fa7261bb3aa2cace89ed357",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Health and Human Services Department; Food and Drug Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Medical Devices; Radiology Devices; Classification of the Post-Ablation Tissue Response Prediction Software",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24214/medical-devices-radiology-devices-classification-of-the-post-ablation-tissue-response-prediction",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24214.pdf",
-      "sourceKey": "FR:2026-24214"
-    },
-    {
-      "id": "108f5d4f1f2eea7c75ce6bb0",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Transportation Department; Federal Aviation Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24215/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24215.pdf",
-      "sourceKey": "FR:2026-24215"
-    },
-    {
-      "id": "e66311dc61681e888ad23c30",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Transportation Department; Federal Aviation Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24216/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24216.pdf",
-      "sourceKey": "FR:2026-24216"
-    },
-    {
-      "id": "4273fb0d08f63c12cdac775a",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Transportation Department; National Highway Traffic Safety Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "The Safer Affordable Fuel-Efficient (SAFE) Vehicles Rule III for Model Years 2022 to 2031 Passenger Cars and Light Trucks; Correction",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24227/the-safer-affordable-fuel-efficient-safe-vehicles-rule-iii-for-model-years-2022-to-2031-passenger",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24227.pdf",
-      "sourceKey": "FR:2026-24227"
-    },
-    {
-      "id": "fbbddc5444d031f9f11bf143",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Commerce Department; National Oceanic and Atmospheric Administration",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "Magnuson-Stevens Act Provisions; Fisheries Off West Coast States; Pacific Coast Groundfish Fishery; Pacific Coast Groundfish Fishery Management Plan; Amendment 38; 2027-28 Biennial Specifications and Management Measures",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24262/magnuson-stevens-act-provisions-fisheries-off-west-coast-states-pacific-coast-groundfish-fishery",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24262.pdf",
-      "sourceKey": "FR:2026-24262"
-    },
-    {
-      "id": "a3fb29c3c02836f8aa6e424f",
-      "sourceSystem": "FEDERAL_REGISTER",
-      "authorityType": "Federal Register Final Rule",
-      "issuingBody": "Postal Service",
-      "jurisdiction": "United States",
-      "publicationDate": "2026-11-30",
-      "docket": null,
-      "title": "International Competitive Services Product and Price Changes",
-      "citation": null,
-      "precedentialStatus": "final_rule",
-      "officialUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24269/international-competitive-services-product-and-price-changes",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24269.pdf",
-      "sourceKey": "FR:2026-24269"
+      "sourceKey": "BIA:30:99",
+      "decisionDate": null,
+      "precedentDesignationDate": null
     },
     {
       "id": "bb66f8d21acd9993926b7ede",
@@ -3491,6 +3705,156 @@
       "officialUrl": "https://www.federalregister.gov/documents/2026/12/04/2026-24698/ap1000-design-certification-renewal-withdrawal",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24698.pdf",
       "sourceKey": "FR:2026-24698"
+    },
+    {
+      "id": "732d7b2304a6925e72ce5d08",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Environmental Protection Agency",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Kentucky; Approval of State Plans for Designated Facilities and Pollutants; Control of Emissions From Existing Municipal Solid Waste Landfills",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24731/kentucky-approval-of-state-plans-for-designated-facilities-and-pollutants-control-of-emissions-from",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24731.pdf",
+      "sourceKey": "FR:2026-24731"
+    },
+    {
+      "id": "735624a2d9abad249250b61a",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Transportation Department; Federal Aviation Administration",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Establishment of Class E Airspace Over Lexington, VA",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24732/establishment-of-class-e-airspace-over-lexington-va",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24732.pdf",
+      "sourceKey": "FR:2026-24732"
+    },
+    {
+      "id": "5ae5920f45a4aed64adf91e1",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Homeland Security Department; Coast Guard",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "2026 Quarterly Listings; Third Quarter; Safety Zones, Security Zones, and Special Local Regulations",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24733/2026-quarterly-listings-third-quarter-safety-zones-security-zones-and-special-local-regulations",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24733.pdf",
+      "sourceKey": "FR:2026-24733"
+    },
+    {
+      "id": "0ce8530517c01a98ce343ae0",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Homeland Security Department; Coast Guard",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Safety Zone; Downed Aircraft, San Juan Harbor; San Juan, PR",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24735/safety-zone-downed-aircraft-san-juan-harbor-san-juan-pr",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24735.pdf",
+      "sourceKey": "FR:2026-24735"
+    },
+    {
+      "id": "150cc0433765dd0249fc8bd2",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Treasury Department; Alcohol and Tobacco Tax and Trade Bureau",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Renaming of the Mendocino Ridge Viticultural Area",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24737/renaming-of-the-mendocino-ridge-viticultural-area",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24737.pdf",
+      "sourceKey": "FR:2026-24737"
+    },
+    {
+      "id": "c5c4d719efcb423a536705bb",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Treasury Department; Alcohol and Tobacco Tax and Trade Bureau",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Establishment of the Conneaut Creek Viticultural Area",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24738/establishment-of-the-conneaut-creek-viticultural-area",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24738.pdf",
+      "sourceKey": "FR:2026-24738"
+    },
+    {
+      "id": "670c377e6b7060e8bc86b0a6",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Homeland Security Department",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Update to Notification of Travel Authorization Validity Period Changes Under the Visa Waiver Program",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24768/update-to-notification-of-travel-authorization-validity-period-changes-under-the-visa-waiver-program",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24768.pdf",
+      "sourceKey": "FR:2026-24768"
+    },
+    {
+      "id": "febe54408f2700725daf63b9",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Commerce Department; National Oceanic and Atmospheric Administration",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Coastal Migratory Pelagic Resources in the Gulf of America and Atlantic Region; Framework Amendment 14",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24772/coastal-migratory-pelagic-resources-in-the-gulf-of-america-and-atlantic-region-framework-amendment",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24772.pdf",
+      "sourceKey": "FR:2026-24772"
+    },
+    {
+      "id": "012d3951af19bd220cfa907c",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Library of Congress; Copyright Royalty Board",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Cost of Living Adjustment to Royalty Rates for Webcaster Statutory License",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24792/cost-of-living-adjustment-to-royalty-rates-for-webcaster-statutory-license",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24792.pdf",
+      "sourceKey": "FR:2026-24792"
+    },
+    {
+      "id": "f864831f8e18acff4dfd2ea7",
+      "sourceSystem": "FEDERAL_REGISTER",
+      "authorityType": "Federal Register Final Rule",
+      "issuingBody": "Homeland Security Department; U.S. Customs and Border Protection",
+      "jurisdiction": "United States",
+      "publicationDate": "2026-12-07",
+      "docket": null,
+      "title": "Technical Amendment to List of User Fee Airports: Adding Waterbury-Oxford Airport and Removing Two Airports",
+      "citation": null,
+      "precedentialStatus": "final_rule",
+      "officialUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24804/technical-amendment-to-list-of-user-fee-airports-adding-waterbury-oxford-airport-and-removing-two",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24804.pdf",
+      "sourceKey": "FR:2026-24804"
     },
     {
       "id": "3227fd9efd89c1c85e5c473e",

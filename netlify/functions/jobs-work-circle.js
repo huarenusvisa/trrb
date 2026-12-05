@@ -71,12 +71,13 @@ function createHandler(api=db){return async event=>{
   if(b.listing)listing=await job(b.listing);
   if(kind==='review'){if(!listing)fail('请选择评价的岗位');if(listing.employer_user_id===user.id)fail('不能评价自己发布的招聘');if(!Number.isInteger(b.score)||b.score<1||b.score>5)fail('请选择1至5星');subject=listing.employer_user_id?`employer:${listing.employer_user_id}`:`listing:${listing.id}`;}
   if(kind==='comment'||kind==='reply'){parent=await one(b.parent);if(!['topic','review'].includes(parent.kind)||parent.status!=='published')fail('原内容不可回复');if(kind==='reply'&&(parent.kind!=='review'||parent.employer_id!==user.id))fail('只有对应招聘方可以发表招聘方回复',403);const blocks=await rest('hg_work_blocks',{query:{user_id:`eq.${user.id}`,blocked_id:`eq.${parent.author_id}`}});if(blocks.length)fail('已屏蔽该用户');}
+  if(!b.id&&b.requestId){id(b.requestId);const repeated=await rest('hg_work_entries',{query:{id:`eq.${b.requestId}`,limit:'1'}});if(repeated[0]){const old=repeated[0];if(old.author_id!==user.id||old.body!==body||old.kind!==kind||old.status==='deleted')fail('提交标识冲突，请重新填写后提交',409);return json(200,{ok:true,status:old.status});}}
   let existing=b.id?await one(b.id):null;
   if(!existing&&subject){const rows=await rest('hg_work_entries',{query:{author_id:`eq.${user.id}`,rating_subject:`eq.${subject}`,limit:'1'}});existing=rows[0]||null;}
   if(existing){if(existing.author_id!==user.id||existing.kind!==kind||existing.rating_subject!==subject)fail('不能修改这条内容',403);if(existing.status==='hidden')fail('该内容已被管理处理，请联系支持申诉',403);if(existing.status!=='deleted'&&Number(b.version)!==existing.version)fail('内容已变化，请重新读取后编辑',409);await audit(existing,'edit');}
   const row={author_id:user.id,kind,body,anonymous:b.anonymous!==false,public_name:publicName||'用户',status,category:categories.has(b.category)?b.category:'experience',experience:['consult','interview','worked'].includes(b.experience)?b.experience:'consult',listing_id:listing?.id||null,employer_id:listing?.employer_user_id||null,rating_subject:subject,score:kind==='review'?b.score:null,parent_id:parent?.id||null,updated_at:new Date().toISOString()};
   if(existing){row.version=existing.version+1;const changed=await rest('hg_work_entries',{method:'PATCH',query:{id:`eq.${existing.id}`,version:`eq.${existing.version}`},body:row,prefer:'return=representation'});if(!changed?.length)fail('内容已变化，请重新读取',409);}
-  else await rest('hg_work_entries',{method:'POST',body:row});
+  else {if(b.requestId)row.id=b.requestId;await rest('hg_work_entries',{method:'POST',body:row});}
   return json(200,{ok:true,status});
  }catch(e){return json(e.statusCode||500,{error:e.statusCode?e.message:'服务暂时不可用，请稍后重试'});}
 };}

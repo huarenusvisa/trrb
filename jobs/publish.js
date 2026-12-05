@@ -110,3 +110,5 @@
   $('photo').addEventListener('change',async()=>{try{preparedPhoto=await reencodeImage($('photo').files?.[0]);if(!preparedPhoto)return $('photo-preview').classList.add('hidden');$('photo-preview').src=URL.createObjectURL(preparedPhoto);$('photo-preview').classList.remove('hidden')}catch(error){preparedPhoto=null;setStatus(error.message)}});
   document.addEventListener('DOMContentLoaded',async()=>{try{await loadReferenceData()}catch(error){setStatus(`地区和行业数据读取失败：${error.message}`)}const{data}=await client.auth.getSession();await toggleSignedIn(data.session?.user||null)});
 })();
+
+window.addEventListener("storage", e => { if(e.key?.includes("auth-token") && !e.newValue) location.reload(); });

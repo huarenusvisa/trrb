@@ -105,6 +105,7 @@ import { jobDescriptionHtml } from '../assets/job-description-layout.mjs';
     }
     const date = job.published_at && !Number.isNaN(Date.parse(job.published_at)) ? new Date(job.published_at).toLocaleDateString('zh-CN') : '';
     $('job-detail-body').innerHTML = `<h2 id="job-detail-title" data-i18n-skip>${esc(job.title)}</h2><p class="detail-location">${esc(locationText(job) || '美国')}${date ? ` · 发布于 ${esc(date)}` : ''}</p><div class="job-highlights">${highlights(job).map((fact) => `<span>${esc(fact)}</span>`).join('')}</div><h3>工作详情</h3><div class="job-full-description" data-i18n-skip>${jobDescriptionHtml(description(job) || '招聘方未提供进一步描述，请直接联系确认岗位要求。')}</div><div class="detail-actions">${contactMarkup(job)}<a href="${detailUrl(job)}" class="job-permalink" target="_blank" rel="noopener">打开独立页面</a><button type="button" data-copy-job="${esc(job.id)}">复制岗位链接</button><span id="job-copy-status" role="status"></span></div><section id="job-related" aria-live="polite"></section>`;
+    window.dispatchEvent(new CustomEvent('hw:job-detail', {detail:{id:job.id}}));
     dialog.scrollTop = 0;
     dialog.querySelector('[data-close-detail]').focus({preventScroll:true});
     renderRelated(job, true);

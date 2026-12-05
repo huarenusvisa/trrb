@@ -1,0 +1,8 @@
+(() => {
+ let generation=0;
+ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function show(id,host){if(!id||!host)return;const request=++generation;host.querySelector('.work-reviews-summary')?.remove();const box=document.createElement('section');box.className='work-reviews-summary';box.style.cssText='border-top:1px solid #e2e8f0;margin-top:24px;padding-top:18px';const href='/jobs/work-circle.html?id='+encodeURIComponent(id);box.innerHTML=`<h3>招聘评价与讨论</h3><a href="${href}">查看评分、写评语</a>`;host.append(box);try{const response=await fetch('/.netlify/functions/jobs-work-circle?listing='+encodeURIComponent(id),{cache:'no-store'});if(!response.ok)return;const data=await response.json();if(request!==generation||!box.isConnected)return;const s=data.stats;const summary=document.createElement('p');summary.textContent=s?.count?`${s.average} / 5 ★ · ${s.count} 人评价`:'暂无评分';box.prepend(summary);for(const e of data.entries.slice(0,2)){const bubble=document.createElement('details');bubble.style.cssText='background:#f1f6ff;border-radius:12px;padding:10px;margin:10px 0';bubble.innerHTML=`<summary>${esc(e.name)} · ${'★'.repeat(e.score)} · ${esc(e.body.slice(0,45))}</summary><p style="white-space:pre-wrap" data-i18n-skip>${esc(e.body)}</p>`;box.append(bubble);}}catch{/* The direct review link remains usable for retry. */}}
+ window.addEventListener('hw:job-detail',event=>show(event.detail.id,document.getElementById('job-detail-body')));
+ const start=()=>{const id=new URLSearchParams(location.search).get('id');if(id)show(id,document.querySelector('main article'));};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();

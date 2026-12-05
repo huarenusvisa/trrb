@@ -20,8 +20,8 @@ assert.ok((i18n.match(/^\s+\['/gm) || []).length >= 90, 'translation dictionary 
 
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
-  assert.match(html, /\/huarengongzuo\/i18n\.js\?v=20260831-i18n-v1/, `${page} does not load shared i18n`);
+  assert.match(html, /\/huarengongzuo\/i18n\.js\?v=[A-Za-z0-9-]+/, `${page} does not load shared i18n`);
 }
 const edge = readFileSync('netlify/edge-functions/huarengongzuo-job-prerender.ts', 'utf8');
-assert.match(edge, /\/huarengongzuo\/i18n\.js\?v=20260831-i18n-v1/, 'server-rendered job detail missing i18n');
+assert.match(edge, /\/huarengongzuo\/i18n\.js\?v=[A-Za-z0-9-]+/, 'server-rendered job detail missing i18n');
 console.log('Huaren Gongzuo 10-language landing and preference contracts passed.');

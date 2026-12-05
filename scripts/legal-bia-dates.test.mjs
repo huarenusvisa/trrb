@@ -61,6 +61,12 @@ test('reviewed translations replace reused analyses only with exact matched sour
   assert.match(after.summary,/约旦/);
   assert.doesNotMatch(after.summary,/准许驱逐|被告|董事会/);
   assert.match(applyReviewedBiaAnalysis(ai.analyses.find(a=>a.recordId===mares.id)).sourceGrounding,/2026年10月8日作出裁决.*2026年11月25日.*指定为先例/);
+  const reviewedAguilar = applyReviewedBiaAnalysis(ai.analyses.find(a=>a.recordId===aguilar.id));
+  assert.match(reviewedAguilar.holdingOrRule,/不得在缺少有效I-693医疗体检表时附条件先批准/);
+  assert.match(reviewedAguilar.holdingOrRule,/可以考虑短期延期/);
+  assert.match(reviewedAguilar.holdingOrRule,/没有一概禁止.*裁决前.*补充材料/);
+  assert.doesNotMatch(reviewedAguilar.holdingOrRule,/未来补交不符合规定/);
+  assert.doesNotMatch(reviewedAguilar.impact,/所有在美申请调整身份.*不得事后补交/);
   const changed = {...before,recordFingerprint:'changed'};
   assert.equal(applyReviewedBiaAnalysis(changed),changed);
 });

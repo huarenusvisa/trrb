@@ -21,6 +21,18 @@ test('HTML output escapes untrusted text, retains URLs and handles blanks', () =
   const source = '<img src=x onerror="alert(1)"> Apply: https://example.com/?a=1&b=2';
   const html = jobDescriptionHtml(source);
   assert.ok(!html.includes('<img'));
-  assert.ok(html.includes('&lt;img'));
+  assert.ok(!html.includes('onerror'));
+  assert.ok(jobDescriptionHtml('Pay < $25 & hours > 20').includes('Pay &lt; $25 &amp; hours &gt; 20'));
   assert.ok(html.includes('https://example.com/?a=1&amp;b=2'));
+});
+test('scraped HTML becomes inert paragraphs without tag attributes, executable content or entity debris', () => {
+  const source = '<div class="content-intro"><p><strong>About Us</strong></p><p>Location: Glens Falls, NY</p><p>Pay: $22.50/hour&nbsp;&amp; benefits</p></div><ul><li>Call 212-555-0100</li><li>Apply &#64; jobs@example.com</li></ul><script>alert(1)</script>';
+  const html = jobDescriptionHtml(source);
+  assert.ok(html.includes('<p>About Us</p>'));
+  assert.ok(html.includes('<p>Location: Glens Falls, NY</p>'));
+  assert.ok(html.includes('<p>Pay: $22.50/hour &amp; benefits</p>'));
+  assert.ok(html.includes('<p>Call 212-555-0100</p>'));
+  assert.ok(html.includes('<p>Apply @ jobs@example.com</p>'));
+  assert.ok(!html.includes('content-intro'));
+  assert.ok(!html.includes('alert(1)'));
 });

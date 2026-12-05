@@ -5,6 +5,8 @@
  * Source of truth: GitHub main, Supabase published articles, Netlify live.
  */
 import {isWorkflowOnlyDifference} from './production-parity-policy.mjs';
+import {readFileSync} from 'node:fs';
+import {currentTopicChecks, hasTopicDocument} from './production-topic-policy.mjs';
 const SITE = 'https://trrb.net';
 const PROJECT = 'https://fwiznbpsqkfgkvyznebz.supabase.co';
 const MAX_LAG = 20 * 60_000;
@@ -30,19 +32,23 @@ async function request(url, {headers={}, expectText=false, timeout=16000}={}) {
 }
 
 async function verifySite() {
-  const markup = await request(SITE+'/taiwan-strait-2026/?monitor='+NOW,{expectText:true});
   const feature = await request(SITE+'/?monitor='+NOW,{expectText:true});
-  const cover = '/assets/topic-focus/taiwan-strait-2026-map.jpg';
-  if (!markup.includes(cover)) failures.push('专题内页缺少已指定的台海封面');
-  if (!feature.includes(cover)) failures.push('首页专题卡片缺少已指定的台海封面');
-  for (const path of [cover, '/assets/news/sea-launch-2113116395353551055.jpg']) {
+  const source = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const topics = currentTopicChecks(source,feature);
+  failures.push(...topics.failures);
+  for (const {id,href,image} of topics.cards) {
     try {
-      const response = await fetch(SITE+path+'?monitor='+NOW,{signal:AbortSignal.timeout(16000)});
+      const markup = await request(SITE+href+'?monitor='+NOW,{expectText:true});
+      if (!hasTopicDocument(markup,SITE+href)) failures.push('当前专题正文或canonical不匹配：'+id+' / '+href);
+      else outcomes.push('当前专题正常：'+id+' / '+href);
+    } catch(e) { failures.push('当前专题请求失败 '+id+': '+String(e.message||e)); }
+    try {
+      const response = await fetch(new URL(image,SITE),{signal:AbortSignal.timeout(16000)});
       if (response.status !== 200 || !String(response.headers.get('content-type')||'').startsWith('image/')) {
-        failures.push('图片资源不可访问: '+path+' / HTTP '+response.status);
-      } else outcomes.push('图片正常: '+path);
+        failures.push('当前专题封面不可访问: '+id+' / HTTP '+response.status);
+      } else outcomes.push('当前专题封面正常: '+id);
       await response.body?.cancel();
-    } catch(e) { failures.push('图片请求失败 '+path+': '+String(e.message||e)); }
+    } catch(e) { failures.push('当前专题封面请求失败 '+id+': '+String(e.message||e)); }
   }
 }
 
@@ -97,14 +103,9 @@ async function verifyNews() {
       failures.push(category+'：最新已发布文章超过20分钟仍未进入首页接口：'+newest.id);
     }
   }
-  const focusId='971f99c1-8d31-4407-bca7-7737fa789d2e';
-  const leadUrl=SITE+'/hot-headlines/taiwan-sea-launch-video-2113116395353551055';
-  const html=await request(leadUrl+'?monitor='+NOW,{expectText:true});
-  if(!html.includes('网传海上导弹发射画面')) failures.push('海上发射新闻正文页面未返回预期标题');
-  outcomes.push('海上发射新闻路由已检查：'+focusId);
 }
 
-for (const [name,fn] of [['网页与配图',verifySite],['GitHub→Netlify',verifyDeployment],['数据库→首页新闻',verifyNews]]) {
+for (const [name,fn] of [['当前首页专题与配图',verifySite],['GitHub→Netlify',verifyDeployment],['数据库→首页新闻',verifyNews]]) {
  try {await fn()} catch(e) { failures.push(name+'检查失败：'+String(e.message||e));}
 }
 console.log('TRRB 同步检查 / '+new Date().toISOString());
@@ -114,6 +115,6 @@ if(failures.length){
  console.error('检测到 '+failures.length+' 项问题；GitHub Actions将标记为失败并按账户通知偏好发送通知。');
  process.exitCode=1;
 } else {
- console.log('通过：没有发现超时部署、新闻不同步或指定专题图片缺失。');
+ console.log('通过：没有发现超时部署、新闻不同步或当前首页专题异常。');
 }
 

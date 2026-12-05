@@ -56,10 +56,10 @@ struct SearchView: View {
                         }
                         HStack {
                             Button { filtersPresented = true } label: { Label("工作类型与薪资", systemImage: "slider.horizontal.3") }
-                                .accessibilityIdentifier("job-filters")
+                                .buttonStyle(.bordered).accessibilityIdentifier("job-filters")
                             Spacer()
                             Button { manualSearch = false; location.request() } label: { Label("附近工作", systemImage: "location") }
-                                .disabled(location.loading).accessibilityIdentifier("nearby-jobs")
+                                .buttonStyle(.bordered).disabled(location.loading).accessibilityIdentifier("nearby-jobs")
                         }
                         if let message = location.message { Text(LocalizedStringKey(message)).font(.footnote).foregroundStyle(.secondary) }
                         if location.loading { ProgressView("正在定位附近地区…") }
@@ -75,7 +75,7 @@ struct SearchView: View {
                                 }
                             }
                         }
-                    }.padding(.vertical, 6)
+                    }.buttonStyle(.borderless).padding(.vertical, 6)
                 }
                 Section {
                     if let miles = search.nearbyMiles {

@@ -32,6 +32,13 @@ final class JobTests: XCTestCase {
         query.place = "Woodside, NY"
         XCTAssertTrue(query.url().absoluteString.contains("place="))
     }
+    func testSalaryPeriodSurvivesPaginationAndIsOmittedWithoutAmount() {
+        var query = JobQuery(); query.minimumSalary = "4000"; query.salaryPeriod = "month"
+        let items = URLComponents(url: query.url(offset: 30), resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(items.first { $0.name == "salary_period" }?.value, "month")
+        query.minimumSalary = ""
+        XCTAssertFalse(query.url().absoluteString.contains("salary_period="))
+    }
     func testClosedJobsCannotBeContacted() throws {
         let job = try decode(",\"contact\":{\"type\":\"phone\",\"value\":\"6315170022\"}")
         XCTAssertTrue(job.contactable)

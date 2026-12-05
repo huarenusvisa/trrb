@@ -72,7 +72,7 @@
 
   function params() {
     const p=new URLSearchParams({limit:String(pageSize),offset:String(page*pageSize)});
-    ['q','category','employment','state','salary','sort'].forEach(key=>{if($(key).value.trim())p.set(key,$(key).value.trim());});
+    ['q','category','employment','state','salary','salary_period','sort'].forEach(key=>{if($(key).value.trim())p.set(key,$(key).value.trim());});
     const place=$('neighborhood').value.trim() || $('borough').value.trim() || $('city').value.trim() || $('county').value.trim();
     if(place)p.set('place',place);
     if(postalCode)p.set('zip',postalCode);
@@ -84,7 +84,7 @@
 
   function syncQueryString() {
     const p = new URLSearchParams();
-    ['q','category','employment','state','city','county','borough','neighborhood','salary','radius','sort'].forEach((key) => {
+    ['q','category','employment','state','city','county','borough','neighborhood','salary','salary_period','radius','sort'].forEach((key) => {
       const value = $(key).value.trim(); if (value) p.set(key,value);
     });
     if (postalCode) p.set('zip', postalCode);
@@ -267,7 +267,7 @@
 
   function hydrateFromQuery() {
     const p = new URLSearchParams(location.search);
-    ['q','category','employment','state','city','county','borough','neighborhood','salary','radius','sort'].forEach((key) => {
+    ['q','category','employment','state','city','county','borough','neighborhood','salary','salary_period','radius','sort'].forEach((key) => {
       if (p.has(key) && $(key)) $(key).value = p.get(key);
     });
     if(p.has('place'))$('city').value=p.get('place');

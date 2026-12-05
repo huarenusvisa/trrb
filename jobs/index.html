@@ -62,7 +62,7 @@
         <p>直接看岗位，不再绕中间页面。职位、地区、薪资、工作类型和公开联系方式尽量在同一张岗位卡里看清楚。</p>
         <span class="jobs-kicker">实时岗位 · 华人常用工作优先</span>
       </div>
-      <nav class="actions"><a href="/jobs/work-circle.html">工作圈</a><a href="/jobs/publish.html">发布招聘</a><a href="/jobs/manage.html">我的招聘</a><a href="/jobs/messages.html">站内信</a></nav>
+      <nav class="actions" aria-label="招聘与账户"><a href="/jobs/work-circle.html">工作圈</a><a href="/jobs/publish.html">＋发布招聘</a><a href="/jobs/manage.html">我的招聘</a><a href="/jobs/messages.html">站内信</a></nav>
     </header>
 
     <section class="search-card" aria-label="招聘岗位搜索">
@@ -96,7 +96,7 @@
         </section>
 
         <details class="advanced" id="advanced-filters">
-          <summary>更多筛选（地区、类型、薪资、距离、排序）</summary>
+          <summary>工作类型、薪资与距离</summary>
           <div class="grid">
             <label>类型<select id="employment"><option value="">全部类型</option><option value="full_time">全职</option><option value="part_time">兼职</option><option value="contract">合同</option><option value="temporary">临时</option><option value="internship">实习</option></select></label>
             <label>州<input id="state" maxlength="3" placeholder="NY" /></label>
@@ -104,7 +104,8 @@
             <label>County<input id="county" placeholder="Queens County" /></label>
             <label>Borough<input id="borough" placeholder="Queens" /></label>
             <label>Neighborhood<input id="neighborhood" placeholder="Flushing" /></label>
-            <label>最低薪资<input id="salary" type="number" min="0" step="1" placeholder="例如 20" /></label>
+            <label>计薪周期<select id="salary_period"><option value="hour">时薪</option><option value="day">日薪</option><option value="week">周薪</option><option value="month">月薪</option><option value="year">年薪</option></select></label>
+            <label>最低薪资（美元）<input id="salary" type="number" min="0" step="1" placeholder="例如 20" /></label>
             <label>附近范围<select id="radius"><option value="">不限距离</option><option value="5">5 miles</option><option value="10">10 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select></label>
             <label>排序<select id="sort"><option value="relevance">综合</option><option value="latest">最新</option><option value="salary">薪资</option><option value="distance">距离</option></select></label>
           </div>

@@ -167,3 +167,21 @@
 "工作圈" = "Work circle";
 "招聘评价与讨论" = "Reviews and discussion";
 "查看评分、写评语" = "Read ratings or write a review";
+
+"工作类型与薪资" = "Job type and pay";
+
+"计薪周期" = "Pay period";
+
+"时薪" = "Hourly";
+
+"日薪" = "Daily";
+
+"周薪" = "Weekly";
+
+"月薪" = "Monthly";
+
+"年薪" = "Yearly";
+
+"最低薪资（美元）" = "Minimum pay (USD)";
+
+"填写金额后，只显示同一计薪周期且达到最低薪资的岗位；薪资面议或未标明周期的岗位不参与比较。" = "When an amount is entered, only jobs meeting that minimum in the same pay period are shown. Negotiable pay and jobs without a pay period are excluded.";

@@ -1,10 +1,260 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T21:29:41.947Z",
+  "generatedAt": "2026-12-05T13:06:00.556Z",
   "scope": "Federal Register documents classified by the official API as Rule. FederalRegister.gov is used for discovery/metadata; official PDF links should be used for authoritative legal text.",
   "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE",
   "count": 50,
   "rules": [
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24804",
+      "title": "Technical Amendment to List of User Fee Airports: Adding Waterbury-Oxford Airport and Removing Two Airports",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 501,
+          "name": "U.S. Customs and Border Protection",
+          "slug": "u-s-customs-and-border-protection"
+        }
+      ],
+      "abstract": "This document amends U.S. Customs and Border Protection (CBP) regulations by revising the list of user fee airports. This document amends CBP's regulations to reflect the designation of user fee status for the Waterbury-Oxford Airport in Oxford, Connecticut, and the termination of user fee status for the Greater Binghamton Airport in Johnson City, New York, and Ithaca Tompkins Regional Airport in Ithaca, New York.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24804/technical-amendment-to-list-of-user-fee-airports-adding-waterbury-oxford-airport-and-removing-two",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24804.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24792",
+      "title": "Cost of Living Adjustment to Royalty Rates for Webcaster Statutory License",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 277,
+          "name": "Library of Congress",
+          "slug": "library-of-congress"
+        },
+        {
+          "id": 88,
+          "name": "Copyright Royalty Board",
+          "slug": "copyright-royalty-board"
+        }
+      ],
+      "abstract": "The Copyright Royalty Judges (\"Judges\") announce cost of living adjustments (\"COLAs\") in the royalty rates that commercial and noncommercial noninteractive webcasters pay for eligible transmissions pursuant to the statutory licenses for the public performance of and for the making of ephemeral reproductions of sound recordings.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24792/cost-of-living-adjustment-to-royalty-rates-for-webcaster-statutory-license",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24792.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24772",
+      "title": "Coastal Migratory Pelagic Resources in the Gulf of America and Atlantic Region; Framework Amendment 14",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 54,
+          "name": "Commerce Department",
+          "slug": "commerce-department"
+        },
+        {
+          "id": 361,
+          "name": "National Oceanic and Atmospheric Administration",
+          "slug": "national-oceanic-and-atmospheric-administration"
+        }
+      ],
+      "abstract": "NMFS issues regulations to implement management measures described in Framework Amendment 14 under the Fishery Management Plan (FMP) for the Coastal Migratory Pelagic (CMP) Resources in the Gulf and Atlantic Region, as prepared by the Gulf and South Atlantic Fishery Management Councils (Councils). This final rule revises the stock annual catch limit (ACL) for the Gulf of America (Gulf) migratory group of Spanish mackerel (Gulf Spanish mackerel) based on the results of the most recent stock assessment. Additionally, this final rule revises the current accountability measure (AM) for Gulf Spanish mackerel from an in-season closure AM to a post-season AM. The purpose of this final rule is to ensure the stock ACL and AM are based on the best scientific information available and to achieve optimum yield (OY).",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24772/coastal-migratory-pelagic-resources-in-the-gulf-of-america-and-atlantic-region-framework-amendment",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24772.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24768",
+      "title": "Update to Notification of Travel Authorization Validity Period Changes Under the Visa Waiver Program",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        }
+      ],
+      "abstract": "This rule updates the DHS practice for notifying the public of changes to travel authorization validity periods for travelers with approved travel authorization under the Visa Waiver Program (VWP)'s Electronic System for Travel Authorization (ESTA), which is administered by U.S. Customs and Border Protection (CBP). It provides that notice of any change to ESTA validity periods will be posted on the DHS VWP website. This change will allow DHS to announce updates more efficiently and expeditiously by removing the requirement to publish the change in the Federal Register and moving publication of changes from the CBP ESTA website to the DHS VWP website.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24768/update-to-notification-of-travel-authorization-validity-period-changes-under-the-visa-waiver-program",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24768.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24768.pdf?1796391930",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24738",
+      "title": "Establishment of the Conneaut Creek Viticultural Area",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 497,
+          "name": "Treasury Department",
+          "slug": "treasury-department"
+        },
+        {
+          "id": 18,
+          "name": "Alcohol and Tobacco Tax and Trade Bureau",
+          "slug": "alcohol-and-tobacco-tax-and-trade-bureau"
+        }
+      ],
+      "abstract": "The Alcohol and Tobacco Tax and Trade Bureau (TTB) establishes the approximately 37,116-acre \"Conneaut Creek\" American viticultural area (AVA) in Ashtabula County, Ohio.\\1\\ The Conneaut Creek viticultural area lies entirely within the established Lake Erie viticultural area. TTB designates viticultural areas to allow vintners to better describe the origin of their wines and to allow consumers to better identify wines they may purchase. ---------------------------------------------------------------------------",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24738/establishment-of-the-conneaut-creek-viticultural-area",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24738.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24737",
+      "title": "Renaming of the Mendocino Ridge Viticultural Area",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 497,
+          "name": "Treasury Department",
+          "slug": "treasury-department"
+        },
+        {
+          "id": 18,
+          "name": "Alcohol and Tobacco Tax and Trade Bureau",
+          "slug": "alcohol-and-tobacco-tax-and-trade-bureau"
+        }
+      ],
+      "abstract": "The Alcohol and Tobacco Tax and Trade Bureau (TTB) is renaming the established \"Mendocino Ridge\" American viticultural area (AVA) in Mendocino County, California, as \"Mendocino Coast Ridge.\" The name change does not affect the size or boundary description of the AVA. TTB designates viticultural areas to allow vintners to better describe the origin of their wines and to allow consumers to better identify wines they may purchase.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24737/renaming-of-the-mendocino-ridge-viticultural-area",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24737.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24735",
+      "title": "Safety Zone; Downed Aircraft, San Juan Harbor; San Juan, PR",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard is establishing a temporary safety zone for navigable waters of the San Juan Harbor in San Juan, Puerto Rico. The safety zone is needed to protect personnel, vessels, and the marine environment from potential hazards associated with a downed aircraft that sank in navigable waters west of the federal channel. Entry of vessels or persons into this zone is prohibited unless specifically authorized by the Captain of the Port, Sector San Juan, or their designated representative.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24735/safety-zone-downed-aircraft-san-juan-harbor-san-juan-pr",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24735.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24733",
+      "title": "2026 Quarterly Listings; Third Quarter; Safety Zones, Security Zones, and Special Local Regulations",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "This document provides notification of substantive rules issued by the Coast Guard that were made temporarily effective but expired before they could be published in the Federal Register. This document lists temporary safety zones, security zones, and special local regulations, all of limited duration and for which timely publication in the Federal Register was not possible. This document also announces notifications of enforcement for existing reoccurring regulations that we issued but were unable to be published before the enforcement period ended.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24733/2026-quarterly-listings-third-quarter-safety-zones-security-zones-and-special-local-regulations",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24733.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24732",
+      "title": "Establishment of Class E Airspace Over Lexington, VA",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 492,
+          "name": "Transportation Department",
+          "slug": "transportation-department"
+        },
+        {
+          "id": 159,
+          "name": "Federal Aviation Administration",
+          "slug": "federal-aviation-administration"
+        }
+      ],
+      "abstract": "This action establishes new Class E airspace over Lexington, VA. This controlled airspace is necessary to support Instrument Flight Rules (IFR) operations, utilizing new Special Instrument Approach Procedures (SIAPs) serving Carilion Rockbridge Community Hospital Heliport.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24732/establishment-of-class-e-airspace-over-lexington-va",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24732.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24731",
+      "title": "Kentucky; Approval of State Plans for Designated Facilities and Pollutants; Control of Emissions From Existing Municipal Solid Waste Landfills",
+      "publicationDate": "2026-12-07",
+      "agencies": [
+        {
+          "id": 145,
+          "name": "Environmental Protection Agency",
+          "slug": "environmental-protection-agency"
+        }
+      ],
+      "abstract": "The U.S. Environmental Protection Agency (EPA or Agency) is approving a Clean Air Act (CAA) section 111(d) State Plan submitted by the Commonwealth of Kentucky (Commonwealth) through the Kentucky Energy and Environment Cabinet (Cabinet) via a letter dated June 11, 2024. The State Plan was submitted to fulfill the requirements of the CAA and is responsive to the EPA's promulgation of Emissions Guidelines (EG) and Compliance Times applicable to existing municipal solid waste (MSW) landfills (hereinafter \"State Plan\" or \"MSW Landfill State Plan\"). The State Plan establishes performance standards and other operating requirements for existing MSW landfills and provides for the implementation and enforcement of those standards and requirements.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24731/kentucky-approval-of-state-plans-for-designated-facilities-and-pollutants-control-of-emissions-from",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24731.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
     {
       "authorityType": "Federal Register Final Rule",
       "documentNumber": "2026-24698",
@@ -987,251 +1237,6 @@
       "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24344/appraisals-for-higher-priced-mortgage-loans-exemption-threshold",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24344.pdf",
       "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24344.pdf?1795641312",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24269",
-      "title": "International Competitive Services Product and Price Changes",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 410,
-          "name": "Postal Service",
-          "slug": "postal-service"
-        }
-      ],
-      "abstract": "The Postal Service is revising Mailing Standards of the United States Postal Service, International Mail Manual (IMM[supreg]), and Notice 123, Price List, to reflect prices, product features, and classification changes to Competitive Services and other changes, as established by the Governors of the Postal Service.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24269/international-competitive-services-product-and-price-changes",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24269.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24269.pdf?1795787119",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24262",
-      "title": "Magnuson-Stevens Act Provisions; Fisheries Off West Coast States; Pacific Coast Groundfish Fishery; Pacific Coast Groundfish Fishery Management Plan; Amendment 38; 2027-28 Biennial Specifications and Management Measures",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 54,
-          "name": "Commerce Department",
-          "slug": "commerce-department"
-        },
-        {
-          "id": 361,
-          "name": "National Oceanic and Atmospheric Administration",
-          "slug": "national-oceanic-and-atmospheric-administration"
-        }
-      ],
-      "abstract": "This rule implements 2027-28 harvest specifications and management measures for groundfish caught in the U.S. exclusive economic zone (EEZ) seaward of Washington, Oregon, and California, consistent with the Magnuson-Stevens Fishery Conservation and Management Act (MSA) and the Pacific Coast Groundfish Fishery Management Plan (Groundfish FMP). This rule also includes regulations to implement amendment 38 to the Groundfish FMP, which removes rebuilding plan requirements for yelloweye rockfish and California quillback rockfish. Lastly, this rule includes regulations that modify select fishery closures that apply to both groundfish and Pacific halibut.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24262/magnuson-stevens-act-provisions-fisheries-off-west-coast-states-pacific-coast-groundfish-fishery",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24262.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24262.pdf?1795787118",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24227",
-      "title": "The Safer Affordable Fuel-Efficient (SAFE) Vehicles Rule III for Model Years 2022 to 2031 Passenger Cars and Light Trucks; Correction",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 345,
-          "name": "National Highway Traffic Safety Administration",
-          "slug": "national-highway-traffic-safety-administration"
-        }
-      ],
-      "abstract": "This document corrects technical errors in the final rule that appeared in the Federal Register on September 30, 2026, entitled \"The Safer Affordable Fuel-Efficient (SAFE) Vehicles Rule III for Model Years 2022 to 2031 Passenger Cars and Light Trucks.\" That document finalized amendments to fuel economy standards for light-duty vehicles for model years (MYs) 2022-2026 and MYs 2027-2031. The final rule also finalized amendments to compliance aspects of the program, including to vehicle classification and other compliance pathways.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24227/the-safer-affordable-fuel-efficient-safe-vehicles-rule-iii-for-model-years-2022-to-2031-passenger",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24227.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24227.pdf?1795787116",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24216",
-      "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "This rule amends, suspends, or removes Standard Instrument Approach Procedures (SIAPs) and associated Takeoff Minimums and Obstacle Departure Procedures for operations at certain airports. These regulatory actions are needed because of the adoption of new or revised criteria, or because of changes occurring in the National Airspace System, such as the commissioning of new navigational facilities, adding new obstacles, or changing air traffic requirements. These changes are designed to provide for the safe and efficient use of the navigable airspace and to promote safe flight operations under instrument flight rules at the affected airports.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24216/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24216.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24216.pdf?1795787114",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24215",
-      "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "This rule establishes, amends, suspends, or removes Standard Instrument Approach Procedures (SIAPS) and associated Takeoff Minimums and Obstacle Departure procedures (ODPs) for operations at certain airports. These regulatory actions are needed because of the adoption of new or revised criteria, or because of changes occurring in the National Airspace System, such as the commissioning of new navigational facilities, adding new obstacles, or changing air traffic requirements. These changes are designed to provide safe and efficient use of the navigable airspace and to promote safe flight operations under instrument flight rules at the affected airports.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24215/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24215.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24215.pdf?1795787114",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24214",
-      "title": "Medical Devices; Radiology Devices; Classification of the Post-Ablation Tissue Response Prediction Software",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 199,
-          "name": "Food and Drug Administration",
-          "slug": "food-and-drug-administration"
-        }
-      ],
-      "abstract": "The Food and Drug Administration (FDA) is classifying the post-ablation tissue response prediction software into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the post-ablation tissue response prediction software. We are taking this action because we have determined that classifying the device into class II will provide a reasonable assurance of the safety and effectiveness of the device. We believe this action will also enhance patients' access to beneficial innovative devices, in part by reducing regulatory burdens.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24214/medical-devices-radiology-devices-classification-of-the-post-ablation-tissue-response-prediction",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24214.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24214.pdf?1795787114",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24213",
-      "title": "Medical Devices; Gastroenterology-Urology Devices; Classification of the Gastrointestinal Capsule Endoscopy Analysis Software Device",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 199,
-          "name": "Food and Drug Administration",
-          "slug": "food-and-drug-administration"
-        }
-      ],
-      "abstract": "The Food and Drug Administration (FDA) is classifying the gastrointestinal capsule endoscopy analysis software device into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the gastrointestinal capsule endoscopy analysis software device. We are taking this action because we have determined that classifying the device into class II will provide a reasonable assurance of the safety and effectiveness of the device. We believe this action will also enhance patients' access to beneficial innovative devices, in part by reducing regulatory burdens.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24213/medical-devices-gastroenterology-urology-devices-classification-of-the-gastrointestinal-capsule",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24213.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24213.pdf?1795787114",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24209",
-      "title": "Data Reporting Requirements for Certain Event Contracts",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 77,
-          "name": "Commodity Futures Trading Commission",
-          "slug": "commodity-futures-trading-commission"
-        }
-      ],
-      "abstract": "The Commodity Futures Trading Commission (\"Commission\" or \"CFTC\") is finalizing revisions to the Commission's regulations that set forth an alternate framework for reporting of data for certain fully collateralized event contracts (the \"Final Rule\"). These revisions require certain reporting markets, futures commission merchants, clearing members, and foreign brokers to report certain event contracts pursuant to the regulations in parts 15 through 18 rather than the reporting regulations contained in certain sections of parts 38, 39, 43 and 45.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24209/data-reporting-requirements-for-certain-event-contracts",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24209.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24209.pdf?1795787114",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24144",
-      "title": "Special Local Regulation; Savannah River, Savannah, GA",
-      "publicationDate": "2026-11-27",
-      "agencies": [
-        {
-          "id": 227,
-          "name": "Homeland Security Department",
-          "slug": "homeland-security-department"
-        },
-        {
-          "id": 53,
-          "name": "Coast Guard",
-          "slug": "coast-guard"
-        }
-      ],
-      "abstract": "The Coast Guard is establishing a temporary special local regulation (SLR) for the navigable waters of the Savannah River from the Talmadge Bridge to Eastern Wharf. This action is necessary to provide for the safety of life on these navigable waters near Savannah, GA during the Savannah Lighted Boat Parade. This regulation prohibits persons and vessels from entering the regulated area unless specifically authorized by the Captain of the Port Savannah (COTP) or their designated representative.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/27/2026-24144/special-local-regulation-savannah-river-savannah-ga",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-27/pdf/2026-24144.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24144.pdf?1795614325",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24141",
-      "title": "Implementation of HAVANA Act of 2021; Correction",
-      "publicationDate": "2026-11-27",
-      "agencies": [
-        {
-          "id": 268,
-          "name": "Justice Department",
-          "slug": "justice-department"
-        }
-      ],
-      "abstract": "The Department of Justice is correcting a final rule that published in the Federal Register of October 27, 2026, implementing parts of the HAVANA Act of 2021. Due to an editorial error, two instructions were inadvertently combined. This document corrects that error.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/27/2026-24141/implementation-of-havana-act-of-2021-correction",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-27/pdf/2026-24141.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24141.pdf?1795614324",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     }

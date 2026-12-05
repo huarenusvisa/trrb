@@ -45,3 +45,9 @@ create view public.hg_work_rating_stats with (security_invoker=true) as
  from public.hg_work_entries where kind='review' and status='published' group by rating_subject;
 revoke all on public.hg_work_rating_stats from public,anon,authenticated;
 grant select on public.hg_work_rating_stats to service_role;
+
+-- Concurrent submissions are rate limited inside the database transaction.
+create or replace function public.hg_work_insert_limit() returns trigger language plpgsql security invoker set search_path=pg_catalog,public as $$ begin perform pg_advisory_xact_lock(hashtextextended(new.author_id::text,20261205)); if (select count(*) from public.hg_work_entries where author_id=new.author_id and created_at>now()-interval '1 minute')>=5 then raise exception 'Too many posts; retry in one minute' using errcode='P0001'; end if; return new; end $$;
+revoke all on function public.hg_work_insert_limit() from public,anon,authenticated;
+grant execute on function public.hg_work_insert_limit() to service_role;
+create trigger hg_work_insert_limit before insert on public.hg_work_entries for each row execute function public.hg_work_insert_limit();

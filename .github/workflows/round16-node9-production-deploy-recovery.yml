@@ -325,7 +325,6 @@ jobs:
         run: |
           set -euo pipefail
           for asset in \
-            assets/topic-focus/taiwan-strait-2026-map.jpg \
             assets/news/hawkeye-low-flight-2113227057832554993.jpg \
             assets/news/ccg-incidents-taiwan-sept-oct-2026.jpg \
             assets/news/taiwan-armored-convoy-2113233187078037885.jpg \

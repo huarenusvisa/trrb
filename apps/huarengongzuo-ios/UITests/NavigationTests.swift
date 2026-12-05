@@ -10,7 +10,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["job-filters"].tap()
-        XCTAssertTrue(app.staticTexts["工作类型与薪资"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["应用筛选"].waitForExistence(timeout: 5))
         app.buttons["应用筛选"].tap()
         capture("01-search")
         app.tabBars.buttons["我的收藏"].tap()

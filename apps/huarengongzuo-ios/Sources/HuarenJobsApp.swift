@@ -32,6 +32,7 @@ struct SearchView: View {
     @State private var didStart = false
     @State private var manualSearch = false
     @State private var filtersPresented = false
+    @State private var publishingPresented = false
     @State private var draft = JobQuery()
     @State private var submitted = JobQuery()
     @State private var revision = 0
@@ -55,18 +56,16 @@ struct SearchView: View {
                         }
                         HStack {
                             Button { filtersPresented = true } label: { Label("工作类型与薪资", systemImage: "slider.horizontal.3") }
-                                .accessibilityIdentifier("job-filters")
+                                .buttonStyle(.bordered).accessibilityIdentifier("job-filters")
                             Spacer()
                             Button { manualSearch = false; location.request() } label: { Label("附近工作", systemImage: "location") }
-                                .disabled(location.loading).accessibilityIdentifier("nearby-jobs")
+                                .buttonStyle(.bordered).disabled(location.loading).accessibilityIdentifier("nearby-jobs")
                         }
                         if let message = location.message { Text(LocalizedStringKey(message)).font(.footnote).foregroundStyle(.secondary) }
                         if location.loading { ProgressView("正在定位附近地区…") }
                         Button(action: submit) { Text("搜索岗位").frame(maxWidth: .infinity).padding(.vertical, 4) }
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("search-jobs")
-                        NavigationLink {
-                            ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/publish.html")!, title: "发布招聘")
-                        } label: {
+                        Button { publishingPresented = true } label: {
                             Label("发布招聘", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
                         }.buttonStyle(.bordered).accessibilityIdentifier("home-publish-job")
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -76,7 +75,7 @@ struct SearchView: View {
                                 }
                             }
                         }
-                    }.padding(.vertical, 6)
+                    }.buttonStyle(.borderless).padding(.vertical, 6)
                 }
                 Section {
                     if let miles = search.nearbyMiles {
@@ -118,6 +117,9 @@ struct SearchView: View {
             .onChange(of: location.updateID) { _, _ in
                 guard !manualSearch, let region = location.region else { return }
                 draft.place = region; submitted = draft; submitted.radius = 25; revision += 1
+            }
+            .navigationDestination(isPresented: $publishingPresented) {
+                ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/publish.html")!, title: "发布招聘")
             }
             .sheet(isPresented: $filtersPresented) {
                 NavigationStack {

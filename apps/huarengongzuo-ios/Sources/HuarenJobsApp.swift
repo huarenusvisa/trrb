@@ -42,40 +42,36 @@ struct SearchView: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("在美国，找到适合你的工作").font(.title2.bold())
-                        Text("餐饮 · 美甲 · 家政 · 物流及更多行业").font(.subheadline).foregroundStyle(.secondary)
-                        TextField("搜索职位或关键词", text: $draft.keyword)
-                            .textFieldStyle(.roundedBorder).focused($focused).submitLabel(.search).onSubmit(submit)
-                            .accessibilityIdentifier("job-keyword")
-                        TextField("城市、地区或邮政编码", text: $draft.place)
-                            .textFieldStyle(.roundedBorder).focused($focused).submitLabel(.search).onSubmit(submit)
-                            .accessibilityIdentifier("job-place")
-                        Picker("行业", selection: $draft.category) {
-                            ForEach(categories) { category in Text(LocalizedStringKey(category.name)).tag(category.id) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            TextField("城市、地区或邮政编码", text: $draft.place)
+                                .textFieldStyle(.roundedBorder).frame(maxWidth: 140)
+                                .focused($focused).submitLabel(.search).onSubmit(submit)
+                                .accessibilityIdentifier("job-place")
+                            TextField("搜索职位或关键词", text: $draft.keyword)
+                                .textFieldStyle(.roundedBorder).focused($focused)
+                                .submitLabel(.search).onSubmit(submit)
+                                .accessibilityIdentifier("job-keyword")
+                            Button(action: submit) { Label("搜索岗位", systemImage: "magnifyingglass").labelStyle(.iconOnly).frame(minWidth: 28, minHeight: 32) }
+                                .buttonStyle(.borderedProminent).accessibilityIdentifier("search-jobs")
                         }
-                        HStack {
-                            Button { filtersPresented = true } label: { Label("工作类型与薪资", systemImage: "slider.horizontal.3") }
-                                .buttonStyle(.bordered).accessibilityIdentifier("job-filters")
-                            Spacer()
-                            Button { manualSearch = false; location.request() } label: { Label("附近工作", systemImage: "location") }
-                                .buttonStyle(.bordered).disabled(location.loading).accessibilityIdentifier("nearby-jobs")
+                        HStack(spacing: 8) {
+                            Picker("行业", selection: $draft.category) {
+                                ForEach(categories) { category in Text(LocalizedStringKey(category.name)).tag(category.id) }
+                            }.pickerStyle(.menu).labelsHidden()
+                            Spacer(minLength: 0)
+                            Button { filtersPresented = true } label: {
+                                Label("工作类型与薪资", systemImage: "slider.horizontal.3").labelStyle(.iconOnly).frame(minWidth: 28, minHeight: 32)
+                            }.buttonStyle(.bordered).accessibilityIdentifier("job-filters")
+                            Button { manualSearch = false; location.request() } label: {
+                                Label("附近工作", systemImage: "location").font(.subheadline).frame(minHeight: 32)
+                            }.buttonStyle(.bordered).disabled(location.loading).accessibilityIdentifier("nearby-jobs")
                         }
                         if let message = location.message { Text(LocalizedStringKey(message)).font(.footnote).foregroundStyle(.secondary) }
                         if location.loading { ProgressView("正在定位附近地区…") }
-                        Button(action: submit) { Text("搜索岗位").frame(maxWidth: .infinity).padding(.vertical, 4) }
-                            .buttonStyle(.borderedProminent).accessibilityIdentifier("search-jobs")
-                        Button { publishingPresented = true } label: {
-                            Label("发布招聘", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
-                        }.buttonStyle(.bordered).accessibilityIdentifier("home-publish-job")
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
-                                ForEach(["纽约", "洛杉矶", "旧金山", "芝加哥", "波士顿"], id: \.self) { city in
-                                    Button(LocalizedStringKey(city)) { draft.place = city; submit() }.buttonStyle(.bordered)
-                                }
-                            }
-                        }
-                    }.buttonStyle(.borderless).padding(.vertical, 6)
+                    }.buttonStyle(.borderless).padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .listRowBackground(Color.clear)
                 }
                 Section {
                     if let miles = search.nearbyMiles {
@@ -109,7 +105,15 @@ struct SearchView: View {
                     Label("求职请先核实招聘方身份，不要提供银行密码或验证码。", systemImage: "checkmark.shield").font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .listSectionSpacing(8)
+            .contentMargins(.top, 0, for: .scrollContent)
             .navigationTitle("华人工作").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { publishingPresented = true } label: { Label("发布招聘", systemImage: "plus.circle").labelStyle(.iconOnly) }
+                        .accessibilityIdentifier("home-publish-job")
+                }
+            }
             .onAppear {
                 guard !didStart else { return }; didStart = true
                 if !ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { location.request() }
@@ -124,6 +128,11 @@ struct SearchView: View {
             .sheet(isPresented: $filtersPresented) {
                 NavigationStack {
                         Form {
+                            Section("城市、地区或邮政编码") {
+                                ForEach(["纽约", "洛杉矶", "旧金山", "芝加哥", "波士顿"], id: \.self) { city in
+                                    Button(LocalizedStringKey(city)) { draft.place = city; filtersPresented = false; submit() }
+                                }
+                            }
                             Picker("工作类型", selection: $draft.employment) {
                                 Text("全部类型").tag("")
                                 Text("全职").tag("full_time")

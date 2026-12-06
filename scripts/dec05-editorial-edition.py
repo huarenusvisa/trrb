@@ -9,8 +9,20 @@ def req(url,data=None,headers={},timeout=75):
  with u.urlopen(r,timeout=timeout) as v:return v.read()
 def db(t,q,data=None):
  s=req(base+t+'?'+p.urlencode(q),data,{'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json','Prefer':'return=representation'});return json.loads(s)
-def gen(system,data):
+def rawgen(system,data):
  b=json.loads(req('https://api.openai.com/v1/chat/completions',{'model':'gpt-4.1-mini','temperature':0.2,'response_format':{'type':'json_object'},'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(data,ensure_ascii=False)}]}, {'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'},150));return json.loads(b['choices'][0]['message']['content'])
+import time,urllib.error,random
+def gen(system,data):
+ for attempt in range(5):
+  try:return rawgen(system,data)
+  except urllib.error.HTTPError as e:
+   if e.code!=429:raise
+   details=e.read().decode()[:600]
+   if 'insufficient_quota' in details or 'billing' in details:
+    print('BUDGET',details[:330],flush=True);os._exit(23)
+   if attempt==4:raise
+   print('THROTTLE',details[:260],flush=True)
+   time.sleep(min(60,10*2**attempt)+random.random()*3)
 cats={x['name']:x for x in db('categories',{'select':'id,name,slug','is_active':'eq.true'})}
 def recent():return db('articles',{'select':'id,title,slug,source_url,published_at','status':'eq.published','visibility':'eq.public','published_at':'gte.2026-12-02T01:00:00Z','order':'published_at.desc','limit':1000})
 import io,subprocess,glob
@@ -18,10 +30,11 @@ from PIL import Image,ImageDraw,ImageFont
 batch='dec05-cn-edition'
 limits={'中国政治':10,'中国热门头条':25}
 def active():
- return db('articles',{'select':'id,title,slug,category_name,source_url','or':'(and(metadata->>editorial_batch.eq.dec05-cn-edition,status.eq.published),and(metadata->>editorial_batch.eq.dec05-cn-stage,status.eq.draft))','limit':150})
+ return db('articles',{'select':'id,title,slug,category_name,source_url','metadata->>editorial_batch':'eq.'+batch,'status':'eq.published','visibility':'eq.public','limit':100})
 def count(cat):
  return sum(x['category_name']==cat for x in added)
 live=recent();lock=threading.Lock()
+ignored={a['source_url'] for a in db('articles',{'select':'source_url','slug':'like.deskcn-dec05-*','limit':300})}
 added=active()
 import base64,gzip
 saved=json.loads(gzip.decompress(base64.b64decode(open('scripts/dec05-government-docs.b64').read())))
@@ -60,7 +73,7 @@ def process(item):
  cat=item['section'];pol=cat=='中国政治';refs=item['refs'];url=refs[0][0];topic=item['topic']
  try:
   with lock:
-   if count(cat)>=limits[cat] or any(a['source_url']==url for a in live+added):return
+   if url in ignored or count(cat)>=limits[cat] or any(a['source_url']==url for a in live):return
   docs=[]
   for ref in refs:
    try:
@@ -78,10 +91,10 @@ def process(item):
     i,angle=z
     g=gen(common+'只返回JSON {text:string}。写完整报道的指定部分；每部分目标1450至1600个汉字。每部分应围绕自己负责的不同事实、适用条件、责任主体和程序展开，不要重复其他章节，不列计划、不凑字数，材料不足写到事实用尽。四部分不得重复事实与导语。第一部分交代最新动作和必要脉络，后续各部分直接进入指定事实。无小标题，不分点，不写没有信息量的泛论。',{**evidence,'outline':plan,'index':i+1,'angle':angle})
     return g['text'].strip()
-   with cf.ThreadPoolExecutor(4) as pool:pieces=list(pool.map(part,enumerate(plan['parts'])))
+   with cf.ThreadPoolExecutor(2) as pool:pieces=list(pool.map(part,enumerate(plan['parts'])))
    edition={'title':plan['title'],'summary':plan['summary'],'content':'\n\n'.join(pieces)}
   else:
-   edition=gen(common+'返回JSON {skip:boolean,title,summary,content}。选题重复或不适合栏目则skip。正文目标1100至1400个汉字，标题写清发生什么，时间线清楚。',{**evidence,'recent':[a['title'] for a in live]})
+   edition=gen(common+'返回JSON {skip:boolean,title,summary,content}。选题重复或不适合栏目则skip。正文目标1400至1600个汉字，标题写清发生什么，时间线清楚。',{**evidence,'recent':[a['title'] for a in live]})
   if edition.get('skip'):return
   edition['content']=re.sub(r'^中新(?:网|社)[^\n。]{0,40}电[（(][^）)]{0,20}[）)]','',edition['content'])
   t=edition['title'];c=edition['content'];n=han(c)
@@ -90,7 +103,7 @@ def process(item):
   with lock:
    added[:]=active()
    if count(cat)>=limits[cat]:return
-   audit=gen(common+'你负责发布前的独立审稿。核对重要事实、标题、归类、主体、时间线、段落衔接、主谓标点；拒绝复制材料、重复段落、已发事件、主体角色错误、无依据推论或凑字稿。必要时逐句校对，返回JSON {ok:boolean,corrections:[{before,after}]}。',{**evidence,'draft':edition,'published':[a['title'] for a in live+added]})
+   audit=gen(common+'你负责发布前的独立审稿。核对重要事实、标题、归类、主体、时间线、段落衔接、主谓标点；拒绝复制材料、重复段落、已发事件、主体角色错误、无依据推论或凑字稿。必要时逐句校对，返回JSON {ok:boolean,corrections:[{before,after}]}。',{**evidence,'draft':edition,'published':[a['title'] for a in live]})
    if audit.get('ok') is not True:
     print('REVIEW',topic,flush=True);return
    for edit in audit.get('corrections',[]):
@@ -102,9 +115,9 @@ def process(item):
    if not (3500 if pol else 800)<=n<=(5500 if pol else 3200):return
    slug='deskcn-dec05-'+hashlib.sha256(url.encode()).hexdigest()[:18];img=docs[0]['image'] or cover(slug,edition['title'],cat)
    stamp=dt.datetime.now(dt.timezone.utc).isoformat()
-   row=db('articles',{},dict(**{k:edition[k] for k in ['title','summary','content']},category_id=cats[cat]['id'],category_name=cat,primary_section=cat,slug=slug,cover_image=img,status='draft',visibility='private',source_url=url,source_name=docs[0]['publisher'],author='唐人日报编辑部',published_at=None,source_created_at=docs[0]['date'],review_status='editorial_reviewed',metadata={'human_category_override':cat,'editorial_batch':'dec05-cn-stage','source_links':[d['url'] for d in docs],'body_character_count':n}))[0]
+   row=db('articles',{},dict(**{k:edition[k] for k in ['title','summary','content']},category_id=cats[cat]['id'],category_name=cat,primary_section=cat,slug=slug,cover_image=img,status='published',visibility='public',source_url=url,source_name=docs[0]['publisher'],author='唐人日报编辑部',published_at=stamp,source_created_at=docs[0]['date'],review_status='editorial_reviewed',metadata={'human_category_override':cat,'editorial_batch':batch,'source_links':[d['url'] for d in docs],'body_character_count':n}))[0]
    added.append(row);live.append(row);print('PUBLISHED',cat,count(cat),row['title'],flush=True)
  except Exception as e:print('error',str(e)[:100],flush=True)
 queue=json.load(open('scripts/dec05-cn-queue.json'))
-with cf.ThreadPoolExecutor(14) as pool:list(pool.map(process,queue))
+with cf.ThreadPoolExecutor(3) as pool:list(pool.map(process,queue))
 print('TOTAL',{cat:count(cat) for cat in limits},flush=True)

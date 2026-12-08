@@ -33,6 +33,7 @@ on:
       - "scripts/seo-live-page-policy*.mjs"
       - "scripts/admin-article-length.test.mjs"
       - "scripts/editorial-stat-number.test.mjs"
+      - "scripts/article-comma-protected-spans.test.mjs"
       - "scripts/article-number-write-gate.integration.test.mjs"
       - "scripts/fixtures/article-number-gates-baseline.sql"
       - "scripts/test-runtime/**"
@@ -82,6 +83,7 @@ jobs:
         run: |
           npm ci --prefix scripts/test-runtime --ignore-scripts --no-audit --no-fund
           node scripts/editorial-stat-number.test.mjs
+          node scripts/article-comma-protected-spans.test.mjs
           node --test scripts/article-number-write-gate.integration.test.mjs
       - name: Generate current SEO assets
         env:

@@ -10,6 +10,8 @@ import standard from '../netlify/functions/_shared/news-writing-standard.js';
 const { PGlite } = await import(process.env.TRRB_PGLITE_MODULE || '@electric-sql/pglite');
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
 const formatterSql = read('../supabase/migrations/20261208160124_editorial_stat_number_functions.sql');
+const observedUnitsSql = read('../supabase/migrations/20261208230350_editorial_stat_number_observed_units.sql');
+const protectedCommasSql = read('../supabase/migrations/20261208231305_article_comma_protected_spans.sql');
 const gateSql = read('../supabase/migrations/20261208160259_article_stat_number_write_gate.sql');
 const digest = row => createHash('sha256').update(`${row.title || ''}\n${row.content || ''}`).digest('hex');
 const hanCount = text => (text.match(/[\u3400-\u9fff]/gu) || []).length;
@@ -39,6 +41,8 @@ async function setup(db) {
   await db.exec(read('../supabase/migrations/20261130184819_editorial_date_format.sql'));
   await db.exec(read('./fixtures/article-number-gates-baseline.sql'));
   await db.exec(formatterSql);
+  await db.exec(observedUnitsSql);
+  await db.exec(protectedCommasSql);
   await db.exec(gateSql);
   await db.exec(`
     create trigger aaa_articles_chinese_commas before insert or update on public.articles
@@ -137,6 +141,8 @@ test('article number formatting preserves publication and review gates in real o
   });
 
   await t.test('migration replay is idempotent and retains every existing guard', async () => {
+    await db.exec(observedUnitsSql);
+    await db.exec(protectedCommasSql);
     await db.exec(gateSql);
     const result = await db.query(`select p.proname,pg_get_functiondef(p.oid) as definition
       from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'
@@ -161,6 +167,19 @@ test('article number formatting preserves publication and review gates in real o
     assert.match(rows[0].article.publication_html, /9,590次/);
     assert.notEqual(rows[0].article.publication_revision, 'supplied-revision');
     assert.notEqual(rows[0].article.publication_updated_at, '1999-01-01T00:00:00+00:00');
+  }));
+
+  await t.test('repeated saves preserve overlapping grouped amounts through the complete wrapper and write gate', async () => transaction(db, async () => {
+    const input = article({ content: '这也说明为何不能把20,000人乘以1,000,000美元，就宣布至少有20,000,000,000美元离开中国。另有一美元七十九美分。',
+      summary: '研究记录1,000次和1,000,000次。', seo_title: null, seo_description: null });
+    const before = await seed(db, input);
+    const after = await backfill(db, before.id);
+    assert.equal(after.content, '这也说明为何不能把20,000人乘以1,000,000美元，就宣布至少有20,000,000,000美元离开中国。另有1美元79美分。');
+    assert.equal(after.summary, input.summary);
+    const again = await backfill(db, before.id);
+    assert.equal(again.content, after.content);
+    assert.equal(again.summary, after.summary);
+    for (const field of protectedFields) assert.deepEqual(again[field], before[field], field);
   }));
 
   await t.test('all five fields normalize, historical classification/date/source stay intact and only matching digests follow', async () => transaction(db, async () => {
@@ -197,6 +216,27 @@ test('article number formatting preserves publication and review gates in real o
     for (const field of protectedFields) assert.deepEqual(after[field], before[field], field);
     assert.equal(after.publication_html, null);
     assert.equal(after.publication_revision, null);
+  }));
+
+  await t.test('newly supported currency units correct short historical copy through the same exact-format proof', async () => transaction(db, async () => {
+    const input = article({
+      title: '比较“四万台币”和“三四千人民币”的既有报道',
+      content: '原话为“四万台币”。报道比较四万台币与三至四千人民币，并记录69英镑六十便士的金额。',
+      summary: '另一个金额为14美元七十美分。', seo_title: null, seo_description: null,
+    });
+    input.metadata.reviewed_content_sha256 = digest(input);
+    const before = await seed(db, input);
+    const after = await backfill(db, before.id);
+    assert.equal(after.title, input.title);
+    assert.equal(after.content, '原话为“四万台币”。报道比较40,000台币与三至四千人民币，并记录69英镑60便士的金额。');
+    assert.equal(after.summary, '另一个金额为14美元70美分。');
+    assert.ok(hanCount(after.content) < 800);
+    for (const field of protectedFields) assert.deepEqual(after[field], before[field], field);
+    assert.equal(after.metadata.reviewed_content_sha256, digest(after));
+    assert.match(after.publication_html, /40,000台币/);
+    const { rows } = await db.query('select public.trrb_article_number_format_only($1::jsonb,$2::jsonb) as exact',
+      [JSON.stringify(before), JSON.stringify(after)]);
+    assert.equal(rows[0].exact, true);
   }));
 
   await t.test('absent optional summaries stay absent during a cosmetic update', async () => transaction(db, async () => {

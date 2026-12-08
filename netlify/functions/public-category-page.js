@@ -54,7 +54,7 @@ function applyCategoryFilter(url, name, definition) {
     return;
   }
   if (definition.mode === "ice") {
-    url.searchParams.set("or", "(topic_key.eq.ice,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)");
+    url.searchParams.set("or", "(topic_key.eq.ice,category_name.eq.ICE执法与警情,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)");
     return;
   }
   if (definition.mode === "asylum") {

@@ -45,7 +45,7 @@ function isManualFocus(row) {
 function isIceFocusCandidate(row) {
   const category = String(row?.category_name || "").trim();
   const topic = String(row?.topic_key || "").trim().toLowerCase();
-  if (topic !== "ice" && !["ICE执法动态", "ICE执法", "驱逐快报"].includes(category)) return false;
+  if (topic !== "ice" && !["ICE执法与警情", "ICE执法动态", "ICE执法", "驱逐快报"].includes(category)) return false;
   return isIceEnforcementText(row?.title, row?.summary);
 }
 
@@ -123,7 +123,7 @@ export default async (event: Request) => {
         timeoutMs: 8000,
         query: {
           ...baseQuery,
-          or: "(topic_key.eq.ice,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)",
+          or: "(topic_key.eq.ice,category_name.eq.ICE执法与警情,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)",
           limit: "200"
         }
       }),

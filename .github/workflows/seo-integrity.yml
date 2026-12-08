@@ -32,6 +32,10 @@ on:
       - "scripts/google-search-performance*.mjs"
       - "scripts/seo-live-page-policy*.mjs"
       - "scripts/admin-article-length.test.mjs"
+      - "scripts/editorial-stat-number.test.mjs"
+      - "scripts/article-number-write-gate.integration.test.mjs"
+      - "scripts/fixtures/article-number-gates-baseline.sql"
+      - "scripts/test-runtime/**"
       - "scripts/legacy-restore-short-article.test.mjs"
       - "scripts/generate-sitemaps.mjs"
       - "scripts/jobs-user-workflows.test.mjs"
@@ -72,6 +76,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify article numerals and exact formatting write guards offline
+        env:
+          TRRB_PGLITE_MODULE: ${{ github.workspace }}/scripts/test-runtime/node_modules/@electric-sql/pglite/dist/index.js
+        run: |
+          npm ci --prefix scripts/test-runtime --ignore-scripts --no-audit --no-fund
+          node scripts/editorial-stat-number.test.mjs
+          node --test scripts/article-number-write-gate.integration.test.mjs
       - name: Generate current SEO assets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

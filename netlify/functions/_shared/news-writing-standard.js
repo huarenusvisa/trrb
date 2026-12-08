@@ -1,7 +1,8 @@
-const VERSION='publisher-news-standard-20261129-v6';
+const VERSION='publisher-news-standard-20261208-v7';
 // No sources are currently withdrawn by the publisher.
 const BLOCKED_SOURCE = new Set();
-const INSTRUCTIONS='正文使用自然连贯的新闻段落，围绕同一人物、事件或意思的相邻短句应当合理衔接，避免频繁用句号造成突兀断句；句号保留在完整意思结束或独立信息之间，不为减少句号机械拼接长句。小标题直接写文字，正文不得出现##、###等Markdown标题标记。发布者采写标准（2026-10-30）：恢复李老师不是你老师（whyyoutouzhele）的采集、采编和发布。公开稿件不展示推特/X来源标签、采集账号名或原帖链接，原始材料及链接仅供内部核对。采集线索不是成稿，禁止直接复制截断原文、重复标题摘要或用免责声明填充正文。普通稿正文至少800个汉字，800字能写清就不加长，资料充分时可写至1999字；深度稿沿用既定字数和资料标准。美国时政不得降为几十字或百字短讯：须检索同一事件的美国官方文件、原始报道或直接当事人材料，写清美国政府/机构/企业的具体角色；美国关联须有输入来源明确支持，不机械要求额外补足两项背景。背景须与当前事件直接相关，明确日期和归因，不能拿其他国家案例冒充本次事实、拿总项目数字冒充本次订单数字、为字数虚构内容或泛泛补写中美影响。普通稿通过自动事实、时效、归因、字数和事件去重检查后自动发布，无需等待人工审核。核验不足时保留来源和草稿并按既定预算补采，不把假事当真事；准确归因的单一来源报道按普通稿标准审核，不机械要求第二来源。';
+const NUMBER_STYLE_INSTRUCTIONS='标题、摘要、正文及分享文案中的统计数量、日期、金额、时长、年龄和百分比优先使用阿拉伯数字，例如564天、21078次、9590次、25%，不要写成五百六十四天、两万一千零七十八次、九千五百九十次，也不要改成I、V、X等罗马数字。数字写法必须保持原值、单位、精度和约数限定，百分比与百分点不得混淆；无法精确换算的分数和含糊数词保留原意，不推算或补造数字。必要原文引语、专名、成语、法律条文与案件编号、网址及代码保持原样；第二任期、两届政府等自然表述不机械数字化。纯汉字字数按数字规范后的成稿计算，不能把中文数词当作凑足800字的办法。';
+const INSTRUCTIONS='正文使用自然连贯的新闻段落，围绕同一人物、事件或意思的相邻短句应当合理衔接，避免频繁用句号造成突兀断句；句号保留在完整意思结束或独立信息之间，不为减少句号机械拼接长句。小标题直接写文字，正文不得出现##、###等Markdown标题标记。'+NUMBER_STYLE_INSTRUCTIONS+'发布者采写标准（2026-10-30）：恢复李老师不是你老师（whyyoutouzhele）的采集、采编和发布。公开稿件不展示推特/X来源标签、采集账号名或原帖链接，原始材料及链接仅供内部核对。采集线索不是成稿，禁止直接复制截断原文、重复标题摘要或用免责声明填充正文。普通稿正文至少800个汉字，800字能写清就不加长，资料充分时可写至1999字；深度稿沿用既定字数和资料标准。美国时政不得降为几十字或百字短讯：须检索同一事件的美国官方文件、原始报道或直接当事人材料，写清美国政府/机构/企业的具体角色；美国关联须有输入来源明确支持，不机械要求额外补足两项背景。背景须与当前事件直接相关，明确日期和归因，不能拿其他国家案例冒充本次事实、拿总项目数字冒充本次订单数字、为字数虚构内容或泛泛补写中美影响。普通稿通过自动事实、时效、归因、字数和事件去重检查后自动发布，无需等待人工审核。核验不足时保留来源和草稿并按既定预算补采，不把假事当真事；准确归因的单一来源报道按普通稿标准审核，不机械要求第二来源。';
 function blockedSource(value){const text=String(value || '').toLowerCase();return [...BLOCKED_SOURCE].some(source=>text.includes(source));}
 function sourceBlocked(tweet={}){return blockedSource([tweet.source_username,tweet.source_name,tweet.source_account,tweet.source_url,tweet.x_url,tweet.metadata?.collection_source?.url,tweet.ai_payload?.source_username].filter(Boolean).join(' '));}
 // Only unequivocal defects block release. No punctuation replacement or comma quotas.
@@ -40,4 +41,4 @@ function assertEditedContent(article,{usPolitics=false}={}){
  if(usPolitics && (article?.editorial_review?.us_context_adequate!==true || String(article?.editorial_review?.us_context_evidence || '').trim().length<20))throw new Error('美国时政须经复核并交代有来源的美国具体角色及关联背景');
  return n;
 }
-module.exports={VERSION,INSTRUCTIONS,blockedSource,sourceBlocked,readerLeadErrors,assertEditedContent};
+module.exports={VERSION,INSTRUCTIONS,NUMBER_STYLE_INSTRUCTIONS,blockedSource,sourceBlocked,readerLeadErrors,assertEditedContent};

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:06:00.556Z",
+  "generatedAt": "2026-12-08T02:58:43.599Z",
   "scope": "Federal Register documents classified by the official API as Rule. FederalRegister.gov is used for discovery/metadata; official PDF links should be used for authoritative legal text.",
   "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE",
   "count": 50,
@@ -27,7 +27,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24804/technical-amendment-to-list-of-user-fee-airports-adding-waterbury-oxford-airport-and-removing-two",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24804.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24804.pdf?1796391934",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -53,7 +53,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24792/cost-of-living-adjustment-to-royalty-rates-for-webcaster-statutory-license",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24792.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24792.pdf?1796391934",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -79,7 +79,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24772/coastal-migratory-pelagic-resources-in-the-gulf-of-america-and-atlantic-region-framework-amendment",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24772.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24772.pdf?1796391931",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -126,7 +126,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24738/establishment-of-the-conneaut-creek-viticultural-area",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24738.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24738.pdf?1796391926",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -152,7 +152,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24737/renaming-of-the-mendocino-ridge-viticultural-area",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24737.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24737.pdf?1796391925",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -178,7 +178,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24735/safety-zone-downed-aircraft-san-juan-harbor-san-juan-pr",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24735.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24735.pdf?1796391925",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -204,7 +204,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24733/2026-quarterly-listings-third-quarter-safety-zones-security-zones-and-special-local-regulations",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24733.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24733.pdf?1796391924",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -230,7 +230,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24732/establishment-of-class-e-airspace-over-lexington-va",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24732.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24732.pdf?1796391924",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },
@@ -251,7 +251,7 @@
       "effectiveOn": null,
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/07/2026-24731/kentucky-approval-of-state-plans-for-designated-facilities-and-pollutants-control-of-emissions-from",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24731.pdf",
-      "publicInspectionPdfUrl": null,
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24731.pdf?1796391924",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     },

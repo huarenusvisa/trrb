@@ -23,6 +23,7 @@ test('publisher-assigned saved material receives one review after intake ages ou
 
 test('assignment is restricted to original row, external ID, pipeline and both collection endpoints',()=>{
   for(const change of [{id:9000},{external_id:'x:other:2130197094623547891'},{pipeline:'other'},
+    {id:9000,external_id:undefined},
     {collected_at:'2026-12-08T04:59:59.999Z'},{collected_at:'2026-12-08T19:39:08.620Z'}])
     assert.equal(assignedChinaBatchIdentity({...row,...change}),false);
   assert.equal(assignedChinaBatchIdentity({...row,collected_at:'2026-12-08T05:00:00Z'}),true);

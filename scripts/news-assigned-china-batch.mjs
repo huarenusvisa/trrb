@@ -11,6 +11,7 @@ const originals = new Map([[8517,"x:bbcchinese:2130197094623547891"],[8518,"x:bb
 export function assignedChinaBatchIdentity(row) {
   const at = Date.parse(row?.collected_at);
   return row?.pipeline === 'china-hot-li-teacher-v2'
+    && originals.has(Number(row.id)) && typeof row.external_id === 'string'
     && originals.get(Number(row.id)) === row.external_id
     && Number.isFinite(at) && at >= Date.parse(ASSIGNED_CHINA_BATCH_FROM)
     && at <= Date.parse(ASSIGNED_CHINA_BATCH_TO);

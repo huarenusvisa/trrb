@@ -170,8 +170,8 @@ jobs:
           ruby -rjson -e 'File.open(ARGV[0], "w", 0600) { |f| f.write(JSON.generate(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key: File.read(ENV.fetch("ASC_KEY_PATH")))) }' "$RUNNER_TEMP/asc-review.json"
           trap 'rm -f "$RUNNER_TEMP/asc-review.json" "$ASC_KEY_PATH"' EXIT
           mkdir -p "$RUNNER_TEMP/store-notes/zh-Hans" "$RUNNER_TEMP/store-notes/en-US"
-          echo '首页和社区新增移民上诉委员会（BIA）判例专题，可查看最新判例及上诉进展。' > "$RUNNER_TEMP/store-notes/zh-Hans/release_notes.txt"
-          echo 'The homepage and community now include the latest Board of Immigration Appeals decisions and case coverage.' > "$RUNNER_TEMP/store-notes/en-US/release_notes.txt"
+          echo '修复部分 iPhone 打开唐人日报时立即退出的问题。' > "$RUNNER_TEMP/store-notes/zh-Hans/release_notes.txt"
+          echo 'Fixes an issue that could cause the app to close at launch on iPhone.' > "$RUNNER_TEMP/store-notes/en-US/release_notes.txt"
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc-review.json" --app_identifier com.tangrenribao.iosapp --app_version "$(node -p 'require("./app.json").expo.version')" --build_number "$REVIEW_BUILD" --platform ios --metadata_path "$RUNNER_TEMP/store-notes" --skip_binary_upload --skip_screenshots --run_precheck_before_submit false --submit_for_review --automatic_release --force
 
       - name: Print detailed EAS logs after a cloud build failure

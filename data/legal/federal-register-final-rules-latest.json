@@ -1,10 +1,234 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T02:58:43.599Z",
+  "generatedAt": "2026-12-09T00:06:19.875Z",
   "scope": "Federal Register documents classified by the official API as Rule. FederalRegister.gov is used for discovery/metadata; official PDF links should be used for authoritative legal text.",
   "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE",
   "count": 50,
   "rules": [
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "C1-2026-23530",
+      "title": "Automatic Enrollment Requirements Under Section 414A",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 497,
+          "name": "Treasury Department",
+          "slug": "treasury-department"
+        },
+        {
+          "id": 254,
+          "name": "Internal Revenue Service",
+          "slug": "internal-revenue-service"
+        }
+      ],
+      "abstract": null,
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/C1-2026-23530/automatic-enrollment-requirements-under-section-414a",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/C1-2026-23530.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/C1-2026-23530.pdf?1796651114",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24891",
+      "title": "Impact Aid Programs; Corrections",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 126,
+          "name": "Education Department",
+          "slug": "education-department"
+        }
+      ],
+      "abstract": "The U.S. Department of Education (Department) is correcting technical and typographical errors in the preamble and regulatory text of a final rule published in the Federal Register on October 8, 2026, (91 FR 64268), This document also makes corresponding correcting amendments to 34 CFR part 222. These corrections do not change the substance or effect of the final regulations or impose new regulatory, recordkeeping, or reporting requirements.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24891/impact-aid-programs-corrections",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24891.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24891.pdf?1796651122",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24887",
+      "title": "Imposition of Special Measure Prohibiting Certain Transmittal of Funds Involving MEXC Global; Extension of Effective Date",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 497,
+          "name": "Treasury Department",
+          "slug": "treasury-department"
+        },
+        {
+          "id": 194,
+          "name": "Financial Crimes Enforcement Network",
+          "slug": "financial-crimes-enforcement-network"
+        }
+      ],
+      "abstract": "FinCEN is issuing notice of an order amending its November 2026 order prohibiting certain transmittals of funds involving MEXC Global, a financial institution operating outside of the United States determined to be of primary money laundering concern in connection with Russian illicit finance. This order extends the effective date of the prior order by 30 days, to January 9, 2027.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24887/imposition-of-special-measure-prohibiting-certain-transmittal-of-funds-involving-mexc-global",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24887.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24887.pdf?1796651121",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24872",
+      "title": "Atlantic Highly Migratory Species; Atlantic Bluefin Tuna Fisheries; Closure of the General Category December Fishery for 2026",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 54,
+          "name": "Commerce Department",
+          "slug": "commerce-department"
+        },
+        {
+          "id": 361,
+          "name": "National Oceanic and Atmospheric Administration",
+          "slug": "national-oceanic-and-atmospheric-administration"
+        }
+      ],
+      "abstract": "NMFS closes the General category fishery for Atlantic bluefin tuna (BFT) for the remainder of the December time period. The General category may only retain, possess, or land large medium and giant (i.e., measuring 73 inches (185 centimeters (cm) curved fork length (CFL) or greater) BFT when the fishery is open. This action applies to Atlantic Tunas General category (commercial) permitted vessels and Atlantic highly migratory species (HMS) Charter/Headboat permitted vessels with a commercial sale endorsement when fishing commercially for BFT. During the closure, fishermen aboard General category permitted vessels and HMS Charter/Headboat permitted vessels may tag and release BFT of all sizes, subject to the requirements of the catch- and-release and tag-and-release programs. On January 1, 2027, the fishery will reopen automatically for the January through March 2027 time period.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24872/atlantic-highly-migratory-species-atlantic-bluefin-tuna-fisheries-closure-of-the-general-category",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24872.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24872.pdf?1796418915",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24845",
+      "title": "American Security Drone Act of 2023; Unmanned Aircraft System (UAS) List of Associated Elements",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 628,
+          "name": "Federal Acquisition Security Council",
+          "slug": "federal-acquisition-security-council"
+        }
+      ],
+      "abstract": "The American Security Drone Act of 2023 restricts the ability of Federal agencies and recipients of Federal funding to procure or operate an unmanned aircraft (UA) or associated elements (collectively \"unmanned aircraft system (UAS)\") manufactured or assembled by certain foreign entities. This interim rule establishes the list of items that constitute \"associated elements\" subject to the Act's restrictions, and so helps to ensure that no Federal funds are used to buy or operate UAS that pose national security risks.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24845/american-security-drone-act-of-2023-unmanned-aircraft-system-uas-list-of-associated-elements",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24845.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24845.pdf?1796651116",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24834",
+      "title": "Sunlamp Products; Amendment to Performance Standard",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 221,
+          "name": "Health and Human Services Department",
+          "slug": "health-and-human-services-department"
+        },
+        {
+          "id": 199,
+          "name": "Food and Drug Administration",
+          "slug": "food-and-drug-administration"
+        }
+      ],
+      "abstract": "The Food and Drug Administration (FDA, we, or the Agency) is issuing a final rule to amend the electronic product performance standard for sunlamp products and ultraviolet (UV) lamps intended for use in these products. The standard was last substantively amended in 1985, and this action will improve consumer safety by requiring more effective communication about the risks posed by these products. These amendments will also reduce risks to consumers by modernizing technical requirements to reflect current science and by adopting and incorporating by reference standards from the International Electrotechnical Commission (IEC).",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24834/sunlamp-products-amendment-to-performance-standard",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24834.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24834.pdf?1796651115",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24833",
+      "title": "Rescission of the Western Order Regulation",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 12,
+          "name": "Agriculture Department",
+          "slug": "agriculture-department"
+        },
+        {
+          "id": 9,
+          "name": "Agricultural Marketing Service",
+          "slug": "agricultural-marketing-service"
+        }
+      ],
+      "abstract": "This action removes the implementing regulation for the Federal milk marketing order, \"Milk in the Western Marketing Area.\" This milk marketing order was terminated on April 1, 2004, and its implementing regulation is obsolete. Removing the regulation will provide transparency and may reduce confusion for dairy producers, handlers, and other stakeholders.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24833/rescission-of-the-western-order-regulation",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24833.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24833.pdf?1796651115",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24827",
+      "title": "Oranges and Grapefruit Grown in Lower Rio Grande Valley in Texas; Increased Assessment Rate",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 12,
+          "name": "Agriculture Department",
+          "slug": "agriculture-department"
+        },
+        {
+          "id": 9,
+          "name": "Agricultural Marketing Service",
+          "slug": "agricultural-marketing-service"
+        }
+      ],
+      "abstract": "This final rule implements a recommendation from the Texas Valley Citrus Committee to increase the assessment rate established for the 2025-2026 fiscal period and subsequent fiscal periods from $0.04 to $0.07 per 7/10-bushel carton or equivalent of oranges and grapefruit grown in Texas. The assessment rate will remain in effect indefinitely unless modified, suspended, or terminated.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24827/oranges-and-grapefruit-grown-in-lower-rio-grande-valley-in-texas-increased-assessment-rate",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24827.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24827.pdf?1796651114",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-24824",
+      "title": "Special Local Regulations Northern California and Lake Tahoe Area Annual Fireworks Events; Sausalito Lighted Boat Parade Fireworks, Sausalito, CA",
+      "publicationDate": "2026-12-08",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard will enforce the special local regulations for the Sausalito Lighted Boat Parade Fireworks on December 12, 2026, to provide for the safety of life on navigable waterways during this event. Our regulation for marine events within Northern California identifies this regulated area in Sausalito, CA. During the enforcement period, unauthorized persons or vessels are prohibited from entering into, transiting through, or loitering or anchoring in the regulated area, unless authorized by the designated Patrol Commander or other Federal, State, or local law enforcement agencies on scene to assist the Coast Guard in enforcing the regulated area.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/2026-24824/special-local-regulations-northern-california-and-lake-tahoe-area-annual-fireworks-events-sausalito",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/2026-24824.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24824.pdf?1796651114",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
     {
       "authorityType": "Federal Register Final Rule",
       "documentNumber": "2026-24804",
@@ -1003,240 +1227,6 @@
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24421/special-registrations-for-telemedicine-and-limited-state-telemedicine-registrations",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24421.pdf",
       "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24421.pdf?1796073307",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24416",
-      "title": "International Mailing Services: Classification and Country Name Changes",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 410,
-          "name": "Postal Service",
-          "slug": "postal-service"
-        }
-      ],
-      "abstract": "The Postal Service is revising Mailing Standards of the United States Postal Service, International Mail Manual (IMM[supreg]), to terminate Inbound International Reply Coupons service as established by the Governors of the United States Postal Service and to update the country name of Nauru to the Republic of Naoero and the short name Naoero, as applicable.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24416/international-mailing-services-classification-and-country-name-changes",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24416.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24416.pdf?1796138287",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24409",
-      "title": "Fisheries of the Exclusive Economic Zone Off Alaska; Atka Mackerel in the Central Aleutian District of the Bering Sea and Aleutian Islands Management Area",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 54,
-          "name": "Commerce Department",
-          "slug": "commerce-department"
-        },
-        {
-          "id": 361,
-          "name": "National Oceanic and Atmospheric Administration",
-          "slug": "national-oceanic-and-atmospheric-administration"
-        }
-      ],
-      "abstract": "NMFS is prohibiting directed fishing for Atka mackerel in the Central Aleutian District (CAI) of the Bering Sea and Aleutian Islands management area (BSAI) by vessels participating in the BSAI trawl limited access sector fishery. This action is necessary to prevent exceeding the 2026 total allowable catch (TAC) of Atka mackerel in the CAI allocated to vessels participating in the BSAI trawl limited access sector fishery.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24409/fisheries-of-the-exclusive-economic-zone-off-alaska-atka-mackerel-in-the-central-aleutian-district",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24409.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24409.pdf?1796073307",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24405",
-      "title": "Fisheries of the Exclusive Economic Zone Off Alaska; Pacific Cod by Catcher Vessels Less Than 50 Feet Length Overall Using Hook-and-Line Gear in the Central Regulatory Area of the Gulf of Alaska",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 54,
-          "name": "Commerce Department",
-          "slug": "commerce-department"
-        },
-        {
-          "id": 361,
-          "name": "National Oceanic and Atmospheric Administration",
-          "slug": "national-oceanic-and-atmospheric-administration"
-        }
-      ],
-      "abstract": "NMFS is prohibiting directed fishing for Pacific cod by catcher vessels less than 50 feet (15.2 meters (m)) length overall using hook-and-line (HAL) gear in the Central Regulatory Area of the Gulf of Alaska (GOA). This action is necessary to prevent exceeding the 2026 Pacific cod total allowable catch (TAC) allocated to catcher vessels less than 50 feet (15.2 m) length overall using HAL gear in the Central Regulatory Area of the GOA.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24405/fisheries-of-the-exclusive-economic-zone-off-alaska-pacific-cod-by-catcher-vessels-less-than-50-feet",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24405.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24405.pdf?1796073307",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24395",
-      "title": "Medical Devices; Cardiovascular Devices; Classification of the Temporary Coil Embolization Assist Device for Peripheral Vascular Use",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 199,
-          "name": "Food and Drug Administration",
-          "slug": "food-and-drug-administration"
-        }
-      ],
-      "abstract": "The Food and Drug Administration (FDA) is classifying the temporary coil embolization assist device for peripheral vascular use into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the temporary coil embolization assist device for peripheral vascular use. We are taking this action because we have determined that classifying the device into class II will provide a reasonable assurance of the safety and effectiveness of the device. We believe this action will also enhance patients' access to beneficial innovative devices, in part by reducing regulatory burdens.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24395/medical-devices-cardiovascular-devices-classification-of-the-temporary-coil-embolization-assist",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24395.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24395.pdf?1796132710",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24391",
-      "title": "Medical Devices; Radiology Devices; Classification of the Radiology Software for Opportunistic Evaluation of Low Bone Mineral Density",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 199,
-          "name": "Food and Drug Administration",
-          "slug": "food-and-drug-administration"
-        }
-      ],
-      "abstract": "The Food and Drug Administration (FDA) is classifying the radiology software for opportunistic evaluation of low bone mineral density into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the radiology software for opportunistic evaluation of low bone mineral density. We are taking this action because we have determined that classifying the device into class II will provide a reasonable assurance of the safety and effectiveness of the device. We believe this action will also enhance patients' access to beneficial innovative devices, in part by reducing regulatory burdens.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24391/medical-devices-radiology-devices-classification-of-the-radiology-software-for-opportunistic",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24391.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24391.pdf?1796132709",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24390",
-      "title": "Air Plan Approval; Michigan; Redesignation of the Detroit, MI Area to Attainment of the 2015 Ozone Standards",
-      "publicationDate": "2026-12-02",
-      "agencies": [
-        {
-          "id": 145,
-          "name": "Environmental Protection Agency",
-          "slug": "environmental-protection-agency"
-        }
-      ],
-      "abstract": "The U.S. Environmental Protection Agency (EPA) is approving a request from the Michigan Department of Environment, Great Lakes, and Energy (EGLE) to redesignate the Detroit, Michigan area to attainment for the 2015 ozone National Ambient Air Quality Standards (NAAQS) because the request meets the statutory requirements for redesignation under the Clean Air Act (CAA). EGLE submitted this request on January 3, 2022, and submitted a supplement to this request on May 18, 2026. The EPA is also approving, as a revision to the Michigan State Implementation Plan (SIP), the State's updated maintenance plan for the 2015 ozone NAAQS through 2040 in the Detroit area, including motor vehicle emissions budgets for 2035 and 2040, for both volatile organic compounds (VOC) and oxides of nitrogen (NO<INF>X</INF>). The EPA is also finding these maintenance plan budgets adequate. Additionally, the EPA is adjusting the SIP submission and control measure implementation deadlines for certain Moderate requirements. Finally, the EPA is taking final agency action on an exceptional events request submitted by EGLE on April 15, 2026, and concurred on by the EPA on June 4, 2026.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/02/2026-24390/air-plan-approval-michigan-redesignation-of-the-detroit-mi-area-to-attainment-of-the-2015-ozone",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-02/pdf/2026-24390.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24390.pdf?1796132709",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24346",
-      "title": "Truth in Lending (Regulation Z)",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 188,
-          "name": "Federal Reserve System",
-          "slug": "federal-reserve-system"
-        },
-        {
-          "id": 573,
-          "name": "Consumer Financial Protection Bureau",
-          "slug": "consumer-financial-protection-bureau"
-        }
-      ],
-      "abstract": "The Board and the Bureau (collectively, Agencies) are publishing final rules amending the official interpretations for the Agencies' regulations that implement the Truth in Lending Act (TILA). The Dodd-Frank Wall Street Reform and Consumer Protection Act (Dodd- Frank Act) amended TILA to require that the dollar threshold for exempt consumer credit transactions be adjusted annually by the annual percentage increase in the Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W). Based on the annual percentage increase in the CPI-W as of June 1, 2026, the exemption threshold will increase from $73,400 to $76,300 effective January 1, 2027. Because the Dodd- Frank Act also requires similar adjustments in the Consumer Leasing Act's threshold for exempt consumer leases, the Agencies are making similar amendments to each of their respective regulations implementing the Consumer Leasing Act elsewhere in the Rules section of this issue of the Federal Register.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24346/truth-in-lending-regulation-z",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24346.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24346.pdf?1795641312",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24345",
-      "title": "Consumer Leasing (Regulation M)",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 188,
-          "name": "Federal Reserve System",
-          "slug": "federal-reserve-system"
-        },
-        {
-          "id": 573,
-          "name": "Consumer Financial Protection Bureau",
-          "slug": "consumer-financial-protection-bureau"
-        }
-      ],
-      "abstract": "The Board and the Bureau (collectively, Agencies) are finalizing amendments to the official interpretations for the Agencies' regulations that implement the Consumer Leasing Act (CLA). The Dodd- Frank Wall Street Reform and Consumer Protection Act (Dodd-Frank Act) amended the CLA to require that the dollar threshold for exempt consumer leases be adjusted annually by the annual percentage increase in the Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W). Based on the annual percentage increase in the CPI-W as of June 1, 2026, the exemption threshold will increase from $73,400 to $76,300, effective January 1, 2027. Because the Dodd-Frank Act also requires similar adjustments in the Truth in Lending Act's threshold for exempt consumer credit transactions, the Agencies are making similar amendments to each of their respective regulations implementing the Truth in Lending Act elsewhere in the Rules section of this issue of the Federal Register.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24345/consumer-leasing-regulation-m",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24345.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24345.pdf?1795641312",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24344",
-      "title": "Appraisals for Higher-Priced Mortgage Loans Exemption Threshold",
-      "publicationDate": "2026-11-30",
-      "agencies": [
-        {
-          "id": 497,
-          "name": "Treasury Department",
-          "slug": "treasury-department"
-        },
-        {
-          "id": 80,
-          "name": "Comptroller of the Currency",
-          "slug": "comptroller-of-the-currency"
-        },
-        {
-          "id": 188,
-          "name": "Federal Reserve System",
-          "slug": "federal-reserve-system"
-        },
-        {
-          "id": 573,
-          "name": "Consumer Financial Protection Bureau",
-          "slug": "consumer-financial-protection-bureau"
-        }
-      ],
-      "abstract": "The OCC, the Board, and the Bureau are finalizing amendments to the official interpretations for their regulations that implement section 129H of the Truth in Lending Act (TILA). Section 129H of TILA establishes special appraisal requirements for \"higher-risk mortgages,\" termed \"higher-priced mortgage loans\" or \"HPMLs\" in the agencies' regulations. The regulations provide that transactions of $25,000 or less are exempt from these requirements, adjusted annually based on any annual percentage increase in the Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W). Based on the CPI-W in effect as of June 1, 2026, the exemption threshold will increase from $34,200 to $35,500, effective January 1, 2027.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/30/2026-24344/appraisals-for-higher-priced-mortgage-loans-exemption-threshold",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-11-30/pdf/2026-24344.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24344.pdf?1795641312",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     }

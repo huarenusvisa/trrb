@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T21:29:40.632Z",
+  "generatedAt": "2026-12-09T00:06:18.561Z",
   "scope": "Published/precedential BIA decisions in the current EOIR reporter volumes; unpublished BIA decisions are intentionally excluded.",
   "sources": [
     "https://www.justice.gov/eoir/volume-29",
@@ -8,10 +8,24 @@
   ],
   "sourceCounts": {
     "29": 143,
-    "30": 39
+    "30": 40
   },
-  "count": 182,
+  "count": 183,
   "decisions": [
+    {
+      "court": "Board of Immigration Appeals",
+      "authorityType": "BIA precedent decision",
+      "precedential": true,
+      "volume": 30,
+      "reporterPage": 285,
+      "year": 2026,
+      "caseName": "Matter of H-S-D-",
+      "citation": "Matter of H-S-D-, 30 I&N Dec. 285 (BIA 2026)",
+      "officialPdfUrl": "https://www.justice.gov/eoir/media/1476441/dl?inline",
+      "officialSourceUrl": "https://www.justice.gov/eoir/volume-30",
+      "decisionDate": "2026-12-08",
+      "coreRuleEnglish": "(1) Where an asylum applicant’s claim of persecution is based upon political opposition to an authority, a change in such authority constitutes a fundamental change in circumstances for purposes of assessing the applicant’s prospective fear of persecution. (2) An overwhelming shift of power away from the Badal Party and the Bharatiya Janata Party to the National Congress Party in Punjab, India constitutes a fundamental change in circumstances."
+    },
     {
       "court": "Board of Immigration Appeals",
       "authorityType": "BIA precedent decision",

@@ -1,0 +1,26 @@
+name: Draft December 9 community analysis
+on:
+  push:
+    branches: ['editorial/noe-2130573631923306645']
+    paths: ['.github/workflows/noe-analysis.yml']
+permissions:
+  contents: read
+jobs:
+  article:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          cat > editorial-revision/input.json <<'NEWS'
+          [{"id":"noe","title":"梁杰财案为何成为美国党争话题？从布鲁克林大桥游行到特朗普表态","source_url":"https://x.com/noe1017_monad/status/2130573631923306645","sources":["https://apnews.com/article/16a45ae71f458404233451efbe35f29b","https://www.nyc.gov/mayors-office/news/2026/12/statement-from-mayor-mamdani","https://apnews.com/article/938481103c649846969bd1b281ade301","https://time.com/article/2026/12/08/jacky-liang-subway-killing-calls-for-harsh-punishment-trump-china-minors-crime-asian-violence/"],"content":"唐人日报时事分析。原帖提出共和党与MAGA阵营借案批评民主党，甚至声称若非党争案件必定无人关注。查证：12月4日梁去世，12月5日民主党籍市议员庄文怡组织悼念游行，提出调查、巡逻、语言服务。特朗普随后公开呼吁严惩；12月6日市长马姆达尼声明称已致电特朗普，请求让家人来美获总统同意。12月7日17岁少年被以谋杀罪名起诉。重点讲事实先后能说明什么、政党治理与刑事责任区别、华人社群有独立诉求、反事实无法证实。不要推测族群或党派集体动机，不杜撰选举、经费、传播统计、采访或引语。将比较政治传播和华人社区行动写成易读专栏，不写采编备忘录。"}]
+          NEWS
+          node editorial-revision/revise.mjs 0
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: community-analysis
+          path: output/
+          retention-days: 2

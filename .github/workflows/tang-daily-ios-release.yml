@@ -176,7 +176,7 @@ jobs:
         with:
           ruby-version: '3.3'
 
-      - name: Submit the uploaded iOS build for review and automatic release
+      - name: Verify store metadata and submit the selected iOS build for review
         if: success() && (steps.eas_release.outcome == 'success' || steps.release_scope.outputs.existing == 'true')
         run: |
           gem install fastlane --no-document

@@ -44,6 +44,7 @@ jobs:
         working-directory: .
         env:
           BASE_COMMIT: ${{ github.event.before }}
+          PUSH_SUBJECT: ${{ github.event.head_commit.message }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           node - <<'NODE'
@@ -53,6 +54,12 @@ jobs:
           if (process.env.EVENT_NAME === 'push' && /^[a-f0-9]{40}$/.test(process.env.BASE_COMMIT || '') && !/^0+$/.test(process.env.BASE_COMMIT)) {
             const paths = execFileSync('git', ['diff', '--name-only', process.env.BASE_COMMIT, process.env.GITHUB_SHA, '--', 'apps/mobile'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
             build = paths.some(path => !/\.test\.(?:ts|tsx|js|mjs)$/.test(path));
+          }
+          const review = process.env.EVENT_NAME === 'push' && /^Submit existing iOS (\d+\.\d+\.\d+) build (\d+) for review$/.exec((process.env.PUSH_SUBJECT || '').split('\n')[0]);
+          if (review) {
+            if (build || review[1] !== require('./apps/mobile/app.json').expo.version) throw new Error('Review-only request requires unchanged mobile sources and matching version.');
+            fs.appendFileSync(process.env.GITHUB_ENV, 'REVIEW_BUILD=' + review[2] + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'existing=true\n');
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `native=${build}\n`);
           console.log(build ? 'Native app changes: build and upload enabled.' : 'Tests-only change: verify without rebuilding the same iOS binary.');
@@ -142,29 +149,32 @@ jobs:
         if: ${{ steps.release_scope.outputs.native == 'true' && (github.event_name == 'push' || inputs.release_action == 'build-and-upload') && !contains(github.event.head_commit.message, '[ota-only]') }}
         run: |
           eas build --platform ios --profile production --non-interactive --auto-submit --json > "$RUNNER_TEMP/tang-ios-build.json"
+          build_id=$(node -e 'const r = require(process.env.RUNNER_TEMP + "/tang-ios-build.json"); const rows = Array.isArray(r) ? r : [r]; const ios = rows.filter(b => String(b.platform).toUpperCase() === "IOS"); if (ios.length !== 1 || !/^[a-f0-9-]{36}$/i.test(ios[0].id)) throw Error("Expected one iOS build ID"); console.log(ios[0].id)')
+          eas build:view "$build_id" --json > "$RUNNER_TEMP/tang-ios-finished.json"
           node - <<'NODE'
           const fs = require('node:fs');
-          const builds = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/tang-ios-build.json'));
-          const build = builds.find(item => item.platform === 'IOS' && item.status === 'FINISHED');
+          const build = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/tang-ios-finished.json'));
+          if (String(build.platform).toUpperCase() !== 'IOS' || build.status !== 'FINISHED') throw new Error('The selected iOS build has not finished.');
           if (!build || !/^\d+$/.test(build.appBuildVersion) || build.appVersion !== require('./app.json').expo.version) throw new Error('Could not verify the uploaded iOS build.');
           fs.appendFileSync(process.env.GITHUB_ENV, 'REVIEW_BUILD=' + build.appBuildVersion + '\n');
           NODE
 
       - name: Prepare Tang Daily App Store Connect access
-        if: steps.eas_release.outcome == 'success'
+        if: success() && (steps.eas_release.outcome == 'success' || steps.release_scope.outputs.existing == 'true')
         working-directory: .
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           TANG_DAILY_APPLE_API_KEY: ${{ secrets.TANG_DAILY_APPLE_API_KEY }}
         run: node scripts/macos/credentials.mjs
 
       - name: Set up Fastlane for App Review
-        if: steps.eas_release.outcome == 'success'
+        if: success() && (steps.eas_release.outcome == 'success' || steps.release_scope.outputs.existing == 'true')
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
 
       - name: Submit the uploaded iOS build for review and automatic release
-        if: steps.eas_release.outcome == 'success'
+        if: success() && (steps.eas_release.outcome == 'success' || steps.release_scope.outputs.existing == 'true')
         run: |
           gem install fastlane --no-document
           ruby -rjson -e 'File.open(ARGV[0], "w", 0600) { |f| f.write(JSON.generate(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key: File.read(ENV.fetch("ASC_KEY_PATH")))) }' "$RUNNER_TEMP/asc-review.json"
@@ -172,7 +182,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/store-notes/zh-Hans" "$RUNNER_TEMP/store-notes/en-US"
           echo '修复部分 iPhone 打开唐人日报时立即退出的问题。' > "$RUNNER_TEMP/store-notes/zh-Hans/release_notes.txt"
           echo 'Fixes an issue that could cause the app to close at launch on iPhone.' > "$RUNNER_TEMP/store-notes/en-US/release_notes.txt"
+          version=$(node -p 'require("./app.json").expo.version')
+          state=$(node ../../scripts/ios/verify-review.mjs "$version" "$REVIEW_BUILD" check)
+          echo "$state"
+          if [[ "$state" == APPLE_CONFIRMED* ]]; then exit 0; fi
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc-review.json" --app_identifier com.tangrenribao.iosapp --app_version "$(node -p 'require("./app.json").expo.version')" --build_number "$REVIEW_BUILD" --platform ios --metadata_path "$RUNNER_TEMP/store-notes" --skip_binary_upload --skip_screenshots --run_precheck_before_submit false --submit_for_review --automatic_release --force
+          node ../../scripts/ios/verify-review.mjs "$version" "$REVIEW_BUILD" confirm
 
       - name: Print detailed EAS logs after a cloud build failure
         if: ${{ failure() && (steps.eas_build.outcome == 'failure' || steps.eas_release.outcome == 'failure') }}

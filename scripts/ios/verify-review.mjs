@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { sign } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -31,7 +31,23 @@ for (let attempt = 0; ; attempt++) {
     console.log('APPLE_CONFIRMED version=' + version + ' build=' + build + ' state=' + state);
     break;
   }
-  if (mode === 'check') { console.log('Apple state: ' + (state ?? 'version not created')); break; }
+  if (mode === 'check') {
+    const versions = row ? [row] : (await get('apps/6744951884/appStoreVersions?filter%5Bplatform%5D=IOS&limit=10')).data;
+    const source = versions[0];
+    if (!source) throw Error('Could not find existing iOS store metadata');
+    const locales = (await get('appStoreVersions/' + source.id + '/appStoreVersionLocalizations')).data;
+    const english = locales.find(l => l.attributes.locale === 'en-US')?.attributes ?? {};
+    const chinese = locales.find(l => l.attributes.locale === 'zh-Hans')?.attributes;
+    if (!chinese?.supportUrl && !english.supportUrl) throw Error('Store support URL is missing');
+    const fields = {
+      description: english.description || 'Tang Daily is a Chinese-language news app covering China, U.S. politics, immigration and Chinese American communities. Browse news and features, search articles, and save stories for later. Explore community discussions, job listings and public immigration court statistics.',
+      keywords: english.keywords || 'Chinese news,immigration,community,US news,China,Chinese American',
+      support_url: english.supportUrl || chinese.supportUrl
+    };
+    for (const [field, value] of Object.entries(fields)) {
+      writeFileSync(process.env.RUNNER_TEMP + '/store-notes/en-US/' + field + '.txt', value);
+    }
+    console.log('Apple state: ' + (state ?? 'version not created')); break; }
   if (attempt >= 19) throw Error('Apple has not confirmed submission: ' + state);
   await delay(15000);
 }

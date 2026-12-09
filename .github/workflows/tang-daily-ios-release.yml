@@ -89,6 +89,7 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install Tang Daily dependencies
+        if: steps.release_scope.outputs.existing != 'true'
         run: npm ci
 
       - name: Verify Tang Daily release identity
@@ -121,9 +122,10 @@ jobs:
           }
           console.log(`Verified 唐人日报 iOS ${app.version}; EAS will apply remote production autoIncrement.`);
           NODE
-          npm run config:check
+          if [[ "${{ steps.release_scope.outputs.existing }}" != true ]]; then npm run config:check; fi
 
       - name: Validate shared homepage and article placement
+        if: steps.release_scope.outputs.existing != 'true'
         run: |
           npm run typecheck
           npm run test:news-parity
@@ -133,6 +135,7 @@ jobs:
           npm run test:txt-publish
 
       - name: Preflight Tang Daily iOS JavaScript bundle
+        if: steps.release_scope.outputs.existing != 'true'
         run: npx expo export --platform ios --output-dir /tmp/tang-daily-ios-preflight --clear
 
       - name: Publish compatible Tang Daily homepage update
@@ -186,6 +189,8 @@ jobs:
           state=$(node ../../scripts/ios/verify-review.mjs "$version" "$REVIEW_BUILD" check)
           echo "$state"
           if [[ "$state" == APPLE_CONFIRMED* ]]; then exit 0; fi
+          mkdir -p fastlane
+          touch fastlane/Deliverfile
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc-review.json" --app_identifier com.tangrenribao.iosapp --app_version "$(node -p 'require("./app.json").expo.version')" --build_number "$REVIEW_BUILD" --platform ios --metadata_path "$RUNNER_TEMP/store-notes" --skip_binary_upload --skip_screenshots --run_precheck_before_submit false --submit_for_review --automatic_release --force
           node ../../scripts/ios/verify-review.mjs "$version" "$REVIEW_BUILD" confirm
 

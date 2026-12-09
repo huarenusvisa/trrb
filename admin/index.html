@@ -28,7 +28,7 @@
     </section>
     <section class="admin-shell hidden" id="admin-view">
       <aside class="sidebar"><div class="logo"><b>唐人日报</b><span>Admin Console</span></div><nav>
-        <button class="nav-btn active" data-page="dashboard">控制台</button><button class="nav-btn" data-page="articles">文章管理</button><button class="nav-btn" data-page="new-article">发布文章</button><button class="nav-btn" data-page="new-article" data-publisher-preset="niulai">牛来人工发稿</button>
+        <button class="nav-btn active" data-page="dashboard">控制台</button><button class="nav-btn" data-page="readers">读者分析</button><button class="nav-btn" data-page="articles">文章管理</button><button class="nav-btn" data-page="new-article">发布文章</button><button class="nav-btn" data-page="new-article" data-publisher-preset="niulai">牛来人工发稿</button>
         <button class="nav-btn" data-page="categories">栏目管理</button>
         <button class="nav-btn" data-page="article-translations">文章翻译</button>
         <button class="nav-btn" data-page="asylumjudge-review">AsylumJudge内容中心 <span id="asylum-review-count">0</span></button>
@@ -43,6 +43,7 @@
         <button class="nav-btn review-nav" data-page="content-center">采集内容中心 <span id="review-nav-count">0</span></button><button class="nav-btn" data-page="rankings">24小时热榜</button>
       </nav><button class="logout" id="logout-btn">退出登录</button></aside>
       <main class="main"><header class="top"><div><h2 id="page-title">控制台</h2><p id="admin-info">正在读取管理员身份...</p></div><a href="/" target="_blank" rel="noopener">打开前台</a></header>
+        <section class="page hidden" id="readers-page"></section>
         <section class="page" id="dashboard-page"><div class="cards cards-five"><article><strong id="count-articles">0</strong><span>文章总数</span></article><article><strong id="count-published">0</strong><span>已发布</span></article><article><strong id="count-draft">0</strong><span>草稿</span></article><article class="review-card"><strong id="count-review">0</strong><span>ICE待人工审核</span></article><article><strong id="count-rankings">0</strong><span>热榜条目</span></article></div><div class="panel"><h3>后台状态</h3><p id="system-status">后台已连接 Supabase。所有ICE候选新闻必须在审核中心由管理员批准后才能发布。</p></div></section>
         <section class="page hidden" id="articles-page"><form id="articles-search-form" class="toolbar article-search-toolbar" role="search"><label for="articles-search">搜索全部新闻</label><input id="articles-search" type="search" maxlength="200" placeholder="输入标题、正文关键词或文章ID" autocomplete="off" /><select id="articles-status" aria-label="文章状态"><option value="">全部状态</option><option value="published">已发布</option><option value="draft">草稿</option><option value="hidden">已隐藏</option><option value="pinned">已置顶</option></select><button type="submit">搜索</button><button type="button" id="articles-search-clear">清空</button><button type="button" id="refresh-articles">刷新文章</button></form><p id="articles-list-note" role="status">默认只显示最近72小时的新闻；输入关键词可搜索全部历史新闻。</p><div class="table-wrap"><table><thead><tr><th>标题</th><th>栏目</th><th>状态</th><th>发布时间</th><th>操作</th></tr></thead><tbody id="articles-tbody"></tbody></table></div><p id="articles-pin-notice" role="status" aria-live="polite"></p><nav id="articles-pagination" class="toolbar" aria-label="文章分页"></nav></section>
         <section class="page hidden" id="asylumjudge-review-page"><div class="panel"><div class="category-form-head"><div><h3>AsylumJudge 庇护内容审核</h3><p>USCIS低置信度内容及全部BIA先例判决先在此人工审核。发布后自动同步到唐人日报电脑端、手机端和 AsylumJudge.com。</p></div><button id="refresh-asylum-review">刷新</button></div><div id="asylum-review-message" class="message">正在读取待审核内容…</div></div><div class="table-wrap"><table><thead><tr><th>候选内容</th><th>类型与置信度</th><th>审核依据</th><th>操作</th></tr></thead><tbody id="asylum-review-body"></tbody></table></div></section>
@@ -222,5 +223,6 @@
   <script src="./property-manager.js?v=20260913-v1"></script>
   <script src="./admin-stability-v3.js?v=20260828-maintenance-only"></script>
   <script src="./seo-inventory.js?v=20260929-sitemap-reasons"></script>
+  <script src="./readers.js?v=1"></script>
 </body>
 </html>

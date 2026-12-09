@@ -12,7 +12,7 @@
         "image": "latest"
       },
       "ios": {
-        "image": "latest"
+        "image": "sdk-57"
       }
     },
     "e2e-test": {
@@ -25,7 +25,7 @@
       },
       "ios": {
         "simulator": true,
-        "image": "latest"
+        "image": "sdk-57"
       }
     },
     "production": {
@@ -38,7 +38,7 @@
         "image": "latest"
       },
       "ios": {
-        "image": "latest"
+        "image": "sdk-57"
       }
     }
   },

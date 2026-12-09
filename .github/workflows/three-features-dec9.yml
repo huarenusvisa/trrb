@@ -1,0 +1,30 @@
+name: Three December 9 features
+on:
+  push:
+    branches: ['editorial/noe-2130573631923306645']
+    paths: ['.github/workflows/three-features-dec9.yml']
+permissions:
+  contents: read
+jobs:
+  article:
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          cat > editorial-revision/input.json <<'NEWS'
+          [{"id":"gold","title":"绿卡持有人申请入籍要等14个月？读懂高德曼引用的数字和移民局的两种统计口径","source_url":"https://x.com/danielsgoldman/status/2130310988675047657","sources":["https://egov.uscis.gov/processing-times/historic-pt","https://x.com/ReichlinMelnick/status/2128183881043976359","https://www.uscis.gov/n-400"],"content":"记者核对引述Aaron Reichlin-Melnick的American Immigration Council图（来源USCIS FY22 appropriations reporting requirements），横轴2022年11月至2026年10月，终点月平均约14个月。下降40%为被转帖作者主张，图未展示收件量，不自行认定比较期。USCIS历史全国中位数表2026财年至8月30日非军人7.4个月、2025财年5.6个月，不同时间及指标。解释绿卡申请入籍流程，非个案时限，不夸大议员政治判断。"},{"id":"seven","title":"东亚裔的收入和升学成绩，能说明他们在美国受到怎样的待遇？","source_url":"https://x.com/sevenbeyondcave/status/2130477595582193897","sources":["https://www.pewresearch.org/social-trends/fact-sheet/asian-americans-chinese-in-the-u-s/","https://www.pewresearch.org/short-reads/2025/05/01/key-facts-about-asians-in-the-us/","https://www.supremecourt.gov/opinions/22pdf/20-1199_hgdj.pdf"],"content":"原帖认为DEI容不下东亚裔，讨论为主观判断，分别核实可验证问题；Pew对2021-23美国社区调查统计，2023年华人户主家庭年收入中位数102800美元，是家庭口径，不能以横截面证明一代人赶超。区分东亚、全亚裔、出生地、家庭与个人，研究哈佛案判决不证明所有机构动机，也不推断犯罪率。"},{"id":"yim","title":"事发那天，他们还商量着换一辆大餐车：吴继明写给表哥梁杰财的告别","source_url":"https://x.com/yimingtalks/status/2130597413979394318","sources":["https://www.sina.cn/news/detail/5374261134362716.html","https://www.dotdotnews.com/a/202612/09/AP6b192368e4b076e7d5726b98.html","https://apnews.com/article/16a45ae71f458404233451efbe35f29b","https://apnews.com/article/938481103c649846969bd1b281ade301"],"content":"人物报道。以12月9日表弟吴继明的长文为主线：小餐车换大车是事发日两人商量的未来计划，没有完成交易；二舅想给护士苹果橙子、乞求表哥醒来道别都是表弟回忆，不能把请求写成医生给药或真的苏醒。朋友的歌让表弟哭了。重点写人物、生前经历、恩平和纽约家人、亲属掌握的具体情况、家属想获得的尊重和司法进展，不捏造对话、家庭经历、病情细节、录音或庭审结论。避免长文照抄或连续转译，不写大段采编方法。"}]
+          NEWS
+          node editorial-revision/revise.mjs ${{ matrix.index }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feature-${{ matrix.index }}
+          path: output/
+          retention-days: 2

@@ -9,6 +9,7 @@ on:
       - "scripts/china-hot-li-teacher-ingest*.mjs"
       - "scripts/china-editorial-update.test.mjs"
       - "scripts/news-automatic-review*.mjs"
+      - "scripts/news-assigned-china-batch*.mjs"
       - "scripts/news-editorial-support*.mjs"
       - "scripts/news-daily-acceptance.mjs"
       - ".github/workflows/seo-integrity.yml"

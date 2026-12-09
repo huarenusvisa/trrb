@@ -18,6 +18,7 @@ on:
       - 'scripts/news-short-copy-expand.mjs'
       - 'scripts/china-context-research.mjs'
       - 'scripts/news-editorial-policy.mjs'
+      - 'scripts/news-assigned-china-batch.mjs'
       - 'scripts/news-daily-acceptance.mjs'
       - 'scripts/news-editorial-support.mjs'
       - 'netlify/functions/_shared/news-freshness.js'

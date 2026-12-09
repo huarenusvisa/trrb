@@ -9,6 +9,7 @@ import './news-budget-preload.mjs';
 import {AUTOMATIC_REVIEW_VERSION,ROUTING_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
 import {compareNewsPriority,newsPriority} from './news-priority.mjs';
 import {SINGLE_SOURCE_REVIEW_VERSION,SINGLE_SOURCE_REVIEW_INSTRUCTIONS,singleSourcePolicyRecheckNeeded} from './news-single-source-review.mjs';
+import {ASSIGNED_CHINA_BATCH_VERSION,ASSIGNED_CHINA_BATCH_IDS,ASSIGNED_CHINA_BATCH_FROM,ASSIGNED_CHINA_BATCH_TO,assignedChinaBatchIdentity,assignedChinaBatchRetryEligible,assignedChinaBatchSourceAllowed,assignedChinaBatchAttempt,preserveAssignedChinaBatchState} from './news-assigned-china-batch.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFields, makeAttributionExplicit, publicAttributionText, primarySourceReviewSchema, preferredPublicationSource} from './news-attributed-report-policy.mjs';
 import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
 import {isBudgetDeferred} from './news-cost-model.mjs';
@@ -514,7 +515,7 @@ function externalId(tweetOrId) {
 }
 
 async function existingCandidate(tweet) {
-  const rows = await supabase("news_candidates", { query: { select: "id,decision,decision_reason,article_id,ai_payload,raw_payload,collected_at,updated_at", external_id: `eq.${externalId(tweet)}`, limit: "1" } });
+  const rows = await supabase("news_candidates", { query: { select: "id,pipeline,external_id,decision,decision_reason,article_id,ai_payload,raw_payload,collected_at,updated_at", external_id: `eq.${externalId(tweet)}`, limit: "1" } });
   return Array.isArray(rows) ? rows[0] || null : null;
 }
 
@@ -551,6 +552,7 @@ export function isProviderCreditFailure(error) {
 
 export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
   if (!candidate || !qualified?.accepted || candidate.ai_payload?.manual_editor_lock === true || candidate.ai_payload?.manual_override === true || candidate.ai_payload?.editor_rejected === true) return false;
+  if (assignedChinaBatchRetryEligible(candidate,now)) return true;
   if (candidate.decision === "processing" && candidate.ai_payload?.status === "batch_pending") {
     return !candidate.article_id && candidate.ai_payload?.quality_hold !== true
       && candidate.ai_payload?.manual_review_required !== true
@@ -705,7 +707,16 @@ async function reprocessableCandidates() {
     "ai_payload->>status": "eq.filtered", "ai_payload->>filter_reason": "eq.outside-china-hot",
     updated_at: `gte.${since}`, order: "collected_at.desc,id.desc", limit: String(Math.min(1000, MAX_FETCH * 10)),
   } });
-  return [...(Array.isArray(rows) ? rows : []), ...(Array.isArray(filtered) ? filtered : []), ...(Array.isArray(pending) ? pending : [])];
+  // Read the explicitly assigned original batch independently of the rolling
+  // feed. Intake age must not silently erase a publisher-requested review.
+  const assigned = await supabase("news_candidates", {query:{
+    select:"id,pipeline,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at,source_url,source_account,source_name",
+    pipeline:`eq.${PIPELINE}`, id:`in.(${ASSIGNED_CHINA_BATCH_IDS.join(',')})`,
+    collected_at:`gte.${ASSIGNED_CHINA_BATCH_FROM}`, and:`(collected_at.lte.${ASSIGNED_CHINA_BATCH_TO})`,
+    decision:"in.(failed,review_required,processing)", order:"collected_at.asc,id.asc", limit:"100",
+  }});
+  return [...new Map([...(Array.isArray(rows) ? rows : []), ...(Array.isArray(filtered) ? filtered : []),
+    ...(Array.isArray(pending) ? pending : []), ...(Array.isArray(assigned) ? assigned : [])].map(row=>[row.id,row])).values()];
 }
 
 export function tweetFromCandidate(row) {
@@ -723,6 +734,7 @@ export function tweetFromCandidate(row) {
     requires_editor_review: payload.requires_editor_review === true, source_links: payload.source_links || [], source_reference: payload.source_reference || "", source_level: payload.source_level || "", source_verified: Boolean(payload.source_verified),
     topic_key: payload.topic_key || (String(row.external_id || "").startsWith("x:ren-zhengfei:") ? REN_ZHENGFEI_TOPIC : "china"),
     external_id: row.external_id,
+    ...(assignedChinaBatchRetryEligible(row) ? {commissioned_candidate:{id:row.id,pipeline:row.pipeline,external_id:row.external_id,collected_at:row.collected_at},editorial_processing_requested:true} : {}),
   };
   const retained = row.ai_payload?.last_generated_draft;
   if (automaticReviewRecoveryEligible(row) && retained?.editorial_depth === 'standard'
@@ -769,8 +781,9 @@ async function createCandidate(tweet, qualified, pendingReason = "") {
 
 export async function patchCandidate(id, body) {
   if (DRY_RUN || !id) return;
-  const live=(await supabase("news_candidates",{query:{select:"id,updated_at,ai_payload",id:`eq.${id}`,limit:"1"}}))?.[0];
+  const live=(await supabase("news_candidates",{query:{select:"id,pipeline,external_id,collected_at,updated_at,ai_payload",id:`eq.${id}`,limit:"1"}}))?.[0];
   if (!live || live.ai_payload?.manual_editor_lock) return;
+  if (body.ai_payload) body={...body,ai_payload:preserveAssignedChinaBatchState(live,body.ai_payload)};
   if (body.ai_payload && live.ai_payload?.daily_depth_attempt) body={...body,ai_payload:{...body.ai_payload,daily_depth_attempt:live.ai_payload.daily_depth_attempt,daily_depth_article_id:live.ai_payload.daily_depth_article_id}};
   await supabase("news_candidates", { method: "PATCH", query: { id: `eq.${id}`, updated_at:`eq.${live.updated_at}` }, body: { ...body, updated_at: new Date().toISOString() }, prefer: "return=minimal" });
 }
@@ -902,7 +915,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
   }).some(item=>item.kind==="new_china_post_material");
   // Source identity triggers research and factual review, never a human-only veto.
   if (isHeadlineDigest(qualified.text)) throw qualityError("原文是多主题视频宣传标题，不能扩写为新闻");
-  if (!sourceWithinCollectionWindow(tweet.created_at)) throw qualityError("原始来源超过24小时，不再自动采编");
+  if (!assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate)) throw qualityError("原始来源超过24小时，不再自动采编");
   if (!tweet.context_research_attempted && (dailyDeep || politicalRisk || (!substantiveOriginal && (newsPriority(tweet).score >= 50 || requiresBackgroundResearch(qualified.text))))) {
     tweet.context_research_attempted = true;
     try {tweet.context_research = await researchEvent(qualified,tweet,{request,readJson,model:OPENAI_MODEL,key:process.env.OPENAI_API_KEY,bearer:bearerToken(),editorialDepth:mode === "standard" ? "standard" : "deep",forceCommission:dailyDeep});}
@@ -1299,6 +1312,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
     supporting_sources: tweet.context_research?.sources || [], risk_flags: ["unverified_public_claim"],
     metadata: {
       daily_deep_commission:article.daily_deep_commission === true,
+      ...(assignedChinaBatchIdentity(tweet.commissioned_candidate) ? {commissioned_candidate:tweet.commissioned_candidate,assigned_china_batch_version:ASSIGNED_CHINA_BATCH_VERSION} : {}),
       collection_source:{name:source.name,url:sourceUrl}, preferred_publication_source:primarySource,
       ...(newPostMaterial ? {freshness_basis:"new_china_post_material",original_material_posted_at:sourceCreatedAt} : {}),
       collector: PIPELINE, automatic_publish: true, manual_review_required: false, review_status: "auto_published",
@@ -1330,7 +1344,7 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
 }
 
 export async function buildEvidencePendingArticle(tweet,qualified,reason,time=new Date().toISOString()) {
-  if (!qualified?.accepted || !collectedArticleRoute(qualified.title,qualified.text) || !sourceWithinCollectionWindow(tweet.created_at) || isHeadlineDigest(qualified.text)) throw qualityError("待人工核查稿须有合格选题、近期来源和单一事件");
+  if (!qualified?.accepted || !collectedArticleRoute(qualified.title,qualified.text) || !assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate) || isHeadlineDigest(qualified.text)) throw qualityError("待人工核查稿须有合格选题、近期来源或指定批次和单一事件");
   // Complete an ordinary report using the existing bounded writer/research path.
   // Evidence may remain pending; raw collection text is never publication copy.
   let edited=tweet.generated_draft;
@@ -1382,7 +1396,8 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
 
 export async function publishArticle(body, prior = null) {
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
-  if (body.status === "published" && !sourceWithinCollectionWindow(body.source_created_at)) throw qualityError("原始来源已超过24小时，停止自动发布");
+  if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,
+    body.external_id && body.external_id===body.metadata?.commissioned_candidate?.external_id ? body.metadata.commissioned_candidate : null)) throw qualityError("原始来源已超过24小时，停止自动发布");
   if (body.status === "published" && body.metadata?.publication_scope === "topic_only") {
     const duplicate = duplicateArticle(body, await recentChinaArticles());
     if (duplicate && duplicate.id !== prior?.id) throw qualityError(`短讯去重未通过：同一事件已发布 ${duplicate.id}`);
@@ -1692,7 +1707,7 @@ export async function run() {
     const qualified = qualifyTweet(tweet);
     if (tweet.id && (exactReplay || shouldRetryCandidate(row, qualified))) tweetsById.set(String(tweet.id), { ...tweetsById.get(String(tweet.id)), ...tweet });
   }
-  const tweets = [...tweetsById.values()].filter(tweet=>exactReplay || sourceWithinCollectionWindow(tweet.created_at));
+  const tweets = [...tweetsById.values()].filter(tweet=>exactReplay || assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate));
   const recentArticles = await recentChinaArticles();
   const recentRenArticles = [];
   const results = [...replayResults];
@@ -1766,6 +1781,15 @@ export async function run() {
       const candidate = priorCandidate || await createCandidate(tweet, qualified);
       if (!DRY_RUN && !candidate?.id) throw new Error("未取得采编记录的保存确认");
       processingAttempts += 1;
+      if (assignedChinaBatchIdentity(tweet.commissioned_candidate) && !DRY_RUN) {
+        const live=(await supabase('news_candidates',{query:{select:'*',id:`eq.${candidate.id}`,limit:'1'}}))?.[0];
+        if (!assignedChinaBatchRetryEligible(live)) {results.push({tweetId:tweet.id,status:'assigned-candidate-changed'});continue;}
+        const claimed=await supabase('news_candidates',{method:'PATCH',query:{id:`eq.${live.id}`,updated_at:`eq.${live.updated_at}`,decision:`eq.${live.decision}`},
+          body:{updated_at:new Date().toISOString(),ai_payload:{...live.ai_payload,...assignedChinaBatchAttempt(live)}},prefer:'return=representation'});
+        if (!claimed?.length) {results.push({tweetId:tweet.id,status:'assigned-candidate-changed'});continue;}
+        candidate.ai_payload=claimed[0].ai_payload;
+        console.log(JSON.stringify({event:'assigned-china-batch-review',batch:ASSIGNED_CHINA_BATCH_VERSION,candidateId:live.id,tweetId:tweet.id}));
+      }
       if (exactReplay) {
         const claimed = await supabase("news_candidates", {method:"PATCH", query:{id:`eq.${candidate.id}`,
           updated_at:`eq.${candidate.updated_at}`, decision:`eq.${candidate.decision}`},

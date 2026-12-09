@@ -1,4 +1,6 @@
 import test from 'node:test';
+// Existing scheduled and CI review suites also run the single-source regressions.
+import './news-single-source-review.test.mjs';
 import assert from 'node:assert/strict';
 import {AUTOMATIC_REVIEW_VERSION,ROUTING_REVIEW_VERSION,automaticReviewRecoveryEligible} from './news-automatic-review.mjs';
 import {freshnessEvidenceOptions,selectedFreshnessEvidence,needsReviewRecheck} from './news-editorial-support.mjs';

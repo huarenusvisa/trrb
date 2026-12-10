@@ -269,3 +269,9 @@ test("人工发布仍要求登录权限、非空中文、图片旧闻确认并�
     assert.equal(writes.length, 0, "未满足发布条件时不得写入文章或更新候选状态");
   }
 });
+
+
+test('official long X post preserves note text rather than its short preview',()=>{
+ const candidate=buildCandidate({id:'note',text:'preview',note_tweet:{text:'Complete official source. '.repeat(40)}},{username:'realDonaldTrump'});
+ assert.equal(candidate.raw_text,'Complete official source. '.repeat(40).trim());
+});

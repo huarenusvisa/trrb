@@ -26,7 +26,7 @@ const results=await Promise.allSettled(requests.map(async([name,path])=>{
  }
  if(name==='hub'){assert.ok(text.includes('/a/'+target),'initial knowledge HTML exposes article');assert.ok(text.includes('编辑部移民知识解读'));}
  if(name==='community'){assert.ok(text.includes('/immigrate/#editorial-reading'));assert.ok(text.includes('/chinese-community/'));}
- if(name==='life'){assert.ok(text.includes('<h1>华人生活</h1>'));assert.ok(text.includes('parents-son-home-inheritance')||text.includes('c9e51f24-a8a5-4fd0-af88-2a8a77471a53'));}
+ if(name==='life'){assert.ok(text.includes('<h1>华人生活</h1>'));const reading=text.match(/<section[^>]*id="editorial-reading"[\s\S]*?<\/section>/)?.[0]||'';assert.match(reading,/<article>[\s\S]*?<h3><a href="\/a\/[0-9a-f-]{36}">[^<]+<\/a>/,'life exposes current editorial article cards');}
  if(name==='admin')assert.ok(text.includes('/article-taxonomy.js?v=20261130'));
  console.log('verified:',name,response.status);
 }));

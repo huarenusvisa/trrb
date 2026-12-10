@@ -3,6 +3,7 @@ import {composeDepthDraft} from './news-depth-compose.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import sourceClaims from '../netlify/functions/_shared/news-source-claims.js';
+import {xPostText,recoverAssignedFullText} from './news-x-fulltext.mjs';
 import publisherReview from '../netlify/functions/_shared/publisher-review-policy.js';
 import {inForwardScope,depthInstruction,logDepthOutcome} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
@@ -427,7 +428,7 @@ export async function collectLiTeacherPosts() {
   url.searchParams.set("query", `from:${SOURCE_HANDLE} -is:retweet -is:reply`);
   url.searchParams.set("max_results", "100");
   url.searchParams.set("start_time", new Date(Date.now() - LOOKBACK_HOURS * 3_600_000).toISOString());
-  url.searchParams.set("tweet.fields", "id,text,created_at,lang,public_metrics,possibly_sensitive,attachments,referenced_tweets");
+  url.searchParams.set("tweet.fields", "id,text,note_tweet,created_at,lang,public_metrics,possibly_sensitive,attachments,referenced_tweets");
   url.searchParams.set("expansions", "attachments.media_keys");
   url.searchParams.set("media.fields", "media_key,type,url,preview_image_url,width,height,duration_ms");
   const payload = await readJson(await request(url, { headers: { Authorization: `Bearer ${bearerToken()}`, Accept: "application/json" } }));
@@ -437,7 +438,7 @@ export async function collectLiTeacherPosts() {
     const id = cleanText(tweet?.id, 100);
     if (!id || seen.has(id)) return [];
     seen.add(id);
-    return [{ ...tweet, media: mediaFor(tweet, media), source_username: SOURCE_HANDLE, source_name: SOURCE_NAME, source_level: "priority_social" }];
+    return [{ ...tweet, text:xPostText(tweet), media: mediaFor(tweet, media), source_username: SOURCE_HANDLE, source_name: SOURCE_NAME, source_level: "priority_social" }];
   });
 }
 
@@ -746,7 +747,7 @@ export function tweetFromCandidate(row) {
     ...(assignedChinaBatchRetryEligible(row) ? {commissioned_candidate:{id:row.id,pipeline:row.pipeline,external_id:row.external_id,collected_at:row.collected_at},editorial_processing_requested:true} : {}),
   };
   const retained = row.ai_payload?.last_generated_draft;
-  if (automaticReviewRecoveryEligible(row) && retained?.editorial_depth === 'standard'
+  if (!(row.ai_payload?.assigned_full_text_recovered && row.ai_payload.assigned_full_text_recovered!==row.ai_payload.assigned_full_text_reviewed) && automaticReviewRecoveryEligible(row) && retained?.editorial_depth === 'standard'
     && retained.appears_old_news !== true && bodyCharacterCount(retained.content) >= 800
     && publicationReviewFields(retained).every(key=>retained.editorial_review?.[key]===true)
     && !politicalReviewReason(tweet)) {
@@ -1723,6 +1724,7 @@ export async function run() {
     try { collectedTweets = await collectXPosts(); }
     catch (error) { collectionError = error; }
     retryRows = (await reprocessableCandidates()).filter(inForwardScope);
+    if(!DRY_RUN) retryRows=await recoverAssignedFullText(retryRows,{request,readJson,rest:supabase,bearer:bearerToken(),max:MAX_FETCH});
   }
   const tweetsById = new Map(collectedTweets.map((tweet) => [String(tweet.id), tweet]));
   for (const row of retryRows) {

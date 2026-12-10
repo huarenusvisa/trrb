@@ -76,7 +76,7 @@
       const source = item.source_url ? `<a class="source-link" href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">查看原始来源</a>` : "";
       const articleAction = published
         ? `<a href="/article.html?id=${encodeURIComponent(item.article_id)}" target="_blank" rel="noopener">查看文章</a>`
-        : `<button data-pool-edit="${esc(item.id)}">编辑、核实与发布</button>`;
+        : `<button data-pool-edit="${esc(item.id)}">编辑、核实与发布</button><button data-pool-close="${esc(item.id)}">记录排除依据</button>`;
       return `<article class="china-hot-pool-item"><div><span class="tag">${esc(item.ai_payload?.manual_editor_lock ? "编辑已锁定" : decisionLabels[item.decision] || item.decision || "未处理")}</span><span class="tag">${esc(item.proposed_section || "待分流")}</span><time>${esc(timeOf(item))}</time><h4>${esc(titleOf(item))}</h4><p>${esc(String(summary).slice(0, 240))}</p><p class="pool-reason"><b>处理说明：</b>${esc(reason)}</p>${source}</div><div class="china-hot-pool-actions">${articleAction}<button data-pool-download="${esc(item.id)}">下载</button>${published ? `<button data-pool-action="take_down" data-pool-id="${esc(item.id)}">下架</button>` : ""}${takenDown ? `<button data-pool-action="restore" data-pool-id="${esc(item.id)}">恢复</button>` : ""}<button class="danger" data-pool-action="delete" data-pool-id="${esc(item.id)}">删除文章</button></div></article>`;
     }).join("") : "<div class=\"panel\">内容池暂时为空。</div>";
   }
@@ -84,7 +84,7 @@
   async function load() {
     el("china-hot-pool-message").textContent = "正在读取内容池…";
     try {
-      const data = await api({ action: "list" });
+      const data = await api({ action: "list", batch: el("china-pool-batch")?.value || "" });
       const terminal = new Set(["published", "rejected", "deleted", "duplicate", "legacy_archived"]);
       state.items = (data.items || []).filter((item) => !terminal.has(item.decision));
       render();
@@ -164,6 +164,18 @@
     }
     const dl = event.target.closest("[data-pool-download]");
     if (dl) download(state.items.find((item) => String(item.id) === dl.dataset.poolDownload));
+    const close = event.target.closest("[data-pool-close]");
+    if (close) {
+      const item = state.items.find(x => String(x.id) === close.dataset.poolClose);
+      const disposition = prompt("结案类型：duplicate（重复）、old_no_progress（旧闻无新进展）、unsupported（缺事实依据）");
+      if (!["duplicate", "old_no_progress", "unsupported"].includes(disposition)) return;
+      const reason = prompt("填写逐条核实结论和具体依据（保留原材料，不删除）：");
+      if (!reason) return;
+      const merged_url = disposition === "duplicate" ? prompt("已核验的合并去向公开网址：") : "";
+      close.disabled = true;
+      try { await api({ action: "close_review", id: item.id, updated_at: item.updated_at, disposition, reason, merged_url }); await load(); }
+      catch(error) { alert(error.message); close.disabled = false; }
+    }
     const edit = event.target.closest("[data-pool-edit]");
     if (edit) {edit.disabled=true;try{await openChinaEditor(edit.dataset.poolEdit);}catch(error){alert(error.message);}finally{edit.disabled=false;}}
     const action = event.target.closest("[data-pool-action]");
@@ -195,6 +207,7 @@
   });
   document.addEventListener("DOMContentLoaded", () => {
     el("refresh-china-hot-pool")?.addEventListener("click", load);
+    el("china-pool-batch")?.addEventListener("change", load);
     el("refresh-trump-x-pool")?.addEventListener("click", loadTrump);
     el("trump-editor-content")?.addEventListener("input", updateTrumpCount);
   });

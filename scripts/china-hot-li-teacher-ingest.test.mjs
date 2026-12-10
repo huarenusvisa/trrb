@@ -5,7 +5,7 @@ import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { articleFreshnessContext, chinaArticleFreshnessOptions, reviewNewChinaPostMaterial, polishChinaSourceLead, buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
+import { applyUnsupportedClaimReview, articleFreshnessContext, chinaArticleFreshnessOptions, reviewNewChinaPostMaterial, polishChinaSourceLead, buildBatchPendingCandidate, chinaBatchLimitReason, compareChinaQueue, recheckRetainedArticle, tweetFromCandidate, resolvePublicationRoute, recentPublishedArticlesForChrt, syncPublishedArticlesToChrt, isProviderCreditFailure, assertPublicationQuality, bodyCharacterCount, isHeadlineDigest, buildCandidate, buildChrtRecord, buildPublishedArticle, buildReviewDraft, containsBoilerplate, deriveDraftTitle, editorialTarget, formatNewsParagraphs, generateArticle, isThinSourceMaterial, isPureCommercialPromotion, qualifyTweet, requiresBackgroundResearch, shouldRetryCandidate, similarity, targetLength } from "./china-hot-li-teacher-ingest.mjs";
 
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
@@ -842,4 +842,12 @@ test("编辑描述具体难读段落；自动重写一遍后仍不通过则不�
   await assert.rejects(generateArticle(qualifyTweet(socialExamples[1]), {...socialExamples[1], created_at:chinaTweet.created_at,media:chinaTweet.media}),/可读性复核未通过.*首段堆术语/);
   assert.equal(writes,2);
   assert.equal(reviews,2);
+});
+
+
+test('an unsupported sentence overrides a contradictory passing factual verdict',()=>{
+ const result=applyUnsupportedClaimReview({grounded:true,unsupported_claims:['相关部门已开启冬季特别接访服务。'],reason:'通过'});
+ assert.equal(result.grounded,false);
+ assert.match(result.reason,/冬季特别接访/);
+ assert.equal(applyUnsupportedClaimReview({grounded:false,unsupported_claims:[]}).grounded,false);
 });

@@ -24,3 +24,11 @@ test('automatic safety hold preserves the URL/first publication and cannot edit 
  assert.equal(policy.mayHoldAutomaticPublication({...prior,content:'编辑修改过的内容'}),false);
  assert.throws(()=>policy.automaticPublicationHold({...prior,metadata:{...prior.metadata,manual_editor_lock:true}},'不覆盖'));
 });
+
+
+test('a passing model cannot invent an analyst; retrieved named analysis remains usable',()=>{
+ const article={title:'设备安装项目引来制裁警告',content:'分析人士指出，设备安装将显著提高该厂军工产能。',editorial_review:{grounded:true}};
+ assert.ok(policy.sourceClaimErrors(article,{source:'报道说设备最终用途无法确定。'}).some(x=>x.includes('分析人士')));
+ assert.deepEqual(policy.sourceClaimErrors({...article,content:'分析人士指出，部分发动机具有军民两用性质。'},
+   {source:'路透社采访的分析人士指出，部分发动机具有军民两用性质。'}),[]);
+});

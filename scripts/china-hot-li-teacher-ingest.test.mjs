@@ -817,12 +817,13 @@ test('最高层权力报道须由两家独立事实来源共同支持或有官�
   assert.equal(buildPublishedArticle(officialTweet,qualifyTweet(officialTweet),{...article,editorial_review:{...editorial_review,independent_sources:false}}).status,'published');
 });
 
-test("中国报道缺失或未通过可读性评价时不放行，其他路由不受影响", async()=>{
+test("中国报道与美国时政均要求明确通过可读性评价", async()=>{
   const {chinaReaderFlowPassed}=await import("./china-hot-li-teacher-ingest.mjs");
   assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{grounded:true}}),false);
   assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{reader_flow_ok:false,reader_flow_issue:"先出现一串拍品编号，导语未讲撤拍"}}),false);
   assert.equal(chinaReaderFlowPassed({route:"china"},{editorial_review:{reader_flow_ok:true}}),true);
-  assert.equal(chinaReaderFlowPassed({route:"us-politics"},{editorial_review:{}}),true);
+  assert.equal(chinaReaderFlowPassed({route:"us-politics"},{editorial_review:{}}),false);
+  assert.equal(chinaReaderFlowPassed({route:"us-politics"},{editorial_review:{reader_flow_ok:true}}),true);
 });
 
 test("编辑描述具体难读段落；自动重写一遍后仍不通过则不发", async t=>{

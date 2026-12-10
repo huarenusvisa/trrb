@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const VERSION = 'source-bound-claims-20261129-v1';
+const VERSION = 'source-bound-claims-20261210-v2';
 
 function sourceClaimErrors(article, {source = '', research = '', imageText = ''} = {}) {
   const title = String(article?.title || ''), content = String(article?.content || '');
@@ -11,12 +11,22 @@ function sourceClaimErrors(article, {source = '', research = '', imageText = ''}
     if (!/未.{0,5}(?:证实|證實|核实|核實)|网传|網傳|据称|據稱|声称|聲稱/.test(content.slice(0,300))) errors.push('未证实说法须在导语准确标明性质与证据缺口');
   }
   const attributionFamilies = [
+    [/(?:社会各界|社會各界|公众|公眾|外界).{0,8}(?:密切关注|密切關注|期待|期盼|普遍认为|普遍認為)/, /(?:社会各界|社會各界|公众|公眾|外界).{0,12}(?:关注|關注|期待|期盼|认为|認為)/, '概括公众反应'],
     [/(?:分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家).{0,12}(?:指出|表示|认为|認為|称|稱)/, /分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家|\banalysts?\b|\bexperts?\b/i, '专家或分析人士发言'],
     [/据知情人士|據知情人士|知情人士透露/, /知情人士|匿名(?:官员|官員|人士)|\b(?:insider|anonymous|people familiar)\b/i, '知情人士'],
     [/(?:受害者|当事人|死者|被捕者)?家属.{0,12}(?:表示|谴责|譴責|要求|透露|称|說)/, /家属|家屬|\bfamil(?:y|ies)\b/i, '家属发言'],
     [/(?:维权|維權|人权|人權)组织.{0,12}(?:表示|谴责|譴責|要求|呼吁|呼籲)/, /(?:维权|維權|人权|人權)组织|rights (?:group|organization)/i, '组织回应'],
   ];
   for (const [claim, support, label] of attributionFamilies) if (claim.test(content) && !support.test(evidence)) errors.push(`输入材料未提供${label}，不得补造`);
+  // Compare substantial paragraphs, rather than punctuation counts. A repeated
+  // quotation plus a new fact is allowed; wholesale restatement cannot fill 800.
+  const paragraphs=content.split(/\n\s*\n/).map(x=>x.replace(/[^\p{Script=Han}0-9A-Za-z]/gu,'')).filter(x=>x.length>=80);
+  const grams=x=>new Set(Array.from({length:Math.max(0,x.length-4)},(_,i)=>x.slice(i,i+5)));
+  for(let i=0;i<paragraphs.length;i++)for(let j=0;j<i;j++){
+    const a=grams(paragraphs[i]),b=grams(paragraphs[j]);
+    const common=[...a].filter(x=>b.has(x)).length;
+    if(common>=45 && common/Math.min(a.size,b.size)>=0.58){errors.push('正文两段大幅重复同一文字，须合并并补充有据新信息，不能重复凑800字');i=paragraphs.length;break;}
+  }
   return errors;
 }
 

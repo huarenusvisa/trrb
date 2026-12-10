@@ -32,3 +32,12 @@ test('a passing model cannot invent an analyst; retrieved named analysis remains
  assert.deepEqual(policy.sourceClaimErrors({...article,content:'分析人士指出，部分发动机具有军民两用性质。'},
    {source:'路透社采访的分析人士指出，部分发动机具有军民两用性质。'}),[]);
 });
+
+
+test('large paragraph restatements and invented collective reactions cannot fill copy',()=>{
+ const p='班级通知要求同学参加爱心捐款，最低金额为8元，累计捐满100元可以获得证书。款项须在当天下午5时前交给寝室长，然后由寝室长统一汇总并上交。另有教材费50元，相关学生被要求在缴费后发送截图，学生因此质疑这些项目是否真正自愿。';
+ assert.ok(policy.sourceClaimErrors({content:p+'\n\n此外，'+p},{source:p}).some(x=>x.includes('重复')));
+ assert.deepEqual(policy.sourceClaimErrors({content:p+'\n\n校方次日答复称已停止此次募捐，并将向学生逐一退还款项。'},{source:p}),[]);
+ assert.ok(policy.sourceClaimErrors({content:'社会各界密切关注此事，公众期待主管部门调查。'},{source:p}).some(x=>x.includes('公众反应')));
+ assert.deepEqual(policy.sourceClaimErrors({content:'学生在帖文中希望学校答复。'},{source:p}),[]);
+});

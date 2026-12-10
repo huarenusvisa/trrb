@@ -852,3 +852,12 @@ test('an unsupported sentence overrides a contradictory passing factual verdict'
  assert.match(result.reason,/冬季特别接访/);
  assert.equal(applyUnsupportedClaimReview({grounded:false,unsupported_claims:[]}).grounded,false);
 });
+
+
+test('Chinese appointment reports retain political classification for short and English originals',async()=>{
+ const {primaryPublicationSection}=await import('./china-hot-li-teacher-ingest.mjs');
+ assert.equal(primaryPublicationSection('china',{title:'巴特尔任自然资源部党组书记',summary:'海南常务副省长巴特尔接替刘国洪。'},{text:'海南副省长巴特尔接替刘国洪，出任自然资源部中共党组书记。'}),'中国政治');
+ assert.equal(primaryPublicationSection('china',{title:'张国清兼任上海市委书记',summary:'上海宣布人事任命。'},{text:"China has replaced Chen Jining, the ruling communist party's top official in Shanghai, two weeks after the anti-graft watchdog put him under investigation."}),'中国政治');
+ assert.equal(primaryPublicationSection('china',{title:'高校要求学生捐款',summary:'学生质疑教材费。'},{text:'学生在帖子中提到市委两个字。'}),'中国热门头条');
+ assert.equal(primaryPublicationSection('us-politics',{title:'美国议员评论上海任命'},{text:'议员谈中国人事'}),'美国时政');
+});

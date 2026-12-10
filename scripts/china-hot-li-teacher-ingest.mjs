@@ -201,8 +201,11 @@ export function primaryPublicationSection(route, article, source = article) {
   const governmentEvent = row => {
     if (isChinaPolitical(row)) return true;
     const lead = `${row?.title || ''} ${String(row?.summary || row?.text || '').slice(0, 300)}`;
-    return /纪委|紀委|监委|監委|县委|縣委|市委|省委|乡党委|鄉黨委|县政府|縣政府|市政府|省政府|人大常委会|人大常委會|检察院|檢察院|政法委/.test(lead)
-      && /任命|任免|免职|免職|调任|調任|履新|撤职|撤職|纪律审查|紀律審查|监察调查|監察調查|受贿|受賄|巡视|巡視|问责|問責|机构调整|機構調整|财政预算|財政預算|预算执行|預算執行/.test(lead);
+    const chinese = /纪委|紀委|监委|監委|县委|縣委|市委|省委|乡党委|鄉黨委|县政府|縣政府|市政府|省政府|党组|黨組|副省长|副省長|人大常委会|人大常委會|检察院|檢察院|政法委/.test(lead)
+      && /任命|任免|免职|免職|调任|調任|履新|兼任|接替|出任|被查|撤职|撤職|纪律审查|紀律審查|审查调查|審查調查|监察调查|監察調查|受贿|受賄|巡视|巡視|问责|問責|机构调整|機構調整|财政预算|財政預算|预算执行|預算執行/.test(lead);
+    const english = /\b(?:China|Chinese)\b/i.test(lead) && /communist party|party (?:chief|secretary|official)|anti-graft|ministry|provincial governor/i.test(lead)
+      && /appoint|replace|remov|investigat|resign|succeed/i.test(lead);
+    return chinese || english;
   };
   // The source and reviewed copy must both support the political subject.
   // Topic membership alone never migrates an already published article.

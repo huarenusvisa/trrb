@@ -3,8 +3,25 @@
   "source": "Supreme Court of the United States",
   "sourceUrl": "https://www.supremecourt.gov/opinions/slipopinion/26",
   "termYear": 2026,
-  "recordCount": 70,
+  "recordCount": 71,
   "records": [
+    {
+      "source": "SCOTUS",
+      "sourceType": "slip_opinion",
+      "issuingBody": "Supreme Court of the United States",
+      "termYear": 2026,
+      "releaseNo": "3",
+      "publicationDate": "2026-12-09",
+      "docket": "25-459",
+      "caseName": "Salazar v. Paramount Global",
+      "justice": "NG",
+      "officialCitation": "610/1",
+      "officialUrl": "https://www.supremecourt.gov/opinions/26pdf/25-459_2d83.pdf",
+      "officialPdfUrl": "https://www.supremecourt.gov/opinions/26pdf/25-459_2d83.pdf",
+      "precedentialStatus": "opinion_of_the_court",
+      "jurisdiction": "United States",
+      "revisions": []
+    },
     {
       "source": "SCOTUS",
       "sourceType": "slip_opinion",
@@ -16,8 +33,8 @@
       "caseName": "Mullin v. Friends of the Ruidosa Church",
       "justice": "PC",
       "officialCitation": "610 U.S. 7",
-      "officialUrl": "https://www.supremecourt.gov/opinions/26pdf/610us1r02_g3bi.pdf",
-      "officialPdfUrl": "https://www.supremecourt.gov/opinions/26pdf/610us1r02_g3bi.pdf",
+      "officialUrl": "https://www.supremecourt.gov/opinions/26pdf/26a560_onkq.pdf",
+      "officialPdfUrl": "https://www.supremecourt.gov/opinions/26pdf/26a560_onkq.pdf",
       "precedentialStatus": "opinion_of_the_court",
       "jurisdiction": "United States",
       "revisions": []
@@ -33,8 +50,8 @@
       "caseName": "FCC v. Brown",
       "justice": "PC",
       "officialCitation": "610 U.S. 1",
-      "officialUrl": "https://www.supremecourt.gov/opinions/26pdf/610us1r01_gebh.pdf",
-      "officialPdfUrl": "https://www.supremecourt.gov/opinions/26pdf/610us1r01_gebh.pdf",
+      "officialUrl": "https://www.supremecourt.gov/opinions/26pdf/26a476_k537.pdf",
+      "officialPdfUrl": "https://www.supremecourt.gov/opinions/26pdf/26a476_k537.pdf",
       "precedentialStatus": "opinion_of_the_court",
       "jurisdiction": "United States",
       "revisions": []

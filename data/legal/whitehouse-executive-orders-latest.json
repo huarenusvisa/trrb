@@ -1,10 +1,19 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T21:29:41.000Z",
+  "generatedAt": "2026-12-10T04:08:38.312Z",
   "scope": "Official White House Executive Orders; source text retained as authoritative reference.",
   "source": "https://www.whitehouse.gov/presidential-actions/executive-orders/",
   "count": 8,
   "orders": [
+    {
+      "authorityType": "Executive Order",
+      "issuer": "President of the United States",
+      "executiveOrderNumber": "14440",
+      "title": "RENAMING GEOGRAPHIC FEATURES IN THE STATE OF CALIFORNIA TO PRESERVE THE LEGACY OF AMERICAN ICON JOHN WAYNE",
+      "date": "December 4, 2026",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/renaming-geographic-features-in-the-state-of-california-to-preserve-the-legacy-of-american-icon-john-wayne-5f4c/",
+      "source": "The White House"
+    },
     {
       "authorityType": "Executive Order",
       "issuer": "President of the United States",
@@ -66,15 +75,6 @@
       "title": "STREAMLINING ACCESS TO GOVERNMENT SERVICES THROUGH AMERICA.GOV",
       "date": "September 29, 2026",
       "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/09/streamlining-access-to-government-services-through-america-gov/",
-      "source": "The White House"
-    },
-    {
-      "authorityType": "Executive Order",
-      "issuer": "President of the United States",
-      "executiveOrderNumber": "14430",
-      "title": "RESTORING AMERICAN SALTWATER ANGLING AND RECREATION",
-      "date": "September 17, 2026",
-      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/09/restoring-american-saltwater-angling-and-recreation/",
       "source": "The White House"
     }
   ]

@@ -84,3 +84,13 @@ test('PostgreSQL serialization removes NUL and repairs lone surrogates, preservi
   try { assert.deepEqual(await supabase('articles',{method:'POST',body:original}),[{id:'saved'}]); }
   finally { if(savedUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=savedUrl; }
 });
+
+
+test('fixable assigned copy re-enters with a cooldown and a strict attempt ceiling',()=>{
+  const attempted={...row,decision_reason:'正文不足800字，须补采后重新写作',
+    ai_payload:{...row.ai_payload,...assignedChinaBatchAttempt(row),status:'review_required'}};
+  assert.equal(assignedChinaBatchRetryEligible(attempted,now),true);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,updated_at:new Date(now-60_000).toISOString()},now),false);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,ai_payload:{...attempted.ai_payload,assigned_china_batch_attempts:3}},now),false);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,decision_reason:'严重个人指控缺少可靠事实'},now),false);
+});

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09T00:06:38.658Z",
+  "generatedAt": "2026-12-10T04:08:57.574Z",
   "node": "2 统一法律数据库自动重建与版本同步",
-  "datasetVersion": "11e9990caaea69165ea5f3becb073dbd29ebd1f2e19438174cfd159d70d65289",
-  "count": 723,
+  "datasetVersion": "6a68eec1d150fbff811d2a29f6154575376670f7734cf2ec3e7a1a3f3f5cedbc",
+  "count": 724,
   "expectedCounts": {
-    "SCOTUS": 70,
+    "SCOTUS": 71,
     "US_CIRCUIT": 412,
     "BIA": 183,
     "WHITE_HOUSE": 8,
@@ -13,7 +13,7 @@
   "actualCounts": {
     "BIA": 183,
     "FEDERAL_REGISTER": 50,
-    "SCOTUS": 70,
+    "SCOTUS": 71,
     "US_CIRCUIT": 412,
     "WHITE_HOUSE": 8
   },
@@ -26,12 +26,12 @@
     {
       "ok": true,
       "label": "all five legal source systems represented",
-      "detail": "{\"BIA\":183,\"FEDERAL_REGISTER\":50,\"SCOTUS\":70,\"US_CIRCUIT\":412,\"WHITE_HOUSE\":8}"
+      "detail": "{\"BIA\":183,\"FEDERAL_REGISTER\":50,\"SCOTUS\":71,\"US_CIRCUIT\":412,\"WHITE_HOUSE\":8}"
     },
     {
       "ok": true,
       "label": "SCOTUS synchronized into unified database",
-      "detail": "source=70; unified=70"
+      "detail": "source=71; unified=71"
     },
     {
       "ok": true,
@@ -56,27 +56,27 @@
     {
       "ok": true,
       "label": "unified count metadata matches records",
-      "detail": "metadata=723; records=723"
+      "detail": "metadata=724; records=724"
     },
     {
       "ok": true,
       "label": "unified database rebuilt from current source snapshots",
-      "detail": "expected=723; actual=723"
+      "detail": "expected=724; actual=724"
     },
     {
       "ok": true,
       "label": "source keys remain unique",
-      "detail": "unique=723; records=723"
+      "detail": "unique=724; records=724"
     },
     {
       "ok": true,
       "label": "record IDs remain unique",
-      "detail": "unique=723; records=723"
+      "detail": "unique=724; records=724"
     },
     {
       "ok": true,
       "label": "dataset version matches normalized current records",
-      "detail": "11e9990caaea69165ea5f3becb073dbd29ebd1f2e19438174cfd159d70d65289"
+      "detail": "6a68eec1d150fbff811d2a29f6154575376670f7734cf2ec3e7a1a3f3f5cedbc"
     },
     {
       "ok": true,

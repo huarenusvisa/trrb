@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ASSIGNED_CHINA_BATCH_VERSION,assignedChinaBatchIdentity,assignedChinaBatchRetryEligible,assignedChinaBatchSourceAllowed,assignedChinaBatchAttempt,preserveAssignedChinaBatchState} from './news-assigned-china-batch.mjs';
-import {shouldRetryCandidate,tweetFromCandidate,buildPublishedArticle,chinaBatchLimitReason} from './china-hot-li-teacher-ingest.mjs';
+import {ASSIGNED_CHINA_BATCH_VERSION,assignedChinaBatchIdentity,assignedChinaBatchRetryEligible,assignedChinaBatchSourceAllowed,assignedChinaBatchAttempt,assignedChinaBatchReviewTime,preserveAssignedChinaBatchState} from './news-assigned-china-batch.mjs';
+import {shouldRetryCandidate,tweetFromCandidate,buildPublishedArticle,chinaBatchLimitReason,articleFreshnessContext,postgresJson,cleanText,supabase} from './china-hot-li-teacher-ingest.mjs';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
 
 const now=Date.parse('2026-12-09T22:00:00Z');
@@ -56,4 +56,41 @@ test('assignment does not approve old events, fabricate progress or change fresh
   const article={title:'纽约地铁遇袭案件出现新进展',content:'新闻材料。'.repeat(220),editorial_depth:'standard',appears_old_news:false,editorial_review:review};
   assert.throws(()=>buildPublishedArticle(tweet,{accepted:true,route:'china',text:row.raw_text},article),/时效证据不足/);
   assert.deepEqual(article.editorial_review,review);
+});
+
+
+test('assigned completion preserves the intake news window, without refreshing old events',()=>{
+  const tweet=tweetFromCandidate(row);
+  const context=articleFreshnessContext(tweet,{text:'12月8日，纽约地铁遇袭案件出现新的公开进展。'});
+  const review={freshness_event_date:'2026-12-08T07:00:00Z',freshness_quote:'12月8日，纽约地铁遇袭案件出现新的公开进展。',freshness_source_url:'https://x.com/i/web/status/2130197094623547891'};
+  assert.equal(context.now,Date.parse(row.collected_at));
+  assert.equal(freshness.reviewFreshness(review,context),true);
+  assert.equal(freshness.reviewFreshness({...review,freshness_event_date:'2026-12-06T07:00:00Z'},context),false);
+  assert.equal(assignedChinaBatchReviewTime({...row,external_id:'x:wrong:1'},now),now);
+  assert.equal(tweet.created_at,row.raw_payload.source_created_at);
+});
+
+test('PostgreSQL serialization removes NUL and repairs lone surrogates, preserving Chinese and emoji',async t=>{
+  const original={content:'中文\u0000内容😀\ud800',metadata:{source:'原\u0000文',literal:'\\u0000'}};
+  assert.deepEqual(JSON.parse(postgresJson(original)),{content:'中文内容😀�',metadata:{source:'原文',literal:'\\u0000'}});
+  assert.equal(cleanText(original.content),'中文内容😀�');
+  assert.equal(original.content.includes('\u0000'),true);
+  t.mock.method(globalThis,'fetch',async (_url,options)=>{
+    assert.equal(options.body,postgresJson(original));
+    return Response.json([{id:'saved'}]);
+  });
+  const savedUrl=process.env.SUPABASE_URL;
+  process.env.SUPABASE_URL='https://example.supabase.co';
+  try { assert.deepEqual(await supabase('articles',{method:'POST',body:original}),[{id:'saved'}]); }
+  finally { if(savedUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=savedUrl; }
+});
+
+
+test('fixable assigned copy re-enters with a cooldown and a strict attempt ceiling',()=>{
+  const attempted={...row,decision_reason:'正文不足800字，须补采后重新写作',
+    ai_payload:{...row.ai_payload,...assignedChinaBatchAttempt(row),status:'review_required'}};
+  assert.equal(assignedChinaBatchRetryEligible(attempted,now),true);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,updated_at:new Date(now-60_000).toISOString()},now),false);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,ai_payload:{...attempted.ai_payload,assigned_china_batch_attempts:3}},now),false);
+  assert.equal(assignedChinaBatchRetryEligible({...attempted,decision_reason:'严重个人指控缺少可靠事实'},now),false);
 });

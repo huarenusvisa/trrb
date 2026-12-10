@@ -2,7 +2,7 @@ import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
 
 // The publisher explicitly commissioned these saved materials after intake.
 // This permits another editorial pass, never a factual or freshness approval.
-export const ASSIGNED_CHINA_BATCH_VERSION = 'china-81-20261208-review-v1';
+export const ASSIGNED_CHINA_BATCH_VERSION = 'china-81-20261208-review-v2';
 export const ASSIGNED_CHINA_BATCH_FROM = '2026-12-08T05:00:00Z';
 export const ASSIGNED_CHINA_BATCH_TO = '2026-12-08T19:39:08.619Z';
 export const ASSIGNED_CHINA_BATCH_IDS = Object.freeze([8517,8518,8519,8520,8521,8522,8523,8524,8525,8526,8527,8528,8529,8530,8531,8532,8533,8534,8535,8536,8537,8538,8539,8540,8541,8542,8543,8544,8545,8546,8547,8548,8549,8550,8551,8552,8553,8554,8555,8556,8557,8558,8559,8560,8561,8562,8563,8564,8565,8566,8567,8568,8569,8570,8571,8572,8573,8574,8575,8576,8577,8578,8579,8580,8581,8582,8583,8584,8585,8586,8587,8588,8589,8590,8591,8592,8593,8594,8595,8596,8597]);
@@ -22,9 +22,11 @@ export function assignedChinaBatchRetryEligible(row, now = Date.now()) {
   if (!assignedChinaBatchIdentity(row) || !['processing','failed','review_required'].includes(row.decision)
     || p.manual_editor_lock || p.manual_override || p.editor_rejected) return false;
   if (p.assigned_china_batch_version !== ASSIGNED_CHINA_BATCH_VERSION) return true;
-  // A transient failure may retry within the existing attempt budget; a completed
-  // editorial rejection waits for an editor instead of consuming repeated calls.
-  return row.decision === 'failed' && p.status === 'technical_retry_scheduled'
+  // Fixable copy defects re-enter the writer with the actual review feedback.
+  // Unsubstantiated claims and unresolved age evidence cannot spin indefinitely.
+  const fixableCopy = row.decision === 'review_required'
+    && /正文不足800|未达到800|归因|标题不得|可读性|栏目不一致|新闻主体无法分类/.test(row.decision_reason || '');
+  return (fixableCopy || (row.decision === 'failed' && p.status === 'technical_retry_scheduled'))
     && Number(p.assigned_china_batch_attempts || 0) < 3
     && now - Date.parse(row.updated_at) >= 65 * 60_000;
 }
@@ -45,4 +47,11 @@ export function preserveAssignedChinaBatchState(live, next) {
     assigned_china_batch_version:p.assigned_china_batch_version,
     assigned_china_batch_attempts:p.assigned_china_batch_attempts,
   } : {})};
+}
+
+// A publisher-requested delayed completion evaluates the original news window
+// at intake, without altering the event, source or publication dates. No other
+// batch can opt into this exception by setting a free-form flag.
+export function assignedChinaBatchReviewTime(identity, now = Date.now()) {
+  return assignedChinaBatchIdentity(identity) ? Math.min(now, Date.parse(identity.collected_at)) : now;
 }

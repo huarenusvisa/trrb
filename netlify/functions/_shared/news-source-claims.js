@@ -11,6 +11,7 @@ function sourceClaimErrors(article, {source = '', research = '', imageText = ''}
     if (!/未.{0,5}(?:证实|證實|核实|核實)|网传|網傳|据称|據稱|声称|聲稱/.test(content.slice(0,300))) errors.push('未证实说法须在导语准确标明性质与证据缺口');
   }
   const attributionFamilies = [
+    [/(?:分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家).{0,12}(?:指出|表示|认为|認為|称|稱)/, /分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家|\banalysts?\b|\bexperts?\b/i, '专家或分析人士发言'],
     [/据知情人士|據知情人士|知情人士透露/, /知情人士|匿名(?:官员|官員|人士)|\b(?:insider|anonymous|people familiar)\b/i, '知情人士'],
     [/(?:受害者|当事人|死者|被捕者)?家属.{0,12}(?:表示|谴责|譴責|要求|透露|称|說)/, /家属|家屬|\bfamil(?:y|ies)\b/i, '家属发言'],
     [/(?:维权|維權|人权|人權)组织.{0,12}(?:表示|谴责|譴責|要求|呼吁|呼籲)/, /(?:维权|維權|人权|人權)组织|rights (?:group|organization)/i, '组织回应'],

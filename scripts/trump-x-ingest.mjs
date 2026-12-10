@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
+import {xPostText} from "./news-x-fulltext.mjs";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
@@ -34,13 +35,13 @@ function mediaFrom(tweet, includes) { const byKey = new Map((includes?.media || 
 function visualInputs(media) { const seen = new Set(); return (Array.isArray(media) ? media : []).flatMap((item) => { const url = clean(item?.url || item?.preview_image_url, 2_000); if (!/^https:\/\//i.test(url) || seen.has(url)) return []; seen.add(url); return [{ type: "input_image", image_url: url, detail: "high" }]; }).slice(0, 4); }
 
 export function buildCandidate(tweet, author = {}, media = [], collectedAt = new Date().toISOString()) {
-  const id = clean(tweet?.id, 100); const username = clean(author?.username || "unknown", 100).replace(/^@/, ""); const text = clean(tweet?.text); const target = targetLength(text);
+  const id = clean(tweet?.id, 100); const username = clean(author?.username || "unknown", 100).replace(/^@/, ""); const text = clean(xPostText(tweet)); const target = targetLength(text);
   return { external_id: `x:trump:${id}`, pipeline: PIPELINE, source_url: username === "unknown" ? `https://x.com/i/web/status/${id}` : `https://x.com/${encodeURIComponent(username)}/status/${id}`, source_account: `@${username}`, source_name: clean(author?.name || username, 200), source_level: isOfficialTrumpAccount(username) ? "official" : author?.verified ? "verified_social" : "social_monitor", raw_text: text, raw_payload: { tweet_id: id, source_created_at: tweet?.created_at || collectedAt, lang: tweet?.lang || "", public_metrics: tweet?.public_metrics || {}, author: { id: author?.id || "", username, name: author?.name || "", verified: Boolean(author?.verified) }, media }, ai_payload: { status: "queued_for_chinese_edit", proposed_title: clean(sourceText(text), 120), topic_key: "trump", target_min_chars: target.min, target_max_chars: target.max, source_character_count: sourceText(text).length, translation_required: true, image_reading_required: media.length > 0, official_source: isOfficialTrumpAccount(username) }, proposed_section: "特朗普专题", confidence: 80, decision: "processing", decision_reason: "特朗普X资讯，正在自动翻译、读图、查重并编辑中文稿", collected_at: collectedAt, created_at: collectedAt, updated_at: collectedAt };
 }
 
 function xHeaders() { return { Authorization: `Bearer ${process.env.X_BEARER_TOKEN}` }; }
 function addTweetFields(url, includeAuthor = true) {
-  url.searchParams.set("tweet.fields", "id,text,author_id,created_at,lang,public_metrics,possibly_sensitive,attachments,conversation_id,referenced_tweets");
+  url.searchParams.set("tweet.fields", "id,text,note_tweet,author_id,created_at,lang,public_metrics,possibly_sensitive,attachments,conversation_id,referenced_tweets");
   url.searchParams.set("expansions", includeAuthor ? "author_id,attachments.media_keys" : "attachments.media_keys");
   if (includeAuthor) url.searchParams.set("user.fields", "id,name,username,verified,public_metrics");
   url.searchParams.set("media.fields", "media_key,type,url,preview_image_url,width,height,duration_ms,variants");

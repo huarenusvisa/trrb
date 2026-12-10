@@ -1815,7 +1815,9 @@ export async function run() {
         ...(candidate?.ai_payload?.status === "batch_pending" ? {ai_payload:{...candidate.ai_payload, status:"queued"}} : {}) });
       console.log(JSON.stringify({event:"processing", tweetId:tweet.id, attempt:processingAttempts, version:PROCESSING_VERSION}));
       try {
-        const generated = await recheckRetainedArticle(qualified,tweet) || await generateArticle(qualified, tweet);
+        const repairDraft=assignedChinaBatchIdentity(tweet.commissioned_candidate) && candidate.ai_payload?.last_generated_draft
+          ? {...candidate.ai_payload.last_generated_draft,rewrite_reason:`逐项修复上次退回问题：${candidate.decision_reason || ""}。不得为了通过复核编造、删除关键事实或降低字数。`} : null;
+        const generated = await recheckRetainedArticle(qualified,tweet) || await generateArticle(qualified, tweet, 0, repairDraft);
         if (generated.appears_old_news) {
           counters.filtered += 1;
           await retainForAutomatedReview(candidate,tweet,`时效复核待处理：${generated.old_news_reason || "未取得新进展依据"}`,{quality_hold:true});

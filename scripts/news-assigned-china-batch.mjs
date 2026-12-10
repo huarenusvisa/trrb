@@ -21,6 +21,7 @@ export function assignedChinaBatchRetryEligible(row, now = Date.now()) {
   const p = row?.ai_payload || {};
   if (!assignedChinaBatchIdentity(row) || !['processing','failed','review_required'].includes(row.decision)
     || p.manual_editor_lock || p.manual_override || p.editor_rejected) return false;
+  if (p.assigned_full_text_recovered && p.assigned_full_text_recovered !== p.assigned_full_text_reviewed) return true;
   if (p.assigned_china_batch_version !== ASSIGNED_CHINA_BATCH_VERSION) return true;
   // Fixable copy defects re-enter the writer with the actual review feedback.
   // Unsubstantiated claims and unresolved age evidence cannot spin indefinitely.
@@ -36,14 +37,14 @@ export function assignedChinaBatchSourceAllowed(sourceDate, identity, now = Date
 }
 
 export function assignedChinaBatchAttempt(row) {
-  return {assigned_china_batch_version: ASSIGNED_CHINA_BATCH_VERSION,
+  return {...(row.ai_payload?.assigned_full_text_recovered ? {assigned_full_text_reviewed:row.ai_payload.assigned_full_text_recovered} : {}), assigned_china_batch_version: ASSIGNED_CHINA_BATCH_VERSION,
     assigned_china_batch_attempts: Number(row?.ai_payload?.assigned_china_batch_attempts || 0) + 1};
 }
 
 export function preserveAssignedChinaBatchState(live, next) {
   if (!next || !assignedChinaBatchIdentity(live)) return next;
   const p = live.ai_payload || {};
-  return {...next, ...(p.assigned_china_batch_version ? {
+  return {...next, ...Object.fromEntries(Object.entries(p).filter(([key])=>key.startsWith('assigned_full_text_') && key!=='assigned_full_text_reviewed')), ...(next.assigned_full_text_reviewed || p.assigned_full_text_reviewed ? {assigned_full_text_reviewed:next.assigned_full_text_reviewed || p.assigned_full_text_reviewed} : {}), ...(p.assigned_china_batch_version ? {
     assigned_china_batch_version:p.assigned_china_batch_version,
     assigned_china_batch_attempts:p.assigned_china_batch_attempts,
   } : {})};

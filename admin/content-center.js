@@ -71,13 +71,15 @@
     el("china-hot-pool-list").innerHTML = state.items.length ? state.items.map((item) => {
       const published = item.decision === "published";
       const takenDown = item.decision === "taken_down";
+      const closed = ["rejected", "deleted", "duplicate", "legacy_archived"].includes(item.decision);
       const reason = item.decision_reason || item.ai_payload?.reason || "等待处理";
       const summary = item.ai_payload?.summary || item.raw_text || "没有可显示的原始材料";
       const source = item.source_url ? `<a class="source-link" href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">查看原始来源</a>` : "";
       const articleAction = published
         ? `<a href="/article.html?id=${encodeURIComponent(item.article_id)}" target="_blank" rel="noopener">查看文章</a>`
+        : closed ? (item.ai_payload?.merged_public_url && /^https:\/\/trrb\.net\//.test(item.ai_payload.merged_public_url) ? `<a href="${esc(item.ai_payload.merged_public_url)}" target="_blank" rel="noopener">查看合并原稿</a>` : "")
         : `<button data-pool-edit="${esc(item.id)}">编辑、核实与发布</button><button data-pool-close="${esc(item.id)}">记录排除依据</button>`;
-      return `<article class="china-hot-pool-item"><div><span class="tag">${esc(item.ai_payload?.manual_editor_lock ? "编辑已锁定" : decisionLabels[item.decision] || item.decision || "未处理")}</span><span class="tag">${esc(item.proposed_section || "待分流")}</span><time>${esc(timeOf(item))}</time><h4>${esc(titleOf(item))}</h4><p>${esc(String(summary).slice(0, 240))}</p><p class="pool-reason"><b>处理说明：</b>${esc(reason)}</p>${source}</div><div class="china-hot-pool-actions">${articleAction}<button data-pool-download="${esc(item.id)}">下载</button>${published ? `<button data-pool-action="take_down" data-pool-id="${esc(item.id)}">下架</button>` : ""}${takenDown ? `<button data-pool-action="restore" data-pool-id="${esc(item.id)}">恢复</button>` : ""}<button class="danger" data-pool-action="delete" data-pool-id="${esc(item.id)}">删除文章</button></div></article>`;
+      return `<article class="china-hot-pool-item"><div><span class="tag">${esc(item.ai_payload?.manual_editor_lock ? "编辑已锁定" : decisionLabels[item.decision] || item.decision || "未处理")}</span><span class="tag">${esc(item.proposed_section || "待分流")}</span><time>${esc(timeOf(item))}</time><h4>${esc(titleOf(item))}</h4><p>${esc(String(summary).slice(0, 240))}</p><p class="pool-reason"><b>处理说明：</b>${esc(reason)}</p><p class="pool-receipt">来源ID：${esc(item.external_id || "未记录")}；素材ID：${esc(item.id)}；稿件ID：${esc(item.article_id || "尚无")}</p>${source}</div><div class="china-hot-pool-actions">${articleAction}<button data-pool-download="${esc(item.id)}">下载</button>${published ? `<button data-pool-action="take_down" data-pool-id="${esc(item.id)}">下架</button>` : ""}${takenDown ? `<button data-pool-action="restore" data-pool-id="${esc(item.id)}">恢复</button>` : ""}${!closed && !published ? `<button class="danger" data-pool-action="delete" data-pool-id="${esc(item.id)}">删除文章</button>` : ""}</div></article>`;
     }).join("") : "<div class=\"panel\">内容池暂时为空。</div>";
   }
 
@@ -86,9 +88,10 @@
     try {
       const data = await api({ action: "list", batch: el("china-pool-batch")?.value || "" });
       const terminal = new Set(["published", "rejected", "deleted", "duplicate", "legacy_archived"]);
-      state.items = (data.items || []).filter((item) => !terminal.has(item.decision));
+      const assignedBatch = el("china-pool-batch")?.value === "20261208-81";
+      state.items = (data.items || []).filter((item) => assignedBatch || !terminal.has(item.decision));
       render();
-      el("china-hot-pool-message").textContent = `待处理 ${state.items.length} 条；重复稿、已发布稿和其他已完成记录不会出现在后台。`;
+      el("china-hot-pool-message").textContent = assignedBatch ? `原批次 ${state.items.length} 条；待处理 ${state.items.filter(item => !terminal.has(item.decision)).length} 条。已发布、已排除及历史删除记录均保留回执。` : `待处理 ${state.items.length} 条；此视图仅显示尚未完成的记录。`;
     }
     catch (error) { el("china-hot-pool-message").textContent = `读取失败：${error.message}`; }
   }
@@ -212,5 +215,5 @@
     el("trump-editor-content")?.addEventListener("input", updateTrumpCount);
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !el("trump-editor-modal")?.classList.contains("hidden")) closeTrumpEditor(); });
-  window.loadUnifiedContentCenter = () => { load(); };
+  window.loadUnifiedContentCenter = () => load();
 })();

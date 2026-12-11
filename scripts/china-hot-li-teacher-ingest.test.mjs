@@ -406,7 +406,8 @@ test("中国新闻内容池保留失败稿并清空已确认重复稿", () => {
   assert.match(api, /decision: "in\.\(processing,pending_review,ready_for_review,review_required,failed,taken_down\)"/);
   assert.doesNotMatch(api, /include_history/);
   assert.match(ui, /new Set\(\["published", "rejected", "deleted", "duplicate", "legacy_archived"\]\)/);
-  assert.match(ui, /重复稿、已发布稿和其他已完成记录不会出现在后台/);
+  assert.match(ui, /此视图仅显示尚未完成的记录/);
+  assert.match(ui, /assignedBatch \|\| !terminal\.has\(item\.decision\)/);
   assert.match(ingest, /async function cleanupUnusableBacklog\(\)/);
   assert.match(ingest, /raw_text: "", raw_payload: \{ tombstone: true/);
   assert.match(ingest, /decision: "deleted"/);

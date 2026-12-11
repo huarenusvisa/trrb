@@ -1,0 +1,151 @@
+"""Publish newly public Tangren Daily articles using each destination's own API."""
+import io
+import os
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urljoin, urlparse
+
+import requests
+from PIL import Image, ImageOps
+from requests_oauthlib import OAuth1
+
+SITE = "https://trrb.net"
+X = "https://api.x.com/2"
+FB = "https://graph.facebook.com/v27.0"
+ENV = os.environ
+
+
+def request(method, url, **kwargs):
+    response = requests.request(method, url, timeout=(8, 40), **kwargs)
+    if not response.ok:
+        # Provider responses and query strings can include account information.
+        raise RuntimeError(f"HTTP {response.status_code} at {urlparse(url).hostname}")
+    return response
+
+
+def db(method, path, **kwargs):
+    token = ENV["SUPABASE_SERVICE_ROLE_KEY"]
+    headers = {"apikey": token, "Authorization": f"Bearer {token}",
+               "Prefer": kwargs.pop("prefer", "return=minimal")}
+    return request(method, ENV["SUPABASE_URL"].rstrip("/") + "/rest/v1/" + path,
+                   headers=headers, **kwargs)
+
+
+def cover(article):
+    image = urljoin(SITE, article["cover_image"] or "")
+    if not article["cover_image"] or urlparse(image).scheme != "https":
+        raise ValueError("Missing cover")
+    with request("GET", SITE + "/.netlify/images",
+                 params={"url": image, "w": 1200, "fm": "jpg"}, stream=True) as response:
+        data = bytearray()
+        for chunk in response.iter_content(65536):
+            data.extend(chunk)
+            if len(data) > 10000000:
+                raise ValueError("Oversized cover")
+    with Image.open(io.BytesIO(data)) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((1600, 1600))
+        output = io.BytesIO()
+        im.save(output, "JPEG", quality=87)
+        return output.getvalue()
+
+
+def weight(text):
+    return sum(1 if ord(c) < 128 else 2 for c in text)
+
+
+def caption(article, platform):
+    zh = " ".join(article["title"].split())
+    url = urljoin(SITE, article["publication_path"] or "")
+    if not article["publication_path"] or urlparse(url).netloc != "trrb.net" or urlparse(url).path == "/":
+        raise ValueError("Missing article permalink")
+    request("HEAD", url, allow_redirects=True)
+    en = " ".join((article["english"] or "").split())
+    budget = 255 - weight(zh) if platform == "x" else 240
+    if budget < 12:
+        raise ValueError("Chinese headline requires editorial shortening")
+    if not en or weight(en) > budget:
+        result = request("POST", "https://api.openai.com/v1/responses",
+                         headers={"Authorization": "Bearer " + ENV["OPENAI_API_KEY"]},
+                         json={"model": "gpt-5-mini", "instructions":
+                               f"Translate the supplied Chinese news headline to one accurate English headline, within {budget} ASCII characters. Preserve attribution. Output only the headline.",
+                               "input": zh}).json()
+        en = " ".join(c["text"].strip() for item in result.get("output", [])
+                      for c in item.get("content", []) if c.get("type") == "output_text")
+    if not en or "\n" in en or weight(en) > budget:
+        raise ValueError("Invalid English title")
+    return "\n".join([zh, en, url])
+
+
+def publish(platform):
+    if platform == "x":
+        names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
+        if not all(ENV.get(k) for k in names):
+            print("X waiting for user write credentials")
+            return
+        auth = OAuth1(*(ENV[k] for k in names))
+        account = request("GET", X + "/users/me", auth=auth).json()["data"]["username"]
+        if account.lower() != "tangrenribao":
+            raise ValueError("Unexpected X account")
+    else:
+        if not all(ENV.get(k) for k in ["FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN"]):
+            print("Facebook waiting for Page credentials")
+            return
+        headers = {"Authorization": "Bearer " + ENV["FB_PAGE_ACCESS_TOKEN"]}
+        page = request("GET", FB + "/me", headers=headers, params={"fields": "id,name"}).json()
+        if page["id"] != ENV["FB_PAGE_ID"] or page["name"] != "唐人日报":
+            raise ValueError("Unexpected Facebook Page")
+    db("POST", "social_sync_start", json={"platform": platform},
+       prefer="resolution=ignore-duplicates,return=minimal")
+    articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
+    errors = 0
+    for article in articles:
+        key = {"article_id": article["id"], "platform": platform}
+        filters = {k: "eq." + v for k, v in key.items()}
+        owned = db("POST", "social_sync_delivery", json={**key, "state": "sending"},
+                   prefer="resolution=ignore-duplicates,return=representation").json()
+        if not owned:
+            owned = db("PATCH", "social_sync_delivery", params={**filters, "state": "eq.retry"},
+                       json={"state": "sending"}, prefer="return=representation").json()
+        if not owned:
+            continue
+        submitting = False
+        try:
+            text = caption(article, platform)
+            photo = cover(article)
+            # Recheck visibility immediately before publication.
+            current = db("GET", "articles", params={"id": filters["article_id"], "select": "id,title,cover_image,publication_path",
+                         "status": "eq.published", "visibility": "eq.public", "hidden_at": "is.null",
+                         "archived_at": "is.null", "published_at": "lte." + datetime.now(timezone.utc).isoformat()}).json()
+            if not current or any(current[0][k] != article[k] for k in ("title", "cover_image", "publication_path")):
+                raise ValueError("Article changed during preparation")
+            if platform == "x":
+                media = request("POST", X + "/media/upload", auth=auth,
+                                files={"media": ("cover.jpg", photo, "image/jpeg")},
+                                data={"media_category": "tweet_image"}).json()["data"]["id"]
+                submitting = True
+                response = request("POST", X + "/tweets", auth=auth,
+                                   json={"text": text, "media": {"media_ids": [media]}})
+                post_id = response.json()["data"]["id"]
+            else:
+                submitting = True
+                response = request("POST", FB + "/" + page["id"] + "/photos", headers=headers,
+                                   files={"source": ("cover.jpg", photo, "image/jpeg")}, data={"caption": text})
+                result = response.json()
+                post_id = result.get("post_id") or result["id"]
+            db("PATCH", "social_sync_delivery", params=filters, json={"state": "sent", "post_id": post_id})
+            print(platform, article["id"], "posted", post_id)
+        except Exception as error:
+            errors += 1
+            # A lost final response might already represent a public post.
+            if not submitting or str(error).startswith(("HTTP 400 ", "HTTP 401 ", "HTTP 403 ", "HTTP 429 ")):
+                retry = datetime.now(timezone.utc) + timedelta(minutes=30)
+                db("PATCH", "social_sync_delivery", params=filters,
+                   json={"state": "retry", "retry_at": retry.isoformat()})
+            print(platform, article["id"], "requires attention", type(error).__name__)
+    if errors:
+        raise RuntimeError(f"{errors} deliveries require attention")
+
+
+if __name__ == "__main__":
+    import sys
+    publish(sys.argv[1])

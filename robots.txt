@@ -3,6 +3,7 @@ Allow: /
 
 Disallow: /admin/
 Disallow: /trrb_admin_v1/
+Allow: /.netlify/images?
 Disallow: /.netlify/
 Disallow: /*?preview=
 Disallow: /*&preview=

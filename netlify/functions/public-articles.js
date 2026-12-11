@@ -1,7 +1,7 @@
 const publicSource = row => /https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/whyyoutouzhele(?:\/|$)/i.test(row?.source_url || '') ? {...row,source_url:''} : row;
 const { rest } = require("./_shared/supabase-admin");
 const { isIceEnforcementText } = require("./_shared/ice-enforcement");
-const { isChinaHotCategory, isChinaHotHeadline } = require("./_shared/china-hot-headlines");
+const { HUMAN_CATEGORY_OVERRIDE_SELECT, isChinaHotCategory, isChinaHotEligibleRow } = require("./_shared/china-hot-headlines");
 
 function json(statusCode, body) {
   return {
@@ -41,7 +41,8 @@ exports.handler = async (event) => {
       return json(200,{...result,articles:result.articles.map(publicSource),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
     }
     const query = {
-      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform",
+      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform"
+        + (isChinaHotCategory(category) ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT}` : ""),
       status: "eq.published",
       visibility: "eq.public",
       hidden_at: "is.null", archived_at: "is.null", published_at: `lte.${new Date().toISOString()}`,
@@ -60,8 +61,8 @@ exports.handler = async (event) => {
     const rawArticles = Array.isArray(rows) ? rows : [];
     const articles = rawArticles
       .filter((row) => !isIceCategory || isIceEnforcementText(row.title, row.summary))
-      .filter((row) => !isChinaHotCategory(category) || isChinaHotHeadline(row.title, `${row.summary || ""} ${row.content || ""}`))
-      .map(({ content: _content, ...row }) => publicSource(row));
+      .filter((row) => !isChinaHotCategory(category) || isChinaHotEligibleRow(row))
+      .map(({ content: _content, human_category_override: _override, metadata: _metadata, ...row }) => publicSource(row));
     return json(200, {
       generated_at: new Date().toISOString(),
       count: articles.length,

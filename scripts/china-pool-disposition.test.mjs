@@ -24,3 +24,27 @@ test('duplicate without public destination or specific evidence is rejected',asy
  const s=setup();assert.equal((await s.call({action:'close_review',id:8589,updated_at:'v1',disposition:'duplicate',reason:'同一案件没有实质新进展，重复已刊原稿'})).status,400);
  assert.equal((await s.call({action:'close_review',id:8589,updated_at:'v1',disposition:'unsupported',reason:'不发'})).status,400);
 });
+test('assigned batch keeps historical tombstones as receipts while current queue hides them',async()=>{
+ const row={id:8522,decision:'deleted',ai_payload:{tombstone:true}};
+ assert.equal((await setup(row).call({action:'list',batch:'20261208-81'})).data.items.length,1);
+ assert.equal((await setup(row).call({action:'list'})).data.items.length,0);
+});
+async function renderQueue(batch){
+ const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,{value:id==='china-pool-batch'?batch:'',addEventListener(){},textContent:'',innerHTML:''});return elements.get(id);};
+ const window={getAdminAccessToken:async()=> 'test'};
+ const items=[{id:1,decision:'published',article_id:'article1',external_id:'x:account:123'}, {id:2,decision:'review_required'}, {id:3,decision:'duplicate',ai_payload:{merged_public_url:'https://trrb.net/a/original'}}, {id:4,decision:'deleted',ai_payload:{tombstone:true}}];
+ vm.runInNewContext(fs.readFileSync(new URL('../admin/content-center.js',import.meta.url),'utf8'),{window,document:{getElementById:get,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>({items})}),Date,Set,encodeURIComponent});
+ await window.loadUnifiedContentCenter();
+ return {html:get('china-hot-pool-list').innerHTML,message:get('china-hot-pool-message').textContent};
+}
+test('batch receipts expose existing take-down control and make terminal records read-only',async()=>{
+ const {html,message}=await renderQueue('20261208-81');
+ assert.match(message,/原批次 4 条；待处理 1 条/);
+ assert.match(html,/data-pool-action="take_down" data-pool-id="1"/);
+ assert.match(html,/来源ID：x:account:123；素材ID：1；稿件ID：article1/);
+ assert.match(html,/查看合并原稿/);assert.doesNotMatch(html,/data-pool-(?:edit|close)="[34]"/);
+ assert.doesNotMatch(html,/data-pool-action="delete" data-pool-id="[134]"/);
+});
+test('default queue still omits published and terminal records',async()=>{
+ const {html,message}=await renderQueue('');assert.match(message,/待处理 1 条/);assert.match(html,/data-pool-edit="2"/);assert.doesNotMatch(html,/data-pool-id="1"|查看合并原稿/);
+});

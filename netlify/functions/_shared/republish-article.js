@@ -1,6 +1,7 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const { generateSummary } = require('./article-seo');
+const { firstPublication } = require('./first-publication');
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HTTPS = /^https:\/\/[^\s]+$/;
 const RESERVED = /自动加工未完成|未经编辑不得发布|【编辑提示】|此稿未通过自动加工质量检查/;
@@ -24,7 +25,7 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   }
   const cover = validateExternalCover(input.cover_image);
   const [articles, categories] = await Promise.all([
-    rest('articles', { query: { id: 'eq.' + id, select: 'id,title,category_id,category_name,metadata,automation_source,source_url,status,published_at,updated_at', limit: 1 }, timeoutMs: 5000 }),
+    rest('articles', { query: { id: 'eq.' + id, select: 'id,title,category_id,category_name,metadata,automation_source,source_url,status,published_at,created_at,updated_at', limit: 1 }, timeoutMs: 5000 }),
     rest('categories', { query: { id: 'eq.' + categoryId, is_active: 'eq.true', select: 'id,name', limit: 1 }, timeoutMs: 5000 })
   ]);
   const article = articles?.[0], category = categories?.[0];
@@ -36,6 +37,8 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   if (title !== article.title || article.status !== 'published') await assertNoPublishedDuplicate(title, id);
   const now = new Date().toISOString();
   const metadata = { ...article.metadata };
+  const publishedAt = await firstPublication(article, rest, now);
+  metadata.first_published_at = publishedAt;
   if (category.id !== article.category_id || category.name !== article.category_name) {
     metadata.human_category_override = category.name;
   }
@@ -63,7 +66,7 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
     body: {
       title, content, summary, seo_description: summary, cover_image: cover, category_id: category.id, category_name: category.name,
       seo_keywords: tags, seo_title: title, metadata, status: 'published', visibility: 'public',
-      published_at: article.status === 'published' && article.published_at ? article.published_at : now,
+      published_at: publishedAt,
       updated_at: now
     },
     prefer: 'return=representation',

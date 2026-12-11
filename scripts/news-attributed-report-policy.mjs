@@ -33,6 +33,11 @@ export function preferredPublicationSource(article,research) {
  if(r.primary_source_supports_core!==true || !r.primary_source_name?.trim())return null;
  const source=factualSources(research).find(s=>s.url===r.primary_source_url);
  if(!source)return null;
+ // A background report cannot become the reporter of an unrelated current event.
+ // It remains available to the writer as dated background; the original post is
+ // still a valid ordinary-news source without a second-source requirement.
+ if(/工作报告|決策參考|决策参考|统计年鉴|統計年鑑|学术论文|學術論文/u.test(r.primary_source_name)
+    && !/报告|報告|研究|论文|論文|年鉴|年鑑|决策参考|決策參考/u.test(String(article.title||'')))return null;
  const host=new URL(source.url).hostname.toLowerCase();
  if(/(^|\.)(x\.com|twitter\.com|facebook\.com|t\.co)$/.test(host))return null;
  return {name:host==='cnbc.com'||host.endsWith('.cnbc.com')?'CNBC':r.primary_source_name.trim().slice(0,80),url:source.url};
@@ -48,7 +53,8 @@ export function makeAttributionExplicit(article, sourceName, research) {
     // Remove only the mechanical collection-account wrapper, not quoted witness evidence.
     const wrapper=`据X账号“${String(sourceName || '原发布者').slice(0,80)}”发布的消息，`;
     let content=original.startsWith(wrapper)?original.slice(wrapper.length):original;
-    if(!content.slice(0,180).includes(primary.name))content=`据${primary.name}报道，${content}`;
+    // The model must write and review the source relationship in the prose.
+    // Do not manufacture a media lead from an arbitrary document name here.
     article.content=content;
     return changed || content!==original;
   }

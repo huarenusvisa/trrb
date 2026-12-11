@@ -20,6 +20,7 @@ const { listManagedArticles, setManagedArticlePin } = require("./_shared/article
 const { publicDatabaseError } = require("./_shared/article-list-reader");
 
 const {saveManualArticle,lookupManualPublication}=require('./_shared/manual-article-save');
+const {firstPublication}=require('./_shared/first-publication');
 const { republishArticle } = require("./_shared/republish-article");
 const ALLOWED_STATUS = new Set(["draft", "published", "hidden"]);
 const ADMIN_ACTIONS = new Set(["bootstrap", "list", "pin", "status", "suggest_titles", "upload_cover", "generate_cover", "save_article", "republish_article", "publication_status"]);
@@ -159,9 +160,10 @@ async function updateStatus(input) {
     throw error;
   }
 
+  let publicationArticle;
   if (status === "published") {
     const existing = await rest("articles", {
-      query: { select: "id,title", id: `eq.${id}`, limit: "1" }
+      query: { select: "id,title,published_at,created_at,metadata,automation_source", id: `eq.${id}`, limit: "1" }
     });
     const article = Array.isArray(existing) ? existing[0] : null;
     if (!article?.title) {
@@ -170,13 +172,17 @@ async function updateStatus(input) {
       throw error;
     }
     await assertNoPublishedDuplicate(article.title, id);
+    publicationArticle = article;
   }
 
   const patch = {
     status,
     visibility: status === "published" ? "public" : "private"
   };
-  if (status === "published") patch.published_at = nowIso();
+  if (status === "published") {
+    patch.published_at = await firstPublication(publicationArticle, rest, nowIso());
+    patch.metadata = {...publicationArticle.metadata, first_published_at: patch.published_at};
+  }
   const rows = await rest("articles", {
     method: "PATCH",
     query: { id: `eq.${id}` },

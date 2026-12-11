@@ -62,7 +62,38 @@ function isChinaHotCategory(category) {
   return value === normalize(CHINA_HOT_CATEGORY) || value === normalize("热门头条");
 }
 
+// Public selects read only this one metadata key through a PostgREST JSON-path
+// alias, so the rest of articles.metadata is never fetched or exposed.
+const HUMAN_CATEGORY_OVERRIDE_SELECT = "human_category_override:metadata->>human_category_override";
+
+function humanCategoryOverride(row) {
+  if (!row || typeof row !== "object") return "";
+  if (typeof row.human_category_override === "string") return row.human_category_override;
+  let metadata = row.metadata;
+  if (typeof metadata === "string") {
+    try { metadata = JSON.parse(metadata); } catch { metadata = null; }
+  }
+  const value = metadata && typeof metadata === "object" ? metadata.human_category_override : "";
+  return typeof value === "string" ? value : "";
+}
+
+// An editor-approved China Hot override is only honoured when the stored
+// category agrees with it; any other override is not an approval for China Hot.
+function hasHumanChinaHotOverride(row) {
+  const override = humanCategoryOverride(row);
+  return Boolean(override) && isChinaHotCategory(override) && isChinaHotCategory(row?.category_name);
+}
+
+// Unreviewed/automatic records still go through the headline heuristic.
+function isChinaHotEligibleRow(row) {
+  if (hasHumanChinaHotOverride(row)) return true;
+  return isChinaHotHeadline(row?.title, `${row?.summary || ""} ${row?.content || ""}`);
+}
+
 module.exports = {
+  HUMAN_CATEGORY_OVERRIDE_SELECT,
+  hasHumanChinaHotOverride,
+  isChinaHotEligibleRow,
   CHINA_HOT_CATEGORY,
   CHINA_HOT_DISPLAY_NAME,
   isChinaHotCategory,

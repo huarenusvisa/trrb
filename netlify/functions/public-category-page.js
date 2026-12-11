@@ -1,6 +1,6 @@
 const { SUPABASE_URL, SERVICE_KEY } = require("./_shared/supabase-admin");
 const { isIceEnforcementText } = require("./_shared/ice-enforcement");
-const { isChinaHotHeadline } = require("./_shared/china-hot-headlines");
+const { HUMAN_CATEGORY_OVERRIDE_SELECT, isChinaHotEligibleRow } = require("./_shared/china-hot-headlines");
 
 const CATEGORY_DEFINITIONS = new Map([
   ["重要新闻", { path: "/important-news" }],
@@ -81,7 +81,8 @@ exports.handler = async (event) => {
     const url = new URL(`${SUPABASE_URL}/rest/v1/articles`);
     const includeContent = ["ice", "china-hot"].includes(definition.mode);
     const select = "id,title,slug,publication_path,summary,category_id,category_name,related_sections,topic_key,cover_image,author,status,visibility,published_at,created_at"
-      + (includeContent ? ",content" : "");
+      + (includeContent ? ",content" : "")
+      + (definition.mode === "china-hot" ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT}` : "");
     url.searchParams.set("select", select);
     url.searchParams.set("status", "eq.published");
     url.searchParams.set("visibility", "eq.public");
@@ -112,10 +113,10 @@ exports.handler = async (event) => {
     const contentFilter = definition.mode === "ice"
       ? (row) => isIceEnforcementText(row.title, row.summary)
       : definition.mode === "china-hot"
-          ? (row) => isChinaHotHeadline(row.title, `${row.summary || ""} ${row.content || ""}`)
+          ? isChinaHotEligibleRow
         : null;
     const eligibleArticles = contentFilter ? rawArticles.filter(contentFilter) : rawArticles;
-    const articles = eligibleArticles.map(({ content: _content, ...row }) => row);
+    const articles = eligibleArticles.map(({ content: _content, human_category_override: _override, metadata: _metadata, ...row }) => row);
     const filtered = Boolean(contentFilter) && eligibleArticles.length !== rawArticles.length;
     const totalPages = Number.isFinite(total) ? Math.max(1, Math.ceil(total / pageSize)) : null;
 

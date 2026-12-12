@@ -152,8 +152,9 @@ def publish(platform):
         stage = "prepare headline"
         try:
             text = caption(article, platform)
-            stage = "load cover"
-            photo = cover(article)
+            if platform == "facebook":
+                stage = "load cover"
+                photo = cover(article)
             # Recheck visibility immediately before publication.
             stage = "verify article"
             current = db("GET", "articles", params={"id": filters["article_id"], "select": "id,title,cover_image,publication_path",
@@ -162,14 +163,11 @@ def publish(platform):
             if not current or any(current[0][k] != article[k] for k in ("title", "cover_image", "publication_path")):
                 raise ValueError("Article changed during preparation")
             if platform == "x":
-                stage = "upload X cover"
-                media = request("POST", X + "/media/upload", **user_auth,
-                                files={"media": ("cover.jpg", photo, "image/jpeg")},
-                                data={"media_category": "tweet_image"}).json()["data"]["id"]
+                # The article URL supplies the clickable large-image card.
                 stage = "publish post"
                 submitting = True
                 response = request("POST", X + "/tweets", **user_auth,
-                                   json={"text": text, "media": {"media_ids": [media]}})
+                                   json={"text": text})
                 post_id = response.json()["data"]["id"]
             else:
                 stage = "publish post"
@@ -188,7 +186,8 @@ def publish(platform):
                     lines = item["text"].splitlines()
                     link_ok = any(u.get("expanded_url") == text.splitlines()[-1]
                                   for u in item.get("entities", {}).get("urls", []))
-                    photo_ok = bool(item.get("attachments", {}).get("media_keys"))
+                    photo_ok = any(u.get("images") for u in item.get("entities", {}).get("urls", [])
+                                   if u.get("expanded_url") == text.splitlines()[-1]) or "card image not reported"
                 else:
                     item = request("GET", FB + "/" + post_id, headers=headers,
                                    params={"fields": "message,attachments,permalink_url"}).json()

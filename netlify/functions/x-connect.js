@@ -22,7 +22,7 @@ exports.handler = async event => {
   const query = event.queryStringParameters || {};
   const clear = { 'Set-Cookie': cookieName + '=; Max-Age=0' + cookieOptions };
   try {
-    if (query.error) return reply(400, 'X 授权没有完成。你可以关闭本页。', clear);
+    if (query.error) return reply(400, 'X 授权未完成。请从唐人日报授权入口重新开始。', clear);
     const client = await rpc('social_x_oauth_client', {});
     if (!client?.client_id || !client?.client_secret) return reply(503, '授权服务准备中。');
     if (!query.state && !query.code) {
@@ -49,16 +49,23 @@ exports.handler = async event => {
         redirect_uri: callback, code_verifier: verifier }) });
     if (!token.ok) return reply(502, 'X 未接受此次授权。请告知编辑后台 HTTP ' + token.status + '。', clear);
     const result = await token.json();
-    if (!result.access_token || !result.refresh_token || !Number.isFinite(result.expires_in) ||
-        !scope.every(s => (result.scope || '').split(' ').includes(s))) {
-      return reply(403, 'X 返回的授权缺少发布、图片上传或续期权限。', clear);
+    if (!result.access_token) return reply(502, 'X 未返回访问令牌。', clear);
+    if (!result.refresh_token) return reply(403, 'X 未返回续期令牌（offline.access）。', clear);
+    // RFC 6749 section 5.1 permits omission when all requested scopes were granted.
+    if (result.scope !== undefined) {
+      const granted = new Set(String(result.scope).trim().split(/\s+/));
+      const missing = scope.filter(s => s !== 'offline.access' && !granted.has(s));
+      if (missing.length) return reply(403, 'X 此次授权缺少：' + missing.join('、') + '。', clear);
     }
+    // An unspecified lifetime causes the publisher to refresh before first use.
+    const lifetime = Number(result.expires_in);
+    const expiresIn = Number.isFinite(lifetime) && lifetime > 0 ? lifetime : 0;
     const user = await fetch('https://api.x.com/2/users/me', { signal: AbortSignal.timeout(10000),
       headers: { Authorization: 'Bearer ' + result.access_token } });
     if (!user.ok) return reply(502, 'X 账号核验失败。', clear);
     if ((await user.json()).data?.username?.toLowerCase() !== 'tangrenribao') return reply(403, '请使用 @tangrenribao 授权。', clear);
     await rpc('social_x_save_tokens', { payload: { identity: 'web:' + client.client_id, access_token: result.access_token,
-      refresh_token: result.refresh_token, expires_at: Date.now()/1000 + result.expires_in } });
+      refresh_token: result.refresh_token, expires_at: Date.now()/1000 + expiresIn } });
     await rest('social_sync_start', { method:'POST', body:{platform:'x'}, prefer:'resolution=ignore-duplicates,return=minimal' });
     return reply(200, '@tangrenribao 已成功授权。唐人日报新稿将由定时任务发布，你可以关闭本页。', clear);
   } catch {

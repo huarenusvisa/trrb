@@ -1,0 +1,63 @@
+name: Social publishing preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/social-publish-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x, facebook]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests requests-oauthlib Pillow
+      - name: Check account, article, caption and cover without posting
+        shell: python
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          import os, sys
+          sys.path.insert(0, 'scripts')
+          import social_news_publish as s
+          p = os.environ['PLATFORM']
+          if p == 'facebook':
+              me = s.request('GET', s.FB + '/me', headers={'Authorization': 'Bearer ' + os.environ['FB_PAGE_ACCESS_TOKEN']}, params={'fields': 'id,name'}).json()
+              assert me['id'] == os.environ['FB_PAGE_ID'] and me['name'] == '唐人日报'
+          else:
+              if all(os.environ.get(k) for k in ('X_CLIENT_ID', 'X_CLIENT_SECRET')):
+                  auth = s.x_oauth2()
+              else:
+                  auth = {'auth': s.OAuth1(*(os.environ[k] for k in ('X_API_KEY','X_API_SECRET','X_ACCESS_TOKEN','X_ACCESS_TOKEN_SECRET')))}
+              assert s.request('GET', s.X + '/users/me', **auth).json()['data']['username'].lower() == 'tangrenribao'
+          print(p, 'account verified', flush=True)
+          articles = s.db('POST', 'rpc/social_sync_candidates', json={'destination': p}).json()
+          if articles:
+              a = articles[0]
+              lines = s.caption(a,p).splitlines()
+              assert len(lines) == 3 and lines[0] == a['title'] and lines[2] == s.urljoin(s.SITE,a['publication_path'])
+              if p == 'facebook':
+                  assert s.cover(a)
+              print(p, a['id'], 'caption and article preflight passed')
+          else:
+              print(p, 'no pending candidate')

@@ -2,11 +2,22 @@ name: Tangren Daily social publishing
 on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
+  # Use the existing scheduled operations heartbeat if the standalone cron is delayed.
+  workflow_run:
+    workflows: ["TRRB Operations Control Plane"]
+    types: [requested]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   publish:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'schedule' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.run_attempt == 1)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

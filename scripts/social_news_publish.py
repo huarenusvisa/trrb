@@ -98,8 +98,7 @@ def x_oauth2():
     identity = "web:" + client
     stored = db("POST", "rpc/social_x_read_tokens", json={}).json() or {}
     if stored.get("identity") != identity:
-        print("Waiting for @tangrenribao to authorize the news publishing app")
-        return None
+        raise ProviderError("X account authorization is missing for the configured publishing app")
     if stored.get("expires_at", 0) < time.time() + 300:
         result = request("POST", X + "/oauth2/token", auth=(client, secret),
                          data={"grant_type": "refresh_token",
@@ -116,20 +115,16 @@ def publish(platform):
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
         if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET")):
             user_auth = x_oauth2()
-            if user_auth is None:
-                return
         elif all(ENV.get(k) for k in names):
             user_auth = {"auth": OAuth1(*(ENV[k] for k in names))}
         else:
-            print("X waiting for user write credentials")
-            return
+            raise ProviderError("Missing X publishing credentials")
         account = request("GET", X + "/users/me", **user_auth).json()["data"]["username"]
         if account.lower() != "tangrenribao":
             raise ValueError("Unexpected X account")
     else:
         if not all(ENV.get(k) for k in ["FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN"]):
-            print("Facebook waiting for Page credentials")
-            return
+            raise ProviderError("Missing Facebook Page credentials")
         headers = {"Authorization": "Bearer " + ENV["FB_PAGE_ACCESS_TOKEN"]}
         page = request("GET", FB + "/me", headers=headers, params={"fields": "id,name"}).json()
         if page["id"] != ENV["FB_PAGE_ID"] or page["name"] != "唐人日报":

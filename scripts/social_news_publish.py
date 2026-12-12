@@ -78,7 +78,7 @@ def caption(article, platform):
     if not en or weight(en) > budget:
         result = request("POST", "https://api.openai.com/v1/responses",
                          headers={"Authorization": "Bearer " + ENV["OPENAI_API_KEY"]},
-                         json={"model": "gpt-5-mini", "instructions":
+                         json={"model": "gpt-6-luna", "instructions":
                                f"Translate the supplied Chinese news headline to one accurate English headline, within {budget} ASCII characters. Preserve attribution. Output only the headline.",
                                "input": zh}).json()
         en = " ".join(c["text"].strip() for item in result.get("output", [])
@@ -177,6 +177,27 @@ def publish(platform):
                 post_id = result.get("post_id") or result["id"]
             db("PATCH", "social_sync_delivery", params=filters, json={"state": "sent", "post_id": post_id})
             print(platform, article["id"], "posted", post_id)
+            # Verify the returned platform object after recording delivery.
+            try:
+                if platform == "x":
+                    item = request("GET", X + "/tweets/" + post_id, **user_auth,
+                                   params={"tweet.fields": "attachments,entities"}).json()["data"]
+                    lines = item["text"].splitlines()
+                    link_ok = any(u.get("expanded_url") == text.splitlines()[-1]
+                                  for u in item.get("entities", {}).get("urls", []))
+                    photo_ok = bool(item.get("attachments", {}).get("media_keys"))
+                else:
+                    item = request("GET", FB + "/" + post_id, headers=headers,
+                                   params={"fields": "message,attachments,permalink_url"}).json()
+                    lines = item.get("message", "").splitlines()
+                    link_ok = lines[-1:] == text.splitlines()[-1:]
+                    photo_ok = any(a.get("media", {}).get("image")
+                                   for a in item.get("attachments", {}).get("data", []))
+                    print("Facebook permalink", item.get("permalink_url", ""))
+                print("Post verification", "titles", lines[:2] == text.splitlines()[:2],
+                      "link", link_ok, "photo", photo_ok)
+            except (RuntimeError, ValueError, KeyError, requests.RequestException) as error:
+                print("Published post readback unavailable", type(error).__name__)
         except Exception as error:
             errors += 1
             # A lost final response might already represent a public post.

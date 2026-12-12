@@ -1,7 +1,7 @@
 name: Tangren Daily social publishing
 on:
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '4,14,24,34,44,54 * * * *'
   workflow_dispatch:
 permissions:
   contents: read

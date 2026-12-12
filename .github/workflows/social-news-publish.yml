@@ -2,9 +2,9 @@ name: Tangren Daily social publishing
 on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
-  # Use the existing scheduled operations heartbeat if the standalone cron is delayed.
+  # Use existing scheduled workflows if the standalone cron is delayed.
   workflow_run:
-    workflows: ["TRRB Operations Control Plane"]
+    workflows: ["TRRB Operations Control Plane", "TRRB 生产发布同步警报"]
     types: [requested]
     branches: [main]
   workflow_dispatch:

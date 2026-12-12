@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/round16-legal-source-isolation.test.mjs
+      - run: node --test scripts/round16-legal-source-isolation.test.mjs scripts/scotus-opinion-records.test.mjs
 
   collect-and-verify:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

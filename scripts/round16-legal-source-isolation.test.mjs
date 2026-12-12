@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {mergeVerifiedBiaDecisions,verifyBiaPrecedentFirstPage} from './bia-precedent-pdf-verification.mjs';
+import {consolidateScotusOpinionRecords} from './lib/scotus-opinion-records.mjs';
 
 const f = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const candidate = {volume:30,reporterPage:249,year:2026,caseName:'Matter of GOMEZ PACHECO',
@@ -79,7 +80,17 @@ test('SCOTUS accepts a single current opinion and preserves previous-term record
   assert.doesNotMatch(s,/records.length\s*>=\s*20|latest.length\s*===\s*3/);
   assert.match(s,/records.length\s*>\s*0/);
   assert.match(s,/latest.length\s*>\s*0\s*&&\s*pdfBad\s*===\s*0/);
-  assert.match(s,/mergedRecords = new Map\(\(prior.records/);
+  assert.match(s,/consolidateScotusOpinionRecords\(\[\.\.\.\(prior\.records/);
+});
+test('SCOTUS revisions replace the original row while preserving the revision record', () => {
+  const records=consolidateScotusOpinionRecords([
+    {docket:'25-459',publicationDate:'2026-12-09',caseName:'Salazar v. Paramount Global',officialPdfUrl:'https://www.supremecourt.gov/opinions/26pdf/25-459_2d83.pdf',revisions:[]},
+    {docket:'25-459',publicationDate:'2026-12-09',caseName:'Salazar v. Paramount Global Revisions : 12/10/26',officialPdfUrl:'https://www.supremecourt.gov/opinions/26pdf/25-459_new_o7jp.pdf',revisions:[{date:'2026-12-10',url:'https://www.supremecourt.gov/opinions/26pdf/25-459diff_k5fm.pdf'}]}
+  ]);
+  assert.equal(records.length,1);
+  assert.equal(records[0].caseName,'Salazar v. Paramount Global');
+  assert.match(records[0].officialPdfUrl,/_new_/);
+  assert.equal(records[0].revisions.length,1);
 });
 test('each collector has independent outcome/fail-safe and successful data is committed before reporting partial failure', () => {
   const path = '.github/workflows/round16-node1-legal-source-sync.yml';

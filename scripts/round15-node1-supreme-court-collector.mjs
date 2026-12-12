@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {consolidateScotusOpinionRecords} from './lib/scotus-opinion-records.mjs';
 
 const SOURCE = 'https://www.supremecourt.gov';
 const now = new Date();
@@ -67,7 +68,7 @@ check(response.status === 200, '美国最高法院 Slip Opinions 官方页面可
 check(/Opinions of the Court/i.test(html), '官方页面识别为 Opinions of the Court');
 
 const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => m[1]);
-const records = [];
+const parsedRecords = [];
 
 for (const row of rows) {
   const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
@@ -91,7 +92,7 @@ for (const row of rows) {
     .map((m) => ({ date: isoDate(cleanText(m[2])), url: absoluteUrl(m[1]) }))
     .filter((x) => x.date && x.url && x.url !== pdfUrl);
 
-  records.push({
+  parsedRecords.push({
     source: 'SCOTUS',
     sourceType: 'slip_opinion',
     issuingBody: 'Supreme Court of the United States',
@@ -110,9 +111,10 @@ for (const row of rows) {
   });
 }
 
-records.sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.docket.localeCompare(b.docket));
+const records = consolidateScotusOpinionRecords(parsedRecords)
+  .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.docket.localeCompare(b.docket));
 
-const uniqueKeys = new Set(records.map((r) => `${r.docket}|${r.publicationDate}|${r.caseName}`));
+const uniqueKeys = new Set(records.map((r) => `${r.docket}|${r.publicationDate}`));
 check(records.length > 0, '从官方页解析至少一条本届判决', `records=${records.length}`);
 check(uniqueKeys.size === records.length, '最高法院记录无重复', `unique=${uniqueKeys.size}/${records.length}`);
 check(records.every((r) => r.docket && r.caseName && r.publicationDate && r.officialPdfUrl), '核心字段完整');
@@ -139,10 +141,7 @@ check(latest.length > 0 && pdfBad === 0, '核验本届最新最多三份官方�
 // The official listing is one term only; a term rollover must not erase
 // verified previous-term opinions already present in the unified database.
 const prior = existsSync(outputPath) ? JSON.parse(readFileSync(outputPath, 'utf8')) : { records: [] };
-const recordKey = (record) => `${record.docket}|${record.publicationDate}|${record.caseName}`;
-const mergedRecords = new Map((prior.records || []).map((record) => [recordKey(record), record]));
-for (const record of records) mergedRecords.set(recordKey(record), record);
-const allRecords = [...mergedRecords.values()]
+const allRecords = consolidateScotusOpinionRecords([...(prior.records || []), ...records])
   .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || a.docket.localeCompare(b.docket));
 
 const dataset = {

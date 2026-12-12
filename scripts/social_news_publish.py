@@ -1,4 +1,6 @@
 """Publish newly public Tangren Daily articles using each destination's own API."""
+import hashlib
+import time
 import io
 import os
 from datetime import datetime, timedelta, timezone
@@ -76,14 +78,36 @@ def caption(article, platform):
     return "\n".join([zh, en, url])
 
 
+def x_oauth2():
+    client = ENV["X_CLIENT_ID"]
+    secret = ENV["X_CLIENT_SECRET"]
+    seed = ENV["X_REFRESH_TOKEN"]
+    identity = hashlib.sha256((client + ":" + seed).encode()).hexdigest()
+    stored = db("POST", "rpc/social_x_read_tokens", json={}).json() or {}
+    if stored.get("identity") != identity:
+        stored = {"refresh_token": seed}
+    if stored.get("expires_at", 0) < time.time() + 300:
+        result = request("POST", X + "/oauth2/token", auth=(client, secret),
+                         data={"grant_type": "refresh_token", "client_id": client,
+                               "refresh_token": stored["refresh_token"]}).json()
+        stored = {"identity": identity, "access_token": result["access_token"],
+                  "refresh_token": result.get("refresh_token") or stored["refresh_token"],
+                  "expires_at": time.time() + int(result["expires_in"])}
+        db("POST", "rpc/social_x_save_tokens", json={"payload": stored})
+    return {"headers": {"Authorization": "Bearer " + stored["access_token"]}}
+
+
 def publish(platform):
     if platform == "x":
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
-        if not all(ENV.get(k) for k in names):
+        if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET", "X_REFRESH_TOKEN")):
+            user_auth = x_oauth2()
+        elif all(ENV.get(k) for k in names):
+            user_auth = {"auth": OAuth1(*(ENV[k] for k in names))}
+        else:
             print("X waiting for user write credentials")
             return
-        auth = OAuth1(*(ENV[k] for k in names))
-        account = request("GET", X + "/users/me", auth=auth).json()["data"]["username"]
+        account = request("GET", X + "/users/me", **user_auth).json()["data"]["username"]
         if account.lower() != "tangrenribao":
             raise ValueError("Unexpected X account")
     else:
@@ -119,11 +143,11 @@ def publish(platform):
             if not current or any(current[0][k] != article[k] for k in ("title", "cover_image", "publication_path")):
                 raise ValueError("Article changed during preparation")
             if platform == "x":
-                media = request("POST", X + "/media/upload", auth=auth,
+                media = request("POST", X + "/media/upload", **user_auth,
                                 files={"media": ("cover.jpg", photo, "image/jpeg")},
                                 data={"media_category": "tweet_image"}).json()["data"]["id"]
                 submitting = True
-                response = request("POST", X + "/tweets", auth=auth,
+                response = request("POST", X + "/tweets", **user_auth,
                                    json={"text": text, "media": {"media_ids": [media]}})
                 post_id = response.json()["data"]["id"]
             else:

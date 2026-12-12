@@ -15,6 +15,10 @@ FB = "https://graph.facebook.com/v27.0"
 ENV = os.environ
 
 
+class ProviderError(RuntimeError):
+    """Safe provider status without request parameters or credentials."""
+
+
 def request(method, url, **kwargs):
     response = requests.request(method, url, timeout=(8, 40), **kwargs)
     if not response.ok:
@@ -26,7 +30,7 @@ def request(method, url, **kwargs):
             if code in ("invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "invalid_scope"):
                 raise RuntimeError(f"X token exchange HTTP {response.status_code}: {code}")
         # Provider responses and query strings can include account information.
-        raise RuntimeError(f"HTTP {response.status_code} at {urlparse(url).hostname}")
+        raise ProviderError(f"HTTP {response.status_code} at {urlparse(url).hostname}")
     return response
 
 
@@ -142,24 +146,30 @@ def publish(platform):
         if not owned:
             continue
         submitting = False
+        stage = "prepare headline"
         try:
             text = caption(article, platform)
+            stage = "load cover"
             photo = cover(article)
             # Recheck visibility immediately before publication.
+            stage = "verify article"
             current = db("GET", "articles", params={"id": filters["article_id"], "select": "id,title,cover_image,publication_path",
                          "status": "eq.published", "visibility": "eq.public", "hidden_at": "is.null",
                          "archived_at": "is.null", "published_at": "lte." + datetime.now(timezone.utc).isoformat()}).json()
             if not current or any(current[0][k] != article[k] for k in ("title", "cover_image", "publication_path")):
                 raise ValueError("Article changed during preparation")
             if platform == "x":
+                stage = "upload X cover"
                 media = request("POST", X + "/media/upload", **user_auth,
                                 files={"media": ("cover.jpg", photo, "image/jpeg")},
                                 data={"media_category": "tweet_image"}).json()["data"]["id"]
+                stage = "publish post"
                 submitting = True
                 response = request("POST", X + "/tweets", **user_auth,
                                    json={"text": text, "media": {"media_ids": [media]}})
                 post_id = response.json()["data"]["id"]
             else:
+                stage = "publish post"
                 submitting = True
                 response = request("POST", FB + "/" + page["id"] + "/photos", headers=headers,
                                    files={"source": ("cover.jpg", photo, "image/jpeg")}, data={"caption": text})
@@ -174,7 +184,7 @@ def publish(platform):
                 retry = datetime.now(timezone.utc) + timedelta(minutes=30)
                 db("PATCH", "social_sync_delivery", params=filters,
                    json={"state": "retry", "retry_at": retry.isoformat()})
-            print(platform, article["id"], "requires attention", type(error).__name__)
+            print(platform, article["id"], stage, str(error) if isinstance(error, ProviderError) else type(error).__name__)
     if errors:
         raise RuntimeError(f"{errors} deliveries require attention")
 

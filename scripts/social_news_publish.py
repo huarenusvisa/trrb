@@ -1,5 +1,4 @@
 """Publish newly public Tangren Daily articles using each destination's own API."""
-import hashlib
 import time
 import io
 import os
@@ -88,11 +87,12 @@ def caption(article, platform):
 def x_oauth2():
     client = ENV["X_CLIENT_ID"].strip()
     secret = ENV["X_CLIENT_SECRET"].strip()
-    seed = ENV["X_REFRESH_TOKEN"].strip()
-    identity = hashlib.sha256((client + ":" + seed).encode()).hexdigest()
+    db("POST", "rpc/social_x_configure_client", json={"settings": {"client_id": client, "client_secret": secret}})
+    identity = "web:" + client
     stored = db("POST", "rpc/social_x_read_tokens", json={}).json() or {}
     if stored.get("identity") != identity:
-        stored = {"refresh_token": seed}
+        print("Waiting for @tangrenribao to authorize the news publishing app")
+        return None
     if stored.get("expires_at", 0) < time.time() + 300:
         result = request("POST", X + "/oauth2/token", auth=(client, secret),
                          data={"grant_type": "refresh_token",
@@ -107,8 +107,10 @@ def x_oauth2():
 def publish(platform):
     if platform == "x":
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
-        if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET", "X_REFRESH_TOKEN")):
+        if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET")):
             user_auth = x_oauth2()
+            if user_auth is None:
+                return
         elif all(ENV.get(k) for k in names):
             user_auth = {"auth": OAuth1(*(ENV[k] for k in names))}
         else:

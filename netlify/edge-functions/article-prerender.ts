@@ -251,6 +251,9 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
   const displayCategory = section.label;
   const published = isoDate(article.published_at || article.created_at);
   const image = clean(article.cover_image) || `${SITE}/trrb-logo-cropped.webp`;
+  const socialImage = image.startsWith("https://pbs.twimg.com/")
+    ? `${SITE}/.netlify/images?url=${encodeURIComponent(image)}&w=1200&h=630&fit=cover&fm=jpg`
+    : image;
   const keywords = clean(article.seo_keywords) || [category, title, "唐人日报", "美国华人"].join(",");
   const robots = isIndexableArticle(article)
     ? "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
@@ -298,13 +301,13 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     <meta property="og:title" content="${esc(title)}｜唐人日报" />
     <meta property="og:description" content="${esc(summary)}" />
     <meta property="og:url" content="${esc(canonical)}" />
-    <meta property="og:image" content="${esc(image)}" />
+    <meta property="og:image" content="${esc(socialImage)}" />
     <meta property="article:published_time" content="${published}" />
     <meta property="article:section" content="${esc(displayCategory)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}｜唐人日报" />
     <meta name="twitter:description" content="${esc(summary)}" />
-    <meta name="twitter:image" content="${esc(image)}" />
+    <meta name="twitter:image" content="${esc(socialImage)}" />
     <script type="application/ld+json" data-trrb-edge-schema>${escJson(schema)}</script>
     <script type="application/ld+json" data-trrb-edge-breadcrumb>${escJson(breadcrumb)}</script>`;
 

@@ -13,17 +13,18 @@ test('daily acceptance uses New York midnight, including winter offset',()=>{
  assert.equal(nyDate('2026-12-01T04:59:59Z'),'2026-11-30');
  assert.equal(nyDate('2026-12-01T05:00:00Z'),'2026-12-01');
  assert.equal(countsTowardDailyDepth(row(),'2026-10-01'),true);
- assert.equal(countsTowardDailyDepth(row(2000),'2026-10-01'),true);
- assert.equal(countsTowardDailyDepth(row(1999),'2026-10-01'),false);
- assert.equal(countsTowardDailyDepth(row(3501),'2026-10-01'),false);
+ assert.equal(countsTowardDailyDepth(row(2000),'2026-10-01'),false);
+ assert.equal(countsTowardDailyDepth(row(3499),'2026-10-01'),false);
+ assert.equal(countsTowardDailyDepth(row(5500),'2026-10-01'),true);
+ assert.equal(countsTowardDailyDepth(row(5501),'2026-10-01'),false);
  assert.equal(countsTowardDailyDepth(row(),'2026-09-30'),false);
 });
 test('drafts, edited bodies and incomplete factual reviews never count',()=>{
  for(const change of [r=>r.status='draft',r=>r.visibility='private',r=>r.content+='新增内容',r=>r.metadata.editorial_review.data_verified=false,r=>r.metadata.editorial_depth='standard']){const r=row();change(r);assert.equal(countsTowardDailyDepth(r,'2026-10-01'),false);}
  const r=row(1999);r.content='<p>'+r.content+'</p><script>这是脚本不能计数</script>';r.metadata.reviewed_content_sha256=contentDigest(r.title,r.content);assert.equal(countsTowardDailyDepth(r,'2026-10-01'),false);
 });
-test('daily deep limits do not silently raise ordinary news limits',()=>{
- const article={content:'文'.repeat(2500),editorial_depth:'deep',editorial_review:review};
+test('all deep commissions use the same body limits',()=>{
+ const article={content:'文'.repeat(4000),editorial_depth:'deep',editorial_review:review};
  assert.deepEqual(deepQualityErrors(article,research),[]);
  assert.deepEqual(deepQualityErrors({...article,daily_deep_commission:true},research),[]);
  assert.ok(deepQualityErrors({...article,content:'文'.repeat(1999),daily_deep_commission:true},research).length);
@@ -42,12 +43,12 @@ test('source-led routing accepts Cornell, Tibet and Tennessee without foreign ba
 test('daily writer and independent reviewer receive the same target and publish a reviewed long body',async(t)=>{
  const oldCommission=process.env.NEWS_DEPTH_COMMISSION;process.env.NEWS_DEPTH_COMMISSION='1';t.after(()=>{if(oldCommission===undefined)delete process.env.NEWS_DEPTH_COMMISSION;else process.env.NEWS_DEPTH_COMMISSION=oldCommission;});
  const tweet={id:'123',created_at:new Date().toISOString(),text:'中国教育部门公布学校招生政策并回应学生意见。',media:[],image_lookup_attempted:true,context_research_attempted:true,context_research:research};
- const content='中国教育部门公布招生政策。'+Array.from({length:2600},(_,i)=>String.fromCharCode(0x4e00+i)).join('');
+ const content='中国教育部门公布招生政策。'+Array.from({length:4000},(_,i)=>String.fromCharCode(0x4e00+i)).join('');
  let writes=0,reviews=0;
  t.mock.method(globalThis,'fetch',async(_url,options)=>{
   const input=JSON.parse(options.body),isReview=input.text.format.name==='china_hot_editorial_review';
   if(isReview){reviews++;const data=JSON.parse(input.input[0].content[0].text);assert.equal(data.daily_deep_commission,true);return Response.json({output_text:JSON.stringify({...review,cover_index:-1,image_relevant:false,image_description:'',reason:'材料支持'})});}
-  writes++;assert.match(input.instructions,/2000至3500/);assert.doesNotMatch(input.instructions,/3500至5000/);return Response.json({output_text:JSON.stringify({title:'中国教育部门公布招生政策',summary:'教育部门回应学生提出的招生问题',content,editorial_depth:'deep',source_sufficient:true,appears_old_news:false,analysis_angles:[],seo_keywords:'教育',depth_reason:'有依据的政策分析'})});
+  writes++;assert.match(input.instructions,/3500至5500/);assert.doesNotMatch(input.instructions,/3500至5000/);return Response.json({output_text:JSON.stringify({title:'中国教育部门公布招生政策',summary:'教育部门回应学生提出的招生问题',content,editorial_depth:'deep',source_sufficient:true,appears_old_news:false,analysis_angles:[],seo_keywords:'教育',depth_reason:'有依据的政策分析'})});
  });
  const q=qualifyTweet(tweet),article=await generateArticle(q,tweet,0,null,'daily-deep');
  const saved={id:1,...buildPublishedArticle(tweet,q,article)};

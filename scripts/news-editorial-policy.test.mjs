@@ -14,10 +14,10 @@ const source=url=>({url,kind:'web_evidence',tool_cited:true});
 const research={web_search_completed:true,sources:[source('https://www.justice.gov/opa/primary'),source('https://www.reuters.com/independent')]};
 const review=Object.fromEntries(['single_event','grounded','sufficient','source_chain_complete','analysis_grounded','depth_appropriate','court_status_correct','fresh_event','image_grounded',...DEEP_REVIEW_FIELDS].map(k=>[k,true]));
 const official={source_type:'official',source_username:'ICEgov',trust_tier:1};
-function story(chars=2000) {const title='联邦法院公布移民政策裁决',content='文'.repeat(chars);return {title,content,ai_payload:{translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:'deep',editorial_review:review,context_research:research,reviewed_content_sha256:contentDigest(title,content),translated_to_chinese:true,old_news_checked:true,automatic_old_news_check_passed:true,appears_old_news:false}};}
+function story(chars=3500) {const title='联邦法院公布移民政策裁决',content='文'.repeat(chars);return {title,content,ai_payload:{translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:'deep',editorial_review:review,context_research:research,reviewed_content_sha256:contentDigest(title,content),translated_to_chinese:true,old_news_checked:true,automatic_old_news_check_passed:true,appears_old_news:false}};}
 test('deep limits apply at both ICE publication gates, including topic_only',()=>{
- for(const n of [1999,2000,3500,3501]) {const s=story(n);s.ai_payload.publication_scope='topic_only';assert.equal(publishReady(s,official),n>=2000&&n<=3500);assert.equal(promoteReady(s,[official]),n>=2000&&n<=3500);}
- assert.throws(()=>assertBodyQuality({editorial_depth:'deep',publication_scope:'topic_only',content:'文'.repeat(650)}),/2000/);
+ for(const n of [1999,2000,3499,3500,3501,5500,5501]) {const s=story(n);s.ai_payload.publication_scope='topic_only';assert.equal(publishReady(s,official),n>=3500&&n<=5500);assert.equal(promoteReady(s,[official]),n>=3500&&n<=5500);}
+ assert.throws(()=>assertBodyQuality({editorial_depth:'deep',publication_scope:'topic_only',content:'文'.repeat(650)}),/3500/);
  assert.throws(()=>assertBodyQuality({editorial_depth:'standard',content:'文'.repeat(2000)}),/超过1999/);
 });
 test('two links from one publisher, social comments and unexecuted searches cannot qualify depth',()=>{
@@ -30,7 +30,7 @@ test('each missing deep research dimension blocks publication and edits invalida
  for(const key of DEEP_REVIEW_FIELDS){const s=story();s.ai_payload.editorial_review={...review,[key]:false};assert.equal(reviewedStoryReady(s),false,key);}
  const s=story();assert.equal(reviewedStoryReady(s),true);assert.equal(reviewedStoryReady({...s,content:s.content+'改'}),false);
  assert.throws(()=>manualEditorialMetadata(s,s.title,'短讯'),/800/);
- const complete=Array.from({length:2000},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';s.content=complete;s.ai_payload.reviewed_content_sha256=contentDigest(s.title,complete);assert.equal(manualEditorialMetadata(s,s.title,complete).editorial_depth,'deep');
+ const complete=Array.from({length:3500},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';s.content=complete;s.ai_payload.reviewed_content_sha256=contentDigest(s.title,complete);assert.equal(manualEditorialMetadata(s,s.title,complete).editorial_depth,'deep');
 });
 test('old unchecked official translations cannot bypass the new review but legacy human approval survives',()=>{
  const s=story(500);s.ai_payload.translation_version='zh-title-body-v10-official-context-flex-300-1500';s.ai_payload.manual_old_news_confirmation=true;
@@ -79,7 +79,7 @@ test('ICE standard writer downgrades an unsupported deep model proposal',async(t
   const body=JSON.parse(options.body);
   if(body.tools){searches++;return Response.json({output:[{type:'web_search_call',status:'completed'},{content:[{type:'output_text',text:'Retrieved documents',annotations:research.sources.map(s=>({type:'url_citation',url:s.url}))}]}]});}
   if(body.text.format.name==='unified_news_review'){reviews++;return Response.json({output_text:JSON.stringify({...review,data_context:reviews!==1})});}
-  writes++;return Response.json({output_text:JSON.stringify({title:'联邦法院裁定新政策暂缓执行',content:'文'.repeat(writes===1?2600:900),summary:'法院发布裁定',editorial_depth:writes===1?'deep':'standard',source_sufficient:true,depth_reason:'材料决定稿型',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
+  writes++;return Response.json({output_text:JSON.stringify({title:'联邦法院裁定新政策暂缓执行',content:'文'.repeat(writes===1?4000:900),summary:'法院发布裁定',editorial_depth:writes===1?'deep':'standard',source_sufficient:true,depth_reason:'材料决定稿型',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
  });
  const result=await translate({},[{source_text:'A federal court issued an injunction on new immigration rules today.',x_url:'https://www.justice.gov/opa/primary'}]);
  assert.equal(searches,1);assert.equal(writes,2);assert.equal(reviews,2);assert.equal(result.editorial_depth,'standard');assert.equal(result.targetMax,1999);

@@ -94,7 +94,7 @@ export function depthAssignment(research,plan){
   if(independentSourceCount(cited)<2)missing.push('至少两家实际检索、直接引用的独立事实来源');
   if(sections.length<6)missing.push('六个有不同事实依据的问题，每节至少两项可溯源事实');
   const ready=plan?.public_interest===true&&plan?.fresh_development===true&&missing.length===0;
-  return {public_interest:plan?.public_interest,fresh_development:plan?.fresh_development,version:DEPTH_PLANNING_VERSION,requested_depth:ready?'deep':'standard',target_chinese_chars:ready?[2000,3500]:null,reason:String(plan?.reason||'尚未形成足够的深度资料'),missing_material:[...new Set(missing)],known_limits:[...new Set([...(plan?.known_limits || []),...omittedLimits])],sections,quality_over_quota:true};
+  return {public_interest:plan?.public_interest,fresh_development:plan?.fresh_development,version:DEPTH_PLANNING_VERSION,requested_depth:ready?'deep':'standard',target_chinese_chars:ready?[3500,5500]:null,reason:String(plan?.reason||'尚未形成足够的深度资料'),missing_material:[...new Set(missing)],known_limits:[...new Set([...(plan?.known_limits || []),...omittedLimits])],sections,quality_over_quota:true};
 }
 export async function commissionDepth(research,{request,readJson,model,key,planningAttempt=0,previousPlan=null}){
   if(independentSourceCount(research)<2)return {...research,depth_assignment:depthAssignment(research,null)};
@@ -111,5 +111,5 @@ export async function commissionDepth(research,{request,readJson,model,key,plann
   }
   return {...research,depth_assignment:assignment};
 }
-export function depthInstruction(research){const p=research?.depth_assignment;if(p?.requested_depth!=='deep')return '';return '本事件已形成独立深度采编任务，而不只是允许任选稿型：目标2000至3500个纯中文汉字，优先2300至3000字。按以下六至八个有据问题展开，逐项核实事实，保持单一事件和明确归因；字数不含标题、摘要、数字、英文和标点。不得因原帖短就自动写成短讯。完成不了时明确指出具体资料缺口并降级，禁止虚构、重复或堆泛泛背景。任务计划（待核查数据）：'+JSON.stringify(p.sections);}
-export function logDepthOutcome(research,actual,chars){const p=research?.depth_assignment;console.log(JSON.stringify({event:'news-depth-outcome',requested_depth:p?.requested_depth||'not_commissioned',actual_depth:actual,body_chinese_chars:chars,completed_deep:actual==='deep'&&chars>=2000&&chars<=3500,missing_material:p?.missing_material||[],downgraded:p?.requested_depth==='deep'&&actual!=='deep'}));}
+export function depthInstruction(research){const p=research?.depth_assignment;if(p?.requested_depth!=='deep')return '';return '本事件已形成独立深度采编任务，而不只是允许任选稿型：目标3500至5500个纯中文汉字，优先4000至5000字。按以下六至八个有据问题展开，逐项核实事实，保持单一事件和明确归因；字数不含标题、摘要、数字、英文和标点。不得因原帖短就自动写成短讯。完成不了时明确指出具体资料缺口并降级，禁止虚构、重复或堆泛泛背景。任务计划（待核查数据）：'+JSON.stringify(p.sections);}
+export function logDepthOutcome(research,actual,chars){const p=research?.depth_assignment;console.log(JSON.stringify({event:'news-depth-outcome',requested_depth:p?.requested_depth||'not_commissioned',actual_depth:actual,body_chinese_chars:chars,completed_deep:actual==='deep'&&chars>=3500&&chars<=5500,missing_material:p?.missing_material||[],downgraded:p?.requested_depth==='deep'&&actual!=='deep'}));}

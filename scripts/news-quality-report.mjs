@@ -21,7 +21,7 @@ export function publicationQualityReport(rows,{now=Date.now(),windowDays=7}={}) 
   }
   const total=Object.values(groups).reduce((a,g)=>({published:a.published+g.published,deep:a.deep+g.deep,over_2000:a.over_2000+g.over_2000}),{published:0,deep:0,over_2000:0});
   for(const g of [...Object.values(groups),total])g.deep_share=g.published?Number((g.deep/g.published).toFixed(4)):null;
-  return {event:'news-quality-seven-day',as_of:new Date(now).toISOString(),window_days:windowDays,deep_min:2000,deep_max:3500,daily_deep_min:2000,daily_deep_max:3500,deep_share_target:DEEP_SHARE_TARGET,target_is_publication_gate:false,daily_volume_goal:[100,200],groups,total};
+  return {event:'news-quality-seven-day',as_of:new Date(now).toISOString(),window_days:windowDays,deep_min:3500,deep_max:5500,daily_deep_min:3500,daily_deep_max:5500,deep_share_target:DEEP_SHARE_TARGET,target_is_publication_gate:false,daily_volume_goal:[100,200],groups,total};
 }
 export async function runQualityReport(){
   const now=Date.now(),base=String(process.env.SUPABASE_URL||'').replace(/\/$/,''),secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -41,7 +41,7 @@ export async function runQualityReport(){
   console.log(JSON.stringify(report.daily_acceptance));
   const scope=report.forward_only || report;
   for(const [name,g] of Object.entries(scope.groups))if(g.published>=10&&g.deep===0)console.log(`::warning title=深度稿产出缺口::${name}: ${g.published}篇新增发布，合格深度稿0篇；检查news-depth-assignment和news-depth-outcome，不得凑字或降低审核。`);
-  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,`\n## 新闻质量：滚动七天\n\n普通深度稿须2000—3500字，每日深度任务须3500—5000字，均须通过来源、数据及上下游复核；30%仅为观察目标，不影响单篇发布审核。旧稿更新不计新增。\n\n| 机器人 | 新增发布 | 合格深度稿 | 占比 |\n|---|---:|---:|---:|\n${Object.entries(report.groups).map(([name,g])=>`| ${name} | ${g.published} | ${g.deep} | ${g.deep_share===null?'无样本':(100*g.deep_share).toFixed(1)+'%'} |`).join('\n')}\n`);
+  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,`\n## 新闻质量：滚动七天\n\n普通深度稿须3500—5500字，每日深度任务须3500—5500字，均须通过来源、数据及上下游复核；30%仅为观察目标，不影响单篇发布审核。旧稿更新不计新增。\n\n| 机器人 | 新增发布 | 合格深度稿 | 占比 |\n|---|---:|---:|---:|\n${Object.entries(report.groups).map(([name,g])=>`| ${name} | ${g.published} | ${g.deep} | ${g.deep_share===null?'无样本':(100*g.deep_share).toFixed(1)+'%'} |`).join('\n')}\n`);
   if(process.env.GITHUB_STEP_SUMMARY){const d=report.daily_acceptance;appendFileSync(process.env.GITHUB_STEP_SUMMARY,`\n## 纽约日界公开验收 ${d.date}\n公开唯一ID ${d.public_unique_ids}，距100缺${d.public_id_gap}；严格证据验收${d.qualified_new_events}，待核${d.unverified}，同事件重复${d.duplicate_events}。中国政治本栏目${d.china_politics_public}，距10缺${d.china_politics_gap}；BIA须另核经典解读的正式引证及公开链接。\n`);}
   return report;
 }

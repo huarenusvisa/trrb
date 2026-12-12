@@ -109,8 +109,8 @@ test("中国热门头条采用800至3500字目标且不截断事实", () => {
   }
 });
 
-test("总编辑可按选题价值选择2000至3500字深度稿，标题型素材强制补链", () => {
-  assert.deepEqual(editorialTarget("deep"), { min: 2000, max: 3500, band: "深度稿2000至3500个中文字符，解释因果、节点、数据与可能方向" });
+test("总编辑可按选题价值选择3500至5500字深度稿，标题型素材强制补链", () => {
+  assert.deepEqual(editorialTarget("deep"), { min: 3500, max: 5500, band: "深度稿3500至5500个中文字符，解释因果、节点、数据与可能方向" });
   assert.equal(isThinSourceMaterial("北京国家信访局门口：两名访民喝农药自杀"), true);
   assert.equal(isThinSourceMaterial(chinaTweet.text), false);
 });

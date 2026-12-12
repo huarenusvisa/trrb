@@ -44,7 +44,7 @@ test('forward cutoff is fixed and excludes old or undated rows',()=>{
  finally{if(prior===undefined)delete process.env.NEWS_FORWARD_ONLY_FROM;else process.env.NEWS_FORWARD_ONLY_FROM=prior;}
 });
 test('a deep commission requires real retrieved citations, enough nonrepeated questions and independent publishers',()=>{
- const assignment=depthAssignment(research,plan);assert.equal(assignment.requested_depth,'deep');assert.deepEqual(assignment.target_chinese_chars,[2000,3500]);assert.match(depthInstruction({...research,depth_assignment:assignment}),/独立深度采编任务/);
+ const assignment=depthAssignment(research,plan);assert.equal(assignment.requested_depth,'deep');assert.deepEqual(assignment.target_chinese_chars,[3500,5500]);assert.match(depthInstruction({...research,depth_assignment:assignment}),/独立深度采编任务/);
  assert.equal(depthAssignment({...research,web_search_completed:false},plan).requested_depth,'standard');
  assert.equal(depthAssignment(research,{...plan,sections:plan.sections.slice(0,2)}).requested_depth,'standard');
  assert.equal(depthAssignment(research,{...plan,missing_material:['No verified follow-up']}).requested_depth,'standard');

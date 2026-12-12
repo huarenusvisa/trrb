@@ -3,7 +3,7 @@ const { rest } = require('./_shared/supabase-admin');
 
 const origin = 'https://trrb.net';
 const callback = origin + '/';
-const scope = ['users.read', 'tweet.read', 'tweet.write', 'media.write', 'offline.access'];
+const scope = ['users.read', 'tweet.read', 'tweet.write', 'media', 'offline.access'];
 const cookieName = '__Host-trrb_x_consent';
 const cookieOptions = '; Path=/; Secure; HttpOnly; SameSite=Lax';
 const noStore = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
@@ -54,6 +54,7 @@ exports.handler = async event => {
     // RFC 6749 section 5.1 permits omission when all requested scopes were granted.
     if (result.scope !== undefined) {
       const granted = new Set(String(result.scope).trim().split(/\s+/));
+      if (granted.has('media.write')) granted.add('media');
       const missing = scope.filter(s => s !== 'offline.access' && !granted.has(s));
       if (missing.length) return reply(403, 'X 此次授权缺少：' + missing.join('、') + '。', clear);
     }

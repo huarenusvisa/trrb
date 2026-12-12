@@ -76,13 +76,16 @@ def caption(article, platform):
     if budget < 12:
         raise ValueError("Chinese headline requires editorial shortening")
     if not en or weight(en) > budget:
-        result = request("POST", "https://api.openai.com/v1/responses",
-                         headers={"Authorization": "Bearer " + ENV["OPENAI_API_KEY"]},
-                         json={"model": "gpt-6-luna", "instructions":
-                               f"Translate the supplied Chinese news headline to one accurate English headline, within {budget} ASCII characters. Preserve attribution. Output only the headline.",
-                               "input": zh}).json()
-        en = " ".join(c["text"].strip() for item in result.get("output", [])
-                      for c in item.get("content", []) if c.get("type") == "output_text")
+        for words in (min(14, max(2, budget // 9)), min(8, max(2, budget // 12))):
+            result = request("POST", "https://api.openai.com/v1/responses",
+                             headers={"Authorization": "Bearer " + ENV["OPENAI_API_KEY"]},
+                             json={"model": "gpt-6-luna", "instructions":
+                                   f"Write a concise English news headline of at most {words} words and {budget} ASCII characters. Preserve attribution. Omit nonessential detail. Return only the headline on one line.",
+                                   "input": zh}).json()
+            en = " ".join(c["text"].strip() for item in result.get("output", [])
+                          for c in item.get("content", []) if c.get("type") == "output_text")
+            if en and weight(en) <= budget:
+                break
     if not en or "\n" in en or weight(en) > budget:
         raise ValueError("Invalid English title")
     return "\n".join([zh, en, url])
@@ -205,7 +208,7 @@ def publish(platform):
                 retry = datetime.now(timezone.utc) + timedelta(minutes=30)
                 db("PATCH", "social_sync_delivery", params=filters,
                    json={"state": "retry", "retry_at": retry.isoformat()})
-            print(platform, article["id"], stage, str(error) if isinstance(error, ProviderError) else type(error).__name__)
+            print(platform, article["id"], stage, str(error) if isinstance(error, ProviderError) or (type(error) is ValueError and str(error) in ("Invalid English title", "Missing article permalink", "Chinese headline requires editorial shortening")) else type(error).__name__)
     if errors:
         raise RuntimeError(f"{errors} deliveries require attention")
 

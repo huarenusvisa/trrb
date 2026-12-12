@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-10T04:08:57.524Z",
+  "generatedAt": "2026-12-12T13:24:41.954Z",
   "schemaVersion": 1,
-  "datasetVersion": "6a68eec1d150fbff811d2a29f6154575376670f7734cf2ec3e7a1a3f3f5cedbc",
+  "datasetVersion": "b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a",
   "count": 724,
   "sourceCounts": {
     "SCOTUS": 71,
@@ -54,7 +54,7 @@
     {
       "ok": true,
       "label": "content-addressed dataset version generated",
-      "detail": "6a68eec1d150fbff"
+      "detail": "b13a1892535a397b"
     },
     {
       "ok": true,

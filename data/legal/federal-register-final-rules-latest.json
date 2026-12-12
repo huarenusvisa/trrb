@@ -1,10 +1,240 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T06:35:25.282Z",
+  "generatedAt": "2026-12-12T13:24:25.812Z",
   "scope": "Federal Register documents classified by the official API as Rule. FederalRegister.gov is used for discovery/metadata; official PDF links should be used for authoritative legal text.",
   "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE",
   "count": 50,
   "rules": [
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25387",
+      "title": "Streamlining Mortgage Servicing for Borrowers Experiencing Payment Difficulties; Regulation X",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 573,
+          "name": "Consumer Financial Protection Bureau",
+          "slug": "consumer-financial-protection-bureau"
+        }
+      ],
+      "abstract": "The Consumer Financial Protection Bureau (Bureau or CFPB) is amending Regulation X to streamline the loss mitigation review process. This final rule amends Regulation X in five ways. First, it expands the circumstances under which servicers may evaluate incomplete loss mitigation applications. Second, it widens the coverage of procedural safeguards applicable to loss mitigation options offered to borrowers based on evaluations of incomplete loss mitigation applications. Third, it creates alternative early intervention notice requirements that apply during forbearance. Fourth, it clarifies that servicers must retain records evidencing compliance with Regulation X. Finally, it removes certain COVID-19-related language from Regulation X.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25387/streamlining-mortgage-servicing-for-borrowers-experiencing-payment-difficulties-regulation-x",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25387.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25369",
+      "title": "List of Approved Spent Fuel Storage Casks: GNS Gesellschaft für Nuklear-Service mBH, CASTOR geo69, Certificate of Compliance No. 1052",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 383,
+          "name": "Nuclear Regulatory Commission",
+          "slug": "nuclear-regulatory-commission"
+        }
+      ],
+      "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is amending its spent fuel storage regulations by adding the Gesellschaft f[uuml]r Nuklear-Service mbH (GNS) CASTOR geo69 Dry Storage System to the \"List of approved spent fuel storage casks\" as Certificate of Compliance No. 1052.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25369/list-of-approved-spent-fuel-storage-casks-gns-gesellschaft-fr-nuklear-service-mbh-castor-geo69",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25369.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25369.pdf?1796996722",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25361",
+      "title": "Approval Requirements for Issuance of Payment Stablecoins by Subsidiaries of FDIC-Supervised Insured Depository Institutions and GENIUS Act Requirements and Standards for FDIC-Supervised Permitted Payment Stablecoin Issuers and Insured Depository Institutions",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 164,
+          "name": "Federal Deposit Insurance Corporation",
+          "slug": "federal-deposit-insurance-corporation"
+        }
+      ],
+      "abstract": "As authorized and directed by the Guiding and Establishing National Innovation for U.S. Stablecoins Act, the Federal Deposit Insurance Corporation (FDIC) is adopting a final rule to establish procedures for FDIC-supervised insured depository institutions (IDIs) to apply for and obtain FDIC approval to issue payment stablecoins through subsidiaries that, once approved, will be FDIC-supervised permitted payment stablecoin issuers (PPSIs); set certain prudential and risk management requirements and standards that will apply to PPSIs, as well as disclosure and reporting requirements; codify requirements for PPSIs and IDIs providing payment stablecoin-related custodial and safekeeping services; provide for adjustments to bank capital rules for IDIs consolidated with PPSI subsidiaries; clarify deposit insurance coverage rules applied to deposits that are identified as reserve assets for payment stablecoins and other stablecoins; and update certain other deposit insurance rules to clarify the treatment of tokenized deposits.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25361/approval-requirements-for-issuance-of-payment-stablecoins-by-subsidiaries-of-fdic-supervised-insured",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25361.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25361.pdf?1796996721",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25355",
+      "title": "Drawbridge Operation Regulation; Canaveral Barge Canal, Port Canaveral, FL",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard has issued a temporary deviation from the operating schedule that governs the SR 401 Drawbridges, across the Canaveral Barge Canal, mile 5.5, at Port Canaveral, FL. The Canaveral Port Authority requested the Coast Guard consider placing additional opening restrictions to assist with vehicle congestion. This deviation will test a change to the drawbridge operation schedule to determine whether a permanent change to the schedule is needed. We invite your comments on this proposed change.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25355/drawbridge-operation-regulation-canaveral-barge-canal-port-canaveral-fl",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25355.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25352",
+      "title": "Temporary Modification of Enforcement; Security Zone; West Zone, Palm Beach, FL",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard is temporarily modifying the enforcement of the West Zone of the established security zone for navigable waters that encompass all waters of Lake Worth Lagoon and certain waters of the Intracoastal Waterway and the Atlantic Ocean surrounding the Mar-A- Lago Club and the Southern Boulevard Bridge in Palm Beach, Florida (FL). This temporary modification is needed to protect the attendees of the 2026 G20 Leaders' Summit from terrorist acts, sabotage, or other subversive acts. Entry of vessels or persons into the West Zone is prohibited unless specifically authorized by the Captain of the Port, Sector Miami.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25352/temporary-modification-of-enforcement-security-zone-west-zone-palm-beach-fl",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25352.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25351",
+      "title": "Security Zone; VIP Visit to Vizcaya Museum, Miami, FL",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard is establishing a temporary security zone for navigable waters of Biscayne Bay in connection with a VIP visit to Vizcaya Museum and Gardens event in Miami, Florida. The security zone is needed to protect a dignitary, official party, accompanying personnel, the public, and surrounding waterways from potential terrorists' acts, sabotage, or subversive acts. Entry of vessels or persons into this zone is prohibited unless specifically authorized by the Captain of the Port (COTP) Sector Miami.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25351/security-zone-vip-visit-to-vizcaya-museum-miami-fl",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25351.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25351.pdf?1796996720",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25349",
+      "title": "Incentive Awards Program",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 268,
+          "name": "Justice Department",
+          "slug": "justice-department"
+        }
+      ],
+      "abstract": "This rule amends part 0 of title 28 of the Code of Federal Regulations to raise the threshold below which certain component heads may approve employee incentive cash awards, from $7,500 to the statutory limit unless otherwise authorized. The rule also updates the functions of the Department of Justice's Incentives Awards Board and retitles it the \"Attorney General Awards Board\" to better reflect how its functions will change in light of the higher approval threshold for employee incentive cash awards.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25349/incentive-awards-program",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25349.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25349.pdf?1796996720",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25328",
+      "title": "Air Plan Partial Approval and Partial Conditional Approval; South Carolina; Minor Source Permit Program Revisions and Control of Oxides of Nitrogen and Source Testing Requirements; Correction",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 145,
+          "name": "Environmental Protection Agency",
+          "slug": "environmental-protection-agency"
+        }
+      ],
+      "abstract": "The Environmental Protection Agency (EPA or Agency) published a final rule in the Federal Register on November 16, 2026, titled \"Air Plan Partial Approval and Partial Conditional Approval; South Carolina; Minor Source Permit Program Revisions and Control of Oxides of Nitrogen and Source Testing Requirements.\" The document approved revisions to the South Carolina State Implementation Plan (SIP) revising South Carolina Department of Environmental Services (SC DES) air regulations concerning the State's source testing requirements and regulations prescribing minor source permit program requirements, including minor new source review requirements. The document also partially approved and partially conditionally approved regulations prescribing control requirements for certain stationary sources of nitrogen oxides. The EPA approved and conditionally approved those changes pursuant to the Clean Air Act. An error in the instructions amending the Code of Federal Regulations (CFR) in the document is identified and corrected in this action. This correction does not change any final action taken by the EPA in the November 16, 2026, final rule.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25328/air-plan-partial-approval-and-partial-conditional-approval-south-carolina-minor-source-permit",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25328.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25320",
+      "title": "Airworthiness Directives; Airbus SAS Airplanes",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 492,
+          "name": "Transportation Department",
+          "slug": "transportation-department"
+        },
+        {
+          "id": 159,
+          "name": "Federal Aviation Administration",
+          "slug": "federal-aviation-administration"
+        }
+      ],
+      "abstract": "The FAA is superseding Airworthiness Directive (AD) 2026-18- 03, which applied to certain Airbus SAS Model A318-112; Model A319-115, -132, and -133; Model A320-214, -216, -232, -233, -251N, and -271N; and Model A321-211, -213, -231, -271N, -251NX, -253NX, and -271NX airplanes. AD 2026-18-03 required repetitive detailed visual inspections (DVIs) of the affected parts and applicable corrective actions, and provided a one-time special detailed inspection (SDI) as an optional terminating action for the repetitive inspections. Since the FAA issued AD 2026-18-03, the FAA has determined that the SDI must be required. This AD continues to require the repetitive DVIs and applicable corrective actions, and requires the SDI as terminating action for the repetitive DVIs. The FAA is issuing this AD to address the unsafe condition on these products.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25320/airworthiness-directives-airbus-sas-airplanes",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25320.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25249",
+      "title": "Energy Conservation Program: Energy Conservation Standards for Consumer Conventional Cooking Products",
+      "publicationDate": "2026-12-14",
+      "agencies": [
+        {
+          "id": 136,
+          "name": "Energy Department",
+          "slug": "energy-department"
+        }
+      ],
+      "abstract": "The U.S. Department of Energy (\"DOE\") is removing standards for consumer conventional cooking products issued in a direct final rule published on February 14, 2024, in compliance with a decision of the United States Court of Appeals for the Fifth Circuit.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25249/energy-conservation-program-energy-conservation-standards-for-consumer-conventional-cooking-products",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-14/pdf/2026-25249.pdf",
+      "publicInspectionPdfUrl": null,
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
     {
       "authorityType": "Federal Register Final Rule",
       "documentNumber": "2026-25282",
@@ -997,261 +1227,6 @@
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24981/medical-devices-ophthalmic-devices-classification-of-the-home-monitoring-ophthalmic-imaging-device",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24981.pdf",
       "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24981.pdf?1796737521",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24980",
-      "title": "Medical Devices; General Hospital and Personal Use Devices; Classification of the Software Device To Aid in the Prediction or Diagnosis of Sepsis",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 199,
-          "name": "Food and Drug Administration",
-          "slug": "food-and-drug-administration"
-        }
-      ],
-      "abstract": "The Food and Drug Administration (FDA) is classifying the software device to aid in the prediction or diagnosis of sepsis into class II (special controls). The special controls that apply to the device type are identified in this order and will be part of the codified language for classification of the software device to aid in the prediction or diagnosis of sepsis. We are taking this action because we have determined that classifying the device into class II will provide a reasonable assurance of the safety and effectiveness of the device. We believe this action will also enhance patients' access to beneficial innovative devices, in part by reducing regulatory burdens.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24980/medical-devices-general-hospital-and-personal-use-devices-classification-of-the-software-device-to",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24980.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24980.pdf?1796737521",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24966",
-      "title": "Standard Instrument Approach Procedures, and Takeoff Minimums and Obstacle Departure Procedures; Miscellaneous Amendments",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "This rule establishes, amends, suspends, or removes Standard Instrument Approach Procedures (SIAPS) and associated Takeoff Minimums and Obstacle Departure procedures (ODPs) for operations at certain airports. These regulatory actions are needed because of the adoption of new or revised criteria, or because of changes occurring in the National Airspace System, such as the commissioning of new navigational facilities, adding new obstacles, or changing air traffic requirements. These changes are designed to provide safe and efficient use of the navigable airspace and to promote safe flight operations under instrument flight rules at the affected airports.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24966/standard-instrument-approach-procedures-and-takeoff-minimums-and-obstacle-departure-procedures",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24966.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24966.pdf?1796737519",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24950",
-      "title": "Airworthiness Directives; Engine Alliance Engines",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "The FAA is adopting a new airworthiness directive (AD) for certain Engine Alliance (EA) Model GP7270, GP7272, and GP7277 engines. This AD was prompted by damage found on the stages 2-5 high-pressure compressor (HPC) spool aft flange bolthole. This AD requires performing inspections of the stages 2-5 HPC spool aft flange boltholes, inspections of the bolted joint torque of the stages 2-5 HPC spool, stage 6 HPC disk, and stages 7-9 compressor rotor spool nuts, or visual inspection of the HPC module for damage and, depending on the results of the inspections, replacement with serviceable parts. The FAA is issuing this AD to address the unsafe condition on these products.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24950/airworthiness-directives-engine-alliance-engines",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24950.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24950.pdf?1796737517",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24939",
-      "title": "Phasedown of Hydrofluorocarbons: Excluding Road and Intermodal Container Transport Refrigeration Units From the Hydrofluorocarbon Leak Repair Requirements",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 145,
-          "name": "Environmental Protection Agency",
-          "slug": "environmental-protection-agency"
-        }
-      ],
-      "abstract": "The U.S. Environmental Protection Agency (EPA) is finalizing an exemption for road and intermodal container transport refrigeration units (TRUs) from the leak repair requirements established under the American Innovation and Manufacturing (AIM) Act. In the final rule \"Phasedown of Hydrofluorocarbons: Management of Certain Hydrofluorocarbons and Substitutes Under the American Innovation and Manufacturing Act of 2020,\" the EPA unintentionally established, among other provisions, leak repair requirements for refrigerant-containing appliances with a charge size of 15 pounds or more that contain a hydrofluorocarbon (HFC) or certain substitutes for HFCs. This final rule addresses an administrative petition and input received from industry and other interested parties relevant to the exemption. The EPA did not intend to subject road and intermodal container TRUs to the leak repair requirements and is issuing this final rule to address the applicability of these requirements.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24939/phasedown-of-hydrofluorocarbons-excluding-road-and-intermodal-container-transport-refrigeration",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24939.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24939.pdf?1796737515",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24918",
-      "title": "Amendment of Class D Airspace and Class E Airspace Over New Haven, CT",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "This action amends Class D and Class E airspace over New Haven, CT. This action modifies the dimensions of the New Haven, CT Class D airspace to appropriately contain Instrument Flight Rules (IFR) operations at the Tweed/New Haven Airport. This action also updates verbiage in the Class D airspace legal description to comply with current FAA guidance. This action also updates the airport name and geographic coordinates for Tweed/New Haven airport in both the Class D and Class E5 airspace legal descriptions. This action also removes the exclusions for adjacent Class E5 airspace from the New Haven, CT Class E5 airspace legal description.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24918/amendment-of-class-d-airspace-and-class-e-airspace-over-new-haven-ct",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24918.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24918.pdf?1796737512",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24916",
-      "title": "Withdrawal of Temporary Placement of Mitragynine Pseudoindoxyl in Schedule I",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 268,
-          "name": "Justice Department",
-          "slug": "justice-department"
-        },
-        {
-          "id": 116,
-          "name": "Drug Enforcement Administration",
-          "slug": "drug-enforcement-administration"
-        }
-      ],
-      "abstract": "On August 26, 2026, the Drug Enforcement Administration (DEA) issued a temporary order to temporarily place mitragynine pseudoindoxyl, MGM-15, and MGM-16, including their isomers, esters, ethers, salts, and salts of isomers, esters, and ethers, whenever the existence of such isomers, esters, ethers, and salts is possible, in schedule I of the Controlled Substances Act (CSA). After the temporary order was published in the Federal Register (FR), the Department of Health and Human Services (HHS) sent a letter dated October 8, 2026, to DEA, in which HHS recommended controlling mitragynine pseudoindoxyl above a certain threshold in schedule I. HHS also recommended that DEA continue to control MGM-15 and MGM-16 in schedule I. Upon receipt of the letter, DEA published a new notice of intent to control mitragynine pseudoindoxyl above the recommended specified threshold, as well as a new notice of intent to continue control of MGM-15 and MGM-16 in schedule I of the CSA. Elsewhere in this issue of the FR, DEA is publishing new temporary orders to place mitragynine pseudoindoxyl above a specified threshold in schedule I, as well as the continued control of MGM-15 and MGM-16 in schedule I. Therefore, DEA is withdrawing the August 26, 2026 temporary order.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24916/withdrawal-of-temporary-placement-of-mitragynine-pseudoindoxyl-in-schedule-i",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24916.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24916.pdf?1796426467",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24915",
-      "title": "Schedules of Controlled Substances: Temporary Placement of MGM-15 and MGM-16 in Schedule I",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 268,
-          "name": "Justice Department",
-          "slug": "justice-department"
-        },
-        {
-          "id": 116,
-          "name": "Drug Enforcement Administration",
-          "slug": "drug-enforcement-administration"
-        }
-      ],
-      "abstract": "The Drug Enforcement Administration (DEA) is issuing this temporary order to maintain two 7-hydroxymitragynine-related substances (MGM-15 and MGM-16), including their isomers, esters, ethers, salts, and salts of isomers, esters, and ethers, whenever the existence of such isomers, esters, ethers, and salts is possible, in schedule I of the Controlled Substances Act (CSA). On August 26, 2026, DEA published a temporary order placing mitragynine pseudoindoxyl, MGM-15, and MGM-16 in schedule I of the CSA. However, on October 14, 2026, DEA published a new notice of intent relating to the control of mitragynine pseudoindoxyl above a specified threshold, in response to a letter sent by the Department of Health and Human Services dated October 8, 2026. DEA is publishing a withdrawal of the August 26, 2026 temporary order elsewhere in this issue of the Federal Register. Therefore, this new temporary scheduling order addressing only MGM-15 and MGM-16 continues to impose the regulatory controls and administrative, civil, and criminal sanctions applicable to schedule I controlled substances on persons who handle (manufacture, distribute, reverse distribute, import, export, engage in research, conduct instructional activities or chemical analysis with, or possess) or propose to handle these two 7- hydroxymitragynine-related substances.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24915/schedules-of-controlled-substances-temporary-placement-of-mgm-15-and-mgm-16-in-schedule-i",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24915.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24915.pdf?1796426467",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24914",
-      "title": "Schedules of Controlled Substances: Temporary Placement of 7-Hydroxymitragynine and Mitragynine Pseudoindoxyl Above a Specified Threshold in Schedule I",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 268,
-          "name": "Justice Department",
-          "slug": "justice-department"
-        },
-        {
-          "id": 116,
-          "name": "Drug Enforcement Administration",
-          "slug": "drug-enforcement-administration"
-        }
-      ],
-      "abstract": "The Administrator of the Drug Enforcement Administration (DEA) is issuing this temporary order to schedule 7-hydroxymitragynine and mitragynine pseudoindoxyl (including their isomers, esters, ethers, salts, and salts of isomers, esters, and ethers, whenever the existence of such isomers, esters, ethers, and salts is possible) when either substance alone, or their combined amount if both are present, is above a specified threshold, in schedule I of the Controlled Substances Act. While neither DEA nor the Department of Health and Human Services (HHS) has made a finding that these substances are safe to use below the- threshold levels, DEA still bases this action on a finding that placing 7-hydroxymitragynine and/or mitragynine pseudoindoxyl above the specified threshold is necessary to avoid an imminent hazard to public safety. This order imposes the regulatory controls and administrative, civil, and criminal sanctions applicable to schedule I controlled substances on persons who handle (manufacture, distribute, reverse distribute, import, export, engage in research, conduct instructional activities or chemical analysis with, or possess) or propose to handle 7-hydroxymitragynine and/or mitragynine pseudoindoxyl above the specified threshold.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24914/schedules-of-controlled-substances-temporary-placement-of-7-hydroxymitragynine-and-mitragynine",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24914.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24914.pdf?1796426407",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-24899",
-      "title": "Amendment of Class D Airspace and Class E Airspace Over Augusta, GA",
-      "publicationDate": "2026-12-09",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "This action amends Class D and Class E airspace over Augusta, GA. Specifically, this action updates airport names within the Class D and E legal description and other outdated verbiage. This action also modifies the Augusta, GA Class E5 airspace by expanding the lateral boundaries of the southern portion of the airspace.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/09/2026-24899/amendment-of-class-d-airspace-and-class-e-airspace-over-augusta-ga",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-09/pdf/2026-24899.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-24899.pdf?1796737510",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "C1-2026-23530",
-      "title": "Automatic Enrollment Requirements Under Section 414A",
-      "publicationDate": "2026-12-08",
-      "agencies": [
-        {
-          "id": 497,
-          "name": "Treasury Department",
-          "slug": "treasury-department"
-        },
-        {
-          "id": 254,
-          "name": "Internal Revenue Service",
-          "slug": "internal-revenue-service"
-        }
-      ],
-      "abstract": null,
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/08/C1-2026-23530/automatic-enrollment-requirements-under-section-414a",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-08/pdf/C1-2026-23530.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/C1-2026-23530.pdf?1796651114",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     }

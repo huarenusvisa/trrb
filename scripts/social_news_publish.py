@@ -19,6 +19,13 @@ ENV = os.environ
 def request(method, url, **kwargs):
     response = requests.request(method, url, timeout=(8, 40), **kwargs)
     if not response.ok:
+        if url == X + "/oauth2/token":
+            try:
+                code = response.json().get("error")
+            except ValueError:
+                code = None
+            if code in ("invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "invalid_scope"):
+                raise RuntimeError(f"X token exchange HTTP {response.status_code}: {code}")
         # Provider responses and query strings can include account information.
         raise RuntimeError(f"HTTP {response.status_code} at {urlparse(url).hostname}")
     return response
@@ -79,16 +86,16 @@ def caption(article, platform):
 
 
 def x_oauth2():
-    client = ENV["X_CLIENT_ID"]
-    secret = ENV["X_CLIENT_SECRET"]
-    seed = ENV["X_REFRESH_TOKEN"]
+    client = ENV["X_CLIENT_ID"].strip()
+    secret = ENV["X_CLIENT_SECRET"].strip()
+    seed = ENV["X_REFRESH_TOKEN"].strip()
     identity = hashlib.sha256((client + ":" + seed).encode()).hexdigest()
     stored = db("POST", "rpc/social_x_read_tokens", json={}).json() or {}
     if stored.get("identity") != identity:
         stored = {"refresh_token": seed}
     if stored.get("expires_at", 0) < time.time() + 300:
         result = request("POST", X + "/oauth2/token", auth=(client, secret),
-                         data={"grant_type": "refresh_token", "client_id": client,
+                         data={"grant_type": "refresh_token",
                                "refresh_token": stored["refresh_token"]}).json()
         stored = {"identity": identity, "access_token": result["access_token"],
                   "refresh_token": result.get("refresh_token") or stored["refresh_token"],

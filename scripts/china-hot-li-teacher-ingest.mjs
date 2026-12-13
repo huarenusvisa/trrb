@@ -1256,8 +1256,20 @@ export function chinaArticleFreshnessOptions(tweet,qualified,article,now=Date.no
   const at=Date.parse(tweet.created_at);
   const oldDate=Array.from(source.matchAll(/(20\d{2})(?:年|[-/])(\d{1,2})(?:月|[-/])(\d{1,2})日?/gu))
     .some(([,year,month,day])=>at-Date.UTC(+year,+month-1,+day)>=48*3600_000);
+  // A repost often omits the year (for example, “12月11日” on December 13).
+  // Resolve month/day against the nearest calendar year so a coming January
+  // activity is not mistaken for an event eleven months ago. Dated new progress
+  // can still use the ordinary, quote-verified freshness options above.
+  const sourceYear=new Date(at).getUTCFullYear();
+  const monthDaySource=source.replace(/20\d{2}年\d{1,2}月\d{1,2}日/gu, '');
+  const oldMonthDay=Array.from(monthDaySource.matchAll(/(\d{1,2})月(\d{1,2})日/gu)).some(([,month,day])=>{
+    const dates=[sourceYear-1,sourceYear,sourceYear+1].map(year=>Date.UTC(year,+month-1,+day))
+      .filter(date=>new Date(date).getUTCMonth()===+month-1 && new Date(date).getUTCDate()===+day);
+    const nearest=dates.sort((a,b)=>Math.abs(a-at)-Math.abs(b-at))[0];
+    return Number.isFinite(nearest) && at-nearest>=48*3600_000;
+  });
   const realAttachment=usableMedia(tweet).some(m=>Boolean(m.media_key)&&!m.discovered_from);
-  if(oldDate || (source.length<65 && !(realAttachment && source.length>=16)))return options;
+  if(oldDate || oldMonthDay || (source.length<65 && !(realAttachment && source.length>=16)))return options;
   options.push({index:options.length,quote:source.slice(0,600),url:`https://x.com/i/web/status/${tweet.id}`,kind:"new_china_post_material",published_at:new Date(at).toISOString()});
   return options;
 }

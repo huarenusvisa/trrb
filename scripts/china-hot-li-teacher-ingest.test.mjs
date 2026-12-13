@@ -862,3 +862,20 @@ test('Chinese appointment reports retain political classification for short and 
  assert.equal(primaryPublicationSection('china',{title:'高校要求学生捐款',summary:'学生质疑教材费。'},{text:'学生在帖子中提到市委两个字。'}),'中国热门头条');
  assert.equal(primaryPublicationSection('us-politics',{title:'美国议员评论上海任命'},{text:'议员谈中国人事'}),'美国时政');
 });
+
+
+test('省略年份的旧视频日期不能被当日新帖改写，跨年未来日期不误判',()=>{
+  const now=Date.parse('2026-12-13T21:00:00Z');
+  const tweet={id:"2132153574084026573",created_at:'2026-12-13T16:40:00Z',original_x_post:true,source_username:'whyyoutouzhele',text:'12月11日，观海视频发布珠海现场视频，画面中一位观众的鞋跟断裂，一名官兵蹲下帮助补鞋。视频配文称军民鱼水情，随附评论对胶水和鞋子细节提出疑问，没有提供新的现场经过或官方回应。'};
+  const article={title:'公开帖文转述珠海补鞋视频与评论',summary:'帖文附上补鞋画面。',content:'视频中可见观众与官兵。\n\n'+qualityBody,editorial_depth:'standard',appears_old_news:false};
+  for(const date of ['12月11日','2026年12月11日','2026-12-11']) {
+    const source={...tweet,text:tweet.text.replace('12月11日',date)};
+    const qualified=qualifyTweet(source);
+    const options=chinaArticleFreshnessOptions(source,qualified,article,now);
+    assert.equal(options.some(option=>option.kind==='new_china_post_material'),false,date);
+    const bypass={...article,editorial_review:{...editorial_review,attributed_source:true,freshness_post_material:true,freshness_evidence_index:options.length,freshness_source_url:`https://x.com/i/web/status/${tweet.id}`,freshness_quote:qualified.text,freshness_event_date:tweet.created_at}};
+    assert.equal(reviewNewChinaPostMaterial(bypass,source,qualified,now),false,date);
+  }
+  const future={...tweet,text:'学生投稿反映学校发放了新的安排表，材料列出1月1日以后校舍的值班地点和使用范围，不同年级分开使用。家长希望核对接送入口，随附表格没有说明活动已经开始，稿件报道的是这次公开的具体材料。'};
+  assert.equal(chinaArticleFreshnessOptions(future,qualifyTweet(future),article,now).some(option=>option.kind==='new_china_post_material'),true);
+});

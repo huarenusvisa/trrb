@@ -29,6 +29,7 @@ test('automatic safety hold preserves the URL/first publication and cannot edit 
 test('a passing model cannot invent an analyst; retrieved named analysis remains usable',()=>{
  const article={title:'设备安装项目引来制裁警告',content:'分析人士指出，设备安装将显著提高该厂军工产能。',editorial_review:{grounded:true}};
  assert.ok(policy.sourceClaimErrors(article,{source:'报道说设备最终用途无法确定。'}).some(x=>x.includes('分析人士')));
+ assert.ok(policy.sourceClaimErrors({...article,content:'观察人士指出，标题调整体现了编辑部维护报道严肃性的考量。'},{source:'网友投稿称文章标题已修改。'}).some(x=>x.includes('分析人士')));
  assert.deepEqual(policy.sourceClaimErrors({...article,content:'分析人士指出，部分发动机具有军民两用性质。'},
    {source:'路透社采访的分析人士指出，部分发动机具有军民两用性质。'}),[]);
 });
@@ -40,4 +41,14 @@ test('large paragraph restatements and invented collective reactions cannot fill
  assert.deepEqual(policy.sourceClaimErrors({content:p+'\n\n校方次日答复称已停止此次募捐，并将向学生逐一退还款项。'},{source:p}),[]);
  assert.ok(policy.sourceClaimErrors({content:'社会各界密切关注此事，公众期待主管部门调查。'},{source:p}).some(x=>x.includes('公众反应')));
  assert.deepEqual(policy.sourceClaimErrors({content:'学生在帖文中希望学校答复。'},{source:p}),[]);
+});
+
+
+test('a pictured beneficiary is not evidence of an invented expression of thanks',()=>{
+ const article={title:'珠海补鞋视频引起讨论',content:'作为此次事件的现场一方，观众表达了对官兵帮助的感激，称这种细微之处体现了人民军队为民服务的精神。',editorial_review:{grounded:true}};
+ const evidence={source:'12月11日，视频显示官兵帮助一名观众补鞋。配文称军民鱼水情，网友评论讨论胶水。',imageText:'观众鞋跟断开，官兵蹲下为其补鞋。'};
+ assert.ok(policy.sourceClaimErrors(article,evidence).some(x=>x.includes('当事人致谢')));
+ assert.deepEqual(policy.sourceClaimErrors({...article,content:'画面显示官兵帮助观众补鞋，视频配文称军民鱼水情。'},evidence),[]);
+ assert.deepEqual(policy.sourceClaimErrors(article,{...evidence,source:evidence.source+'受助观众在采访中表达了感谢。'}),[]);
+ assert.deepEqual(policy.sourceClaimErrors(article,{...evidence,imageText:evidence.imageText+'观众留言表示感谢。'}),[]);
 });

@@ -19,7 +19,7 @@ export function assignedChinaBatchIdentity(row) {
 
 export function assignedChinaBatchRetryEligible(row, now = Date.now()) {
   const p = row?.ai_payload || {};
-  if (!assignedChinaBatchIdentity(row) || !['processing','failed','review_required'].includes(row.decision)
+  if (!sourceWithinCollectionWindow(row?.raw_payload?.source_created_at, now) || !assignedChinaBatchIdentity(row) || !['processing','failed','review_required'].includes(row.decision)
     || p.manual_editor_lock || p.manual_override || p.editor_rejected) return false;
   if (p.assigned_full_text_recovered && p.assigned_full_text_recovered !== p.assigned_full_text_reviewed) return true;
   if (p.assigned_china_batch_version !== ASSIGNED_CHINA_BATCH_VERSION) return true;
@@ -33,7 +33,7 @@ export function assignedChinaBatchRetryEligible(row, now = Date.now()) {
 }
 
 export function assignedChinaBatchSourceAllowed(sourceDate, identity, now = Date.now()) {
-  return sourceWithinCollectionWindow(sourceDate, now) || assignedChinaBatchIdentity(identity);
+  return sourceWithinCollectionWindow(sourceDate, now);
 }
 
 export function assignedChinaBatchAttempt(row) {
@@ -50,9 +50,7 @@ export function preserveAssignedChinaBatchState(live, next) {
   } : {})};
 }
 
-// A publisher-requested delayed completion evaluates the original news window
-// at intake, without altering the event, source or publication dates. No other
-// batch can opt into this exception by setting a free-form flag.
+// Evaluate freshness at the time of editorial processing.
 export function assignedChinaBatchReviewTime(identity, now = Date.now()) {
-  return assignedChinaBatchIdentity(identity) ? Math.min(now, Date.parse(identity.collected_at)) : now;
+  return now;
 }

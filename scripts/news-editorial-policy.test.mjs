@@ -139,10 +139,10 @@ test('nonofficial political and court candidates retain their route without gain
 });
 
 import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
-test('source freshness uses original time and fails closed outside twenty-four hours',()=>{
+test('source freshness uses original time and requires the current New York calendar day',()=>{
  const now=Date.parse('2026-09-25T02:00:00Z');
- assert.equal(sourceWithinCollectionWindow('2026-09-24T02:00:00Z',now),true);
- for(const time of ['2026-09-24T01:59:59Z','2026-09-25T02:00:01Z','',null])assert.equal(sourceWithinCollectionWindow(time,now),false);
+ assert.equal(sourceWithinCollectionWindow('2026-09-24T04:00:00Z',now),true);
+ for(const time of ['2026-09-24T03:59:59Z','2026-09-25T02:00:01Z','',null])assert.equal(sourceWithinCollectionWindow(time,now),false);
 });
 
 test('a deep-report suitability flag cannot reject a factual lower-tier copy or bypass factual gates',()=>{

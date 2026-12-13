@@ -64,7 +64,7 @@ export function replay0431Disposition(row, now = Date.now()) {
   if (p.manual_editor_lock || p.manual_override || p.editor_rejected || p.manual_review_required) return "editor-controlled";
   if (!["review_required","processing","failed"].includes(row.decision) || !inForwardScope(row)) return "closed-or-historical";
   if (p.china_replay_0431 === REPLAY_0431_KEY) return "already-replayed";
-  if (!sourceWithinCollectionWindow(row.raw_payload?.source_created_at || row.collected_at, now)) return "source-outside-24h";
+  if (!sourceWithinCollectionWindow(row.raw_payload?.source_created_at, now)) return "source-outside-24h";
   return "eligible";
 }
 const MAX_PUBLISH = intEnv("LI_TEACHER_MAX_PUBLISH", RECOVER_ARCHIVED ? 150 : 20, 1, 150);
@@ -569,16 +569,16 @@ export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
   if (candidate.decision === "processing" && candidate.ai_payload?.status === "batch_pending") {
     return !candidate.article_id && candidate.ai_payload?.quality_hold !== true
       && candidate.ai_payload?.manual_review_required !== true
-      && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at, now);
+      && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at, now);
   }
   if (chinaPostMaterialRetryEligible(candidate,qualified,now)) return true;
   if (automaticReviewRecoveryEligible(candidate, now)) return true;
   // Provider billing failures are technical holds, never exhausted editorial reviews.
   if (["failed", "review_required"].includes(candidate.decision) && isProviderCreditFailure(candidate.decision_reason)) {
-    return sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at, now);
+    return sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at, now);
   }
   if (candidate.decision==='review_required' && candidate.ai_payload?.budget_deferred===true && candidate.ai_payload?.manual_review_required!==true) {
-    return sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at,now);
+    return sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at,now);
   }
   if (candidate.decision === "processing") {
     const updated = Date.parse(candidate.updated_at || candidate.collected_at || "");
@@ -586,18 +586,18 @@ export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
       && candidate.ai_payload?.quality_hold !== true
       && candidate.ai_payload?.manual_review_required !== true
       && Number.isFinite(updated) && now - updated >= 65 * 60_000
-      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at || candidate.collected_at}, now);
+      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at}, now);
   }
   if (candidate.ai_payload?.quality_hold === true) {
     // One fresh, source-backed expansion pass for sub-800 copy; never reopen an editor lock.
     if (candidate.decision === 'review_required' && /正文不足800字/.test(candidate.decision_reason || '')
       && candidate.ai_payload?.short_copy_research_retry_version !== SHORT_COPY_RESEARCH_VERSION
       && candidate.ai_payload?.manual_editor_lock !== true
-      && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at, now)) return true;
+      && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at, now)) return true;
     // Enrich recent automated political holds once with source research; this is not publication approval.
     if (candidate.decision === "review_required" && cleanText(candidate.decision_reason, 1000).startsWith("政治线索待核查:")
       && candidate.ai_payload.processing_version !== PROCESSING_VERSION
-      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at || candidate.collected_at}, now)) return true;
+      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at}, now)) return true;
     return contextRetryEligible(candidate, now, PROCESSING_VERSION);
   }
   if (candidate.decision === "rejected") {
@@ -607,7 +607,7 @@ export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
       && candidate.ai_payload?.status === "filtered"
       && candidate.ai_payload?.filter_reason === "outside-china-hot"
       && cleanText(candidate.decision_reason, 1_000).startsWith("自动分类过滤:")
-      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at || candidate.collected_at}, now);
+      && isFreshBriefSource({created_at:candidate.raw_payload?.source_created_at}, now);
   }
   if (candidate.decision === "failed") {
     const attempts = Number(candidate.ai_payload?.automatic_retry_attempts || 0);
@@ -739,7 +739,7 @@ export function tweetFromCandidate(row) {
     editorial_processing_requested: row.ai_payload?.editorial_processing_requested === true,
     batch_pending_since: row.ai_payload?.status === "batch_pending" ? row.collected_at : null,
     ...(payload.original_x_post===true ? {original_x_post:true} : {}),
-    created_at: payload.source_created_at || row.collected_at, lang: payload.lang || "zh",
+    created_at: payload.source_created_at, lang: payload.lang || "zh",
     public_metrics: payload.source_public_metrics || payload.public_metrics || {},
     media: payload.source_media || payload.media || [], candidateId: row.id,
     source_username: payload.source_username || row.source_account || (String(row.source_url || "").match(/https?:\/\/(?:www\.)?x\.com\/([^/]+)/)?.[1]) || "", source_name: payload.source_name || row.source_name || "",
@@ -928,7 +928,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
   }).some(item=>item.kind==="new_china_post_material");
   // Source identity triggers research and factual review, never a human-only veto.
   if (isHeadlineDigest(qualified.text)) throw qualityError("原文是多主题视频宣传标题，不能扩写为新闻");
-  if (!assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate)) throw qualityError("原始来源超过24小时，不再自动采编");
+  if (!assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate)) throw qualityError("原始来源不在纽约当日采编时段内");
   if (!tweet.context_research_attempted && (dailyDeep || politicalRisk || (!substantiveOriginal && (newsPriority(tweet).score >= 50 || requiresBackgroundResearch(qualified.text))))) {
     tweet.context_research_attempted = true;
     try {tweet.context_research = await researchEvent(qualified,tweet,{request,readJson,model:OPENAI_MODEL,key:process.env.OPENAI_API_KEY,bearer:bearerToken(),editorialDepth:mode === "standard" ? "standard" : "deep",forceCommission:dailyDeep});}
@@ -1239,7 +1239,7 @@ function chinaPostMaterialRetryEligible(candidate,qualified,now=Date.now()) {
   return qualified?.route==="china" && qualified.original_x_post===true && candidate?.decision==="review_required"
     && /时效证据不足/.test(candidate.decision_reason||"") && p.china_post_material_version!==CHINA_POST_MATERIAL_VERSION
     && p.manual_editor_lock!==true && p.manual_override!==true && p.editor_rejected!==true
-    && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at || candidate.collected_at,now);
+    && sourceWithinCollectionWindow(candidate.raw_payload?.source_created_at,now);
 }
 
 export function chinaArticleFreshnessOptions(tweet,qualified,article,now=Date.now()) {
@@ -1739,7 +1739,7 @@ export async function run() {
     const qualified = qualifyTweet(tweet);
     if (tweet.id && (exactReplay || shouldRetryCandidate(row, qualified))) tweetsById.set(String(tweet.id), { ...tweetsById.get(String(tweet.id)), ...tweet });
   }
-  const tweets = [...tweetsById.values()].filter(tweet=>exactReplay || assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate));
+  const tweets = [...tweetsById.values()].filter(tweet=>assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate));
   const recentArticles = await recentChinaArticles();
   const recentRenArticles = [];
   const results = [...replayResults];

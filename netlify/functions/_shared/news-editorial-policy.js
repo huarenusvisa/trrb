@@ -80,8 +80,9 @@ function manualEditorialMetadata(story,title,content) {
   return {editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:depth,article_format:depth==='deep'?'deep_analysis':depth==='brief'?'hot_brief':'report',body_character_count:n,editorial_review:checked?p.editorial_review:null,context_research:p.context_research||null,supporting_sources:p.context_research?.sources||[],manual_content_review:true};
 }
 
+const editorialDay = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
 function sourceWithinCollectionWindow(value,now=Date.now()) {
   const time=Date.parse(value || '');
-  return Number.isFinite(time) && now-time>=0 && now-time<=24*3600000;
+  return Number.isFinite(time) && time<=now && editorialDay.format(time)===editorialDay.format(now);
 }
 module.exports = {officeTitleErrors, OFFICE_TITLE_INSTRUCTIONS, EDITORIAL_POLICY_VERSION, ICE_TRANSLATION_VERSION, DEEP_MIN, DEEP_MAX, DEEP_REVIEW_FIELDS, countChinese, contentDigest, sourcePublisher, factualSources, independentSourceCount, deepQualityErrors, reviewedStoryReady, DEEP_RESEARCH_INSTRUCTIONS, manualEditorialMetadata,sourceWithinCollectionWindow};

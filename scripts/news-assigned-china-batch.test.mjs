@@ -10,14 +10,14 @@ const row={id:8517,pipeline:'china-hot-li-teacher-v2',external_id:'x:bbcchinese:
   raw_text:'纽约地铁遇袭案件有新的公开进展。',raw_payload:{source_created_at:'2026-12-08T07:05:39.000Z'},
   ai_payload:{quality_hold:true,automatic_retry_exhausted:true}};
 
-test('publisher-assigned saved material receives one review after intake ages out',()=>{
+test('publisher-assigned material expires with the editorial day',()=>{
   assert.equal(assignedChinaBatchIdentity(row),true);
-  assert.equal(shouldRetryCandidate(row,{accepted:true},now),true);
+  assert.equal(shouldRetryCandidate(row,{accepted:true},now),false);
   assert.equal(shouldRetryCandidate({...row,pipeline:'other'},{accepted:true},now),false);
   const tweet=tweetFromCandidate(row);
   assert.equal(tweet.created_at,row.raw_payload.source_created_at);
-  assert.equal(tweet.editorial_processing_requested,true);
-  assert.equal(assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate,now),true);
+  assert.equal(tweet.editorial_processing_requested,false);
+  assert.equal(assignedChinaBatchSourceAllowed(tweet.created_at,tweet.commissioned_candidate,now),false);
   assert.equal(assignedChinaBatchSourceAllowed(tweet.created_at,null,now),false);
 });
 
@@ -43,7 +43,7 @@ test('completed new review is not repeatedly regenerated and technical retries r
   assert.deepEqual(preserveAssignedChinaBatchState(attempted,{status:'review_required'}),{
     status:'review_required',assigned_china_batch_version:ASSIGNED_CHINA_BATCH_VERSION,assigned_china_batch_attempts:1});
   const failed={...attempted,decision:'failed',ai_payload:{...attempted.ai_payload,status:'technical_retry_scheduled'}};
-  assert.equal(assignedChinaBatchRetryEligible(failed,now),true);
+  assert.equal(assignedChinaBatchRetryEligible(failed,Date.parse(row.collected_at)+3*3600000),true);
   assert.equal(assignedChinaBatchRetryEligible({...failed,updated_at:new Date(now-60_000).toISOString()},now),false);
   assert.equal(assignedChinaBatchRetryEligible({...failed,ai_payload:{...failed.ai_payload,assigned_china_batch_attempts:3}},now),false);
   assert.equal(chinaBatchLimitReason({published:0,attempts:32,max:32,deadline:now+60_000,now}),'processing-batch-limit');
@@ -54,17 +54,18 @@ test('assignment does not approve old events, fabricate progress or change fresh
   assert.equal(freshness.reviewFreshness(review,{now,sources:[{url:review.freshness_source_url,text:review.freshness_quote,date:row.raw_payload.source_created_at}]}),false);
   const tweet=tweetFromCandidate(row);
   const article={title:'纽约地铁遇袭案件出现新进展',content:'新闻材料。'.repeat(220),editorial_depth:'standard',appears_old_news:false,editorial_review:review};
-  assert.throws(()=>buildPublishedArticle(tweet,{accepted:true,route:'china',text:row.raw_text},article),/时效证据不足/);
+  assert.throws(()=>buildPublishedArticle(tweet,{accepted:true,route:'china',text:row.raw_text},article),/时效证据不足|当日采编/);
   assert.deepEqual(article.editorial_review,review);
 });
 
 
-test('assigned completion preserves the intake news window, without refreshing old events',()=>{
+test('assigned completion uses current time',()=>{
   const tweet=tweetFromCandidate(row);
   const context=articleFreshnessContext(tweet,{text:'12月8日，纽约地铁遇袭案件出现新的公开进展。'});
   const review={freshness_event_date:'2026-12-08T07:00:00Z',freshness_quote:'12月8日，纽约地铁遇袭案件出现新的公开进展。',freshness_source_url:'https://x.com/i/web/status/2130197094623547891'};
-  assert.equal(context.now,Date.parse(row.collected_at));
-  assert.equal(freshness.reviewFreshness(review,context),true);
+  assert.equal(assignedChinaBatchReviewTime(row,now),now);
+  context.now=now;
+  assert.equal(freshness.reviewFreshness(review,context),false);
   assert.equal(freshness.reviewFreshness({...review,freshness_event_date:'2026-12-06T07:00:00Z'},context),false);
   assert.equal(assignedChinaBatchReviewTime({...row,external_id:'x:wrong:1'},now),now);
   assert.equal(tweet.created_at,row.raw_payload.source_created_at);
@@ -89,7 +90,7 @@ test('PostgreSQL serialization removes NUL and repairs lone surrogates, preservi
 test('fixable assigned copy re-enters with a cooldown and a strict attempt ceiling',()=>{
   const attempted={...row,decision_reason:'正文不足800字，须补采后重新写作',
     ai_payload:{...row.ai_payload,...assignedChinaBatchAttempt(row),status:'review_required'}};
-  assert.equal(assignedChinaBatchRetryEligible(attempted,now),true);
+  assert.equal(assignedChinaBatchRetryEligible(attempted,Date.parse(row.collected_at)+3*3600000),true);
   assert.equal(assignedChinaBatchRetryEligible({...attempted,updated_at:new Date(now-60_000).toISOString()},now),false);
   assert.equal(assignedChinaBatchRetryEligible({...attempted,ai_payload:{...attempted.ai_payload,assigned_china_batch_attempts:3}},now),false);
   assert.equal(assignedChinaBatchRetryEligible({...attempted,decision_reason:'严重个人指控缺少可靠事实'},now),false);

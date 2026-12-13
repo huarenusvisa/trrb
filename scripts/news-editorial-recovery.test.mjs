@@ -18,8 +18,9 @@ test('feed health distinguishes a readable holiday feed from broken/HTML respons
  assert.throws(()=>inspectOfficialFeed('<html>Service unavailable</html>',now),/非RSS/);
  assert.throws(()=>inspectOfficialFeed(xml.replace('2026-11-25T12:00:00Z','unknown'),now),/格式异常/);
  assert.equal(inspectOfficialFeed('<rss><channel></channel></rss>',now).stats.raw_items,0);
- const recent=inspectOfficialFeed(xml.replace('2026-11-25T12:00:00Z','2026-11-28T03:30:00Z'),now);assert.equal(recent.items.length,1);
- assert.equal(sourceWithinCollectionWindow('2026-11-28T03:30:00Z',now),true);
+ const recent=inspectOfficialFeed(xml.replace('2026-11-25T12:00:00Z','2026-11-28T05:30:00Z'),now);assert.equal(recent.items.length,1);
+ assert.equal(sourceWithinCollectionWindow('2026-11-28T05:30:00Z',now),true);
+ assert.equal(sourceWithinCollectionWindow('2026-11-28T04:59:59Z',now),false);
  assert.equal(sourceWithinCollectionWindow(new Date(now-86400001).toISOString(),now),false);
 });
 

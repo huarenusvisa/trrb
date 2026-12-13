@@ -11,9 +11,11 @@ test('fresh primary court/policy evidence outranks viral commentary; followers c
  assert.deepEqual([viral,primary].sort(compareNewsPriority),[primary,viral]);
  assert.equal(newsPriority({...viral,verified:false,public_metrics:{}}).score,newsPriority(viral).score);
 });
-test('official websites also fail strict 24-hour rule; unknown/future date fails',()=>{
+test('official websites require the current New York day; unknown/future date fails',()=>{
+ const now=Date.parse('2026-12-13T18:00:00Z');
  for(const date of [new Date(now-24*3600000-1).toISOString(),'unknown',new Date(now+1000).toISOString()]) assert.equal(newsPriority({...primary,source_created_at:date},now).eligible,false);
- assert.equal(newsPriority({...primary,source_created_at:new Date(now-24*3600000).toISOString()},now).eligible,true);
+ assert.equal(newsPriority({...primary,source_created_at:new Date(now-24*3600000).toISOString()},now).eligible,false);
+ assert.equal(newsPriority({...primary,source_created_at:new Date(now-1000).toISOString()},now).eligible,true);
 });
 test('same evidence gets max two attempts, with backoff; new evidence unlocks research',()=>{
  const posts=[primary]; const fp=sourceFingerprint(posts);

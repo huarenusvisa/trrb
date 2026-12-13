@@ -133,9 +133,9 @@ test('oversize output cannot be published and fresh rejected routing records alo
  const long='美国国防部长举行会谈。'+Array.from({length:3501},(_,i)=>String.fromCharCode(0x4e00+i)).join('');
  assert.throws(()=>assertPublicationQuality(source,{...draft,content:long,editorial_review:verdict}),/超过1999/);
  const now=Date.now();const q=qualifyTweet({...source,text:'美国国防部长在华盛顿会见德国国防部长。'});
- const row={decision:'rejected',article_id:null,collected_at:new Date(now).toISOString(),decision_reason:'自动分类过滤：不属于中国热门头条栏目；未创建或发布文章',ai_payload:{status:'filtered',filter_reason:'outside-china-hot'}};
+ const row={decision:'rejected',article_id:null,raw_payload:{source_created_at:new Date(now).toISOString()},collected_at:new Date(now).toISOString(),decision_reason:'自动分类过滤：不属于中国热门头条栏目；未创建或发布文章',ai_payload:{status:'filtered',filter_reason:'outside-china-hot'}};
  assert.equal(shouldRetryCandidate(row,q,now),true);
- for(const patch of [{decision_reason:'人工拒绝'},{article_id:'published'},{collected_at:new Date(now-73*3600000).toISOString()},{decision:'duplicate'}])assert.equal(shouldRetryCandidate({...row,...patch},q,now),false);
+ for(const patch of [{decision_reason:'人工拒绝'},{article_id:'published'},{raw_payload:{source_created_at:new Date(now-73*3600000).toISOString()}},{decision:'duplicate'}])assert.equal(shouldRetryCandidate({...row,...patch},q,now),false);
 });
 
 test('后台PDF中的可用报道分流，无关旅游天气娱乐和广告不入队',()=>{

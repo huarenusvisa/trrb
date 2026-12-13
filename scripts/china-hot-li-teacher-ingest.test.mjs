@@ -237,7 +237,7 @@ test("跨国新闻按主体分流，美国ICE新闻不再丢弃", () => {
   assert.equal(qualifyTweet({ id: "empty", text: "https://example.com" }).accepted, false);
 });
 
-test("缺图可发布文字稿，短讯仍须独立事实复核，超过24小时不调用模型", async (t) => {
+test("缺图可发布文字稿，短讯仍须独立事实复核，跨纽约日不调用模型", async (t) => {
   const tweet = { ...chinaTweet, text: qualityBody };
   const qualified = qualifyTweet(tweet);
   let generated = { title: "重庆学校开学安排", summary: "学校公布时间安排", content: qualityBody, seo_keywords: "重庆", appears_old_news: false, old_news_reason: "", source_sufficient: true, rejection_reason: "" };
@@ -252,7 +252,7 @@ test("缺图可发布文字稿，短讯仍须独立事实复核，超过24小时
     if (reviewing) assert.match(input.instructions,/短讯和普通稿不要求/);
     return Response.json({output_text:JSON.stringify(reviewing?verdict:generated)});
   });
-  await assert.rejects(generateArticle(qualified,{...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()}),/超过24小时/);
+  await assert.rejects(generateArticle(qualified,{...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()}),/纽约当日/);
   assert.equal(requests,0);
   const textTweet={...tweet,media:[]};
   const textCopy=await generateArticle(qualified,textTweet);
@@ -433,7 +433,7 @@ test('截图中的单位限制出境和校园栅栏报道不再因缺少地名�
   for (const tweet of socialExamples) {
     const qualified = qualifyTweet(tweet);
     assert.equal(qualified.accepted, true, tweet.id);
-    assert.equal(shouldRetryCandidate({ decision: 'rejected', article_id: null, collected_at: new Date().toISOString(),
+    assert.equal(shouldRetryCandidate({ decision: 'rejected', article_id: null, raw_payload:{source_created_at:new Date().toISOString()}, collected_at: new Date().toISOString(),
       decision_reason: '自动分类过滤：不属于中国热门头条栏目；未创建或发布文章',
       ai_payload: { status: 'filtered', filter_reason: 'outside-china-hot' }
     }, qualified), true);
@@ -534,10 +534,10 @@ test('同一新闻不能用短讯版本绕过长稿去重', async()=>{
 
 test("recovers interrupted automated processing only after timeout and within freshness rules", () => {
   const now=Date.now();
-  const row={decision:'processing',article_id:null,ai_payload:{status:'queued'},updated_at:new Date(now-66*60000).toISOString(),collected_at:new Date(now-2*3600000).toISOString()};
+  const row={decision:'processing',article_id:null,raw_payload:{source_created_at:new Date(now).toISOString()},ai_payload:{status:'queued'},updated_at:new Date(now-66*60000).toISOString(),collected_at:new Date(now-2*3600000).toISOString()};
   const q={accepted:true};
   assert.equal(shouldRetryCandidate(row,q,now),true);
-  for (const patch of [{updated_at:new Date(now-30*60000).toISOString()},{article_id:'existing'}, {ai_payload:{status:'queued',quality_hold:true}}, {ai_payload:{status:'queued',manual_review_required:true}}, {collected_at:new Date(now-73*3600000).toISOString()}]) {
+  for (const patch of [{updated_at:new Date(now-30*60000).toISOString()},{article_id:'existing'}, {ai_payload:{status:'queued',quality_hold:true}}, {ai_payload:{status:'queued',manual_review_required:true}}, {raw_payload:{source_created_at:new Date(now-73*3600000).toISOString()}}]) {
     assert.equal(shouldRetryCandidate({...row,...patch},q,now),false);
   }
 });
@@ -635,11 +635,11 @@ test('CHRT读取包括网页来源，使用稳定ID并按增量更新避免删�
 
 test('充值后可重试仍新鲜的额度失败材料，不解除编辑锁或重抓过期新闻',()=>{
   const now=Date.now();
-  const row={decision:'review_required',decision_reason:'自动扩写或发布失败：credit_balance_exhausted',collected_at:new Date(now-60000).toISOString(),ai_payload:{quality_hold:true,automatic_retry_attempts:3,automatic_retry_exhausted:true}};
+  const row={decision:'review_required',decision_reason:'自动扩写或发布失败：credit_balance_exhausted',raw_payload:{source_created_at:new Date(now).toISOString()},collected_at:new Date(now-60000).toISOString(),ai_payload:{quality_hold:true,automatic_retry_attempts:3,automatic_retry_exhausted:true}};
   assert.equal(isProviderCreditFailure(row.decision_reason),true);
   assert.equal(shouldRetryCandidate(row,{accepted:true},now),true);
   assert.equal(shouldRetryCandidate({...row,ai_payload:{...row.ai_payload,manual_editor_lock:true}},{accepted:true},now),false);
-  assert.equal(shouldRetryCandidate({...row,collected_at:new Date(now-25*3600000).toISOString()},{accepted:true},now),false);
+  assert.equal(shouldRetryCandidate({...row,raw_payload:{source_created_at:new Date(now-25*3600000).toISOString()}},{accepted:true},now),false);
 });
 
 

@@ -132,11 +132,6 @@ def publish(platform):
     db("POST", "social_sync_start", json={"platform": platform},
        prefer="resolution=ignore-duplicates,return=minimal")
     articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
-    if platform == "facebook":
-        # Limit the credential recovery trial to the designated article.
-        trial_article_id = "bc16de8e-597c-563a-af29-d7b5bcb9dc68"
-        articles = [article for article in articles if article["id"] == trial_article_id]
-        print("Facebook Page identity verified; eligible trial articles:", len(articles))
     errors = 0
     for article in articles:
         key = {"article_id": article["id"], "platform": platform}

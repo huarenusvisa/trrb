@@ -26,7 +26,7 @@ let categories = [];
 let selectedCoverFile = null;
 let selectedCoverObjectUrl = "";
 let reviewStories = [];
-let reviewFilter = "pending_review";
+let reviewFilter = "pending_corroboration";
 let activeReview = null;
 let reviewPipeline = {};
 let reviewDedupe = {};
@@ -750,7 +750,8 @@ function updateReviewCounts() {
   });
 
   const pending = (counts.pending_review || 0);
-  el("count-review").textContent = pending;
+  const reviewCount = el("count-review");
+  if (reviewCount) reviewCount.textContent = pending;
   el("review-nav-count").textContent = pending;
   el("review-nav-count").classList.toggle("has-items", pending > 0);
 }
@@ -1080,7 +1081,7 @@ function statusLabel(status) {
 
 function reviewStatusLabel(status) {
   return {
-    pending_review: "待人工审核",
+    pending_review: "待处理",
     pending_corroboration: "等待交叉信源",
     approved: "已通过待发布",
     published: "已发布",

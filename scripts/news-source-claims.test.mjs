@@ -29,6 +29,7 @@ test('automatic safety hold preserves the URL/first publication and cannot edit 
 test('a passing model cannot invent an analyst; retrieved named analysis remains usable',()=>{
  const article={title:'设备安装项目引来制裁警告',content:'分析人士指出，设备安装将显著提高该厂军工产能。',editorial_review:{grounded:true}};
  assert.ok(policy.sourceClaimErrors(article,{source:'报道说设备最终用途无法确定。'}).some(x=>x.includes('分析人士')));
+ assert.ok(policy.sourceClaimErrors({...article,content:'观察人士指出，标题调整体现了编辑部维护报道严肃性的考量。'},{source:'网友投稿称文章标题已修改。'}).some(x=>x.includes('分析人士')));
  assert.deepEqual(policy.sourceClaimErrors({...article,content:'分析人士指出，部分发动机具有军民两用性质。'},
    {source:'路透社采访的分析人士指出，部分发动机具有军民两用性质。'}),[]);
 });

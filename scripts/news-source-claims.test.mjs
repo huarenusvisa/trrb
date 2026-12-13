@@ -41,3 +41,13 @@ test('large paragraph restatements and invented collective reactions cannot fill
  assert.ok(policy.sourceClaimErrors({content:'社会各界密切关注此事，公众期待主管部门调查。'},{source:p}).some(x=>x.includes('公众反应')));
  assert.deepEqual(policy.sourceClaimErrors({content:'学生在帖文中希望学校答复。'},{source:p}),[]);
 });
+
+
+test('a pictured beneficiary is not evidence of an invented expression of thanks',()=>{
+ const article={title:'珠海补鞋视频引起讨论',content:'作为此次事件的现场一方，观众表达了对官兵帮助的感激，称这种细微之处体现了人民军队为民服务的精神。',editorial_review:{grounded:true}};
+ const evidence={source:'12月11日，视频显示官兵帮助一名观众补鞋。配文称军民鱼水情，网友评论讨论胶水。',imageText:'观众鞋跟断开，官兵蹲下为其补鞋。'};
+ assert.ok(policy.sourceClaimErrors(article,evidence).some(x=>x.includes('当事人致谢')));
+ assert.deepEqual(policy.sourceClaimErrors({...article,content:'画面显示官兵帮助观众补鞋，视频配文称军民鱼水情。'},evidence),[]);
+ assert.deepEqual(policy.sourceClaimErrors(article,{...evidence,source:evidence.source+'受助观众在采访中表达了感谢。'}),[]);
+ assert.deepEqual(policy.sourceClaimErrors(article,{...evidence,imageText:evidence.imageText+'观众留言表示感谢。'}),[]);
+});

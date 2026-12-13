@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const VERSION = 'source-bound-claims-20261210-v2';
+const VERSION = 'source-bound-claims-20261213-v3';
 
 function sourceClaimErrors(article, {source = '', research = '', imageText = ''} = {}) {
   const title = String(article?.title || ''), content = String(article?.content || '');
@@ -11,6 +11,7 @@ function sourceClaimErrors(article, {source = '', research = '', imageText = ''}
     if (!/未.{0,5}(?:证实|證實|核实|核實)|网传|網傳|据称|據稱|声称|聲稱/.test(content.slice(0,300))) errors.push('未证实说法须在导语准确标明性质与证据缺口');
   }
   const attributionFamilies = [
+    [/(?:观众|觀眾|受助者|当事人|當事人).{0,24}(?:感激|感谢|感謝|致谢|致謝)/, /(?:观众|觀眾|受助者|当事人|當事人|本人).{0,40}(?:感激|感谢|感謝|致谢|致謝)/, '受助者或当事人致谢'],
     [/(?:社会各界|社會各界|公众|公眾|外界).{0,8}(?:密切关注|密切關注|期待|期盼|普遍认为|普遍認為)/, /(?:社会各界|社會各界|公众|公眾|外界).{0,12}(?:关注|關注|期待|期盼|认为|認為)/, '概括公众反应'],
     [/(?:分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家).{0,12}(?:指出|表示|认为|認為|称|稱)/, /分析人士|业内人士|業內人士|行业人士|行業人士|专家|專家|\banalysts?\b|\bexperts?\b/i, '专家或分析人士发言'],
     [/据知情人士|據知情人士|知情人士透露/, /知情人士|匿名(?:官员|官員|人士)|\b(?:insider|anonymous|people familiar)\b/i, '知情人士'],

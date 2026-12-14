@@ -1,4 +1,5 @@
 const crypto = require("node:crypto");
+const writingStandard = require("./_shared/news-writing-standard");
 const {
   SUPABASE_URL,
   SERVICE_KEY,
@@ -88,7 +89,7 @@ async function copyToPublic(report, item) {
   return { ...item, source_path: item.path, path: destination, url: publicUrl(destination) };
 }
 async function existingArticle(reportId) {
-  const rows = await rest("articles", { query: { select: "id", source_platform: "eq.user_report", source_post_id: `eq.${reportId}`, limit: "1" } });
+  const rows = await rest("articles", { query: { select: "id,title,status", source_platform: "eq.user_report", source_post_id: `eq.${reportId}`, limit: "1" } });
   return Array.isArray(rows) ? rows[0] : null;
 }
 async function publishReport(report, actor, input) {
@@ -98,6 +99,7 @@ async function publishReport(report, actor, input) {
   const selected = safeText(input.cover_path || report.selected_cover_path, 500);
   const cover = publishedMedia.find((item) => item.source_path === selected || item.path === selected) || publishedMedia.find((item) => String(item.mime_type || "").startsWith("image/")) || null;
   const time = nowIso(); const duplicate = await existingArticle(report.id); const articleId = duplicate?.id || crypto.randomUUID();
+  writingStandard.assertPublishTitle(e.title, { existingTitle: duplicate?.title, existingStatus: duplicate?.status });
   const payload = { title: e.title, summary: e.summary, content: e.content, category_name: "现场线索", cover_image: cover?.url || report.cover_image || "", seo_keywords: "ICE,现场线索,随手拍,移民执法", author: "ICE随手拍", status: "published", published_at: time, topic_key: "ice", source_platform: "user_report", source_post_id: report.id, source_url: "https://trrb.net/ice", source_account: "ICE随手拍", source_created_at: report.created_at, review_status: "human_verified_user_report", metadata: { user_report_id: report.id, report_date: report.report_date, location_text: report.location_text, event_type: "arrest", people_count: e.facts.people_count || 0, country: e.facts.country, agency: e.facts.agency, published_media: publishedMedia, reviewer_email: actor.user.email || actor.admin.email || "", reviewed_at: time } };
   if (duplicate?.id) await rest("articles", { method: "PATCH", query: { id: `eq.${articleId}` }, body: payload, prefer: "return=minimal" });
   else await rest("articles", { method: "POST", body: { id: articleId, slug: `ice-report-${report.id}`, created_at: time, ...payload }, prefer: "return=minimal" });

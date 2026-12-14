@@ -18,6 +18,7 @@ const { routeOfficialContent } = require("./_shared/official-content-routing");
 const { CHINA_HOT_CATEGORY, isChinaHotCategory, isChinaHotHeadline } = require("./_shared/china-hot-headlines");
 const { listManagedArticles, setManagedArticlePin } = require("./_shared/article-admin-actions");
 const { publicDatabaseError } = require("./_shared/article-list-reader");
+const writingStandard = require("./_shared/news-writing-standard");
 
 const {saveManualArticle,lookupManualPublication}=require('./_shared/manual-article-save');
 const {firstPublication}=require('./_shared/first-publication');
@@ -163,7 +164,7 @@ async function updateStatus(input) {
   let publicationArticle;
   if (status === "published") {
     const existing = await rest("articles", {
-      query: { select: "id,title,published_at,created_at,metadata,automation_source", id: `eq.${id}`, limit: "1" }
+      query: { select: "id,title,status,published_at,created_at,metadata,automation_source", id: `eq.${id}`, limit: "1" }
     });
     const article = Array.isArray(existing) ? existing[0] : null;
     if (!article?.title) {
@@ -171,6 +172,7 @@ async function updateStatus(input) {
       error.statusCode = 404;
       throw error;
     }
+    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status });
     await assertNoPublishedDuplicate(article.title, id);
     publicationArticle = article;
   }
@@ -236,6 +238,7 @@ async function saveArticle(input, actor) {
     error.statusCode = 400;
     throw error;
   }
+  if (requestedStatus === "published") writingStandard.assertPublishTitle(title);
   // The indexed database trigger remains authoritative for title deduplication.
   // Do not scan 500 unrelated articles before every manual write.
 

@@ -242,17 +242,19 @@ exports.handler = async (event) => {
         && Number(story.official_source_count || 0) > 0
       )
     );
-    const pendingTranslation = prepared.length - chinese.length;
+    const visibleStories = new Set(visible);
+    const pendingTranslation = prepared.filter((story) => !chineseReady(story)).length;
+    const pendingRouting = prepared.filter((story) => chineseReady(story) && !visibleStories.has(story)).length;
     return json(200, {
       stories: visible,
-      pipeline: { ...(await pipelineStatus(stories)), pending_translation: pendingTranslation },
+      pipeline: { ...(await pipelineStatus(stories)), pending_translation: pendingTranslation, pending_routing: pendingRouting },
       dedupe: {
         scanned: activeStories.length,
         visible: visible.length,
         hidden_archived: stories.length - activeStories.length,
         hidden_duplicates: Math.max(0, activeStories.length - prepared.length),
-        hidden_pending_translation: prepared.length - chinese.length,
-        hidden_non_ice: chinese.length - visible.length
+        hidden_pending_translation: pendingTranslation,
+        hidden_non_ice: pendingRouting
       }
     });
   } catch (error) {

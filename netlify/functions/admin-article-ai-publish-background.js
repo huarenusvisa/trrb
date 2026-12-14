@@ -5,6 +5,7 @@ const {
 } = require("./_shared/supabase-admin");
 const { generateCover } = require("./_shared/article-ai");
 const { generateSummary } = require("./_shared/article-seo");
+const writingStandard = require("./_shared/news-writing-standard");
 
 function nowIso() {
   return new Date().toISOString();
@@ -80,6 +81,7 @@ exports.handler = async (event) => {
 
     // Re-check at the actual publication boundary. Two identical drafts can be
     // created before either background image job finishes; only one may publish.
+    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status });
     await assertNoPublishedDuplicate(article.title, articleId);
 
     const summary = safeText(article.summary, 600) || generateSummary(article.content, article.title);

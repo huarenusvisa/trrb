@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const { authenticateAdmin, rest, safeText } = require("./_shared/supabase-admin");
+const writingStandard = require("./_shared/news-writing-standard");
 
 const json = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(body) });
 const chinese = (value) => /[\u3400-\u9fff]/u.test(String(value || ""));
@@ -18,6 +19,7 @@ async function saveCandidate(row, fields, user, status = "edited") {
 }
 async function publish(row, fields, input, user) {
   const count = length(fields.content); const payload = parsePayload(row.ai_payload);
+  writingStandard.assertPublishTitle(fields.title);
   if (!chinese(fields.title) || !chinese(fields.content)) throw Object.assign(new Error("标题和正文必须是中文，禁止直接发布英文原文"), { statusCode: 400 });
   if (!input.not_old_news_confirmed || payload.appears_old_news === true) throw Object.assign(new Error("必须核对并确认不是旧闻后才能发布"), { statusCode: 400 });
   if (mediaOf(row).length && !input.image_reviewed) throw Object.assign(new Error("该原帖带有图片，必须查看图片后才能发布"), { statusCode: 400 });

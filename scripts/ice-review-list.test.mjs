@@ -52,3 +52,12 @@ test("采集中心主列表不再展示已拒绝或失败记录", () => {
   assert.match(source, /!\["rejected", "failed"\]\.includes/);
   assert.match(source, /hidden_archived/);
 });
+
+test("ICE待编辑计数使用互斥集合且不会再以中文数减可见数", () => {
+  const source = fs.readFileSync(new URL("../netlify/functions/ice-review-list-v3.js", import.meta.url), "utf8");
+  assert.match(source, /pendingTranslation = prepared\.filter/);
+  assert.match(source, /pendingRouting = prepared\.filter/);
+  assert.match(source, /pending_routing: pendingRouting/);
+  assert.match(source, /hidden_non_ice: pendingRouting/);
+  assert.doesNotMatch(source, /hidden_non_ice:\s*chinese\.length\s*-\s*visible\.length/);
+});

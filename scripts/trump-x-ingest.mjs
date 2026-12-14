@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
+import writingStandard from "../netlify/functions/_shared/news-writing-standard.js";
 import {xPostText} from "./news-x-fulltext.mjs";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
@@ -116,6 +117,7 @@ function duplicateArticle(draft, articles) { return articles.find((article) => s
 function serializeOfficialPublish(task) { const result = officialPublishLock.then(task, task); officialPublishLock = result.catch(() => {}); return result; }
 function coverImage(candidate) { const media = candidate?.raw_payload?.media || []; return media.find((item) => item.type === "photo" && item.url)?.url || media.find((item) => item.preview_image_url)?.preview_image_url || ""; }
 async function publishOfficial(candidate, draft) {
+  writingStandard.assertPublishTitle(draft.title);
   const id = crypto.randomUUID(); const time = new Date().toISOString(); const postId = clean(candidate?.raw_payload?.tweet_id || candidate.external_id?.split(":").pop(), 100);
   const rows = await supabase("articles", { method: "POST", prefer: "return=representation", body: { id, title: draft.title, slug: `trump-x-${postId}`, summary: draft.summary, content: draft.content, category_name: "美国时政", cover_image: coverImage(candidate), image_alt: coverImage(candidate) ? draft.title : "", author: "唐人日报编辑部", status: "published", visibility: "public", published_at: time, created_at: time, source_url: candidate.source_url, source_name: candidate.source_name, source_account: candidate.source_account, source_level: "official", source_platform: "x", source_post_id: postId, source_created_at: candidate?.raw_payload?.source_created_at || candidate.collected_at, external_id: candidate.external_id, topic_key: "trump", primary_section: "美国时政", related_sections: ["美国时政", "特朗普专题"], review_status: "official_source_auto_published", automation_source: PIPELINE, ai_confidence: 90, seo_title: draft.title, seo_description: draft.summary, seo_keywords: draft.seo_keywords, independent_source_count: 1, supporting_sources: [], risk_flags: [], metadata: { collector: PIPELINE, automatic_publish: true, official_source_auto: true, translated_to_chinese: true, source_text_original: candidate.raw_text, source_media: candidate?.raw_payload?.media || [], source_character_count: draft.source_character_count, target_min_chars: draft.target.min, target_max_chars: draft.target.max, image_grounding_used: draft.image_grounding_used, image_count: draft.image_count, image_observations: draft.image_observations, duplicate_check_days: 30, old_news_checked: true, openai_model: OPENAI_MODEL } } });
   return Array.isArray(rows) ? rows[0] : rows;

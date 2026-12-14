@@ -116,3 +116,14 @@ test('正文复核覆盖统计小标题、年份区间和空泛套话',()=>{
  ]) assert.deepEqual(standard.readerBodyErrors(value),[],value);
  assert.match(standard.INSTRUCTIONS,/统计小标题同样使用阿拉伯数字/);
 });
+
+
+test('手工新发、草稿转公开及原稿重发复用正文语言检查',()=>{
+ const admin=readFileSync(new URL('../netlify/functions/admin-articles.js',import.meta.url),'utf8');
+ assert.match(admin,/writingStandard\.assertReaderBody\(article\.content\)/);
+ assert.match(admin,/writingStandard\.assertReaderBody\(content\)/);
+ const republish=readFileSync(new URL('../netlify/functions/_shared/republish-article.js',import.meta.url),'utf8');
+ assert.match(republish,/writingStandard\.assertReaderBody\(content\)/);
+ assert.throws(()=>standard.assertReaderBody('五十三和三十一共用一个分母'),error=>error.statusCode===400);
+ assert.equal(standard.assertReaderBody('编辑更正后的简讯。'),true);
+});

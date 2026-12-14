@@ -58,6 +58,11 @@ function readerBodyErrors(content){
  return [...new Set(out)];
 }
 
+function assertReaderBody(content){
+ const errors=readerBodyErrors(content);
+ if(errors.length)throw Object.assign(new Error(errors.join('；')),{statusCode:400});
+ return true;
+}
 function assertEditedContent(article,{usPolitics=false}={}){
  const title=String(article?.title || '').trim(),content=String(article?.content || '').trim();
  if(blockedSource([title,article?.summary,content,article?.source_name,article?.source_account].join(' ')))throw new Error('已停用来源不得出现在公开稿件中');
@@ -69,8 +74,7 @@ function assertEditedContent(article,{usPolitics=false}={}){
  if(/【编辑提示】|自动加工未完成|未经编辑不得发布|原文称[：:]\s*$/.test(content))throw new Error('内部线索或编辑提示不能直接发布');
  const leadErrors=readerLeadErrors(text);
  if(leadErrors.length)throw new Error(leadErrors.join('；'));
- const bodyErrors=readerBodyErrors(text);
- if(bodyErrors.length)throw new Error(bodyErrors.join('；'));
+ assertReaderBody(text);
  if(/[A-Za-z(（,:，：]$/.test(text.trim()))throw new Error('正文末尾疑似截断，须补全后发布');
  if((text.match(/\(/g)||[]).length!==(text.match(/\)/g)||[]).length || (text.match(/（/g)||[]).length!==(text.match(/）/g)||[]).length)throw new Error('正文括号未闭合，疑似截断');
  const sentences=text.split(/[。！？!?\n]+/u).map(x=>x.replace(/[\p{P}\p{S}\s\d]+/gu,'')).filter(x=>x.length>=12);
@@ -79,4 +83,4 @@ function assertEditedContent(article,{usPolitics=false}={}){
  if(usPolitics && (article?.editorial_review?.us_context_adequate!==true || String(article?.editorial_review?.us_context_evidence || '').trim().length<20))throw new Error('美国时政须经复核并交代有来源的美国具体角色及关联背景');
  return n;
 }
-module.exports={VERSION,INSTRUCTIONS,NUMBER_STYLE_INSTRUCTIONS,blockedSource,sourceBlocked,titleStyleErrors,assertPublishTitle,readerLeadErrors,readerBodyErrors,assertEditedContent};
+module.exports={VERSION,INSTRUCTIONS,NUMBER_STYLE_INSTRUCTIONS,blockedSource,sourceBlocked,titleStyleErrors,assertPublishTitle,readerLeadErrors,readerBodyErrors,assertReaderBody,assertEditedContent};

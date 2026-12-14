@@ -1438,6 +1438,7 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
 }
 
 export async function publishArticle(body, prior = null) {
+  if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
   if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,
     body.external_id && body.external_id===body.metadata?.commissioned_candidate?.external_id ? body.metadata.commissioned_candidate : null)) throw qualityError("原始来源已超过24小时，停止自动发布");
@@ -1645,6 +1646,7 @@ async function repairTodayBatch() {
         const article = await generateArticle(qualified, tweet);
         if (article.appears_old_news) throw qualityError("旧闻不能通过修复入口重新发布");
         const coverImage = assertPublicationQuality(tweet, article);
+        writingStandard.assertPublishTitle(article.title, { existingTitle: row.title, existingStatus: 'published' });
         const metadata = {
           ...(row.metadata || {}), editorial_expansion_version: EXPANSION_VERSION,
           image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],

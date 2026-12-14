@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
 import peopleCountModule from "../netlify/functions/_shared/ice-people-count.js";
+import writingStandard from "../netlify/functions/_shared/news-writing-standard.js";
 
 const { extractPeopleCount } = peopleCountModule;
 
@@ -79,7 +80,7 @@ async function copyMedia(report, item) {
 }
 
 async function existingArticle(reportId) {
-  const rows = await rest("articles", { query: { select: "id", source_platform: "eq.user_report", source_post_id: `eq.${reportId}`, limit: "1" } });
+  const rows = await rest("articles", { query: { select: "id,title,status", source_platform: "eq.user_report", source_post_id: `eq.${reportId}`, limit: "1" } });
   return Array.isArray(rows) ? rows[0] : null;
 }
 
@@ -97,6 +98,7 @@ async function publishReport(report) {
   const time = new Date().toISOString();
   const duplicate = await existingArticle(report.id);
   const articleId = duplicate?.id || crypto.randomUUID();
+  writingStandard.assertPublishTitle(title, { existingTitle: duplicate?.title, existingStatus: duplicate?.status });
   const payload = {
     title, summary, content,
     category_name: "ICE执法动态",

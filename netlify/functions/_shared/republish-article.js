@@ -2,6 +2,7 @@
 const { createHash } = require('node:crypto');
 const { generateSummary } = require('./article-seo');
 const { firstPublication } = require('./first-publication');
+const writingStandard = require('./news-writing-standard');
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HTTPS = /^https:\/\/[^\s]+$/;
 const RESERVED = /自动加工未完成|未经编辑不得发布|【编辑提示】|此稿未通过自动加工质量检查/;
@@ -34,6 +35,7 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   if (article.updated_at !== input.expected_updated_at) {
     throw problem('这篇文章已被更新。请保留当前修改，重新打开文章后再提交。', 409);
   }
+  writingStandard.assertPublishTitle(title, { existingTitle: article.title, existingStatus: article.status });
   if (title !== article.title || article.status !== 'published') await assertNoPublishedDuplicate(title, id);
   const now = new Date().toISOString();
   const metadata = { ...article.metadata };

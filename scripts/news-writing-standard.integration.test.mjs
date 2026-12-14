@@ -60,3 +60,34 @@ test('共享语言检查拦截双重归因和病句，但不机械数逗号',()=
   '他在巴黎、伦敦和纽约工作过，返乡后教书。'
  ])assert.deepEqual(standard.readerLeadErrors(s),[],s);
 });
+
+test('所有新发布入口要求陈述句标题，并允许旧稿只改正文时保留原标题',()=>{
+ for(const title of [
+  '纽约市为何调整入学安排？',
+  '纽约市入学安排意味着什么',
+  '纽约市如何调整入学安排'
+ ]) assert.throws(()=>standard.assertPublishTitle(title),/陈述句/);
+ assert.equal(standard.assertPublishTitle('纽约市公布入学安排调整方案'),true);
+ assert.equal(standard.assertPublishTitle('纽约市为何调整入学安排？',{
+  existingTitle:'纽约市为何调整入学安排？',existingStatus:'published'
+ }),true);
+ assert.throws(()=>standard.assertPublishTitle('纽约市入学安排意味着什么',{
+  existingTitle:'纽约市为何调整入学安排？',existingStatus:'published'
+ }),/陈述句/);
+
+ const files=[
+  '../netlify/functions/admin-articles.js',
+  '../netlify/functions/admin-article-ai-publish-background.js',
+  '../netlify/functions/_shared/republish-article.js',
+  './china-hot-li-teacher-ingest.mjs',
+  '../netlify/functions/trump-x-pool-admin.js',
+  './trump-x-ingest.mjs',
+  '../netlify/functions/ice-review-v2.js',
+  '../netlify/functions/ice-review-actions-v4.js',
+  '../netlify/functions/ice-report-integrated.js',
+  './ice-auto-publish-user-reports.mjs',
+  './ice-publish-due.mjs',
+  './ice-trusted-source-promote.mjs'
+ ];
+ for(const file of files)assert.match(readFileSync(new URL(file,import.meta.url),'utf8'),/(?:assertPublishTitle|titleStyleErrors)/,file);
+});

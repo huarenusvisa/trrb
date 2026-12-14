@@ -230,8 +230,11 @@ exports.handler = async (event) => {
       .filter((story) => timeValue(story.source_created_at || story.last_seen_at || story.updated_at) >= Date.now() - REVIEW_MAX_AGE_HOURS * 3600000)
       .sort((a, b) => timeValue(b.source_created_at || b.last_seen_at || b.updated_at) - timeValue(a.source_created_at || a.last_seen_at || a.updated_at));
     const chinese = prepared.filter(chineseReady);
-    const visible = chinese.filter((story) =>
-      isIceEnforcementText(story.title, story.summary, story.content)
+    // Editors must be able to translate, route or reject every pending candidate.
+    // Language and topic restrictions belong to publication, not the work queue.
+    const visible = prepared.filter((story) =>
+      story.status !== "published"
+      || isIceEnforcementText(story.title, story.summary, story.content)
       || (
         story.status === "published"
         && story.human_review_status === "not_required_official"

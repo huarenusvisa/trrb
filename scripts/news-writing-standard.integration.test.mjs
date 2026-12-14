@@ -91,3 +91,39 @@ test('所有新发布入口要求陈述句标题，并允许旧稿只改正文�
  ];
  for(const file of files)assert.match(readFileSync(new URL(file,import.meta.url),'utf8'),/(?:assertPublishTitle|titleStyleErrors)/,file);
 });
+
+
+test('正文复核覆盖统计小标题、年份区间和空泛套话',()=>{
+ const fails=[
+  '五十三和三十一共用一个分母',
+  '53和31共用一个分母',
+  '二〇二三至二〇二四学年，美国高校招收国际学生。',
+  '收入中位数以上仍有大批家庭处在贫困线附近',
+  '美国高校招收的国际学生和美国公司聘用的专业人员，确实构成了中国移民故事的一部分。'
+ ];
+ for(const value of fails){
+  assert.ok(standard.readerBodyErrors(value).length,value);
+  assert.throws(()=>standard.assertEditedContent({title:'移民统计报道',content:'已核实的新闻事实'.repeat(120)+'。\n\n'+value}),/统计小标题|年份区间|中位数|空泛/);
+ }
+ for(const value of [
+  '31%的研究生及专业学位持有者已计入53%',
+  '赴美留学和受雇于美国企业，是部分中国移民来美的途径。',
+  '2020年至2024年、2023—2024学年，报告分别列出统计范围。',
+  '他说：“五十三和三十一共用一个分母”。',
+  '报告原文写道：“二〇二三至二〇二四学年”。',
+  '收入中位数与贫困门槛采用不同统计方法。',
+  '两国关系经历三十年变化。'
+ ]) assert.deepEqual(standard.readerBodyErrors(value),[],value);
+ assert.match(standard.INSTRUCTIONS,/统计小标题同样使用阿拉伯数字/);
+});
+
+
+test('手工新发、草稿转公开及原稿重发复用正文语言检查',()=>{
+ const admin=readFileSync(new URL('../netlify/functions/admin-articles.js',import.meta.url),'utf8');
+ assert.match(admin,/writingStandard\.assertReaderBody\(article\.content\)/);
+ assert.match(admin,/writingStandard\.assertReaderBody\(content\)/);
+ const republish=readFileSync(new URL('../netlify/functions/_shared/republish-article.js',import.meta.url),'utf8');
+ assert.match(republish,/writingStandard\.assertReaderBody\(content\)/);
+ assert.throws(()=>standard.assertReaderBody('五十三和三十一共用一个分母'),error=>error.statusCode===400);
+ assert.equal(standard.assertReaderBody('编辑更正后的简讯。'),true);
+});

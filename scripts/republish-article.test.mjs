@@ -59,3 +59,12 @@ test('a concurrent update does not return a successful publication receipt',asyn
   const {rest} = fixture({conflict:true});
   await assert.rejects(service.republishArticle(input,actor,rest,deps),{statusCode:409});
 });
+
+
+test('body language defects fail before a correction writes to the article',async()=>{
+ for(const content of ['五十三和三十一共用一个分母','二〇二三至二〇二四学年，美国高校招收国际学生。','收入中位数以上仍有大批家庭处在贫困线附近']){
+  const {rest,writes}=fixture();
+  await assert.rejects(()=>service.republishArticle({...input,content},actor,rest,deps),error=>error.statusCode===400);
+  assert.equal(writes.length,0);
+ }
+});

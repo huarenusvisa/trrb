@@ -164,7 +164,7 @@ async function updateStatus(input) {
   let publicationArticle;
   if (status === "published") {
     const existing = await rest("articles", {
-      query: { select: "id,title,status,published_at,created_at,metadata,automation_source", id: `eq.${id}`, limit: "1" }
+      query: { select: "id,title,content,status,published_at,created_at,metadata,automation_source", id: `eq.${id}`, limit: "1" }
     });
     const article = Array.isArray(existing) ? existing[0] : null;
     if (!article?.title) {
@@ -173,6 +173,7 @@ async function updateStatus(input) {
       throw error;
     }
     writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status });
+    writingStandard.assertReaderBody(article.content);
     await assertNoPublishedDuplicate(article.title, id);
     publicationArticle = article;
   }
@@ -238,7 +239,10 @@ async function saveArticle(input, actor) {
     error.statusCode = 400;
     throw error;
   }
-  if (requestedStatus === "published") writingStandard.assertPublishTitle(title);
+  if (requestedStatus === "published") {
+    writingStandard.assertPublishTitle(title);
+    writingStandard.assertReaderBody(content);
+  }
   // The indexed database trigger remains authoritative for title deduplication.
   // Do not scan 500 unrelated articles before every manual write.
 

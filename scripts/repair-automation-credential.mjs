@@ -7,12 +7,12 @@ let selected;
 for (const key of keys) {
   const token=process.env[key];
   if (!token) continue;
-  const response=await fetch('https://api.github.com/repos/huarenusvisa/trrb/actions/workflows/operations-control-plane.yml/dispatches',{
-    method:'POST',headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},
-    body:JSON.stringify({ref:'main',inputs:{module:'seo'}}),signal:AbortSignal.timeout(30000)
+  const response=await fetch('https://api.github.com/repos/huarenusvisa/trrb/actions/workflows/operations-control-plane.yml',{
+    method:'GET',headers:{Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},
+    signal:AbortSignal.timeout(30000)
   });
-  console.log(`${key}: workflow dispatch HTTP ${response.status}`);
-  if (response.status===204) {selected=token;break;}
+  console.log(`${key}: workflow credential check HTTP ${response.status}`);
+  if (response.status===200) {selected=token;break;}
 }
 if (!selected) {
   console.log('No valid persistent dispatch credential available; production credential was not changed.');

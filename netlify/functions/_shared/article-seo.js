@@ -1,4 +1,4 @@
-const { MAX_ARTICLE_TAGS } = require("../../../article-tags.mjs");
+const { MAX_ARTICLE_TAGS } = require("../../../article-tag-values.js");
 const crypto = require("node:crypto");
 const { safeText } = require("./supabase-admin");
 

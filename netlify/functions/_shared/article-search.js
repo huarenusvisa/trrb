@@ -1,4 +1,4 @@
-const { articleTags } = require("../../../article-tags.mjs");
+const { articleTags } = require("../../../article-tag-values.js");
 
 // The same query rules power public search and the authenticated content list.
 function searchTerms(value) {

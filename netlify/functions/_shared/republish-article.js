@@ -1,6 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
-const { articleTags, MAX_ARTICLE_TAGS } = require('../../../article-tags.mjs');
+const { articleTags, MAX_ARTICLE_TAGS } = require('../../../article-tag-values.js');
 const { generateSummary } = require('./article-seo');
 const { firstPublication } = require('./first-publication');
 const writingStandard = require('./news-writing-standard');

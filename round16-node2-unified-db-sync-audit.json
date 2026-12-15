@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-12T13:24:41.994Z",
+  "generatedAt": "2026-12-15T10:49:24.200Z",
   "node": "2 统一法律数据库自动重建与版本同步",
-  "datasetVersion": "b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a",
+  "datasetVersion": "959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff",
   "count": 724,
   "expectedCounts": {
     "SCOTUS": 71,
@@ -76,7 +76,7 @@
     {
       "ok": true,
       "label": "dataset version matches normalized current records",
-      "detail": "b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a"
+      "detail": "959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff"
     },
     {
       "ok": true,

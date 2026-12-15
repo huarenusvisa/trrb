@@ -120,8 +120,11 @@ async function fetchSupabaseRows(url: URL, key: string, label: string) {
   throw lastError || new Error(`${label} unavailable`);
 }
 
-const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
-const ARTICLE_SOURCE_LINK = /^(?:.{1,65}?[\s：:])?https?:\/\/\S+$/i;
+const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|补充资料|报道资料|裁判资料|官方资料参考|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
+const ARTICLE_SOURCE_LINK = /^(?:(?:[-*•]\s*)?[^。！？；]{1,42}[\s：:])?https?:\/\/[^\s<>]+$/iu;
+const ARTICLE_CREDIT = /^(?:封面|配图|摄影|图片|授权全文)/;
+const ARTICLE_SERVICE_LINK = /^(?:报名|注册|预约|提交申请|申请入口|求助|举报|拨打|捐款入口|官方账号)[：:\s]|(?:如下|可通过|请访问|请前往|可访问|见下)[：:\s]/;
+const ARTICLE_INLINE_SOURCE = /(?:\s+原帖\s+|(?<=[。！？])\s*(?:(?:详情)?(?:详见|请参阅|可查阅))?\s*(?:官方(?:判决全文(?:链接)?|原文|文件)|原文)\s*[：:]\s*)https?:\/\/\S+$/i;
 
 function omitArticleSourceBlocks(html: string): string {
   let inSourceList = false;
@@ -134,14 +137,26 @@ function omitArticleSourceBlocks(html: string): string {
     const label = line.match(ARTICLE_SOURCE_LABEL);
     if (label) {
       const rest = line.slice(label[0].length).replace(/^[\s：:]+/, "");
-      inSourceList = !rest || ARTICLE_SOURCE_LINK.test(rest);
+      inSourceList = !rest || ARTICLE_SOURCE_LINK.test(rest) || /^(?:补充资料|裁判资料)$/.test(label[0]);
       if (label[0] === "数据来源" && /。.+/.test(rest)) {
         return "<p>" + rest.slice(rest.indexOf("。") + 1) + "</p>";
       }
       return "";
     }
-    if (/^(?:封面|配图|摄影|图片|授权全文)/.test(line)) return block;
-    if (inSourceList && (/^(?:[-*•]\s+|\d+[.)、]\s*)/.test(line) || ARTICLE_SOURCE_LINK.test(line))) return "";
+    if (ARTICLE_CREDIT.test(line)) return block;
+    if (ARTICLE_SERVICE_LINK.test(line)) {
+      inSourceList = false;
+      return block;
+    }
+    if (inSourceList && /^(?:[-*•]\s+|\d+[.)、]\s*)/.test(line)) return "";
+    if (ARTICLE_SOURCE_LINK.test(line)) {
+      if (!inSourceList && !/^(?:完整报道|【?媒体】?|\[媒体\]|https?:\/\/)/i.test(line) && /\shttps?:\/\/t\.co\/\S+$/i.test(text)) {
+        return block.replace(text, text.replace(/\shttps?:\/\/t\.co\/\S+$/i, ""));
+      }
+      return "";
+    }
+    const withoutInlineSource = text.replace(ARTICLE_INLINE_SOURCE, "");
+    if (withoutInlineSource !== text) return block.replace(text, withoutInlineSource);
     inSourceList = false;
     return block;
   });

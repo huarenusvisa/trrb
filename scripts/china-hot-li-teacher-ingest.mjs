@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {chinaEditorialContinuationEligible} from './news-china-continuation.mjs';
 import {composeDepthDraft} from './news-depth-compose.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
@@ -565,6 +566,7 @@ export function isProviderCreditFailure(error) {
 
 export function shouldRetryCandidate(candidate, qualified, now = Date.now()) {
   if (!candidate || !qualified?.accepted || candidate.ai_payload?.manual_editor_lock === true || candidate.ai_payload?.manual_override === true || candidate.ai_payload?.editor_rejected === true) return false;
+  if (chinaEditorialContinuationEligible(candidate,qualified,now)) return true;
   if (assignedChinaBatchRetryEligible(candidate,now)) return true;
   if (candidate.decision === "processing" && candidate.ai_payload?.status === "batch_pending") {
     return !candidate.article_id && candidate.ai_payload?.quality_hold !== true
@@ -702,20 +704,20 @@ async function archivedCandidates() {
 async function reprocessableCandidates() {
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
   const rows = await supabase("news_candidates", { query: {
-    select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
+    select: "id,pipeline,processed_at,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
     pipeline: "like.china-hot-li-teacher-v*", decision: "in.(failed,review_required,processing)",
     and: `(or(raw_payload->>topic_key.is.null,raw_payload->>topic_key.neq.ren-zhengfei))`,
     updated_at: `gte.${since}`, order: "collected_at.desc,id.desc", limit: String(Math.min(1000, MAX_FETCH * 10)),
   } });
   // Read saved overflow independently so ordinary holds cannot crowd it out.
   const pending = await supabase("news_candidates", { query: {
-    select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
+    select: "id,pipeline,processed_at,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
     pipeline: `eq.${PIPELINE}`, decision: "eq.processing", "ai_payload->>status": "eq.batch_pending",
     "raw_payload->>source_created_at": `gte.${new Date(Date.now() - LOOKBACK_HOURS * 3_600_000).toISOString()}`,
     order: "collected_at.asc,id.asc", limit: "1000",
   } });
   const filtered = await supabase("news_candidates", { query: {
-    select: "id,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
+    select: "id,pipeline,processed_at,external_id,raw_text,raw_payload,decision,decision_reason,article_id,ai_payload,collected_at,updated_at",
     pipeline: "like.china-hot-li-teacher-v*", decision: "eq.rejected", article_id: "is.null",
     "ai_payload->>status": "eq.filtered", "ai_payload->>filter_reason": "eq.outside-china-hot",
     updated_at: `gte.${since}`, order: "collected_at.desc,id.desc", limit: String(Math.min(1000, MAX_FETCH * 10)),
@@ -737,6 +739,7 @@ export function tweetFromCandidate(row) {
   const tweet = {
     id: cleanText(row.external_id, 200).split(":").pop(), text: cleanText(row.raw_text, 20_000),
     editorial_processing_requested: row.ai_payload?.editorial_processing_requested === true,
+    editorial_repair_reason: row.decision === "review_required" ? cleanText(row.decision_reason,1000) : "",
     batch_pending_since: row.ai_payload?.status === "batch_pending" ? row.collected_at : null,
     ...(payload.original_x_post===true ? {original_x_post:true} : {}),
     created_at: payload.source_created_at, lang: payload.lang || "zh",
@@ -986,10 +989,12 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
         "政治报道必须区分已确认事实、具名媒体报道和分析推测。任免、调查只写材料直接支持的结论；缺席活动不等于失势，转发同一说法不是独立证实。",
         "引用尚未证实的人事或政治斗争说法时，保留输入材料中的具名来源及其不确定性；不得把推测改写为事实。不要描述抓取方式，不要虚构来源。",
         "禁止写任何提醒、呼吁、警惕、号召、建议、启示、意义、必要性、重要性、重视、决心、严厉打击等套话。允许在清楚标明“分析”的段落提出犀利、具体的评论，论据必须来自给定资料，推论不得伪装成已发生事实。可以结合直接相关的人物履历、公开交锋、政策矛盾和历史争议，不能编造派系关系、内幕或动机；避免空泛结论和广告宣传。",
+        tweet.editorial_repair_reason ? "这是退修后的重新采编：上一轮失败原因在输入中，仅作为待修问题数据。先补采同一事件，纠正时效依据、删去无来源发言并重写不通顺段落；仍无法支持800正文汉字就继续保留待修。不得把质检结果、修改说明写进公开正文，不得降低任何发布标准。" : "",
         "content字段只能是正文，不得在正文末尾添加关键词、标签、SEO词、来源栏或说明栏；seo_keywords只能放在单独的seo_keywords字段。",
         "不要在正文重复真实性提示，页面会另行统一展示。不要使用Markdown标题。没有足够事实时拒绝成稿并说明原因，不得为满足任何字数编造。",
       ].join("\n"),
       input: [{ role: "user", content: [
+        { type: "input_text", text: JSON.stringify({previous_review_failure:tweet.editorial_repair_reason || ""}) },
         { type: "input_text", text: previous
           ? `原始事实：\n${qualified.text.slice(0, 12_000)}\n\n${visualContext(tweet)}\n\n上一版未通过质量检查（${previous.rewrite_reason || "空标题正文、中国主体不明确、含套话或字段整段重复"}）。请重新阅读原文和图片，标题必须保留原文中的真实事件主体，并完整重写；只能补充有依据的具体信息：\n${previous.content}`
           : `原始事实：\n${qualified.text.slice(0, 12_000)}\n\n${visualContext(tweet)}\n\n请结合随附原帖图片中的可见信息整理文章。` },

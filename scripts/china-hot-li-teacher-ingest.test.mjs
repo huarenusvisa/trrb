@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import './news-assigned-china-batch.test.mjs';
+import './news-china-continuation.test.mjs';
 import {makeAttributionExplicit,preferredPublicationSource,publicAttributionText} from './news-attributed-report-policy.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import assert from "node:assert/strict";

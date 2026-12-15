@@ -47,8 +47,9 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   }
   if (article.automation_source === 'china-hot-li-teacher-v2') {
     if (!HTTPS.test(article.source_url || '')) throw problem('这篇采编稿缺少有效来源，请先补齐来源再发布。', 422);
-    if ((content.replace(/<[^>]*>/g, '').match(/[㐀-鿿]/g) || []).length < 50) {
-      throw problem('采编稿修改后的正文至少需要50个中文字符，请补充正文后再发布。', 422);
+    const bodyText = content.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^(?:图|图片|图注)[：:][^\n]*(?:\n|$)/gm, '').replace(/<[^>]*>/g, '').replace(/https?:\/\/\S+/g, '');
+    if ((bodyText.match(/[㐀-鿿]/g) || []).length < 800) {
+      throw problem('采编稿修改后的正文至少需要800个中文字符，不计标题、图注和链接。', 422);
     }
     metadata.publisher_authorized_release = {
       version: '1',
@@ -59,6 +60,14 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
       instruction: 'Authenticated editor explicitly selected publish for this revision.',
       approved_at: now
     };
+    metadata.automatic_review_pending = false;
+    metadata.publication_blocked_until_edited = false;
+    metadata.manual_review_required = false;
+    metadata.review_status = 'publisher_authorized_release';
+    metadata.manual_content_review = true;
+    metadata.reviewed_at = now;
+    metadata.reviewed_by = actor.user.id;
+    metadata.reviewed_content_sha256 = metadata.publisher_authorized_release.content_sha256;
     if (!HTTPS.test(cover)) metadata.homepage_focus_override = 'exclude';
   }
   // A republished correction must not keep claims from the superseded draft in cards or social previews.
@@ -70,12 +79,27 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
       title, content, summary, seo_description: summary, cover_image: cover, category_id: category.id, category_name: category.name,
       seo_keywords: tags, seo_title: title, metadata, status: 'published', visibility: 'public',
       published_at: publishedAt,
+      ...(article.automation_source === 'china-hot-li-teacher-v2' ? {review_status: 'publisher_authorized_release'} : {}),
       updated_at: now
     },
     prefer: 'return=representation',
     timeoutMs: 12000
   });
   if (!rows?.[0]) throw problem('文章在保存前有了新版本，请重新打开后再提交。', 409);
+  if (article.automation_source === 'china-hot-li-teacher-v2') {
+    try {
+      await rest('news_candidates', {
+        method: 'PATCH',
+        query: {article_id: 'eq.' + id, pipeline: 'eq.china-hot-li-teacher-v2', decision: 'in.(processing,review_required,failed)'},
+        body: {decision: 'published', decision_reason: '编辑核准并经现有CMS发布，保留原文章ID', proposed_section: category.name, processed_at: now, updated_at: now},
+        prefer: 'return=minimal', timeoutMs: 5000
+      });
+    } catch (error) {
+      // The article is already public. Do not report a failed publication or invite a duplicate submit.
+      console.error('Candidate publication reconciliation failed', {articleId:id, status:error.statusCode || 500});
+      return {...rows[0], candidate_reconciliation_pending:true};
+    }
+  }
   return rows[0];
 }
 module.exports = { republishArticle };

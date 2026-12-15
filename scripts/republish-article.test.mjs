@@ -9,20 +9,20 @@ const actor = { user:{id:'32345678-1234-1234-1234-123456789abc'}, admin:{role:'e
 const now = '2026-11-17T21:49:24Z';
 const source = 'https://example.com/original';
 const input = {article_id:id,category_id:categoryId,expected_updated_at:now,
-  title:'编辑修改后的标题',content:'这是一段由编辑明确确认发布的内容。'.repeat(5),cover_image:'',tags:'测试'};
+  title:'编辑修改后的标题',content:'这是一段由编辑明确确认发布的内容。'.repeat(60),cover_image:'',tags:'测试'};
 const deps = {validateExternalCover: x => x, assertNoPublishedDuplicate:async()=>{}};
 
 function fixture({conflict = false} = {}) {
   const writes = [];
   const rest = async (table, request) => {
     if (request.method === 'PATCH') {
-      writes.push(request);
+      writes.push({table,...request});
       return conflict ? [] : [{id, status:'published', visibility:'public'}];
     }
     return table === 'categories' ? [{id:categoryId,name:'美国时政'}] : [{
       id, title:'旧标题', category_id:categoryId, category_name:'美国时政', updated_at:now, published_at:now,
       status:'published', automation_source:'china-hot-li-teacher-v2', source_url:source,
-      metadata:{collector:'china-hot-li-teacher-v2',publisher_authorized_release:{content_sha256:'old'}}
+      metadata:{collector:'china-hot-li-teacher-v2',automatic_review_pending:true,publication_blocked_until_edited:true,manual_review_required:true,review_status:'auto_review_pending',publisher_authorized_release:{content_sha256:'old'}}
     }];
   };
   return {rest,writes};
@@ -32,7 +32,7 @@ test('authorized edit publishes the same article without a cover and replaces st
   const {rest,writes} = fixture();
   const result = await service.republishArticle({...input, source_url:'https://example.com/forged', metadata:{forged:true}},actor,rest,deps);
   assert.equal(result.id,id);
-  assert.equal(writes.length,1);
+  assert.equal(writes.length,2);
   const {query,body} = writes[0];
   assert.equal(query.id,'eq.'+id);
   assert.equal(query.updated_at,'eq.'+now);
@@ -67,4 +67,34 @@ test('body language defects fail before a correction writes to the article',asyn
   await assert.rejects(()=>service.republishArticle({...input,content},actor,rest,deps),error=>error.statusCode===400);
   assert.equal(writes.length,0);
  }
+});
+
+
+test('explicit CMS publication clears the superseded hold and reconciles only linked active candidates', async()=>{
+ const {rest,writes}=fixture();
+ await service.republishArticle(input,actor,rest,deps);
+ const article=writes.find(x=>x.table==='articles').body;
+ assert.equal(article.review_status,'publisher_authorized_release');
+ for(const flag of ['automatic_review_pending','publication_blocked_until_edited','manual_review_required']) assert.equal(article.metadata[flag],false);
+ assert.equal(article.metadata.reviewed_content_sha256,article.metadata.publisher_authorized_release.content_sha256);
+ const candidate=writes.find(x=>x.table==='news_candidates');
+ assert.equal(candidate.query.article_id,'eq.'+id);
+ assert.equal(candidate.query.pipeline,'eq.china-hot-li-teacher-v2');
+ assert.equal(candidate.query.decision,'in.(processing,review_required,failed)');
+ assert.equal(candidate.body.decision,'published');
+});
+
+test('captions cannot satisfy the China news body length gate',async()=>{
+ const {rest,writes}=fixture();
+ await assert.rejects(()=>service.republishArticle({...input,content:'图：'+'说明'.repeat(500)+'\n\n'+'正文'.repeat(30)},actor,rest,deps),{statusCode:422});
+ assert.equal(writes.length,0);
+});
+
+test('queue reconciliation failure preserves a truthful successful article receipt',async()=>{
+ const {rest}=fixture();
+ const broken=async(table,request)=>{if(table==='news_candidates')throw Object.assign(new Error('unavailable'),{statusCode:503});return rest(table,request);};
+ const result=await service.republishArticle(input,actor,broken,deps);
+ assert.equal(result.id,id);
+ assert.equal(result.status,'published');
+ assert.equal(result.candidate_reconciliation_pending,true);
 });

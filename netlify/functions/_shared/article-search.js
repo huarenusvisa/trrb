@@ -1,3 +1,5 @@
+const { articleTags } = require("../../../article-tags.mjs");
+
 // The same query rules power public search and the authenticated content list.
 function searchTerms(value) {
   return [...new Set(String(value || '').normalize('NFKC').slice(0, 200)
@@ -13,7 +15,10 @@ function searchFilter(value) {
 function articleListQuery(input = {}, { publicOnly = false, now = Date.now() } = {}) {
   const page = Math.min(100000, Math.max(1, Math.floor(Number(input.page) || 1)));
   const pageSize = Math.min(publicOnly ? 50 : 100, Math.max(1, Math.floor(Number(input.page_size) || (publicOnly ? 24 : 50))));
-  const text = String(input.q || '').trim().slice(0, 200);
+  const tagMode = publicOnly && Object.hasOwn(input, 'tag');
+  const rawTag = tagMode ? String(input.tag || '').trim() : '';
+  const tag = articleTags(rawTag)[0] === rawTag ? rawTag : '';
+  const text = tagMode ? '' : String(input.q || '').trim().slice(0, 200);
   const terms = searchTerms(text);
   const query = {
     select: publicOnly
@@ -30,6 +35,10 @@ function articleListQuery(input = {}, { publicOnly = false, now = Date.now() } =
   if (publicOnly) {
     query.status = 'eq.published';
     query.visibility = 'eq.public';
+    if (tag) {
+      const literal = tag.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+      query.seo_keywords = 'imatch.(^|[,，、;；\r\n])[[:space:]]*' + literal + '[[:space:]]*($|[,，、;；\r\n])';
+    }
   } else {
     if (['published', 'draft', 'hidden'].includes(input.status)) query.status = `eq.${input.status}`;
     // This is only a list filter: never change article publication or visibility.
@@ -40,7 +49,7 @@ function articleListQuery(input = {}, { publicOnly = false, now = Date.now() } =
   }
   if (input.category) query.category_name = `eq.${String(input.category).slice(0, 100)}`;
   if (filters.length) query.and = `(${filters.join(',')})`;
-  return { query, page, pageSize, text, emptySearch: Boolean(text && !terms.length) };
+  return { query, page, pageSize, text, tag, emptySearch: tagMode ? !tag : Boolean(text && !terms.length) };
 }
 
 function articleCategoryLabel(article) {

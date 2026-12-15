@@ -88,7 +88,8 @@ async function loadArticlePage() {
 
     const article = await getFullArticle(indexArticle);
     const contextArticles = Array.isArray(window.TRRB_ARTICLE_CHUNK) && window.TRRB_ARTICLE_CHUNK.length ? window.TRRB_ARTICLE_CHUNK : articles;
-    renderArticle(root, article, contextArticles);
+    const { renderArticleTags } = await import("/article-tags.mjs").catch(() => ({}));
+    renderArticle(root, article, contextArticles, renderArticleTags);
   } catch {
     root.innerHTML = `<a class="back-link" href="./index.html">返回首页</a><h1>文章加载失败</h1><p>请稍后刷新页面。</p>`;
   }
@@ -133,7 +134,7 @@ function loadScript(src) {
   });
 }
 
-function renderArticle(root, article, articles) {
+function renderArticle(root, article, articles, renderArticleTags) {
   const currentIndex = articles.findIndex((item) => String(item.id) === String(article.id));
   const previous = currentIndex > 0 ? articles[currentIndex - 1] : null;
   const next = currentIndex >= 0 && currentIndex < articles.length - 1 ? articles[currentIndex + 1] : null;
@@ -179,6 +180,7 @@ function renderArticle(root, article, articles) {
     <div class="article-body">
       ${(article.body || []).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")}
     </div>
+    ${renderArticleTags?.(article.seoKeywords, escapeHtml) || ""}
     <nav class="article-neighbors" aria-label="上一篇和下一篇">
       ${renderNeighbor(previous, "Previous", "上一篇")}
       ${renderNeighbor(next, "Next", "下一篇")}

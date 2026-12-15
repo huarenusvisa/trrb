@@ -1,4 +1,5 @@
 (function () {
+  const tagTools = import("/article-tags.mjs");
   let activeArticle = null;
   let modal = null;
 
@@ -45,9 +46,11 @@
           </select>
           <div class="article-edit-note">新闻进入对应新闻栏目；知识解读进入移民知识库。社区帖子、人物专题和法官数据使用各自入口。修改分类后，原文章链接继续有效。</div>
 
-          <label>标签</label>
-          <input id="edit-article-tags" placeholder="多个标签用逗号分隔" />
+          <label for="edit-article-tags">标签</label>
+          <input id="edit-article-tags" placeholder="用逗号分隔，最多5个" aria-describedby="edit-article-tags-note" />
+          <div id="edit-article-tags-note" class="article-edit-note">标签显示在正文下方，读者可点击查看同标签文章。</div>
 
+          <div id="edit-article-tag-links"></div>
           <div id="edit-article-message" class="message"></div>
         </div>
         <footer class="article-edit-actions">
@@ -75,6 +78,8 @@
         .article-edit-body textarea{resize:vertical;min-height:280px}
         .article-edit-preview{display:block;max-width:320px;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb}
         .article-edit-preview.hidden{display:none}
+        #edit-article-tag-links nav{display:flex;flex-wrap:wrap;gap:6px}
+        #edit-article-tag-links a{border:1px solid #d1d5db;border-radius:999px;padding:4px 10px;color:#263648}
         .article-edit-note{font-size:13px;color:#6b7280}
         .article-edit-btn,.article-delete-btn{margin-right:5px}
         .article-delete-btn{background:#991b1b!important;color:#fff!important;border-color:#991b1b!important}
@@ -137,6 +142,17 @@
     }
   }
 
+  async function previewTags() {
+    const { renderArticleTags } = await tagTools;
+    const field = document.getElementById('edit-article-tags');
+    const preview = document.getElementById('edit-article-tag-links');
+    preview.innerHTML = renderArticleTags(field.value, h);
+    preview.querySelectorAll('a').forEach(link => {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    });
+  }
+
   async function editArticle(id) {
     ensureModal();
     const message = document.getElementById('edit-article-message');
@@ -149,16 +165,19 @@
       return;
     }
 
+    const { articleTags, MAX_ARTICLE_TAGS } = await tagTools;
+    document.getElementById('edit-article-tags').oninput = previewTags;
     activeArticle = data;
     document.getElementById('edit-article-title').value = data.title || '';
     document.getElementById('edit-article-content').value = data.content || '';
     document.getElementById('edit-article-cover').value = data.cover_image || '';
-    document.getElementById('edit-article-tags').value = ('tags' in data ? data.tags : data.seo_keywords) || '';
+    document.getElementById('edit-article-tags').value = articleTags(data.seo_keywords ?? data.tags).slice(0, MAX_ARTICLE_TAGS).join(', ');
     document.getElementById('edit-article-status').value = ['published', 'draft', 'hidden'].includes(String(data.status || '')) ? data.status : 'draft';
     document.getElementById('edit-article-cover-file').value = '';
     document.getElementById('edit-article-cover-status').textContent = '';
     fillCategories(data);
     updatePreview();
+    await previewTags();
     message.textContent = '';
   }
 
@@ -171,7 +190,14 @@
     const title = document.getElementById('edit-article-title').value.trim();
     const content = document.getElementById('edit-article-content').value.trim();
     const cover = document.getElementById('edit-article-cover').value.trim();
-    const tags = document.getElementById('edit-article-tags').value.trim();
+    const { articleTags, MAX_ARTICLE_TAGS } = await tagTools;
+    const enteredTags = articleTags(document.getElementById('edit-article-tags').value);
+    if (enteredTags.length > MAX_ARTICLE_TAGS) {
+      message.textContent = '每篇文章最多5个标签，请删除多余标签。';
+      document.getElementById('edit-article-tags').focus();
+      return;
+    }
+    const tags = enteredTags.join(', ');
     const status = document.getElementById('edit-article-status').value;
 
     if (!title || !content) {
@@ -187,8 +213,7 @@
       category_name: option?.textContent?.trim() || activeArticle.category_name || '',
       status
     };
-    if ('tags' in activeArticle) patch.tags = tags;
-    else patch.seo_keywords = tags;
+    patch.seo_keywords = tags;
     const article = activeArticle;
     save.disabled = true;
     message.textContent = status === 'published' ? '正在保存并发布新版...' : '正在保存...';

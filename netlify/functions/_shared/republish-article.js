@@ -1,5 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
+const { articleTags, MAX_ARTICLE_TAGS } = require('../../../article-tags.mjs');
 const { generateSummary } = require('./article-seo');
 const { firstPublication } = require('./first-publication');
 const writingStandard = require('./news-writing-standard');
@@ -24,6 +25,8 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
       !content || content.length > 100000 || tags.length > 2000 || /\0/.test(title + content + tags) || RESERVED.test(content)) {
     throw problem('请选择有效栏目，并填写完整标题和正文；请先移除正文中的内部编辑提示。', 400);
   }
+  const normalizedTags = articleTags(tags);
+  if (normalizedTags.length > MAX_ARTICLE_TAGS) throw problem('每篇文章最多5个标签。', 400);
   const cover = validateExternalCover(input.cover_image);
   const [articles, categories] = await Promise.all([
     rest('articles', { query: { id: 'eq.' + id, select: 'id,title,category_id,category_name,metadata,automation_source,source_url,status,published_at,created_at,updated_at', limit: 1 }, timeoutMs: 5000 }),
@@ -77,7 +80,7 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
     query: { id: 'eq.' + id, updated_at: article.updated_at == null ? 'is.null' : 'eq.' + article.updated_at, select: 'id,status,visibility,category_name,publication_path' },
     body: {
       title, content, summary, seo_description: summary, cover_image: cover, category_id: category.id, category_name: category.name,
-      seo_keywords: tags, seo_title: title, metadata, status: 'published', visibility: 'public',
+      seo_keywords: normalizedTags.join(', '), seo_title: title, metadata, status: 'published', visibility: 'public',
       published_at: publishedAt,
       ...(article.automation_source === 'china-hot-li-teacher-v2' ? {review_status: 'publisher_authorized_release'} : {}),
       updated_at: now

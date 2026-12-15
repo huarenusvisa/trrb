@@ -26,12 +26,12 @@ function listRequest(input={}, {publicOnly=false,now=Date.now()}={}){
     const filters=searchTerms(text).map(term=>`or(title.ilike.*${term}*,summary.ilike.*${term}*)`);
     query.and=`(${filters.join(',')})`;
   }
-  return {...spec,resource:'articles',options:{query},pinnedOnly,search_scope:limited?'title_summary':uuid(text)?'article_id':'list',search_limited:limited,search_notice:limited?MAINTENANCE_NOTICE:null,recent_hours:!publicOnly&&!text&&!pinnedOnly?72:null};
+  return {...spec,resource:'articles',options:{query},pinnedOnly,search_scope:spec.tag?'tag':limited?'title_summary':uuid(text)?'article_id':'list',search_limited:limited,search_notice:limited?MAINTENANCE_NOTICE:null,recent_hours:!publicOnly&&!text&&!pinnedOnly?72:null};
 }
 async function readArticleList(input,settings={},rest){
   const spec=listRequest(input,settings);
   let rows=[];
-  if(!spec.emptySearch&&!(settings.publicOnly&&!spec.text)){
+  if(!spec.emptySearch&&!(settings.publicOnly&&!spec.text&&!spec.tag)){
     if(spec.search_limited&&settings.searchFullText!==false){
       try{
         rows=await partitionedSearch(input,spec,settings,rest);
@@ -44,7 +44,7 @@ async function readArticleList(input,settings={},rest){
   }
   if(!Array.isArray(rows))throw new Error('文章查询返回格式异常');
   const articles=rows.slice(0,spec.pageSize).map(row=>settings.publicOnly?row:{...row,pin:pinState(row,settings.now)});
-  return {articles,page:spec.page,page_size:spec.pageSize,has_more:rows.length>spec.pageSize,search:spec.text,recent_hours:spec.recent_hours,search_scope:spec.search_scope,search_limited:spec.search_limited,search_notice:spec.search_notice};
+  return {articles,page:spec.page,page_size:spec.pageSize,has_more:rows.length>spec.pageSize,search:spec.text,tag:spec.tag,recent_hours:spec.recent_hours,search_scope:spec.search_scope,search_limited:spec.search_limited,search_notice:spec.search_notice};
 }
 function publicDatabaseError(error){
   if(/read.only transaction|25006/i.test(String(error?.message||'')))return {status:503,code:'DATABASE_READ_ONLY',message:'数据库当前处于只读保护状态，无法保存置顶或文章修改；当前内容未被更改。'};

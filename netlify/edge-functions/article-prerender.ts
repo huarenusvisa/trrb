@@ -1,6 +1,7 @@
 import { publicationUrl, publicArticleData } from "../shared/publication.mjs";
 import articleTemplate from "../shared/article-template.mjs";
 import { articleIndexability, visibleArticleText, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
+import { renderArticleTags } from "../../article-tags.mjs";
 const SITE = "https://trrb.net";
 
 export const config = { path: ["/article.html", "/*/*"] };
@@ -457,6 +458,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       ${topicTimeline}
       ${image ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
+      ${renderArticleTags(article.seo_keywords, esc)}
       ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
       <nav class="article-neighbors" aria-label="上一篇和下一篇"></nav>
       <section class="related-news" hidden><h2>延伸阅读</h2><div class="related-carousel" aria-label="延伸阅读文章"><div class="related-track"></div></div></section>`;

@@ -92,8 +92,9 @@ function articleTimestamp(item) {
   return Number.isFinite(t) ? t : 0;
 }
 
-async function fetchLiveSearchArticles(query, page = 1, category = "") {
+async function fetchLiveSearchArticles(query, page = 1, category = "", tag = "") {
   const params = new URLSearchParams({ q: query, page: String(page), page_size: String(pageSize) });
+  if (tag) { params.delete("q"); params.set("tag", tag); }
   if (category) params.set("category", category);
   const payload = await fetchJsonWithTimeout(`/.netlify/functions/public-article-search?${params}`, {
     cache: "no-store", headers: { Accept: "application/json" }
@@ -157,7 +158,8 @@ async function initListing() {
   const params = new URLSearchParams(window.location.search);
   let category = params.get("category") || "";
   const query = params.get("q") || "";
-  const searchMode = params.get("type") === "search" || Boolean(query);
+  const tag = params.get("tag")?.trim().slice(0, 40) || "";
+  const searchMode = params.get("type") === "search" || Boolean(query || tag);
   const page = Math.max(1, Math.floor(Number(params.get("page") || 1)) || 1);
   const pathname = window.location.pathname.replace(/\/$/, "") || "/";
   const routeContext = window.TRRB_CATEGORY_CONTEXT && typeof window.TRRB_CATEGORY_CONTEXT === "object"
@@ -189,12 +191,12 @@ async function initListing() {
   if (searchForm) searchForm.hidden = !searchMode;
   if (searchInput) searchInput.value = query;
 
-  renderHeader(category, query);
+  renderHeader(category, query, tag);
 
   try {
-    if (searchMode && query) {
-      const result = await fetchLiveSearchArticles(query, page, category);
-      renderHeader(category, query);
+    if (searchMode && (query || tag)) {
+      const result = await fetchLiveSearchArticles(query, page, category, tag);
+      renderHeader(category, query, tag);
       // The server already searched title, summary and body; do not filter its
       // results again against the shortened display summary.
       renderArticles(result.articles, 1);
@@ -202,7 +204,7 @@ async function initListing() {
       if(!notice){notice=document.createElement('p');notice.id='search-scope-notice';notice.setAttribute('role','status');document.querySelector('#listing-grid').before(notice);}
       notice.textContent=result.search_notice||'';notice.hidden=!result.search_notice;
       const nav = document.querySelector("#pagination");
-      if (nav) nav.innerHTML = `${page > 1 ? pageLink("上一页", page - 1, false, category, query) : ""}<span class="page-link is-disabled">第 ${page} 页</span>${result.has_more ? pageLink("下一页", page + 1, false, category, query) : ""}`;
+      if (nav) nav.innerHTML = `${page > 1 ? pageLink("上一页", page - 1, false, category, query, tag) : ""}<span class="page-link is-disabled">第 ${page} 页</span>${result.has_more ? pageLink("下一页", page + 1, false, category, query, tag) : ""}`;
       return;
     }
 
@@ -266,7 +268,7 @@ function filterArticles(articles, category, query) {
   }).sort((a,b) => articleTimestamp(b)-articleTimestamp(a));
 }
 
-function renderHeader(category, query) {
+function renderHeader(category, query, tag = "") {
   const title = document.querySelector("#listing-title");
   const displayCategory = category === "热门头条"
     ? "中国热门头条"
@@ -275,7 +277,8 @@ function renderHeader(category, query) {
   if (category) heading = displayCategory;
   if (query) heading = `搜索：${query}`;
   if (category && query) heading = `${displayCategory} · 搜索：${query}`;
-  if (!currentCategoryPath || query) document.title = `${heading} - 唐人日报`;
+  if (tag) heading = `标签：${tag}`;
+  if (!currentCategoryPath || query || tag) document.title = `${heading} - 唐人日报`;
   title.textContent = heading;
 }
 
@@ -350,9 +353,10 @@ function paginationWindow(currentPage, totalPages) {
   return pages;
 }
 
-function pageLink(label, page, disabled, category, query) {
+function pageLink(label, page, disabled, category, query, tag = "") {
   const params = new URLSearchParams();
-  if (query) params.set("q", query);
+  if (tag) params.set("tag", tag);
+  else if (query) params.set("q", query);
   params.set("page", page);
   if (disabled) return `<span class="page-link is-disabled">${label}</span>`;
   if (currentCategoryPath && !query) {

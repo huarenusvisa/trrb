@@ -120,6 +120,25 @@ async function fetchSupabaseRows(url: URL, key: string, label: string) {
   throw lastError || new Error(`${label} unavailable`);
 }
 
+function officialJudgmentReference(line: string): string | null {
+  const match = line.match(/^(司法部(?:正式)?裁决(?:原文|全文)|官方(?:裁决|判决)(?:原文|全文|链接)?|法院(?:正式)?判决(?:原文|全文)|判决全文)[：:\s]+(https:\/\/[^\s<>]+)$/u);
+  if (!match) return null;
+  let uri: URL;
+  try { uri = new URL(match[2].replaceAll("&amp;", "&")); } catch { return null; }
+  if (uri.protocol !== "https:" || uri.username || uri.password || uri.port) return null;
+  const host = uri.hostname.toLowerCase();
+  const eoir = /^(?:www\.)?justice\.gov$/.test(host)
+    && /^\/eoir\/media\/\d+\/dl\/?$/.test(uri.pathname)
+    && /^(?:\?inline=?)?$/.test(uri.search);
+  const circuit = /^(?:www\d?\.)?ca(?:[1-9]|10|11|dc|fc)\.uscourts\.gov$/.test(host)
+    && /\.pdf$/i.test(uri.pathname) && !uri.search;
+  const govinfo = /^(?:www\.)?govinfo\.gov$/.test(host)
+    && /^\/content\/pkg\/USCOURTS-[^/]+\/pdf\/[^/]+\.pdf$/i.test(uri.pathname) && !uri.search;
+  if (!eoir && !circuit && !govinfo) return null;
+  return '<p class="article-judgment-reference"><a href="' + esc(uri.href)
+    + '" target="_blank" rel="noopener noreferrer">' + esc(match[1]) + '</a></p>';
+}
+
 const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|补充资料|报道资料|资料入口|相关链接|裁判资料|官方资料参考|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
 const ARTICLE_SOURCE_LINK = /^(?:(?:[-*•]\s*)?[^。！？；]{1,42}[\s：:])?https?:\/\/[^\s<>]+$/iu;
 const ARTICLE_CREDIT = /^(?:封面|配图|摄影|图片|授权全文)/;
@@ -136,6 +155,8 @@ function omitArticleSourceBlocks(html: string): string {
       return block;
     }
     const line = text.trim().replace(/^[#*【（(]+\s*|[】）)*]+$/g, "");
+    const judgmentReference = officialJudgmentReference(line);
+    if (judgmentReference) { inSourceList = false; return judgmentReference; }
     const label = line.match(ARTICLE_SOURCE_LABEL);
     if (label) {
       const rest = line.slice(label[0].length).replace(/^[\s：:]+/, "");

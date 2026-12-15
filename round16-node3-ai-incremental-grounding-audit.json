@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-12T13:31:50.482Z",
+  "generatedAt": "2026-12-15T10:51:28.740Z",
   "node": "3 AI中文解析增量更新与事实约束",
-  "datasetVersion": "b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a",
+  "datasetVersion": "959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff",
   "count": 724,
   "currentVersionAnalyses": 724,
   "orphan": 0,
@@ -16,7 +16,7 @@
     {
       "ok": true,
       "label": "AI dataset pointer synchronized to unified database",
-      "detail": "ai=b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a; db=b13a1892535a397b3d23660191d7f3e017e1de72969575380fbbc681a234540a"
+      "detail": "ai=959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff; db=959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff"
     },
     {
       "ok": true,

@@ -120,11 +120,13 @@ async function fetchSupabaseRows(url: URL, key: string, label: string) {
   throw lastError || new Error(`${label} unavailable`);
 }
 
-const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|补充资料|报道资料|裁判资料|官方资料参考|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
+const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|补充资料|报道资料|资料入口|相关链接|裁判资料|官方资料参考|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
 const ARTICLE_SOURCE_LINK = /^(?:(?:[-*•]\s*)?[^。！？；]{1,42}[\s：:])?https?:\/\/[^\s<>]+$/iu;
 const ARTICLE_CREDIT = /^(?:封面|配图|摄影|图片|授权全文)/;
 const ARTICLE_SERVICE_LINK = /^(?:报名|注册|预约|提交申请|申请入口|求助|举报|拨打|捐款入口|官方账号)[：:\s]|(?:如下|可通过|请访问|请前往|可访问|见下)[：:\s]/;
-const ARTICLE_INLINE_SOURCE = /(?:\s+原帖\s+|(?<=[。！？])\s*(?:(?:详情)?(?:详见|请参阅|可查阅))?\s*(?:官方(?:判决全文(?:链接)?|原文|文件)|原文)\s*[：:]\s*)https?:\/\/\S+$/i;
+const ARTICLE_INLINE_SOURCE = /(?:(?:\s+|(?<=[。！？]))原帖\s+|(?<=[。！？])\s*(?:[一二三四五六七八九十]+、)?(?:(?:详情)?(?:详见|请参阅|可查阅)|详细)?\s*(?:官方(?:判决全文|原文|文件)|原文)(?:链接)?\s*(?:[：:]|见)?\s*)https?:\/\/[^\s。！？）)]+[。！]?(?=[）)]?$)/i;
+const ARTICLE_MARKDOWN_SOURCE = /(?:\s*[（(]\s*(?:来源[：:]\s*)?\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)\s*[）)])$/i;
+const ARTICLE_STANDALONE_MARKDOWN_LINK = /^(?:[-*•]\s*)?\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)[。.]?$/i;
 
 function omitArticleSourceBlocks(html: string): string {
   let inSourceList = false;
@@ -155,7 +157,11 @@ function omitArticleSourceBlocks(html: string): string {
       }
       return "";
     }
-    const withoutInlineSource = text.replace(ARTICLE_INLINE_SOURCE, "");
+    if (ARTICLE_STANDALONE_MARKDOWN_LINK.test(line)) return "";
+    let withoutInlineSource = text.replace(ARTICLE_INLINE_SOURCE, "").replace(ARTICLE_MARKDOWN_SOURCE, "");
+    if (text.startsWith("【官方依据与核验范围】")) {
+      withoutInlineSource = withoutInlineSource.replace(/(?:完整原文|先例索引)[：:]\s*https?:\/\/[^\s。]+[ \t]*。?/gi, "");
+    }
     if (withoutInlineSource !== text) return block.replace(text, withoutInlineSource);
     inSourceList = false;
     return block;

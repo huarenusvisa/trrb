@@ -120,6 +120,33 @@ async function fetchSupabaseRows(url: URL, key: string, label: string) {
   throw lastError || new Error(`${label} unavailable`);
 }
 
+const ARTICLE_SOURCE_LABEL = /^(?:[一二三四五六七八九十]+、)?(?:报道来源|新闻来源|信息来源|主要来源|资料来源|参考来源|相关来源|参考资料(?:链接)?|参考链接|来源链接|文章来源|本文来源|内容来源|数据来源|原始来源|官方来源|官方(?:原文(?:链接)?|链接)|来源|原文链接|原始链接|原帖|X原帖|Sources?|References?)(?:与核验情况)?(?=\s*(?:$|[:：]|https?:\/\/))/i;
+const ARTICLE_SOURCE_LINK = /^(?:.{1,65}?[\s：:])?https?:\/\/\S+$/i;
+
+function omitArticleSourceBlocks(html: string): string {
+  let inSourceList = false;
+  return html.replace(/<(p|h[2-6])>([^<>]*)<\/\1>|<figure\b[^>]*>[\s\S]*?<\/figure>/gi, (block, _tag, text) => {
+    if (typeof text !== "string") {
+      inSourceList = false;
+      return block;
+    }
+    const line = text.trim().replace(/^[#*【（(]+\s*|[】）)*]+$/g, "");
+    const label = line.match(ARTICLE_SOURCE_LABEL);
+    if (label) {
+      const rest = line.slice(label[0].length).replace(/^[\s：:]+/, "");
+      inSourceList = !rest || ARTICLE_SOURCE_LINK.test(rest);
+      if (label[0] === "数据来源" && /。.+/.test(rest)) {
+        return "<p>" + rest.slice(rest.indexOf("。") + 1) + "</p>";
+      }
+      return "";
+    }
+    if (/^(?:封面|配图|摄影|图片|授权全文)/.test(line)) return block;
+    if (inSourceList && (/^(?:[-*•]\s+|\d+[.)、]\s*)/.test(line) || ARTICLE_SOURCE_LINK.test(line))) return "";
+    inSourceList = false;
+    return block;
+  });
+}
+
 const ARTICLE_SELECT = "publication_path,publication_html,publication_revision,publication_updated_at,id,title,slug,summary,content,category_id,category_name,topic_key,cover_image,source_url,seo_keywords,author,status,visibility,published_at,created_at,metadata";
 
 async function getArticleById(id: string) {
@@ -387,7 +414,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       </header>
       ${topicTimeline}
       ${image ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
-      <div class="article-body">${article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+      <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
       <nav class="article-neighbors" aria-label="上一篇和下一篇"></nav>
       <section class="related-news" hidden><h2>延伸阅读</h2><div class="related-carousel" aria-label="延伸阅读文章"><div class="related-track"></div></div></section>`;

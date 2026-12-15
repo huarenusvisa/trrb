@@ -2,8 +2,7 @@ const SITE = "https://trrb.net";
 
 const CATEGORY_DESTINATIONS: Record<string, string> = {
   "移民美国知识库": "/immigrate/#editorial-reading",
-  "移民社区": "/chinese-community/",
-  "华人生活": "/chinese-community/",
+  "移民社区": "/community/",
   "ICE": "/iceandpolice",
   "ICE执法与警情": "/iceandpolice",
   "中国热门头条": "/hot-headlines",
@@ -43,6 +42,7 @@ export const config = {
   path: [
     "/listing",
     "/listing.html",
+    "/chinese-community", "/chinese-community/", "/chinese-community/index.html",
     "/uscis", "/uscis/",
     "/dhs", "/dhs/",
     "/cbp", "/cbp/",
@@ -64,15 +64,26 @@ function redirect(destination: string, reason: string): Response {
   });
 }
 
+function retiredCollection(request: Request): Response {
+  return new Response(request.method === "HEAD" ? null : "栏目已撤除", {
+    status: 410,
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" }
+  });
+}
+
 export default async (request: Request, context: any) => {
   if (request.method !== "GET" && request.method !== "HEAD") return context.next();
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/$/, "") || "/";
 
+  if (pathname === "/chinese-community" || pathname === "/chinese-community/index.html") return retiredCollection(request);
+
   const retiredDestination = RETIRED_PATHS[pathname.toLowerCase()];
   if (retiredDestination) return redirect(retiredDestination, "inactive-category-to-active-hub-v1");
 
   if (pathname !== "/listing" && pathname !== "/listing.html") return context.next();
+  const category = String(url.searchParams.get("category") || "").trim();
+  if (category === "华人生活" || category.toLowerCase() === "chinese-community") return retiredCollection(request);
   if (url.searchParams.get("__trrb_category_template") === "1") return context.next();
 
   const query = String(url.searchParams.get("q") || "").trim();
@@ -80,7 +91,6 @@ export default async (request: Request, context: any) => {
   if (["中期选举", "2026中期选举", "中期選舉"].includes(query.replace(/\s+/g, "")) && !url.searchParams.get("category")) return redirect("/midterm-elections", "midterm-topic-entry-v1");
   if (query || type === "search") return context.next();
 
-  const category = String(url.searchParams.get("category") || "").trim();
   const destination = CATEGORY_DESTINATIONS[category];
   if (!destination) return context.next();
 

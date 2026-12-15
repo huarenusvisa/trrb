@@ -22,7 +22,6 @@
     defaults("ICE执法与警情", "iceandpolice", 3, {auto_fetch: true, auto_publish: true}),
     defaults("美国时政", "us-politics", 2),
     defaults("中国政治", "china-politics", 4),
-    defaults("华人生活", "chinese-community", 6, {show_in_navigation: false, show_on_homepage: false}),
     defaults("移民法官通过率", "immigration-judge-approval-rate", 5),
     defaults("移民社区", "community", 8, {show_in_navigation: true, show_on_homepage: false}),
     defaults("移民美国知识库", "immigrate", 9, {show_in_navigation: false, show_on_homepage: false}),
@@ -69,6 +68,7 @@
 
   function toggle(id, label, checked) { return `<label class="category-switch"><input id="${id}" type="checkbox" ${checked ? "checked" : ""}/><span>${label}</span></label>`; }
   function canManageCategories() { const role = String(currentAdmin?.role || "").toLowerCase(); return role === "owner" || role === "admin"; }
+  function isRetiredCategory(item) { return item.slug === "chinese-community" || item.name === "华人生活"; }
   function defaultValue(item, key, fallback = false) { return item?.[key] === undefined || item?.[key] === null ? fallback : Boolean(item[key]); }
 
   async function loadCategoryManager() {
@@ -86,7 +86,7 @@
       setAdvancedDisabled(false);
     }
     if (result.error) { list.innerHTML = `<div class="category-error">栏目读取失败：${escapeText(result.error.message)}</div>`; return; }
-    allCategories = result.data || [];
+    allCategories = (result.data || []).filter(item => !isRetiredCategory(item));
     renderCategories();
   }
 
@@ -156,6 +156,7 @@
     if (!canManageCategories()) return setMessage("没有权限。", true);
     const id = $("category-id").value.trim();
     const payload = collectPayload();
+    if (isRetiredCategory(payload)) return alert("该栏目已撤除。");
     if (!payload.name || !payload.slug) return setMessage("请填写栏目名称和有效URL。", true);
     if (allCategories.some(x => String(x.slug).toLowerCase() === payload.slug && String(x.id) !== id)) return setMessage(`/${payload.slug} 已存在。`, true);
     setMessage("正在保存...");

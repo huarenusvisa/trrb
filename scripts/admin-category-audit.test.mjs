@@ -25,6 +25,6 @@ test('standard category action no longer recreates obsolete English categories o
   assert.equal(categories.find(c => c.slug === 'china-politics').name, '中国政治');
   assert.equal(categories.find(c => c.slug === 'xijinping').show_on_homepage, false);
   assert.equal(categories.find(c => c.slug === 'xijinping').show_in_navigation, false);
-  assert.ok(!categories.some(c => ['ice','politics','china','uscis','visa','dhs','cbp','world'].includes(c.slug)));
+  assert.ok(!categories.some(c => ['ice','politics','china','uscis','visa','dhs','cbp','world','chinese-community'].includes(c.slug)));
   assert.doesNotMatch(source, /\.update\(standard\)/);
 });

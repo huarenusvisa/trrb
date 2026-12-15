@@ -1,6 +1,5 @@
 -- Requires the editorial date/category migrations. Repeat the first statement
 -- until corrected=0; version-history triggers preserve previous content.
-insert into public.categories(name,slug,sort_order,is_active,show_in_navigation,show_on_homepage) values ('华人生活','chinese-community',6,true,false,false) on conflict(slug) do nothing;
 with config as materialized (select set_config('trrb.editorial_date_backfill','20261130',true)), candidates as materialized (select id,title,summary,content from public.articles where (coalesce(title,'')||' '||coalesce(summary,'')||' '||coalesce(content,'')) ~ '[〇○Ｏ零一二三四五六七八九十百千两]+[年月日]'), picked as (select id from candidates where title is distinct from public.trrb_editorial_date_digits(title) or summary is distinct from public.trrb_editorial_date_digits(summary) or content is distinct from public.trrb_editorial_date_digits(content) limit 60), updated as (update public.articles a set content=a.content from picked,config where a.id=picked.id returning a.id) select count(*) as corrected from updated;
 
 with placement(slug,category,path,topics) as (values
@@ -30,6 +29,5 @@ with placement(slug,category,path,topics) as (values
  from placement p where a.slug=p.slug and (a.category_name='移民社区' or a.slug='us-asylum-political-opinion-proof-20261130') returning a.id,a.category_name
 ) select category_name,count(*) as moved from updated group by category_name;
 
-with updated as (update public.articles set category_name='华人生活',metadata=coalesce(metadata,'{}'::jsonb)||jsonb_build_object('human_category_override','华人生活','category_reorganization_batch','20261130') where category_name='移民社区' returning id) select count(*) as moved_to_life from updated;
 
 with updated as (update public.articles set category_name=case when category_name='习近平' then '中国政治' else '美国时政' end,metadata=coalesce(metadata,'{}'::jsonb)||jsonb_build_object('human_category_override',case when category_name='习近平' then '中国政治' else '美国时政' end,'category_reorganization_batch','20261130'),topic_key=case when category_name in ('特朗普实时动态','特朗普动态','Trump') then 'trump' else topic_key end where category_name in ('特朗普实时动态','特朗普动态','Trump','习近平','美国中期选举实时追踪') returning id) select count(*) as topic_articles_reorganized from updated;

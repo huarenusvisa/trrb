@@ -1,3 +1,4 @@
+const {TITLE_INSTRUCTIONS, generatedTitleErrors} = require("./news-title");
 const crypto = require("node:crypto");
 const {
   SUPABASE_URL,
@@ -31,6 +32,15 @@ async function suggestTitles(input) {
     throw error;
   }
 
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const titles = await requestTitles(content, category, attempt);
+    if (titles.length === 3 && titles.every(title =>
+      !generatedTitleErrors(title, content, {min:8, max:36}).length)) return titles;
+  }
+  throw new Error("未能依据正文生成三个合格的陈述句标题，请核对正文后重试");
+}
+
+async function requestTitles(content, category, attempt) {
   const schema = {
     type: "object",
     additionalProperties: false,
@@ -48,7 +58,8 @@ async function suggestTitles(input) {
     body: JSON.stringify({
       model: OPENAI_MODEL,
       instructions: [
-        "你是唐人日报资深中文新闻标题编辑。",
+        TITLE_INSTRUCTIONS,
+        attempt ? "上一组未通过检查，请重新通读正文并独立拟写三个完整标题。" : "你是唐人日报资深中文新闻标题编辑。",
         "根据正文生成三个准确、清晰、互不重复的简体中文标题。",
         "标题必须概括核心事实，不得编造，不得加入正文中没有的人名、数字或结论。",
         "避免震惊、炸裂、惊天等夸张词。每个标题控制在8至36个中文字符。"
@@ -71,8 +82,7 @@ async function suggestTitles(input) {
     parsed?.title_1,
     parsed?.title_2,
     parsed?.title_3
-  ].map((item) => safeText(item, 80)).filter(Boolean))].slice(0, 3);
-  if (titles.length !== 3) throw new Error("AI没有返回三个有效标题，请重试");
+  ].map((item) => typeof item === "string" ? item.trim() : "").filter(Boolean))].slice(0, 3);
   return titles;
 }
 

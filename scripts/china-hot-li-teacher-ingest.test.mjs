@@ -195,8 +195,8 @@ test("视频原帖使用预览缩略图作为发布封面", () => {
   };
   const qualified = qualifyTweet(videoTweet);
   const article = buildPublishedArticle(videoTweet, qualified, {
-    title: "重庆一处现场视频引发关注",
-    summary: "现场视频记录了相关情况。",
+    title: "重庆学校公布开学时间与后续教学安排",
+    summary: "重庆学校公布了开学时间和后续教学安排。",
     content: qualityBody, editorial_review,
     seo_keywords: "重庆,现场",
     target: targetLength(qualified.text),
@@ -241,7 +241,7 @@ test("跨国新闻按主体分流，美国ICE新闻不再丢弃", () => {
 test("缺图可发布文字稿，短讯仍须独立事实复核，跨纽约日不调用模型", async (t) => {
   const tweet = { ...chinaTweet, text: qualityBody };
   const qualified = qualifyTweet(tweet);
-  let generated = { title: "重庆学校开学安排", summary: "学校公布时间安排", content: qualityBody, seo_keywords: "重庆", appears_old_news: false, old_news_reason: "", source_sufficient: true, rejection_reason: "" };
+  let generated = { title: "重庆学校公布开学安排", summary: "学校公布时间安排", content: qualityBody, seo_keywords: "重庆", appears_old_news: false, old_news_reason: "", source_sufficient: true, rejection_reason: "" };
   let verdict = editorial_review;
   let requests = 0;
   t.mock.method(globalThis, "fetch", async (_url, options) => {
@@ -284,7 +284,7 @@ test("截图中的多主题宣传标题直接过滤，普通单事件报道保�
 });
 
 test("发布边界不能绕过长度、质检及选图要求", () => {
-  const article = { title: "重庆学校开学安排", content: qualityBody, editorial_review };
+  const article = { title: "重庆学校公布开学安排", content: qualityBody, editorial_review };
   const chars = Array.from({ length: 800 }, (_, i) => String.fromCharCode(0x4e00 + i)).join("");
   assert.equal(bodyCharacterCount(`<p>${chars}</p>`), 800);
   assert.equal(bodyCharacterCount(`正文<img alt="${chars}" src="https://example.com/cover.jpg">`), 2);
@@ -500,7 +500,7 @@ test("短稿检索同一事件背景，扩写后将资料交给独立质检并�
       return Response.json({output_text: JSON.stringify(editorial_review)});
     }
     writes++; if (writes > 1) assert.match(JSON.stringify(input.input), /original-report/);
-    return Response.json({output_text: JSON.stringify({title:"重庆学校开学安排",summary:"学校公布时间安排",content:writes===1?"重庆学校公布开学安排。":qualityBody,seo_keywords:"重庆",appears_old_news:false,old_news_reason:"",source_sufficient:true,rejection_reason:""})});
+    return Response.json({output_text: JSON.stringify({title:"重庆学校公布开学安排",summary:"学校公布时间安排",content:writes===1?"重庆学校公布开学安排。":qualityBody,seo_keywords:"重庆",appears_old_news:false,old_news_reason:"",source_sufficient:true,rejection_reason:""})});
   });
   const article=await generateArticle(qualifyTweet(tweet),tweet);
   assert.equal(writes,2);assert.equal(researches,1);assert.equal(reviews,1);
@@ -879,4 +879,41 @@ test('省略年份的旧视频日期不能被当日新帖改写，跨年未来�
   }
   const future={...tweet,text:'学生投稿反映学校发放了新的安排表，材料列出1月1日以后校舍的值班地点和使用范围，不同年级分开使用。家长希望核对接送入口，随附表格没有说明活动已经开始，稿件报道的是这次公开的具体材料。'};
   assert.equal(chinaArticleFreshnessOptions(future,qualifyTweet(future),article,now).some(option=>option.kind==='new_china_post_material'),true);
+});
+
+test('重庆现场视频套话及只删套话的残句都不能构建发布稿', () => {
+  for (const title of ['重庆一处现场视频引发关注', '重庆一处现场视频', '重庆学校为何调整开学时间']) {
+    assert.throws(() => buildPublishedArticle(chinaTweet, qualifyTweet(chinaTweet), {
+      title, content:qualityBody, editorial_review
+    }), /标题/);
+  }
+});
+
+test('中国热门头条先按正文重拟再送独立审核，不重新生成正文', async t => {
+  const tweet = {...chinaTweet, context_research_attempted:true, short_copy_research_attempted:true};
+  const expected = '重庆学校公布开学时间与后续教学安排';
+  const stages = [];
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const request = JSON.parse(options.body);
+    const kind = request.text.format.name;
+    const reply = data => Response.json({output_text:JSON.stringify(data)});
+    if (kind === 'news_title_rewrite') {
+      stages.push('rewrite');
+      assert.ok(JSON.parse(request.input).content.includes(expected));
+      return reply({subject:'重庆学校',action:'公布',fact:'开学时间与后续教学安排',evidence:expected+'。'});
+    }
+    if (kind === 'china_hot_editorial_review') {
+      stages.push('review');
+      assert.ok(!JSON.stringify(request.input).includes('引发关注'));
+      return reply(editorial_review);
+    }
+    stages.push('write');
+    assert.match(request.instructions, /引发关注/);
+    return reply({title:'重庆一处现场视频引发关注',summary:'校方公布具体安排。',content:qualityBody,
+      source_sufficient:true,appears_old_news:false,editorial_depth:'standard'});
+  });
+  const article = await generateArticle(qualifyTweet(tweet), tweet);
+  assert.deepEqual(stages, ['write','rewrite','review']);
+  assert.equal(article.title,expected);
+  assert.equal(bodyCharacterCount(article.content),bodyCharacterCount(qualityBody));
 });

@@ -81,7 +81,7 @@ exports.handler = async (event) => {
 
     // Re-check at the actual publication boundary. Two identical drafts can be
     // created before either background image job finishes; only one may publish.
-    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status });
+    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status, designatedTitle: article.metadata?.designated_title });
     await assertNoPublishedDuplicate(article.title, articleId);
 
     const summary = safeText(article.summary, 600) || generateSummary(article.content, article.title);

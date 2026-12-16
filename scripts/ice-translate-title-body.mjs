@@ -72,12 +72,13 @@ function titleLength(value) { return Array.from(String(value || "").replace(/[\s
 function bodyLength(value) { return chineseCharCount(value); }
 function sourceText(value) { return safeText(value, 30000).replace(/https?:\/\/\S+/gi, " ").replace(/\s+/g, " ").trim(); }
 function fitTitle(value) {
-  return safeText(value, Infinity).replace(/[。！？!?]+$/g, "").trim();
+  return safeText(value, Infinity).replace(/[。！!]+$/g, "").trim();
 }
 function needsTranslation(story, sourceLength = 0, mediaCount = 0) {
   const payload = safeJson(story.ai_payload, {});
   const content = safeText(story.content || story.summary, Infinity);
   return !ACCEPTED_VERSIONS.has(payload.translation_version)
+    || writingStandard.titleStyleErrors(story.title).length > 0
     || !reviewedStoryReady(story)
     || (payload.material_update_pending === true && !sourceWithinCollectionWindow(payload.lead_source_created_at))
     || payload.translated_to_chinese !== true
@@ -207,7 +208,11 @@ async function translate(story, posts, attempt = 0, context = null) {
     if (attempt < 1) return translate(story,posts,attempt+1,{...context,force_standard:true,rewrite_reason:`实际正文${count}字与${depth}稿型不符。仅按已核实事实写800字以上普通稿，资料不足不得凑字。`});
     throw new Error(`正文${count}字与${depth}稿型不符`);
   }
-  parsed.title = fitTitle(parsed.title);
+  parsed.title = await writingStandard.reviewGeneratedTitle(fitTitle(parsed.title), parsed.content,
+    async body => parseResponse(await request("https://api.openai.com/v1/responses", {
+      method: "POST", headers: {Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    })), {source:posts.map(post => post.source_text).join('\n')});
   parsed.content = safeText(parsed.content,Infinity);
   let review = await reviewTranslation(parsed,posts,context.research,images);
   parsed.editorial_review = review;
@@ -248,6 +253,7 @@ async function postsFor(story) { const rows = await sb("ice_posts", { query: { s
 async function patchStory(story, translated, posts) {
   const payload = safeJson(story.ai_payload, {});
   const title = fitTitle(translated.title);
+  writingStandard.assertPublishTitle(title);
   const summary = safeText(translated.summary, 1200);
   const content = safeText(translated.content, Infinity);
   const length = bodyLength(content);

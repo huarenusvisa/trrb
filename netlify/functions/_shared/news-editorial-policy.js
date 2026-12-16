@@ -52,6 +52,7 @@ function officeTitleErrors(article, now = Date.now()) {
 }
 
 function reviewedStoryReady(story) {
+  if (writingStandard.generatedTitleErrors(story?.title, story?.content, {source:story?.ai_payload?.lead_source_text_original}).length) return false;
   if (officeTitleErrors(story).length) return false;
   if(countChinese(story.content)<800 || /\*|\\n/.test(story.content || '') || writingStandard.blockedSource([story.title,story.content].join(' ')))return false;
   const p = story?.ai_payload || {};

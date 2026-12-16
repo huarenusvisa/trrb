@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import './news-budget-preload.mjs';
 import {newsPriority} from './news-priority.mjs';
 import { readDatabaseQuery } from "./paged-read.mjs";
@@ -110,6 +111,7 @@ async function normalizeWithAi(story, posts) {
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL,
       instructions: [
+        writingStandard.TITLE_INSTRUCTIONS,
         "你是唐人日报ICE快讯编辑。",
         "所有输出必须是简体中文；原始信源为英文时必须准确翻译，不得保留完整英文句子，ICE、DHS等机构缩写可保留。",
         "只使用信源中明确出现的事实，不补充外部信息，不把指控写成定论。",
@@ -152,6 +154,11 @@ async function normalizeWithAi(story, posts) {
 
   const parsed = safeJson(responseText(response));
   if (!parsed) throw new Error("OpenAI未返回可解析的中文快讯");
+  parsed.title = await writingStandard.reviewGeneratedTitle(parsed.title, parsed.bulletin,
+    async body => JSON.parse(responseText(await requestJson("https://api.openai.com/v1/responses", {
+      method: "POST", headers: {Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    }))), {source:posts.map(post => post.source_text).join('\n')});
   return parsed;
 }
 
@@ -168,7 +175,7 @@ function clampBulletin(value) {
 }
 
 function clampTitle(value) {
-  return compact(value).replace(/[。！？!?]+$/g, "");
+  return compact(value).replace(/[。！!]+$/g, "");
 }
 
 function sourceLanguageFromPosts(posts) {
@@ -203,13 +210,13 @@ function locationFromPosts(story, posts) {
 function hasSavedChineseEditorial(story) {
   const title = safeText(story.final_title, Infinity);
   const bulletin = compact(story.final_summary || story.final_content);
-  return /[\u3400-\u9fff]/.test(title) && /[\u3400-\u9fff]/.test(bulletin);
+  return !writingStandard.titleStyleErrors(title).length && /[\u3400-\u9fff]/.test(title) && /[\u3400-\u9fff]/.test(bulletin);
 }
 
 function looksNormalized(story) {
   const payload = story.ai_payload || {};
   const hasChinese = /[\u3400-\u9fff]/.test(story.title || "") && /[\u3400-\u9fff]/.test(story.summary || story.content || "");
-  return payload.editorial_version === EDITORIAL_VERSION && hasChinese && Boolean(payload.location_text);
+  return !writingStandard.titleStyleErrors(story.title).length && payload.editorial_version === EDITORIAL_VERSION && hasChinese && Boolean(payload.location_text);
 }
 
 async function storiesToNormalize() {
@@ -240,6 +247,7 @@ async function patchStory(story, normalized, posts = []) {
   const locationText = safeText(normalized.location_text, 160) || "地点待确认";
   const bulletin = clampBulletin(normalized.bulletin);
   const title = clampTitle(normalized.title);
+  writingStandard.assertPublishTitle(title);
   if (!/[\u3400-\u9fff]/.test(title) || !/[\u3400-\u9fff]/.test(bulletin)) throw new Error("标题和快讯必须为非空中文");
   const payload = {
     ...(story.ai_payload || {}),
@@ -255,7 +263,7 @@ async function patchStory(story, normalized, posts = []) {
 
   await sb("ice_stories", {
     method: "PATCH",
-    query: { id: `eq.${story.id}` },
+    query: { id: `eq.${story.id}`, status: "not.in.(published,rejected)", human_review_status: "not.in.(editing,approved,rejected)" },
     body: {
       title,
       summary: bulletin,
@@ -289,7 +297,7 @@ async function main() {
   const loaded = await storiesToNormalize();
   const prepared=[];
   for(const story of loaded) {
-    if (['editing','approved','rejected'].includes(story.human_review_status)) continue;
+    if (['editing','approved','rejected'].includes(story.human_review_status) || story.ai_payload?.editorial_lock || story.ai_payload?.manual_override) continue;
     const posts=await postsFor(story);
     if (!posts.some(p=>newsPriority(p).eligible)) continue;
     prepared.push({story,posts,score:Math.max(...posts.map(p=>newsPriority(p).score))});

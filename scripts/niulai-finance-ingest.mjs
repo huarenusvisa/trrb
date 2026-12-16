@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import {
@@ -202,6 +203,7 @@ async function createChineseArticle(item) {
         "你是牛来｜唐人财经的财经快讯编辑。只依据输入中的官方原文撰写简体中文快讯。",
         "不得补充原文没有的数字、人物表态、市场涨跌、因果关系或投资建议。",
         "保留关键数字、日期、机构名称和政策措辞；不确定的信息明确写成尚待后续披露。",
+        writingStandard.TITLE_INSTRUCTIONS,
         "标题客观、清楚、避免夸张。正文约300至900个中文字符，分2至5段。",
         "不要复制长段原文，不要使用Markdown标题，不要写‘据AI分析’。",
       ].join("\n"),
@@ -211,9 +213,13 @@ async function createChineseArticle(item) {
   }, 30_000);
   const payload = await readJson(response);
   const output = JSON.parse(responseText(payload));
-  const title = cleanText(output.title, 220);
   const summary = cleanText(output.summary, 600);
   const content = cleanText(output.content, 5_000);
+  const title = await writingStandard.reviewGeneratedTitle(cleanText(output.title, Infinity), content,
+    async body => JSON.parse(responseText(await readJson(await request("https://api.openai.com/v1/responses", {
+      method: "POST", headers: {Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    }, 30000)))), {model:OPENAI_MODEL, source:input, min:10, max:90});
   if (title.length < 10 || summary.length < 40 || content.length < 180) throw new Error("AI返回的中文稿件未达到最小内容要求");
   return { title, summary, content, seoKeywords: cleanText(output.seo_keywords, 300), importance: output.importance };
 }
@@ -224,6 +230,7 @@ async function findExisting(externalId) {
 }
 
 async function publishItem(item, article) {
+  writingStandard.assertPublishTitle(article.title);
   const identity = itemIdentity(item);
   const publishedAt = new Date(item.publishedAt).toISOString();
   const time = new Date().toISOString();

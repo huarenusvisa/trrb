@@ -120,8 +120,10 @@ test('正文复核覆盖统计小标题、年份区间和空泛套话',()=>{
 
 test('手工新发、草稿转公开及原稿重发复用正文语言检查',()=>{
  const admin=readFileSync(new URL('../netlify/functions/admin-articles.js',import.meta.url),'utf8');
- assert.match(admin,/writingStandard\.assertReaderBody\(article\.content\)/);
+ assert.match(admin,/function assertPublishInput\(title, content/);
  assert.match(admin,/writingStandard\.assertReaderBody\(content\)/);
+ assert.match(admin,/assertPublishInput\(article\.title, article\.content/);
+ assert.match(admin,/assertPublishInput\(title, content/);
  const republish=readFileSync(new URL('../netlify/functions/_shared/republish-article.js',import.meta.url),'utf8');
  assert.match(republish,/writingStandard\.assertReaderBody\(content\)/);
  assert.throws(()=>standard.assertReaderBody('五十三和三十一共用一个分母'),error=>error.statusCode===400);

@@ -1,10 +1,114 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T06:34:12.300Z",
+  "generatedAt": "2026-12-16T21:42:53.783Z",
   "scope": "Federal Register documents classified by the official API as Rule. FederalRegister.gov is used for discovery/metadata; official PDF links should be used for authoritative legal text.",
   "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE",
   "count": 50,
   "rules": [
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25631",
+      "title": "Lake America Technical Amendment",
+      "publicationDate": "2026-12-16",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "In keeping with the Executive Order titled \"Honoring the American History of the Great Lakes and Renaming Lake Ontario as Lake America,\" the Coast Guard is amending its regulations to update the name of \"Lake Ontario\" to \"Lake America.\"",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/16/2026-25631/lake-america-technical-amendment",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-16/pdf/2026-25631.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25631.pdf?1797342326",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25587",
+      "title": "Safety Zone; Southern California Annual Firework Events for the Los Angeles-Long Beach Captain of the Port Zone",
+      "publicationDate": "2026-12-16",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard is amending the regulations for the Southern California Firework Events for Los Angeles-Long Beach Captain of the Port Zone Annual Safety Zones. This amendment will add eight new events, update thirteen events, and remove two events. The safety zones are needed to protect waterways users during annually occurring fireworks displays and keep them clear of potentially harmful debris within the fallout zone. This rulemaking would prohibit persons and vessels from entering, transiting through, or loitering within the safety zones unless specifically authorized by the Captain of the Port Los Angeles-Long Beach.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/16/2026-25587/safety-zone-southern-california-annual-firework-events-for-the-los-angeles-long-beach-captain-of-the",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-16/pdf/2026-25587.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25587.pdf?1797342319",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25561",
+      "title": "Amendment of Restricted Area R-5801 and Revocation of R-5803; Chambersburg, PA",
+      "publicationDate": "2026-12-16",
+      "agencies": [
+        {
+          "id": 492,
+          "name": "Transportation Department",
+          "slug": "transportation-department"
+        },
+        {
+          "id": 159,
+          "name": "Federal Aviation Administration",
+          "slug": "federal-aviation-administration"
+        }
+      ],
+      "abstract": "This action amends restricted area R-5801 at United States (U.S.) Army, Letterkenny Army Depot (LEAD), Chambersburg, PA by expanding the time of designation for R-5801 to include Saturdays from 0800-1600 local time. This action also adds a controlling agency description to both R-5801 and R-5803. This action does not revoke restricted area R-5803 as proposed in the notice of proposed rulemaking (NPRM).",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/16/2026-25561/amendment-of-restricted-area-r-5801-and-revocation-of-r-5803-chambersburg-pa",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-16/pdf/2026-25561.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25561.pdf?1797342315",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
+    {
+      "authorityType": "Federal Register Final Rule",
+      "documentNumber": "2026-25560",
+      "title": "Safety Zones; Annual Events in the Captain of the Port Eastern Great Lakes Zone",
+      "publicationDate": "2026-12-16",
+      "agencies": [
+        {
+          "id": 227,
+          "name": "Homeland Security Department",
+          "slug": "homeland-security-department"
+        },
+        {
+          "id": 53,
+          "name": "Coast Guard",
+          "slug": "coast-guard"
+        }
+      ],
+      "abstract": "The Coast Guard will enforce the safety zone for the City of North Tonawanda NYE Fireworks held on December 31, 2026, on the Erie Canal, North Tonawanda, NY. This action is necessary and intended to protect the safety of life and property on navigable waters prior to, during, and immediately after the event. During the enforcement period, no person or vessel may enter the safety zone without the permission of the Captain of the Port (COTP) Eastern Great Lakes or their designated representative.",
+      "action": null,
+      "effectiveOn": null,
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/16/2026-25560/safety-zones-annual-events-in-the-captain-of-the-port-eastern-great-lakes-zone",
+      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-16/pdf/2026-25560.pdf",
+      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25560.pdf?1797342315",
+      "citation": null,
+      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
+    },
     {
       "authorityType": "Federal Register Final Rule",
       "documentNumber": "2026-25535",
@@ -1123,105 +1227,6 @@
       "htmlUrl": "https://www.federalregister.gov/documents/2026/12/10/2026-25134/airworthiness-directives-the-boeing-company-airplanes",
       "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-10/pdf/2026-25134.pdf",
       "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25134.pdf?1796823922",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-25133",
-      "title": "Airworthiness Directives; Airbus Canada Limited Partnership (Type Certificate Previously Held by C Series Aircraft Limited Partnership (CSALP); Bombardier, Inc.) Airplanes",
-      "publicationDate": "2026-12-10",
-      "agencies": [
-        {
-          "id": 492,
-          "name": "Transportation Department",
-          "slug": "transportation-department"
-        },
-        {
-          "id": 159,
-          "name": "Federal Aviation Administration",
-          "slug": "federal-aviation-administration"
-        }
-      ],
-      "abstract": "The FAA is superseding Airworthiness Directive (AD) 2021-17- 07, which applied to certain Airbus Canada Limited Partnership Model BD-500-1A10 and BD-500-1A11 airplanes. AD 2021-17-07 required inspecting for damage of the left and right motive flow (MF) flexible fuel line assemblies (including the flexible hose and shroud assemblies) and replacing damaged parts. Since the FAA issued AD 2021- 17-07, the FAA has determined that four additional airplanes may be subject to the unsafe condition. This AD continues to require the actions in AD 2021-17-07 and expands the applicability. The FAA is issuing this AD to address the unsafe condition on these products.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/10/2026-25133/airworthiness-directives-airbus-canada-limited-partnership-type-certificate-previously-held-by-c",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-10/pdf/2026-25133.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25133.pdf?1796823922",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-25098",
-      "title": "Fisheries of the Exclusive Economic Zone Off Alaska; Reallocation of Pacific Cod in the Western Regulatory Area of the Gulf of Alaska",
-      "publicationDate": "2026-12-10",
-      "agencies": [
-        {
-          "id": 54,
-          "name": "Commerce Department",
-          "slug": "commerce-department"
-        },
-        {
-          "id": 361,
-          "name": "National Oceanic and Atmospheric Administration",
-          "slug": "national-oceanic-and-atmospheric-administration"
-        }
-      ],
-      "abstract": "NMFS is reallocating the projected unused amount of Pacific cod from catcher vessels using trawl gear to catcher vessels using hook-and-line gear and to vessels using pot gear in the Western Regulatory Area of the Gulf of Alaska (GOA). This action is necessary to allow the 2026 total allowable catch (TAC) of Pacific cod to be harvested in the Western Regulatory Area of the GOA.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/10/2026-25098/fisheries-of-the-exclusive-economic-zone-off-alaska-reallocation-of-pacific-cod-in-the-western",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-10/pdf/2026-25098.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25098.pdf?1796823918",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-25075",
-      "title": "Family and Medical Leave Act; Withdrawal",
-      "publicationDate": "2026-12-10",
-      "agencies": [
-        {
-          "id": 406,
-          "name": "Personnel Management Office",
-          "slug": "personnel-management-office"
-        }
-      ],
-      "abstract": "The Office of Personnel Management (OPM) is withdrawing a previously published direct final rule that would have made technical revisions to OPM's Family and Medical Leave Act (FMLA) regulations to incorporate various statutory amendments. OPM received a significant adverse comment during the comment period and therefore withdraws the rule.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/10/2026-25075/family-and-medical-leave-act-withdrawal",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-10/pdf/2026-25075.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25075.pdf?1796823916",
-      "citation": null,
-      "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
-    },
-    {
-      "authorityType": "Federal Register Final Rule",
-      "documentNumber": "2026-25055",
-      "title": "Work Participation Rate Calculation Changes: Recalibration of the Caseload Reduction Credit and Prohibition of Small Checks in Work Participation Rate Calculation",
-      "publicationDate": "2026-12-10",
-      "agencies": [
-        {
-          "id": 221,
-          "name": "Health and Human Services Department",
-          "slug": "health-and-human-services-department"
-        },
-        {
-          "id": 49,
-          "name": "Children and Families Administration",
-          "slug": "children-and-families-administration"
-        }
-      ],
-      "abstract": "This Final Rule amends the Temporary Assistance for Needy Families (TANF) program regulations to reset the base year of the caseload reduction credit to the new year established by Congress of FY 2015, and to exclude from the TANF work participation rate calculations certain cases that receive assistance payments benefits of less than $35 per month. These changes are required by the Fiscal Responsibility Act (FRA) of 2023.",
-      "action": null,
-      "effectiveOn": null,
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/10/2026-25055/work-participation-rate-calculation-changes-recalibration-of-the-caseload-reduction-credit-and",
-      "officialPdfUrl": "https://www.govinfo.gov/content/pkg/FR-2026-12-10/pdf/2026-25055.pdf",
-      "publicInspectionPdfUrl": "https://public-inspection.federalregister.gov/2026-25055.pdf?1796823913",
       "citation": null,
       "sourceApi": "https://www.federalregister.gov/api/v1/documents.json?per_page=50&order=newest&conditions%5Btype%5D%5B%5D=RULE"
     }

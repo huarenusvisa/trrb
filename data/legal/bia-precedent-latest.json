@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T00:06:18.561Z",
+  "generatedAt": "2026-12-16T06:34:11.079Z",
   "scope": "Published/precedential BIA decisions in the current EOIR reporter volumes; unpublished BIA decisions are intentionally excluded.",
   "sources": [
     "https://www.justice.gov/eoir/volume-29",
@@ -8,10 +8,24 @@
   ],
   "sourceCounts": {
     "29": 143,
-    "30": 40
+    "30": 41
   },
-  "count": 183,
+  "count": 184,
   "decisions": [
+    {
+      "court": "Board of Immigration Appeals",
+      "authorityType": "BIA precedent decision",
+      "precedential": true,
+      "volume": 30,
+      "reporterPage": 332,
+      "year": 2026,
+      "caseName": "Matter of HERNANDEZ-FUENTES",
+      "citation": "Matter of HERNANDEZ-FUENTES, 30 I&N Dec. 332 (BIA 2026)",
+      "officialPdfUrl": "https://www.justice.gov/eoir/media/1477701/dl?inline",
+      "officialSourceUrl": "https://www.justice.gov/eoir/volume-30",
+      "decisionDate": "2026-12-15",
+      "coreRuleEnglish": "(1) The Board cannot silently overrule a prior precedential decision, and, if the Board departs from a prior precedent, it must expressly acknowledge and explain the departure and, if necessary, unequivocally overrule the earlier precedent. (2) When a later Board precedent conflicts with an earlier precedent and the earlier precedent has not been overruled, the earlier precedent controls. (3) Matter of Avetisyan, 25 I&N Dec. 688 (BIA 2012), conflicted with multiple prior Board precedents which it neither acknowledged nor expressly overruled, was poorly reasoned and inconsistent with applicable regulations, violated fundamental principles of separation of administrative functions, and is, therefore, overruled, and its progeny are overruled. Matter of Quintero, 18 I&N Dec. 348 (BIA 1982), and the line of Board precedent maintaining separate prosecutorial and adjudicatory functions between the Department of Homeland Security and the Executive Office for Immigration Review (“EOIR”), reaffirmed. (4) Administrative closure, particularly as implemented by EOIR since 2011, is neither a temporary measure nor an effective docket management tool. (5) Indefinite administrative closure, without a date-certain endpoint, is inconsistent with prior Board precedent and applicable EOIR regulations. (6) Indefinite administrative closure, without a date-certain endpoint, has effectuated an amnesty program for hundreds of thousands of illegal aliens without any Congressional authorization for such a program, and a non-statutory amnesty program for illegal aliens, such as indefinite administrative closure, exceeds EOIR’s statutory authority as properly understood under the major questions doctrine. Matter of Ibarra-Vega, 29 I&N Dec. 476 (BIA 2026), followed. (7) Administrative closure for an indefinite period to await the adjudication of an Application for Provisional Unlawful Presence Waiver (Form I-601A) by United States Citizenship and Immigration Services is inappropriate. Matter of Ibarra-Vega, 29 I&N Dec. 476 (BIA 2026), followed. (8) To the extent that Immigration Judges and the Board possess any authority to grant administrative closure, such grants must be issued only until a date-certain endpoint and only with the concurrence of both parties."
+    },
     {
       "court": "Board of Immigration Appeals",
       "authorityType": "BIA precedent decision",

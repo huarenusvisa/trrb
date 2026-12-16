@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-15T10:49:24.158Z",
+  "generatedAt": "2026-12-16T06:34:43.499Z",
   "schemaVersion": 1,
-  "datasetVersion": "959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff",
-  "count": 724,
+  "datasetVersion": "4502167646e75a1e1b0011ef2195f87a6e9232fb8696b8ded1b36efded842a17",
+  "count": 725,
   "sourceCounts": {
     "SCOTUS": 71,
     "US_CIRCUIT": 412,
-    "BIA": 183,
+    "BIA": 184,
     "WHITE_HOUSE": 8,
     "FEDERAL_REGISTER": 50
   },
@@ -24,7 +24,7 @@
     {
       "ok": true,
       "label": "BIA precedent dataset loaded",
-      "detail": "records=183"
+      "detail": "records=184"
     },
     {
       "ok": true,
@@ -54,12 +54,12 @@
     {
       "ok": true,
       "label": "content-addressed dataset version generated",
-      "detail": "959b02b11956074e"
+      "detail": "4502167646e75a1e"
     },
     {
       "ok": true,
       "label": "all five legal authority source systems represented",
-      "detail": "{\"SCOTUS\":71,\"US_CIRCUIT\":412,\"BIA\":183,\"WHITE_HOUSE\":8,\"FEDERAL_REGISTER\":50}"
+      "detail": "{\"SCOTUS\":71,\"US_CIRCUIT\":412,\"BIA\":184,\"WHITE_HOUSE\":8,\"FEDERAL_REGISTER\":50}"
     }
   ],
   "failures": 0

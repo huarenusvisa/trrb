@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "datasetVersion": "959b02b11956074eebdee08400042f4ba15e9b16cc98388c63df1dcd6abb80ff",
+  "datasetVersion": "4502167646e75a1e1b0011ef2195f87a6e9232fb8696b8ded1b36efded842a17",
   "versionStrategy": "SHA-256 over normalized deduplicated records; identical legal content produces identical version.",
   "scope": "TRRB U.S. judiciary and regulatory database. Database records remain separate from ordinary news articles.",
   "sourceCounts": {
     "SCOTUS": 71,
     "US_CIRCUIT": 412,
-    "BIA": 183,
+    "BIA": 184,
     "WHITE_HOUSE": 8,
     "FEDERAL_REGISTER": 50
   },
-  "count": 724,
+  "count": 725,
   "records": [
     {
       "id": "6d71998164d7fa814946b7a3",
@@ -2985,6 +2985,23 @@
       "officialPdfUrl": "https://www.justice.gov/eoir/media/1476441/dl?inline",
       "sourceKey": "BIA:30:285",
       "decisionDate": "2026-12-08",
+      "precedentDesignationDate": null
+    },
+    {
+      "id": "fe056021c72e05d19f9a5698",
+      "sourceSystem": "BIA",
+      "authorityType": "BIA Precedent Decision",
+      "issuingBody": "Board of Immigration Appeals",
+      "jurisdiction": "United States",
+      "publicationDate": null,
+      "docket": null,
+      "title": "Matter of HERNANDEZ-FUENTES",
+      "citation": "Matter of HERNANDEZ-FUENTES, 30 I&N Dec. 332 (BIA 2026)",
+      "precedentialStatus": "precedential",
+      "officialUrl": "https://www.justice.gov/eoir/media/1477701/dl?inline",
+      "officialPdfUrl": "https://www.justice.gov/eoir/media/1477701/dl?inline",
+      "sourceKey": "BIA:30:332",
+      "decisionDate": "2026-12-15",
       "precedentDesignationDate": null
     },
     {
@@ -11119,49 +11136,19 @@
       "sourceKey": "CIRCUIT:cafc:fc9601a50cfeaafa"
     },
     {
-      "id": "83a0891a82bd57bb0dcafc1b",
+      "id": "5f0ad60c45626c82921faa1c",
       "sourceSystem": "WHITE_HOUSE",
       "authorityType": "Executive Order",
       "issuingBody": "President of the United States",
       "jurisdiction": "United States",
-      "publicationDate": "September 29, 2026",
+      "publicationDate": "December 24, 2026",
       "docket": null,
-      "title": "STREAMLINING ACCESS TO GOVERNMENT SERVICES THROUGH AMERICA.GOV",
-      "citation": "Executive Order 14432",
+      "title": "PROVIDING FOR THE CLOSING OF EXECUTIVE DEPARTMENTS AND AGENCIES OF THE FEDERAL GOVERNMENT ON DECEMBER 24, 2026",
+      "citation": "Executive Order 11582",
       "precedentialStatus": "executive_action",
-      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/09/streamlining-access-to-government-services-through-america-gov/",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/providing-for-the-closing-of-executive-departments-and-agencies-of-the-federal-government-on-december-24-2026/",
       "officialPdfUrl": null,
-      "sourceKey": "EO:14432"
-    },
-    {
-      "id": "f14c30d661430e75216ae4da",
-      "sourceSystem": "WHITE_HOUSE",
-      "authorityType": "Executive Order",
-      "issuingBody": "President of the United States",
-      "jurisdiction": "United States",
-      "publicationDate": "September 29, 2026",
-      "docket": null,
-      "title": "ELIMINATING DISEASE-CARRYING PESTS AND RESTORING ENJOYMENT OF THE GREAT OUTDOORS",
-      "citation": "Executive Order 14433",
-      "precedentialStatus": "executive_action",
-      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/09/eliminating-disease-carrying-pests-and-restoring-enjoyment-of-the-great-outdoors/",
-      "officialPdfUrl": null,
-      "sourceKey": "EO:14433"
-    },
-    {
-      "id": "7456fc3d0c61ac78fcd7e75f",
-      "sourceSystem": "WHITE_HOUSE",
-      "authorityType": "Executive Order",
-      "issuingBody": "President of the United States",
-      "jurisdiction": "United States",
-      "publicationDate": "September 29, 2026",
-      "docket": null,
-      "title": "INAUGURATING THE ERA OF SUPER INTELLIGENCE",
-      "citation": "Executive Order 14434",
-      "precedentialStatus": "executive_action",
-      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/09/inaugurating-the-era-of-super-intelligence/",
-      "officialPdfUrl": null,
-      "sourceKey": "EO:14434"
+      "sourceKey": "EO:11582"
     },
     {
       "id": "d9e3324f54d44fe6faead240",
@@ -11237,6 +11224,36 @@
       "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/renaming-geographic-features-in-the-state-of-california-to-preserve-the-legacy-of-american-icon-john-wayne-5f4c/",
       "officialPdfUrl": null,
       "sourceKey": "EO:14440"
+    },
+    {
+      "id": "13a838acd0c9f296de3b6cb8",
+      "sourceSystem": "WHITE_HOUSE",
+      "authorityType": "Executive Order",
+      "issuingBody": "President of the United States",
+      "jurisdiction": "United States",
+      "publicationDate": "December 9, 2026",
+      "docket": null,
+      "title": "PROVIDING AN ORDER OF SUCCESSION WITHIN THE DEPARTMENT OF JUSTICE",
+      "citation": "Executive Order 14441",
+      "precedentialStatus": "executive_action",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/providing-an-order-of-succession-within-the-department-of-justice/",
+      "officialPdfUrl": null,
+      "sourceKey": "EO:14441"
+    },
+    {
+      "id": "3c78bad0364962f9eae9f61b",
+      "sourceSystem": "WHITE_HOUSE",
+      "authorityType": "Executive Order",
+      "issuingBody": "President of the United States",
+      "jurisdiction": "United States",
+      "publicationDate": "December 10, 2026",
+      "docket": null,
+      "title": "PROTECTING AMERICANS FROM FOREIGN EXTREMISM",
+      "citation": "Executive Order 14442",
+      "precedentialStatus": "executive_action",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/protecting-americans-from-foreign-extremism/",
+      "officialPdfUrl": null,
+      "sourceKey": "EO:14442"
     }
   ]
 }

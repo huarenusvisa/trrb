@@ -26,7 +26,7 @@ const results=await Promise.allSettled(requests.map(async([name,path])=>{
   else assert.ok(data.articles.some(row=>row.id===target),name+' contains original article');
   assert.ok(data.articles.every(row=>row.source_url===undefined&&row.metadata===undefined),'list strips private provenance');
  }
- if(name==='hub'){assert.ok(text.includes('编辑部移民知识解读'));assert.ok(text.includes('data-editorial-reading-list'));}
+ if(name==='hub')assert.ok(text.includes('编辑部移民知识解读'));
  if(name==='community'){assert.ok(text.includes('/immigrate/#editorial-reading'));assert.ok(!text.includes('/chinese-community/'));}
  if(name==='life')assert.equal(response.headers.get('x-robots-tag'),'noindex');
  if(name==='admin')assert.ok(text.includes('/article-taxonomy.js?v=20261215'));

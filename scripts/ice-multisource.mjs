@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import './news-budget-preload.mjs';
 import {compareNewsPriority,newsPriority} from './news-priority.mjs';
 import {isBudgetDeferred} from './news-cost-model.mjs';
@@ -932,7 +933,7 @@ async function judgeStory(storyId) {
   const storyMeta = Array.isArray(storyRows) ? storyRows[0] : null;
   if (!storyMeta) return;
   if (["approved","published","rejected"].includes(storyMeta.status)) return;
-  if (["editing","approved","rejected"].includes(storyMeta.human_review_status) || storyMeta.reviewed_by || storyMeta.ai_payload?.material_update_pending) {
+  if (["editing","approved","rejected"].includes(storyMeta.human_review_status) || storyMeta.reviewed_by || storyMeta.ai_payload?.manual_override || storyMeta.ai_payload?.editorial_lock || storyMeta.ai_payload?.material_update_pending) {
     console.log(`${storyId}：管理员正在编辑，本轮跳过AI覆盖`);
     return;
   }
@@ -953,6 +954,7 @@ async function judgeStory(storyId) {
       "存在关键冲突、隐私风险、未成年人身份、精确住址电话证件号或未经证实刑事指控时，阻止自动发布。",
       `正文第一句必须以“唐人日报${nyDateLabel()}讯：”开头。`,
       "语言客观、中性，不使用震惊、炸裂、横扫、铁腕、清场等煽动词。",
+      writingStandard.TITLE_INSTRUCTIONS,
       "标题8至24个中文字符，准确写明地点、机构、动作或核心事件。",
       "信息少时100至220字；事实完整时260至450字；不得补充来源外事实。",
     ].join("\n"),
@@ -979,6 +981,13 @@ async function judgeStory(storyId) {
     "ice_cross_source_judgment",
     2400
   );
+
+  if (ai.title || ai.publish) {
+    ai.title = await writingStandard.reviewGeneratedTitle(ai.title, ai.content,
+      body => openAiStructured(body.instructions, JSON.parse(body.input), body.text.format.schema,
+        body.text.format.name, body.max_output_tokens),
+      {min:8, max:24, source:evidence.slice(0,20).map(item => item.post.source_text).join('\n')});
+  }
 
   const total = Math.min(
     100,
@@ -1019,7 +1028,7 @@ async function judgeStory(storyId) {
 
   await sb("ice_stories", {
     method: "PATCH",
-    query: { id: `eq.${storyId}` },
+    query: { id: `eq.${storyId}`, status: "not.in.(published,rejected)", human_review_status: "not.in.(editing,approved,rejected)" },
     body: {
       event_type: ai.event_type || "other",
       title: ai.title || "",

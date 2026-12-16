@@ -393,6 +393,7 @@ export function isReviewedRegular(article) {
 }
 
 export function assertPublicationQuality(tweet, article) {
+  writingStandard.assertPublishTitle(article.title);
   const claimErrors=sourceClaims.sourceClaimErrors(article,{source:tweet.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
   if(claimErrors.length)throw qualityError(claimErrors.join('；'));
   writingStandard.assertEditedContent(article,{usPolitics:collectedArticleRoute(article.title,article.content)==="us-politics"});
@@ -1077,6 +1078,8 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
     return generateArticle(qualified, tweet, attempt + 1, {...article, rewrite_reason: `正文超过${target.max}字，请保留核心事实和来源归因，精简至${target.min || 0}–${target.max}字`}, mode);
   }
   // After a bounded source lookup, insufficient evidence still cannot be padded into publication.
+  article.title = await writingStandard.reviewGeneratedTitle(article.title, article.content, structuredModel,
+    {model: OPENAI_MODEL, source: qualified.text});
   assertBodyQuality(article);
   const resolvedRoute = resolvePublicationRoute(qualified,article);
   const subjectClear = Boolean(resolvedRoute) || (qualified.route && qualified.route !== "china"
@@ -1305,7 +1308,7 @@ export function articleFreshnessContext(tweet, qualified, article=null) {
 // research-and-writing cycle. No saved verdict or content hash approves release.
 export async function recheckRetainedArticle(qualified, tweet) {
   const retained = tweet.retained_review_draft;
-  if (!retained) return null;
+  if (!retained || writingStandard.generatedTitleErrors(retained.title, retained.content, {source:qualified.text}).length) return null;
   const article = {...retained, editorial_depth:'standard', target:editorialTarget('standard')};
   tweet.generated_draft = article;
   article.editorial_review = await reviewArticle(qualified,tweet,article,retained.editorial_review);
@@ -1322,6 +1325,8 @@ export async function recheckRetainedArticle(qualified, tweet) {
 }
 
 export function buildPublishedArticle(tweet, qualified, article, publishedAt = new Date().toISOString()) {
+  const titleErrors = writingStandard.generatedTitleErrors(article.title, article.content, {source:qualified.text});
+  if (titleErrors.length) throw qualityError(titleErrors.join('；'));
   if (bodyCharacterCount(article.content) < 800) throw qualityError("正文不足800字，须补采后重新写作，不能降为短讯发布");
   const claimErrors=sourceClaims.sourceClaimErrors(article,{source:qualified.text,research:tweet.context_research?.text,imageText:(article.image_evidence||[]).map(item=>item.visible_text||'').join('\n')});
   if(claimErrors.length)throw qualityError(claimErrors.join('；'));

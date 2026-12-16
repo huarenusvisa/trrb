@@ -172,7 +172,7 @@ async function updateStatus(input) {
       error.statusCode = 404;
       throw error;
     }
-    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status });
+    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status, designatedTitle: article.metadata?.designated_title });
     writingStandard.assertReaderBody(article.content);
     await assertNoPublishedDuplicate(article.title, id);
     publicationArticle = article;
@@ -240,7 +240,7 @@ async function saveArticle(input, actor) {
     throw error;
   }
   if (requestedStatus === "published") {
-    writingStandard.assertPublishTitle(title);
+    writingStandard.assertPublishTitle(title, { designatedTitle: input.designated_title });
     writingStandard.assertReaderBody(content);
   }
   // The indexed database trigger remains authoritative for title deduplication.
@@ -270,6 +270,7 @@ async function saveArticle(input, actor) {
     topic_key: isIceBrief ? "ice" : null,
     metadata: {
       publisher_version: "admin-publisher-v2",
+      ...(input.designated_title === title ? { designated_title: title } : {}),
       seo_automatic: true,
       summary_automatic: true,
       ai_cover_requested: autoAiCover,

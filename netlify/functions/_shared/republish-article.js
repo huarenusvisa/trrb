@@ -38,7 +38,7 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   if (article.updated_at !== input.expected_updated_at) {
     throw problem('这篇文章已被更新。请保留当前修改，重新打开文章后再提交。', 409);
   }
-  writingStandard.assertPublishTitle(title, { existingTitle: article.title, existingStatus: article.status });
+  writingStandard.assertPublishTitle(title, { existingTitle: article.title, existingStatus: article.status, designatedTitle: article.metadata?.designated_title });
   writingStandard.assertReaderBody(content);
   if (title !== article.title || article.status !== 'published') await assertNoPublishedDuplicate(title, id);
   const now = new Date().toISOString();

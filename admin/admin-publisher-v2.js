@@ -63,6 +63,11 @@
     return text.length > 0;
   }
 
+  function clearTitleDesignation() {
+    const box = el("designated-title");
+    if (box) box.checked = false;
+  }
+
   function titleSignature() {
     const content = el("article-content").value.trim();
     return `${categoryName()}|${content.length}|${content.slice(0, 160)}|${content.slice(-80)}`;
@@ -81,6 +86,7 @@
 
     wrap.querySelectorAll("[data-title-suggestion]").forEach((button) => {
       button.addEventListener("click", () => {
+        clearTitleDesignation();
         el("article-title").value = button.dataset.titleSuggestion || "";
         wrap.querySelectorAll(".title-suggestion").forEach((item) => item.classList.toggle("selected", item === button));
         el("article-title").focus();
@@ -111,6 +117,7 @@
       lastTitleSignature = signature;
       if (status) status.textContent = "请选择一个标题，也可以继续人工修改。";
       if (!el("article-title").value.trim() && result.titles?.[0]) {
+        clearTitleDesignation();
         el("article-title").value = result.titles[0];
         el("article-title-suggestions")?.querySelector(".title-suggestion")?.classList.add("selected");
       }
@@ -363,6 +370,7 @@
 
       const result = await publisherApi("save_article", {
         title,
+        designated_title: el("designated-title")?.checked && title === el("article-title").value.trim() ? title : undefined,
         content,
         category_id: selected.value || null,
         category_name: categoryName(),
@@ -426,6 +434,7 @@
 
   function installPublisherUi() {
     renderTitleSuggestions([]);
+    el("article-title")?.addEventListener("input", clearTitleDesignation);
     el("article-content")?.addEventListener("input", scheduleTitleSuggestions);
     el("article-content")?.addEventListener("blur", () => requestTitleSuggestions(false));
     el("article-category")?.addEventListener("change", () => requestTitleSuggestions(false));

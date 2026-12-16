@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import process from "node:process";
 
 const REQUIRED = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
@@ -116,6 +117,7 @@ async function promote(story, evidence) {
   if (!officialPosts.length) return false;
   if (!isMajorUrgent(story, officialPosts)) return false;
   if (hasHardBlock(story)) return false;
+  if (writingStandard.titleStyleErrors(story.title).length) return false;
   if (!String(story.title || "").trim() || !String(story.content || "").trim()) return false;
   if (story.human_review_status === "editing") return false;
 

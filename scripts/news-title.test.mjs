@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import standard from '../netlify/functions/_shared/news-writing-standard.js';
+import {fitTitle} from './ice-translate-title-body.mjs';
+import {clampTitle} from './ice-editorial-normalize.mjs';
+import {generateChineseDraft} from './trump-x-ingest.mjs';
+
+const bad = '重庆一处现场视频引发关注';
+const good = '重庆学校公布开学安排';
+const evidence = good + '。';
+const body = evidence + '校方公布了秋季学期的开学日期，家长可以通过校方通知查询报到时间。各年级学生将按照通知分批返校。';
+const repair = {subject:'重庆学校', action:'公布', fact:'开学安排', evidence};
+
+test('统一拦截套话、无问号设问、反问、变体及缺少核心事实的残句', () => {
+  for (const title of [bad,'重庆现场引發關注','视频引 发\u200b关 注','为何调整入学时间',
+    '为什么调整入学时间','市政府為什麼改期','入学时间调整?','开学日期调整？','开学时间会变吗',
+    '谁将接手校车服务','新规何时生效','市政府能否调整入学时间','难道只能推迟开学',
+    '重庆一处现场视频','重庆学校开学安排','纽约市新闻发布会','重庆学校宣布将','重庆学校是否停课','重庆学校如何调整入学时间']) {
+    assert.throws(() => standard.assertPublishTitle(title), /标题/, title);
+  }
+  for (const title of [good,'重庆警方公布现场视频','法院裁定任何人不得擅自进入现场','特朗普宣布推迟会谈'])
+    assert.equal(standard.assertPublishTitle(title), true);
+});
+
+test('ICE两条路径保留原始问号以供拦截', () => {
+  for (const format of [fitTitle,clampTitle]) for (const mark of ['?','？'])
+    assert.throws(() => standard.assertPublishTitle(format(good + mark)), /陈述句/);
+});
+
+test('人工指定豁免只匹配原标题，不能沿用至自动生成的新标题', () => {
+  assert.equal(standard.assertPublishTitle(bad, {designatedTitle:bad}), true);
+  assert.throws(() => standard.assertPublishTitle(bad, {designatedTitle:true}), /标题/);
+  assert.throws(() => standard.assertPublishTitle(bad+'？', {designatedTitle:bad}), /标题/);
+  assert.throws(() => standard.assertPublishTitle(bad, {existingTitle:bad,existingStatus:'draft'}), /标题/);
+  assert.equal(standard.assertPublishTitle(bad, {existingTitle:bad,existingStatus:'published'}), true);
+});
+
+test('只重拟不合格标题，传入原正文，不能回写模型返回的正文', async () => {
+  let calls = 0;
+  const invoke = async request => {
+    calls++;
+    assert.equal(JSON.parse(request.input).content, body);
+    assert.match(request.instructions,/主体＋动作＋核心事实/);
+    return {...repair, content:'篡改'};
+  };
+  assert.equal(await standard.reviewGeneratedTitle(good, body, invoke), good);
+  assert.equal(await standard.reviewGeneratedTitle(bad, body, invoke), good);
+  assert.equal(calls, 1);
+});
+
+test('重拟缺少依据、截取否定句、遗漏传闻属性或编造数字均停止出稿', async () => {
+  for (const [content, result] of [[body, {...repair,fact:'开学安排及3项新规'}],
+    [body, {...repair,action:''}], ['校长否认'+evidence, repair],
+    ['校长否认'+evidence, {...repair,evidence:'校长否认'+evidence}],
+    ['网传'+evidence, {...repair,evidence:'网传'+evidence}],
+    ['重庆学校尚未公布开学安排。',{...repair,evidence:'重庆学校尚未公布开学安排。'}]]) {
+    await assert.rejects(standard.reviewGeneratedTitle(bad,content,async()=>result),/停止自动出稿/);
+  }
+  const result = {...repair,subject:'网传重庆学校',evidence:'网传'+evidence};
+  assert.equal(await standard.reviewGeneratedTitle(good,result.evidence,async()=>result),'网传'+good);
+});
+
+function mockAI(t, replies) {
+  const requests = [];
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    requests.push(JSON.parse(options.body));
+    assert.ok(replies.length, '超出请求上限');
+    return Response.json({output_text:JSON.stringify(replies.shift())});
+  });
+  return requests;
+}
+
+test('特朗普稿件仅重拟标题，保留正文及不限字数规则', async t => {
+  const content = '特朗普宣布推迟会谈。';
+  const requests = mockAI(t,[{title:'特朗普为何推迟会谈',content,summary:content},
+    {subject:'特朗普',action:'宣布',fact:'推迟会谈',evidence:content}]);
+  const draft = await generateChineseDraft({raw_text:'Trump announced the meeting was postponed.'});
+  assert.equal(draft.title,'特朗普宣布推迟会谈');
+  assert.equal(draft.content,content);
+  assert.equal(draft.target.min,null);
+  assert.equal(requests.length,2);
+});
+
+const require = createRequire(import.meta.url);
+const oldKey = process.env.OPENAI_API_KEY;
+process.env.OPENAI_API_KEY = 'offline-test';
+const {suggestTitles} = require('../netlify/functions/_shared/article-ai.js');
+if (oldKey === undefined) delete process.env.OPENAI_API_KEY;
+else process.env.OPENAI_API_KEY = oldKey;
+const options = {title_1:good,title_2:'校方公布秋季学期开学日期',title_3:'各年级学生将按通知分批返校'};
+
+test('后台三选一整组重拟，第二次请求仍使用原正文', async t => {
+  const requests = mockAI(t,[{...options,title_2:bad},options]);
+  assert.deepEqual(await suggestTitles({content:body}),Object.values(options));
+  assert.equal(requests.length,2);
+  for (const request of requests) {
+    assert.match(request.instructions,/引发关注/);
+    assert.equal(JSON.parse(request.input).content,body);
+  }
+});
+
+test('后台不返回重复、超长或不完整的标题组，最多请求两次', async t => {
+  const requests = mockAI(t,[{...options,title_2:good},{...options,title_3:'学校'.repeat(19)}]);
+  await assert.rejects(suggestTitles({content:body}),/三个合格/);
+  assert.equal(requests.length,2);
+});

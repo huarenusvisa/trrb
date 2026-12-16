@@ -786,7 +786,7 @@ test('新的原帖材料可成为有归属的普通报道，不需要第二个�
     {...tweet, text:tweet.text+"这张照片拍摄于2020年1月8日。"},
     {...tweet, text:tweet.text+"有人声称一名教师有婚外情。"},
   ])assert.equal(reviewNewChinaPostMaterial(article,suspect,qualifyTweet(suspect),now),false);
-  for(const change of [{freshness_post_material:false},{freshness_quote:"改写而非原话"},{freshness_source_url:"https://x.com/another/status/123"},{freshness_event_date:new Date(now).toISOString()},{grounded:false}]){
+  for(const change of [{freshness_post_material:false},{freshness_quote:"改写而非原话"},{freshness_source_url:"https://x.com/another/status/123"},{freshness_event_date:new Date(now-25*3600_000).toISOString()},{grounded:false}]){
     assert.equal(reviewNewChinaPostMaterial({...article,editorial_review:{...article.editorial_review,...change}},tweet,qualified,now),false);
   }
   assert.equal(reviewNewChinaPostMaterial({...article,title:"重庆学校今天已经改了教室",content:qualityBody},tweet,qualified,now),false);

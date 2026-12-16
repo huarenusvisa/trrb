@@ -72,6 +72,14 @@ test("malformed request bodies return 400 after authentication with no article w
   assert.equal((await publisher({ authorized: false }).request("{")).statusCode, 401);
 });
 
+test("editorial validation failures return 400 instead of an admin 500", async () => {
+  const api = publisher();
+  const response = await api.save({ title: "纽约市为什么调整入学安排", content: "纽约市教育局公布了新的入学安排。" });
+  assert.equal(response.statusCode, 400);
+  assert.match(JSON.parse(response.body).error, /标题/);
+  assert.equal(api.writes.length, 0);
+});
+
 test("unexpected request failures are correlated by operation without logging the request body", async () => {
   const api = publisher({ readError: new Error("synthetic upstream failure") });
   const response = await api.request(JSON.stringify({ action: "bootstrap", content: "do not log me" }));

@@ -33,6 +33,8 @@ on:
       - "scripts/google-search-performance*.mjs"
       - "scripts/seo-live-page-policy*.mjs"
       - "scripts/admin-article-length.test.mjs"
+      - "scripts/news-writing-standard.integration.test.mjs"
+      - "scripts/verify-editorial-routing.mjs"
       - "scripts/editorial-stat-number.test.mjs"
       - "scripts/article-comma-protected-spans.test.mjs"
       - "scripts/article-number-write-gate.integration.test.mjs"

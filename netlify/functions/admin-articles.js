@@ -152,6 +152,16 @@ async function listArticles(input) {
   return listManagedArticles(input,rest);
 }
 
+function assertPublishInput(title, content, options = {}) {
+  try {
+    writingStandard.assertPublishTitle(title, options);
+    writingStandard.assertReaderBody(content);
+  } catch (error) {
+    if (!Number(error?.statusCode)) error.statusCode = 400;
+    throw error;
+  }
+}
+
 async function updateStatus(input) {
   const id = safeText(input.article_id, 100);
   const status = safeText(input.status, 30);
@@ -172,8 +182,7 @@ async function updateStatus(input) {
       error.statusCode = 404;
       throw error;
     }
-    writingStandard.assertPublishTitle(article.title, { existingTitle: article.title, existingStatus: article.status, designatedTitle: article.metadata?.designated_title });
-    writingStandard.assertReaderBody(article.content);
+    assertPublishInput(article.title, article.content, { existingTitle: article.title, existingStatus: article.status, designatedTitle: article.metadata?.designated_title });
     await assertNoPublishedDuplicate(article.title, id);
     publicationArticle = article;
   }
@@ -240,8 +249,7 @@ async function saveArticle(input, actor) {
     throw error;
   }
   if (requestedStatus === "published") {
-    writingStandard.assertPublishTitle(title, { designatedTitle: input.designated_title });
-    writingStandard.assertReaderBody(content);
+    assertPublishInput(title, content, { designatedTitle: input.designated_title });
   }
   // The indexed database trigger remains authoritative for title deduplication.
   // Do not scan 500 unrelated articles before every manual write.

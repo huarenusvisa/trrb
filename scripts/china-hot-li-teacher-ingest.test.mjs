@@ -65,7 +65,7 @@ test('补写不足可以继续补齐，不能靠重复段落或素材不足标�
 const editorial_review = { reader_flow_ok: true, reader_flow_issue: "", fresh_hot_event:true,freshness_evidence:"原文与原始公告支持本次新进展", independent_sources:true,data_verified:true,data_context:true,news_upstream:true,news_downstream:true,event_upstream:true,event_downstream:true,reader_impact_examined:true, single_event: true, grounded: true, sufficient: true, image_relevant: true, court_status_correct: true, depth_appropriate: true, analysis_grounded: true, source_chain_complete: true, cover_index: 0, image_description: "校方公布的开学安排通知", reason: "输入材料支持成稿" };
 
 const chinaTweet = {
-  id: "123", created_at: new Date(Date.now()-60000).toISOString(), lang: "zh",
+  id: "123", created_at: new Date().toISOString(), lang: "zh",
   text: "8月23日，重庆市一所中学发布通知，因持续高温天气调整开学安排。当地教育部门表示将根据天气情况继续评估。",
   public_metrics: { like_count: 20 }, media: [{ type: "photo", url: "https://pbs.twimg.com/media/school.jpg", width: 1200, height: 800 }],
 };
@@ -733,7 +733,7 @@ test('中国境内拘押不能因后文的美国情报背景变成美国警情',
 
 test('批次用完后保存私有待续候选，下轮不等65分钟且仍核实时效和明确人工决定',()=>{
   const now=Date.now();
-  const tweet={...chinaTweet,created_at:new Date(now-60_000).toISOString()};
+  const tweet={...chinaTweet,created_at:new Date(now).toISOString()};
   const qualified=qualifyTweet(tweet);
   const row=buildBatchPendingCandidate(tweet,qualified,'processing-batch-limit');
   assert.equal(row.decision,'processing');
@@ -764,7 +764,7 @@ test('时长、处理额度与模型额度只产生分批等待原因，不是�
 
 test('新的原帖材料可成为有归属的普通报道，不需要第二个来源或模板前缀',()=>{
   const now=Date.now();
-  const tweet={id:"2128343468452053113",created_at:new Date(now-120_000).toISOString(),original_x_post:true,source_username:"whyyoutouzhele",text:"重庆某中学的学生投稿反映学校改变晚自习教室分配。随附校内安排表列出了三个教学楼的值班地点和使用范围，学生称不同年级将分开使用，因此有家长希望核对接送入口。"};
+  const tweet={id:"2128343468452053113",created_at:new Date(now).toISOString(),original_x_post:true,source_username:"whyyoutouzhele",text:"重庆某中学的学生投稿反映学校改变晚自习教室分配。随附校内安排表列出了三个教学楼的值班地点和使用范围，学生称不同年级将分开使用，因此有家长希望核对接送入口。"};
   const qualified=qualifyTweet(tweet);
   const article={title:"学生投稿反映重庆一所学校调整晚自习教室安排",summary:"不同年级使用的教学楼分开，学生贴出安排表。",content:"随附材料列出值班地点，学生提出如何核对接送入口。\n\n"+qualityBody,editorial_depth:"standard",appears_old_news:false};
   const option=chinaArticleFreshnessOptions(tweet,qualified,article,now).at(-1);
@@ -786,7 +786,7 @@ test('新的原帖材料可成为有归属的普通报道，不需要第二个�
     {...tweet, text:tweet.text+"这张照片拍摄于2020年1月8日。"},
     {...tweet, text:tweet.text+"有人声称一名教师有婚外情。"},
   ])assert.equal(reviewNewChinaPostMaterial(article,suspect,qualifyTweet(suspect),now),false);
-  for(const change of [{freshness_post_material:false},{freshness_quote:"改写而非原话"},{freshness_source_url:"https://x.com/another/status/123"},{freshness_event_date:new Date(now).toISOString()},{grounded:false}]){
+  for(const change of [{freshness_post_material:false},{freshness_quote:"改写而非原话"},{freshness_source_url:"https://x.com/another/status/123"},{freshness_event_date:new Date(now-25*3600_000).toISOString()},{grounded:false}]){
     assert.equal(reviewNewChinaPostMaterial({...article,editorial_review:{...article.editorial_review,...change}},tweet,qualified,now),false);
   }
   assert.equal(reviewNewChinaPostMaterial({...article,title:"重庆学校今天已经改了教室",content:qualityBody},tweet,qualified,now),false);

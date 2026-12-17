@@ -1,0 +1,68 @@
+name: TRRB rolling news desk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rolling-news.yml'
+      - 'scripts/rolling-news*.mjs'
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      hot: ${{ steps.switch.outputs.china_hot == 'true' && steps.switch.outputs.global == 'true' }}
+      regular: ${{ steps.switch.outputs.global }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: switch
+        run: node scripts/automation-gate.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  desk:
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [regular, hot]
+    concurrency:
+      group: rolling-news-${{ matrix.lane }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect, edit and verify
+        if: (matrix.lane == 'hot' && needs.gate.outputs.hot == 'true') || (matrix.lane == 'regular' && needs.gate.outputs.regular == 'true')
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_REQUIRE_FRESHNESS_EVIDENCE: '1'
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: rolling-${{ matrix.lane }}
+          NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
+          NEWS_DEPTH_COMMISSION: '1'
+        run: |
+          if test -f scripts/rolling-news.mjs; then
+            node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}"
+          else
+            node -e 'for(const k of ["SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","OPENAI_API_KEY","X_BEARER_TOKEN"])console.log(k,Boolean(process.env[k]))'
+          fi

@@ -111,6 +111,15 @@ def x_oauth2():
 
 
 def publish(platform):
+    # The schedule may be woken by multiple workflows. Skip paid/provider
+    # calls when a previous invocation has already drained the queue.
+    started = db("GET", "social_sync_start", params={
+        "platform": "eq." + platform, "select": "platform", "limit": 1
+    }).json()
+    articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json() if started else None
+    if started and not articles:
+        print(platform, "no eligible articles")
+        return
     if platform == "x":
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
         if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET")):
@@ -129,9 +138,10 @@ def publish(platform):
         page = request("GET", FB + "/me", headers=headers, params={"fields": "id,name"}).json()
         if page["id"] != ENV["FB_PAGE_ID"] or page["name"] != "唐人日报":
             raise ValueError("Unexpected Facebook Page")
-    db("POST", "social_sync_start", json={"platform": platform},
-       prefer="resolution=ignore-duplicates,return=minimal")
-    articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
+    if articles is None:
+        db("POST", "social_sync_start", json={"platform": platform},
+           prefer="resolution=ignore-duplicates,return=minimal")
+        articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
     errors = 0
     for article in articles:
         key = {"article_id": article["id"], "platform": platform}
@@ -171,6 +181,7 @@ def publish(platform):
                                    files={"source": ("cover.jpg", photo, "image/jpeg")}, data={"caption": text})
                 result = response.json()
                 post_id = result.get("post_id") or result["id"]
+            stage = "record delivery"
             db("PATCH", "social_sync_delivery", params=filters, json={"state": "sent", "post_id": post_id})
             print(platform, article["id"], "posted", post_id)
             # Verify the returned platform object after recording delivery.
@@ -197,8 +208,18 @@ def publish(platform):
                 print("Published post readback unavailable", type(error).__name__)
         except Exception as error:
             errors += 1
+            # Only a definitive rejection of the X post can be rescheduled.
+            # Ambiguous network failures and failed delivery receipts stay reserved.
+            if (platform == "x" and submitting and stage == "publish post"
+                    and isinstance(error, ProviderError) and str(error) == "HTTP 402 at api.x.com"):
+                retry = datetime.now(timezone.utc) + timedelta(hours=6)
+                db("PATCH", "social_sync_delivery",
+                   params={**filters, "state": "eq.sending", "post_id": "is.null"},
+                   json={"state": "retry", "retry_at": retry.isoformat()})
+                print(platform, article["id"], stage, str(error), "deferred 6h; stopping batch")
+                break
             # A lost final response might already represent a public post.
-            if not submitting or str(error).startswith(("HTTP 400 ", "HTTP 401 ", "HTTP 403 ", "HTTP 429 ")):
+            if not submitting or stage == "publish post" and str(error).startswith(("HTTP 400 ", "HTTP 401 ", "HTTP 403 ", "HTTP 429 ")):
                 retry = datetime.now(timezone.utc) + timedelta(minutes=30)
                 db("PATCH", "social_sync_delivery", params=filters,
                    json={"state": "retry", "retry_at": retry.isoformat()})

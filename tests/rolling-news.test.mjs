@@ -32,3 +32,14 @@ await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.x.com/2/t
 await assert.rejects(checkedJson({ok:false,status:502,url:'https://api.x.com/2/tweets/search/recent',json:async()=>{throw Error('not JSON')}}),/HTTP 502 api.x.com/);
 await assert.rejects(checkedJson({ok:false,status:401,url:'https://api.openai.com/v1/responses',json:async()=>({detail:'Bearer secret-value sk-test-secret'})}),e=>!e.message.includes('secret-value')&&!e.message.includes('sk-test-secret')&&e.message.includes('[redacted]'));
 await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.x.com/2/tweets/search/recent',json:async()=>({detail:'x'.repeat(3000)})}),e=>e.message.length<=500);
+
+const {reviewCopy}=await import('../scripts/rolling-news.mjs');
+const short=()=>({...a,level:0,body:'甲'.repeat(765)});
+assert.equal((await reviewCopy(short(),true,async reason=>{assert.match(reason,/765.*800/);return '甲'.repeat(920)})).count,920);
+assert.match((await reviewCopy(short(),true,async()=>null)).reason,/765/);
+assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(799))).reason,/799/);
+assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(1501))).reason,/1501/);
+assert.match((await reviewCopy(short(),true,async()=>'https://example.org'+'甲'.repeat(805))).reason,/标记/);
+await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')}),/HTTP 429/);
+assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
+console.log('editorial repair, review and failure propagation passed');

@@ -1,7 +1,7 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
 import {lanePlan,chinaLane} from '../scripts/rolling-news.mjs';
-for(const [h,n] of [[5,6],[8,14],[11,23],[17,38],[21,48],[23,50]])assert.equal(plan(h,59),n);
+for(const [h,n] of [[5,12],[8,26],[11,43],[17,72],[21,91],[23,95]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
  const h=Math.floor(j/60),m=j%60;
@@ -10,9 +10,9 @@ for(let j=0;j<1440;j++){
  assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false));
  previous=n;
 }
-assert.equal(previous,50);
-assert.equal(lanePlan(23,59,true),30);
-assert.equal(lanePlan(23,59,false),20);
+assert.equal(previous,95);
+assert.equal(lanePlan(23,59,true),80);
+assert.equal(lanePlan(23,59,false),15);
 assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
 assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
 for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
@@ -42,3 +42,19 @@ assert.match((await reviewCopy(short(),true,async()=>'https://example.org'+'甲'
 await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')}),/HTTP 429/);
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
+
+import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
+assert.deepEqual(quotas,{hot:80,regular:15,xiMax:5});
+for(let i=0;i<=5;i++){
+ const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
+ assert.equal(xiOpen(rows),i<5);
+ assert.deepEqual(topicsFor(false,rows),i<5?[2,3]:[2]);
+ assert.deepEqual(topicsFor(true,rows),[6]);
+}
+assert.equal(chinaLane({primary_section:'hot-headlines',title:'习近平会见外宾'}),'regular');
+assert.equal(chinaLane({primary_section:'china-politics',source_account:'@whyyoutouzhele'}),'regular');
+for(const hot of [true,false]){
+ let last=0;
+ for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+1);last=due}
+}
+console.log('95 articles: 80 headlines, 15 politics including optional 0-5 Xi stories passed');

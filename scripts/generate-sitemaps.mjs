@@ -192,7 +192,7 @@ function canonicalArticleUrl(article) {
   return `${SITE}/${encodeURIComponent(articleSection(article))}/${encodeURIComponent(slug)}`;
 }
 
-const categoryUrl = (category) => category?.slug === 'immigrate' ? `${SITE}/immigrate/` : `${SITE}/${encodeURIComponent(canonicalSection(category?.slug || ''))}`;
+const categoryUrl = (category) => ['immigrate','community'].includes(category?.slug) ? `${SITE}/${category.slug}/` : `${SITE}/${encodeURIComponent(canonicalSection(category?.slug || ''))}`;
 
 if (categories.length) {
   const specialRoutes = [

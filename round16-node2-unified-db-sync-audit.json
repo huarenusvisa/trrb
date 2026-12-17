@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-17T18:26:11.810Z",
+  "generatedAt": "2026-12-17T19:15:30.192Z",
   "node": "2 统一法律数据库自动重建与版本同步",
-  "datasetVersion": "dc5c663c6d3fb2042fecd9b36ed88d85527b784c02d5cd8e3feb56b862b41038",
-  "count": 727,
+  "datasetVersion": "6c349021f2c2d6d70fd11b38f9e793a0975d11fe4f101df47266d4d878f01680",
+  "count": 697,
   "expectedCounts": {
     "SCOTUS": 71,
-    "US_CIRCUIT": 412,
+    "US_CIRCUIT": 382,
     "BIA": 185,
     "WHITE_HOUSE": 9,
     "FEDERAL_REGISTER": 50
@@ -14,7 +14,7 @@
     "BIA": 185,
     "FEDERAL_REGISTER": 50,
     "SCOTUS": 71,
-    "US_CIRCUIT": 412,
+    "US_CIRCUIT": 382,
     "WHITE_HOUSE": 9
   },
   "checks": [
@@ -26,7 +26,7 @@
     {
       "ok": true,
       "label": "all five legal source systems represented",
-      "detail": "{\"BIA\":185,\"FEDERAL_REGISTER\":50,\"SCOTUS\":71,\"US_CIRCUIT\":412,\"WHITE_HOUSE\":9}"
+      "detail": "{\"BIA\":185,\"FEDERAL_REGISTER\":50,\"SCOTUS\":71,\"US_CIRCUIT\":382,\"WHITE_HOUSE\":9}"
     },
     {
       "ok": true,
@@ -36,7 +36,7 @@
     {
       "ok": true,
       "label": "US_CIRCUIT synchronized into unified database",
-      "detail": "source=412; unified=412"
+      "detail": "source=382; unified=382"
     },
     {
       "ok": true,
@@ -56,27 +56,27 @@
     {
       "ok": true,
       "label": "unified count metadata matches records",
-      "detail": "metadata=727; records=727"
+      "detail": "metadata=697; records=697"
     },
     {
       "ok": true,
       "label": "unified database rebuilt from current source snapshots",
-      "detail": "expected=727; actual=727"
+      "detail": "expected=697; actual=697"
     },
     {
       "ok": true,
       "label": "source keys remain unique",
-      "detail": "unique=727; records=727"
+      "detail": "unique=697; records=697"
     },
     {
       "ok": true,
       "label": "record IDs remain unique",
-      "detail": "unique=727; records=727"
+      "detail": "unique=697; records=697"
     },
     {
       "ok": true,
       "label": "dataset version matches normalized current records",
-      "detail": "dc5c663c6d3fb2042fecd9b36ed88d85527b784c02d5cd8e3feb56b862b41038"
+      "detail": "6c349021f2c2d6d70fd11b38f9e793a0975d11fe4f101df47266d4d878f01680"
     },
     {
       "ok": true,

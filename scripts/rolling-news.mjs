@@ -28,7 +28,8 @@ export function lanePlan(h,m,hot){
  return hot?headlines:total-headlines;
 }
 export function chinaLane(r){
- if(r.primary_section==='china-politics'||r.category_name==='中国政治')return 'regular';
+ if(r.category_name)return r.category_name==='中国政治'?'regular':r.category_name==='中国热门头条'?'hot':null;
+ if(r.primary_section==='china-politics')return 'regular';
  if(isHot(r))return xiStory(r)?'regular':'hot';
  return r.primary_section==='中国政治'?'regular':null;
 }
@@ -144,14 +145,14 @@ async function main(lane){
  if(!rows.length)return;
  const inserted=await db('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=representation',body:rows});log.fetched+=inserted.length
  };
- async function collect(i,limit,history){
+ async function collect(i,limit,history,extra=''){
  const url=new URL('https://api.x.com/2/tweets/search/recent');
- url.search=new URLSearchParams({query:'('+(hot?'from:whyyoutouzhele':(xiOpen(todayRows())?feeds[i]+' OR ('+feeds[3]+')':feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
+ url.search=new URLSearchParams({query:'('+(extra||(hot?'from:whyyoutouzhele':(xiOpen(todayRows())?feeds[i]+' OR ('+feeds[3]+')':feeds[i])))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
  const feedKey=hash(url.searchParams.get('query'));
  const {start,fullAt}=searchStart(history,feedKey,started,hot?day:12*3600000);
  url.searchParams.set('start_time',new Date(start).toISOString());
  let complete=true;
- for(let page=0;page<(hot?6:1);page++){
+ for(let page=0;page<(hot&&!extra?6:1);page++){
  const p=await check(await fetch(url,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(30000)}));
  if(p.errors?.length&&!p.data)throw Error('X collection '+p.errors[0].title);
  const batch=(p.data||[]).flatMap(t=>{
@@ -165,7 +166,7 @@ async function main(lane){
  if(before===log.fetched||page===(hot?5:0)){complete=false;break}
  url.searchParams.set('next_token',p.meta.next_token)
  }
- if(complete)Object.assign(log.details,{feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)});
+ if(complete&&!extra)Object.assign(log.details,{feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)});
  }
  async function discover(i,subject=topics[i]){
  const r=await ask('搜索过去24小时'+subject+'的公开新消息，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
@@ -220,7 +221,7 @@ async function main(lane){
  Object.assign(context,second)
  }
  const notes=JSON.stringify({source:raw,research:context});
- const rule=hot?'只写中国境内社会热点，topic必须为6。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或以习近平为主体的动态topic=3。优先中共高层、官场人事、重大政策。习近平动态没有最低数量，只选有实质进展的事件，不得凑数。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。';
+ const rule=hot?'只写中国境内社会热点，topic必须为6。排除外国国内事件、体育花絮和商业广告。按事实密度定级，普通事件写足1000至1300汉字，涉及群体维权或重大事故至少1800汉字。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或以习近平为主体的动态topic=3。仅限中共高层、官场人事、重大政策及外交动向，排除外国国内政治、个别企业涉诉。习近平动态没有最低数量，只选有实质进展的事件，不得凑数。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。';
  const d=await ask(style+rule+'根据资料写唐人日报深度报道。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑或地标英文名，不能猜人物。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500);
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
  if(xiTitle(d.title)||d.topic===3){
@@ -261,14 +262,14 @@ async function main(lane){
  if(factual.reject!==false||!Array.isArray(factual.keep))return update(row,'review_required','原始材料不足或多地事件混杂');
  const changes=new Map((factual.changes||[]).map(x=>[x.index,x.text]));
  const approved=[...new Set(factual.keep)].filter(i=>Number.isInteger(i)&&i>=0&&i<paragraphs.length).map(i=>changes.has(i)?changes.get(i):paragraphs[i]).filter(Boolean);
- Object.assign(d,{title:factual.title,en:factual.en,summary:factual.summary,body:approved.join('\n\n'),tags:factual.tags});
+ Object.assign(d,{title:factual.title,en:factual.en,summary:factual.summary,body:approved.reduce((out,p)=>typeof p==='string'&&!repetitive([...out,p].join('\n\n'))?[...out,p]:out,[]).join('\n\n'),tags:factual.tags});
  for(const field of ['title','summary','body'])d[field]=houseCopy(d[field]);
  if(!d.title||!d.en||!d.summary||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title)||!Array.isArray(d.tags)||new Set(d.tags).size!==5){
  const fixed=await ask('据正文仅修订稿头。输出JSON {title,en,summary,tags}，中英文陈述句标题、简短摘要和5个不同中文关键词。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
  for(const key of ['title','en','summary','tags'])if(fixed[key])d[key]=fixed[key]
  }
  const checked=await reviewCopy(d,hot,async reason=>{
- if(!hot&&lower===3500&&han(d.body)<lower&&han(d.body)>=1400){
+ if(han(d.body)<lower&&han(d.body)>=Math.min(650,lower*.6)&&!repetitive(d.body)&&!unsupported.test(d.body)){
  const blocks=[d.body];
  for(let pass=0;pass<3&&han(blocks.join(''))<lower;pass++){
  const more=await ask(style+'根据下列新闻的原始资料，选取已审核正文没有展开的相关事实，按事实来源写4至6个有信息量的自然段，合计约800个汉字，标明归属、区分时间和主体。不要重写已有内容，不要总结，不猜测，不足返回空数组。JSON {paragraphs:[字符串]}。'+JSON.stringify({raw,context,covered:blocks}),false,2400);
@@ -315,8 +316,8 @@ async function main(lane){
  if(!fresh(t)||date()!==today||full()||log.published>=limit)return;
  if(i===3&&(hot||!xiOpen(todayRows())))return;
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','发布前同题拦截')}
- const [current]=await get('news_candidates',{select:'updated_at,decision,article_id',id:'eq.'+row.id});
- if(current.updated_at!==row.updated_at||current.article_id)return;
+ const [current]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
+ if(!current||current.updated_at!==row.updated_at||current.article_id||current.ai_payload?.manual_editor_lock||!['pending','retry'].includes(current.decision))return;
  const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:[d.en,'图为'+cover[1],d.body].join('\n\n'),image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:t.web?'web':'x',source_account:t.web?'':'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.web?null:t.id,external_id:'rolling:'+t.id,metadata:{copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:hot&&d.level!==2?'standard':'deep',body_han:count,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:t.img.includes(cover[0])},count_in_ice_stats:false};
  const saved=await publishArticle(body);
  if(!saved?.id)throw Error('not persisted');
@@ -342,10 +343,12 @@ async function main(lane){
  try{await discover(2,'中共高层、地方官员任免、反腐调查、重大政策调整')}catch(e){err(e)}
  log.details.supplement=iso();
  }
- if(mode==='collect'&&totals().length<due-2&&elapsed('expanded')>=18){
+ if(mode==='collect'&&totals().length<due-2&&elapsed('extraFeed')>=25){
+ const supplemental=hot?'(from:ChinaNewsService OR from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg) (事故 OR 通报 OR 医院 OR 交通 OR 学校 OR 消费 OR 民生 OR 教育 OR 工人 OR 住房 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查)':'(from:XHNews OR from:PDChinese OR from:bbcchinese OR from:zaobaosg OR from:dw_chinese OR from:caixin) (中共 OR 中央纪委 OR 国务院 OR 任免 OR 政治局 OR 省委 OR 中央军委 OR 落马 OR 反腐 OR 人大常委会)';
+ try{await collect(hot?6:2,40,[],supplemental);log.details.extraFeed=iso()}catch(e){err(e)}
  const subjects=hot?['中国各地民生、劳动就业、欠薪与社会保障新进展','中国突发事故、交通出行、公共安全及官方通报','中国各地教育、医疗、住房和消费维权热点','中国城市社区最新事件及网络热议的公共服务问题']:['中国中央部委重大政策和国务院最新决定','中国省级人事任免、纪委通报、地方政府重大决策'];
  const offset=Math.floor(Date.now()/1200000)%subjects.length;
- for(let k=0;k<(hot?2:1);k++){
+ for(let k=0;k<(hot?2:1)&&log.fetched<10;k++){
  try{await discover(hot?6:2,subjects[(offset+k)%subjects.length]);log.details.expanded=iso()}catch(e){err(e);break}
  }
  }

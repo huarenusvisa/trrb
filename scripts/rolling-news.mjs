@@ -13,7 +13,7 @@ export function houseCopy(t){
  const digits=s=>s.replace(/[零〇○ＯO一二三四五六七八九]/g,c=>String(Math.max(0,'〇一二三四五六七八九'.indexOf(c))));
  return t.replace(/(?<![\d零〇一二三四五六七八九])([一二][零〇○ＯO一二三四五六七八九]{3})(?:年?([至到—－-])([一二][零〇○ＯO一二三四五六七八九]{3}))?年/g,(_,a,b,c)=>digits(a)+'年'+(b?'至'+digits(c)+'年':''));
 }
-const style='年份使用阿拉伯数字，区间写2023年至2025年。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
+const style='年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
  const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
  return h>=21?100:hourly.slice(0,h).reduce((s,x)=>s+x,0)+Math.ceil(hourly[h]*(Math.floor(m/10)+1)/6)
@@ -27,9 +27,22 @@ export function similar(a,b){
  const grams=t=>new Set(norm(t).match(/(?=(.{3}))/gu)?.map((_,i)=>norm(t).slice(i,i+3))||[]);
  const x=grams(a),y=grams(b);return norm(a)===norm(b)||[...x].filter(g=>y.has(g)).length>0.55*Math.max(1,Math.min(x.size,y.size))
 }
+export function repetitive(body){
+ const seen=new Set();let recycled=0,total=0;
+ for(const p of body.split(/\n+/)){
+ const a=norm(p);if(a.length<30)continue;
+ const grams=new Set(Array.from({length:a.length-4},(_,i)=>a.slice(i,i+5)));
+ const common=[...grams].filter(g=>seen.has(g)).length;
+ if(common>grams.size*.52)return true;
+ if(common>grams.size*.19)recycled++;
+ total++;for(const g of grams)seen.add(g)
+ }
+ return recycled>=3 && recycled>=total*.22
+}
 export function validate(d,hot){
  const min=hot?[800,1500,3500][d.level]:3500,max=hot?[1500,3500,5500][d.level]:5500;
  if(!min||!d.title||!d.en||!d.summary||!d.body||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title))throw Error('title or format');
+ if(repetitive(d.body)||/此次事件揭示了|仍需进一步引起|预计在[0-9]{4}年至[0-9]{4}年间能够得到妥善解决|更令人关注的是/.test(d.body))throw Error("repetitive copy");
  const count=han(d.body);if(count<min||count>max||/\*\*|https?:|【来源|推特来源|turn\d+search/.test(d.body))throw Error('copy '+count);
  const tags=[...new Set(d.tags.map(t=>t.trim()).filter(t=>/^[\p{L}\d· -]{2,22}$/u.test(t)))].slice(0,5);
  if(tags.length!==5) throw Error('five distinct tags required');return {tags,count}

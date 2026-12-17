@@ -1,6 +1,9 @@
 name: 美国官方判例与法律源增量同步
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/round16-node1-legal-source-sync.yml']
   workflow_dispatch:
   pull_request:
     paths:

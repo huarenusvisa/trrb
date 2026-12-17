@@ -1,10 +1,19 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T21:42:53.008Z",
+  "generatedAt": "2026-12-17T18:25:52.940Z",
   "scope": "Official White House Executive Orders; source text retained as authoritative reference.",
   "source": "https://www.whitehouse.gov/presidential-actions/executive-orders/",
-  "count": 8,
+  "count": 9,
   "orders": [
+    {
+      "authorityType": "Executive Order",
+      "issuer": "President of the United States",
+      "executiveOrderNumber": "14443",
+      "title": "ESTABLISHING THE NATIONAL COMPACT TO DEFEAT VIOLENT CRIME",
+      "date": "December 10, 2026",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/establishing-the-national-compact-to-defeat-violent-crime/",
+      "source": "The White House"
+    },
     {
       "authorityType": "Executive Order",
       "issuer": "President of the United States",

@@ -108,7 +108,7 @@
             <small>最后更新：${escapeHtml(item.updated_at || '—')}</small>
           </div>
           ${item.control_key === 'global'
-            ? toggleButtons('global', state.configuredEnabled, item.display_name, '全部启用', '全部关闭')
+            ? toggleButtons('global', state.configuredEnabled, item.display_name, '启用自动任务', '全部关闭')
             : toggleButtons(item.control_key, state.configuredEnabled, item.display_name)}
         </article>`
     };
@@ -150,12 +150,12 @@
     const seoControls = ['seo_indexnow','seo_search_engine','monitor'].map((key) => byKey.get(key)).filter(Boolean);
     cards.push(renderMergedCard({
       key: 'seo_suite',
-      name: '搜索引擎提交与SEO监控',
-      description: '打开后，系统自动向IndexNow、Google和Bing提交新内容，并检查网站SEO；是否最终收录由搜索引擎决定。',
+      name: '搜索收录与404统一巡检',
+      description: '共用一次站点地图读取，检查页面错误和404，轮查最多500篇新闻的Google索引状态，并分别记录全站展示、点击与抽样结果。',
       controls: seoControls,
       sort: 60,
       manualHtml: byKey.get('seo_metadata') ? manualTool(byKey.get('seo_metadata'), '手动工具：同步SEO元数据', '立即同步一次', '停止同步') : '',
-      note: '平时只需要选择“开启自动任务”或“关闭自动任务”。'
+      note: '旧站404和旧链接恢复不再单独定时运行，抽查结果不代表全站收录量。'
     }, globalEnabled));
 
     const maintenance = byKey.get('maintenance');

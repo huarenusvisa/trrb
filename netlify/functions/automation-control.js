@@ -18,10 +18,11 @@ const DISPATCHES = {
     { workflow: 'operations-control-plane.yml', inputs: { module: 'seo' } }
   ],
   global: [
+    { workflow: 'rolling-news.yml' },
     { workflow: 'operations-control-plane.yml', inputs: { module: 'all' } }
   ],
   ice: [{ workflow: 'operations-control-plane.yml', inputs: { module: 'ice' } }],
-  china_hot: [{ workflow: 'operations-control-plane.yml', inputs: { module: 'china-hot' } }],
+  china_hot: [{ workflow: 'rolling-news.yml' }],
   trump_x: [{ workflow: 'operations-control-plane.yml', inputs: { module: 'trump-x' } }],
   jobs: [{ workflow: 'operations-control-plane.yml', inputs: { module: 'jobs' } }],
   secondhand: [{ workflow: 'operations-control-plane.yml', inputs: { module: 'secondhand' } }],
@@ -40,7 +41,7 @@ const CANCEL_WORKFLOWS = {
     'ice-collector-continuous.yml', 'ice-publisher-continuous.yml', 'ice-watchdog.yml',
     'ice-emergency-watchdog.yml', 'ice-rescue-direct.yml'
   ],
-  china_hot: ['china-hot-li-teacher-ingest.yml'],
+  china_hot: ['rolling-news.yml'],
   trump_x: ['trump-x-ingest.yml'],
   jobs: ['jobs-daily-ingest.yml'],
   secondhand: ['secondhand-daily-ingest.yml'],
@@ -227,7 +228,7 @@ async function enableCategoryAutomation(key) {
   if (!category) return;
   const rows = await rest('categories', {
     method: 'PATCH',
-    query: { slug: `eq.${category.slug}` },
+    query: { slug: key === 'china_hot' ? 'in.(hot-headlines,china-politics)' : `eq.${category.slug}` },
     body: {
       is_active: true,
       auto_fetch: true,
@@ -237,7 +238,7 @@ async function enableCategoryAutomation(key) {
     },
     prefer: 'return=representation'
   });
-  if (!Array.isArray(rows) || rows.length === 0) {
+  if (!Array.isArray(rows) || rows.length < (key === 'china_hot' ? 2 : 1)) {
     throw new Error(`${category.name}栏目不存在，无法同步自动采集与自动发布开关`);
   }
 }
@@ -312,7 +313,9 @@ exports.handler = async (event) => {
     }
 
     const body = JSON.parse(event.body || '{}');
-    const key = safeText(body.control_key, 80);
+    const requested = safeText(body.control_key, 80);
+    const key = CONTROL_GROUPS.seo_suite.keys.includes(requested) ? 'seo_suite' : requested;
+    if (body.enabled === true && key === 'legacy_404') return json(409,{error:'404 检查已并入搜索巡检'});
     requestedKey = key;
     if (!/^[a-z0-9_]+$/.test(key) || typeof body.enabled !== 'boolean') {
       return json(400, { error: '开关参数无效' });
@@ -325,7 +328,7 @@ exports.handler = async (event) => {
 
     // Validate/synchronize categories before persisting an enabled control.
     if (body.enabled) {
-      for (const target of key === 'global' ? ['ice', 'china_hot'] : targetKeys) {
+      for (const target of key === 'global' ? ['china_hot'] : targetKeys) {
         await enableCategoryAutomation(target);
       }
     }
@@ -336,8 +339,8 @@ exports.handler = async (event) => {
       mode = body.enabled ? 'all_on' : 'all_off';
       if (body.enabled) {
         // "全部启用"只启用自动机器人。人工恢复/元数据任务必须逐项人工启动。
-        await patchControls({ control_key: 'not.in.(global,seo_metadata,legacy_recovery)' }, true, user.id);
-        await patchControls({ control_key: 'in.(seo_metadata,legacy_recovery)' }, false, user.id);
+        await patchControls({ control_key: 'not.in.(global,seo_metadata,legacy_recovery,legacy_404,ice,trump_x)' }, true, user.id);
+        await patchControls({ control_key: 'in.(seo_metadata,legacy_recovery,legacy_404,ice,trump_x)' }, false, user.id);
         await patchControls({ control_key: 'eq.global' }, true, user.id);
       } else {
         await patchControls({ control_key: 'eq.global' }, false, user.id);

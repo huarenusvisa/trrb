@@ -1,4 +1,4 @@
-import {plan,isHot,similar,validate,bucket} from '../scripts/rolling-news.mjs';
+import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
 for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[20,90],[21,95],[22,97],[23,100]])assert.equal(plan(h,59),n);
 let previous=0;
@@ -26,3 +26,9 @@ assert.equal(validate(a,false).count,3500);
 assert.throws(()=>validate({...a,title:'争议'},false));assert.throws(()=>validate({...a,tags:['法院']},false));
 for(const [level,n] of [[0,800],[1,1500],[2,3500]]){validate({...a,level,body:'甲'.repeat(n)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true))}
 console.log('schedule, exclusions, deduplication and publishing limits passed')
+
+assert.deepEqual(await checkedJson({ok:true,json:async()=>({data:[1]})}),{data:[1]});
+await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.x.com/2/tweets/search/recent',json:async()=>({title:'Invalid Request',errors:[{message:'query operator is invalid'}]})}),/HTTP 400 api.x.com: Invalid Request.*query operator is invalid/);
+await assert.rejects(checkedJson({ok:false,status:502,url:'https://api.x.com/2/tweets/search/recent',json:async()=>{throw Error('not JSON')}}),/HTTP 502 api.x.com/);
+await assert.rejects(checkedJson({ok:false,status:401,url:'https://api.openai.com/v1/responses',json:async()=>({detail:'Bearer secret-value sk-test-secret'})}),e=>!e.message.includes('secret-value')&&!e.message.includes('sk-test-secret')&&e.message.includes('[redacted]'));
+await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.x.com/2/tweets/search/recent',json:async()=>({detail:'x'.repeat(3000)})}),e=>e.message.length<=500);

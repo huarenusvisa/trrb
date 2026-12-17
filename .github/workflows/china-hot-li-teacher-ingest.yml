@@ -66,22 +66,7 @@ jobs:
       - name: Sync published China headlines to CHRT
         if: steps.category.outputs.auto_fetch == 'true' && steps.category.outputs.ai_rewrite == 'true' && steps.category.outputs.auto_publish == 'true'
         run: node scripts/china-hot-li-teacher-ingest.mjs --sync-only
-      - name: Collect China headlines and publish automatically
-        if: steps.category.outputs.auto_fetch == 'true' && steps.category.outputs.ai_rewrite == 'true' && steps.category.outputs.auto_publish == 'true'
-        shell: bash
-        run: |
-          args=()
-          if [[ "${{ inputs.repair_today }}" == "true" ]]; then
-            args+=(--repair-today)
-          elif [[ "${{ inputs.recover_archived }}" == "true" ]]; then
-            args+=(--recover-archived)
-          fi
-          node scripts/china-hot-li-teacher-ingest.mjs "${args[@]}"
-
-      - name: Repair today's short automatic reports at their existing URLs
-        if: ${{ !cancelled() && steps.category.outputs.auto_fetch == 'true' && steps.category.outputs.ai_rewrite == 'true' && steps.category.outputs.auto_publish == 'true' }}
-        run: node scripts/news-repair-short-published.mjs
-
+      # Only rolling-news owns new publications. Keep existing CHRT sync above.
       - name: Report shared news budget
         if: always()
         run: node scripts/news-budget-report.mjs

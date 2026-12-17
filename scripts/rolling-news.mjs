@@ -16,7 +16,7 @@ export function houseCopy(t){
 const style='年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
  const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
- return h>=21?100:hourly.slice(0,h).reduce((s,x)=>s+x,0)+Math.ceil(hourly[h]*(Math.floor(m/10)+1)/6)
+ return hourly.slice(0,h).reduce((s,x)=>s+x,0)+Math.ceil(hourly[h]*(Math.floor(m/10)+1)/6)
 }
 export const isHot=r=>/whyyoutouzhele|李老师不是你老师|rolling-hot|hot-headlines|中国热门头条/i.test([r.source_account,r.source_url,r.source_name,r.automation_source,r.primary_section,r.category_name].join(' '));
 export function bucket(t){
@@ -240,8 +240,9 @@ async function main(lane){
  }catch(e){err(e)}finally{
  live=await recent();log.details.regularAll=regular().length;log.details.regular=totals().length;log.details.hot=live.filter(r=>date(new Date(r.published_at))===today&&isHot(r)).length;
  log.details.shortfall=Math.max(0,100-totals().length);
+ log.details.dueShortfall=hot?null:Math.max(0,due-log.details.regular);
  log.run_at=iso();console.log(JSON.stringify(log));await post('automation_logs',log);
- if(mode!=='collect'&&!hot&&[21,23].includes(h)&&m<10&&log.details.shortfall)await post('automation_notifications',{control_key:'global',severity:'warning',title:'纽约晚间补采',message:'常规新闻距100篇尚缺'+log.details.shortfall+'篇，中国热门头条单列。',details:log.details});
+ if(mode!=='collect'&&!hot&&[21,23].includes(h)&&m<10&&log.details.dueShortfall)await post('automation_notifications',{control_key:'global',severity:'warning',title:'纽约晚间补采',message:'常规新闻距当前累计目标'+due+'篇尚缺'+log.details.dueShortfall+'篇，中国热门头条单列。',details:log.details});
  if(log.failed&&!log.published&&!log.fetched)process.exitCode=1
  }
 }

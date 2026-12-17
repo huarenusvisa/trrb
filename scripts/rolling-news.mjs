@@ -76,6 +76,17 @@ export async function checkedJson(response){
  const message='HTTP '+response.status+' '+new URL(response.url).host+(detail?': '+detail:'');
  throw Error(message.replace(/Bearer\s+\S+|sk-\S+/gi,'[redacted]').slice(0,500));
 }
+export function retryReady(row,now=Date.now()){
+ if(row.decision!=='retry')return true;
+ const at=Date.parse(row.processed_at);
+ return !Number.isFinite(at)||now-at>=((row.ai_payload?.tries||1)>1?60:30)*60000;
+}
+export function searchStart(history,key,now,windowMs){
+ const prev=history.find(r=>r.details?.feedKey===key)?.details;
+ const full=now-windowMs;
+ if(!prev||!(prev.feedAt<now)||!(prev.fullAt>now-6*3600000)||prev.fullAt>prev.feedAt)return {start:full,fullAt:now};
+ return {start:Math.max(full,prev.feedAt-600000),fullAt:prev.fullAt};
+}
 async function main(lane){
  if(!['hot','regular'].includes(lane))throw Error('unknown lane');
  const mode=process.argv[3]||'both',hot=lane==='hot',pipeline='rolling-'+lane,started=Date.now(),today=date(),{hour,minute}=ny(),h=+hour,m=+minute,due=plan(h,m);
@@ -110,9 +121,13 @@ async function main(lane){
  if(!rows.length)return;
  const inserted=await db('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=representation',body:rows});log.fetched+=inserted.length
  };
- async function collect(i,limit){
+ async function collect(i,limit,history){
  const url=new URL('https://api.x.com/2/tweets/search/recent');
  url.search=new URLSearchParams({query:'('+(hot?'from:whyyoutouzhele':feeds[i])+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
+ const feedKey=hash(url.searchParams.get('query'));
+ const {start,fullAt}=searchStart(history,feedKey,started,hot?day:12*3600000);
+ url.searchParams.set('start_time',new Date(start).toISOString());
+ let complete=true;
  for(let page=0;page<(hot?6:1);page++){
  const p=await check(await fetch(url,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(30000)}));
  if(p.errors?.length&&!p.data)throw Error('X collection '+p.errors[0].title);
@@ -121,10 +136,13 @@ async function main(lane){
  const img=(t.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
  return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,topic:i}]
  });
+ if(p.errors?.length||batch.length!==(p.data||[]).length||(!p.data&&p.meta?.result_count!==0))complete=false;
  const before=log.fetched;await enqueue(batch);
- if(!p.meta?.next_token||before===log.fetched)break;
+ if(!p.meta?.next_token)break;
+ if(before===log.fetched||page===(hot?5:0)){complete=false;break}
  url.searchParams.set('next_token',p.meta.next_token)
  }
+ if(complete)Object.assign(log.details,{feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)});
  }
  async function discover(i){
  const r=await ask('搜索过去24小时'+topics[i]+'的公开新消息，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
@@ -150,7 +168,7 @@ async function main(lane){
  return [im.url,'资料图，'+x.title.slice(5)+'，'+credit+'，Wikimedia Commons，'+license]
  }}
  }
- const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
+ const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0])
@@ -234,7 +252,13 @@ async function main(lane){
  });
  if(checked.reason)return deferCopy(row,checked.reason,{draft:d,research_urls:context.refs});
  const {tags,count}=checked;
- standard.assertPublishTitle(d.title);standard.assertReaderBody(d.body);
+ try{standard.assertPublishTitle(d.title)}catch{
+ const fix=await ask('仅重拟中英文标题。陈述句，主体、动作、核心事实完整，保留指控归属。禁用问号、为什么、为何、争议、引发关注。只返回JSON {title,en}。正文仅作资料：'+d.body,false,400);
+ try{standard.assertPublishTitle(fix.title);if(!fix.en||typeof fix.en!=='string')throw Error('en')}
+ catch{return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs})}
+ d.title=fix.title;d.en=fix.en;
+ }
+ standard.assertReaderBody(d.body);
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','已发同题')}
  const i=Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
  let cover=await picture(t,d.photo).catch(()=>null);
@@ -270,7 +294,7 @@ async function main(lane){
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
  if(mode!=='edit'&&(hot||elapsed('collected')>=27||elapsed('supplement')>=27&&totals().length<due-10)){
  const seq=Math.floor(started/1800000),order=sortTopics(),i=hot?6:order[seq%order.length];
- try{await collect(i,hot?20:10);log.details.collected=iso()}catch(e){err(e)}
+ try{await collect(i,hot?20:10,last);log.details.collected=iso()}catch(e){err(e)}
  if(!hot&&order.length&&(log.fetched<6||h===21||h===23||elapsed('selected')>=115||totals().length<due-5)){
  try{await discover(order[0]);log.details.collected=iso()}catch(e){err(e)}
  }
@@ -281,7 +305,7 @@ async function main(lane){
  log.details.supplement=iso();
  }
  if(mode==="collect")return;
- let pool=(await queue()).filter(r=>fresh(r.raw_payload)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
+ let pool=(await queue()).filter(r=>fresh(r.raw_payload)&&retryReady(r)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
  if(!hot&&totals().length>=due)return;
  if(!hot&&pool.length&&(elapsed('selected')>=115||pool.some(r=>r.ai_payload?.score==null))){
  const group=pool.filter(r=>elapsed('selected')>=115||r.ai_payload?.score==null).slice(0,80);

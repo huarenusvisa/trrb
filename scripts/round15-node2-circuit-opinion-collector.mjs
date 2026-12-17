@@ -93,7 +93,13 @@ function isOpinionDoc(court,x){
     case 'ca4': return /\/opinions\//i.test(u)&&/\.pdf(?:$|[?#])/i.test(u);
     case 'ca5': return /\/opinions\/(?:pub|unpub)\/\d{2}\/.+\.pdf(?:$|[?#])/i.test(u);
     case 'ca6': return /(?:^|\.)opn\.ca6\.uscourts\.gov/i.test(new URL(u).hostname)&&/\/opinions\.pdf\/[0-9]{2}a[0-9]{4}[pn]-06\.pdf(?:$|[?#])/i.test(u);
-    case 'ca7': return /OpinionsWeb\/processWebInputExternal\.pl/i.test(u);
+    case 'ca7': {
+      const doc=new URL(u);
+      return doc.protocol==='https:' && isOfficial(u,court) &&
+        /\/OpinionsWeb\/processWebInputExternal\.pl$/i.test(doc.pathname) &&
+        doc.searchParams.get('Submit')==='Display' &&
+        /^Y\d{4}\/D\d{2}-\d{2}\/C:\d{2}-\d{3,5}:/i.test(doc.searchParams.get('Path')||'');
+    }
     case 'ca8': return /(?:^|\.)(?:media|ecf)\.ca8\.uscourts\.gov/i.test(new URL(u).hostname)&&/\d{6,7}[PUN]\.pdf(?:$|[?#])/i.test(u);
     case 'ca9': return /\/datastore\/opinions\//i.test(u)&&/\.pdf(?:$|[?#])/i.test(u);
     case 'ca10': return !/daily_decisions\.rss/i.test(u)&&/\/opinions\//i.test(u)&&(/\.pdf(?:$|[?#])/i.test(u)||/\b\d{2}-\d{3,4}\b/.test(t));
@@ -110,6 +116,7 @@ function followable(court,x){
 async function alternateSource(court){
   const urls={
     ca6:['https://www.opn.ca6.uscourts.gov/opinions/opinions.php?todo=today/1000','https://www.ca6.uscourts.gov/opinions/'],
+    ca7:['https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Case=any&OpsOnly=no&Submit=Submit&Time=week'],
     ca8:['https://ecf.ca8.uscourts.gov/cgi-bin/TodayOpn.pl','https://www.ca8.uscourts.gov/opinions']
   }[court.id]||[];
   for(const url of urls){const r=await get(url);if(r.ok)return r;}return null;
@@ -118,7 +125,7 @@ async function alternateSource(court){
 for(const court of registry.courts){
   console.log(`\n=== ${court.id} ${court.name} ===`);
   let source=await get(court.sourceUrl);
-  if(!source.ok&&['ca6','ca8'].includes(court.id)){const alt=await alternateSource(court);if(alt)source=alt;}
+  if(!source.ok&&['ca6','ca7','ca8'].includes(court.id)){const alt=await alternateSource(court);if(alt)source=alt;}
   const row={courtId:court.id,courtName:court.name,sourceUrl:court.sourceUrl,sourceStatus:source.status,sourceFinalUrl:source.url,documents:[],notes:[]};
   if(!source.ok){failures++;row.notes.push(`official source unavailable status=${source.status}${source.error?` error=${source.error}`:''}`);results.push(row);console.log('FAIL official source unavailable',source.status);continue;}
 
@@ -135,7 +142,7 @@ for(const court of registry.courts){
     candidates=dedupe(candidates).filter(x=>isOfficial(x.url,court));
     docs=dedupe(candidates.filter(x=>isOpinionDoc(court,x)));
 
-    const follow=dedupe(candidates.filter(x=>followable(court,x)&&!isOpinionDoc(court,x))).slice(0,35);
+    const follow=dedupe(candidates.filter(x=>followable(court,x)&&!isOpinionDoc(court,x)&&(court.id!=='ca7'||!x.url.includes('processWebInputExternal.pl')))).slice(0,35);
     for(const x of follow){
       if(docs.length>=50) break;
       const r=await get(x.url); if(!r.ok) continue;
@@ -148,7 +155,7 @@ for(const court of registry.courts){
       docs=dedupe(docs);
     }
 
-    if(docs.length===0&&['ca6','ca8'].includes(court.id)){
+    if(docs.length===0&&['ca6','ca7','ca8'].includes(court.id)){
       const alt=await alternateSource(court);
       if(alt){
         let nested=dedupe([...links(alt.text,alt.url),...feedLinks(alt.text,alt.url),...embeddedUrls(alt.text,alt.url)]).filter(y=>isOfficial(y.url,court));

@@ -1,22 +1,21 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
-for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[20,90],[21,95],[22,97],[23,100]])assert.equal(plan(h,59),n);
+import {lanePlan,chinaLane} from '../scripts/rolling-news.mjs';
+for(const [h,n] of [[5,6],[8,14],[11,23],[17,38],[21,48],[23,50]])assert.equal(plan(h,59),n);
 let previous=0;
-for(let hour=0;hour<24;hour++){
- const target=hour<6?2:hour<9?5:hour<12?6:hour<22?5:hour===22?2:3;
- const start=previous;
- for(let minute=0;minute<60;minute++){
-   const value=plan(hour,minute);
-   assert(value>=previous&&value<=previous+1);
-   assert(value<=start+target);
-   previous=value;
- }
- assert.equal(previous-start,target);
+for(let j=0;j<1440;j++){
+ const h=Math.floor(j/60),m=j%60;
+ const n=plan(h,m);
+ assert(n>=previous&&n<=previous+1);
+ assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false));
+ previous=n;
 }
-assert.equal(previous,100);
-assert.equal(plan(21,0),91);
-assert.equal(plan(22,0),96);
-assert.equal(plan(23,0),98);
+assert.equal(previous,50);
+assert.equal(lanePlan(23,59,true),30);
+assert.equal(lanePlan(23,59,false),20);
+assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
+assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
+for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
 for(const a of [{category_name:'中国热门头条'},{source_account:'@whyyoutouzhele'},{primary_section:'hot-headlines'},{automation_source:'rolling-hot'}])assert(isHot(a));
 assert(!isHot({primary_section:'us-politics',source_account:'@DOJ_EOIR'}));
 assert(similar('移民法官在纽约就职','移民法官在纽约就职。'));assert(!similar('华人捐款','移民政策'));

@@ -1,5 +1,8 @@
 name: Tangren Daily social publishing
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/social-news-publish.yml']
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'
   # Operations already publishes directly. Only the production alert needs a fallback.
@@ -23,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [x, facebook]
+        platform: ${{ fromJSON(github.event_name == 'push' && '["x"]' || '["x","facebook"]') }}
     concurrency:
       group: social-news-${{ matrix.platform }}
       cancel-in-progress: false
@@ -33,7 +36,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install requests requests-oauthlib Pillow
-      - run: python scripts/social_news_publish.py "${{ matrix.platform }}"
+      - if: github.event_name != 'push'
+        run: python scripts/social_news_publish.py "${{ matrix.platform }}"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -47,3 +51,72 @@ jobs:
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+
+      - name: Compare X application identities and deliver one pending article
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          SOCIAL_FIRST_ONLY: '1'
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+        run: |
+          python - <<'PY'
+          from scripts import social_news_publish as s
+          import re
+          seen={}
+          def report(label,r):
+              try:
+                  b=r.json()
+                  d=b.get('data') or {}
+                  vals={}
+                  for k in ('client_id','client_app_id','app_id','project_id','account_id','payer_id'):
+                      v=str(b.get(k) or d.get(k) or '')
+                      if v.isdecimal():
+                          vals[k]=v if len(v)<=10 else seen.setdefault(v,'group'+str(len(seen)+1))
+                  for v in re.findall(r'\[(\d+)\]',str(b.get('detail',''))):
+                      vals['detail_ref']=seen.setdefault(v,'group'+str(len(seen)+1))
+                  if 'total_balance' in d:
+                      vals['positive']=float(d['total_balance'])>0
+                  if 'daily_client_app_usage' in d:
+                      vals['console_in_project']=any('33165790' in str(i) for i in d['daily_client_app_usage'])
+                  if 'username' in d:
+                      vals['expected_user']=d['username'].lower()=='tangrenribao'
+                  print('DIAG',label,r.status_code,vals)
+              except Exception:
+                  print('DIAG',label,r.status_code,'no data')
+          def check(label,auth):
+              for path in ('/users/me','/usage/credits','/usage/tweets?days=2&usage.fields=daily_client_app_usage,project_id'):
+                  try:
+                      report(label+path.split('?')[0],s.requests.get(s.X+path,**auth,timeout=10,allow_redirects=False))
+                  except Exception:
+                      print('DIAG',label,'unavailable')
+          token=s.ENV.get('X_BEARER_TOKEN','').strip()
+          if token:
+              check('reader',{'headers':{'Authorization':'Bearer '+token}})
+          else:
+              print('DIAG reader missing')
+          auth=s.x_oauth2()
+          check('publisher',auth)
+          s.x_oauth2=lambda:auth
+          names=['X_API_KEY','X_API_SECRET','X_ACCESS_TOKEN','X_ACCESS_TOKEN_SECRET']
+          if all(s.ENV.get(k) for k in names):
+              check('legacy',{'auth':s.OAuth1(*(s.ENV[k] for k in names))})
+          else:
+              print('DIAG legacy unavailable')
+          base=s.requests.request
+          def traced(method,url,**kwargs):
+              r=base(method,url,**kwargs)
+              if url==s.X+'/tweets':
+                  report('post',r)
+              return r
+          s.requests.request=traced
+          s.publish('x')
+          PY

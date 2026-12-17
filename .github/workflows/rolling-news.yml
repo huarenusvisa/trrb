@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       hot: ${{ steps.switch.outputs.china_hot == 'true' && steps.switch.outputs.global == 'true' }}
-      regular: ${{ steps.switch.outputs.global }}
+      regular: ${{ steps.switch.outputs.china_hot == 'true' && steps.switch.outputs.global == 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +38,7 @@ jobs:
         task: [collect, edit]
     concurrency:
       group: rolling-news-${{ matrix.lane }}${{ matrix.task == 'collect' && '-collect' || '' }}
-      cancel-in-progress: ${{ github.event_name == 'push' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 29
     steps:
@@ -59,7 +59,7 @@ jobs:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_REQUIRE_FRESHNESS_EVIDENCE: '1'
           NEWS_BUDGET_ENFORCE: '1'
-          NEWS_BUDGET_PIPELINE: ${{ matrix.lane == 'hot' && 'china-hot' || 'ice' }}
+          NEWS_BUDGET_PIPELINE: china-hot
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
         run: |

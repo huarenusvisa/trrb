@@ -29,6 +29,19 @@ def request(method, url, **kwargs):
                 code = None
             if code in ("invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "invalid_scope"):
                 raise RuntimeError(f"X token exchange HTTP {response.status_code}: {code}")
+        if url == X + "/tweets" and response.status_code == 402:
+            # Do not print provider details, credentials, user IDs or billing links.
+            try:
+                body = response.json()
+            except ValueError:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            kind = str(body.get("type", "")).rstrip("/").split("/")[-1]
+            if kind not in {"credits-depleted", "usage-capped", "payment-required", "client-forbidden"}:
+                kind = "unspecified"
+            app = str(body.get("client_id", ""))
+            print("X post 402 reason", kind, "app_id", app if app.isdigit() and len(app) <= 12 else "not-reported")
         # Provider responses and query strings can include account information.
         raise ProviderError(f"HTTP {response.status_code} at {urlparse(url).hostname}")
     return response
@@ -143,6 +156,8 @@ def publish(platform):
            prefer="resolution=ignore-duplicates,return=minimal")
         articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
     errors = 0
+    if platform == "x" and ENV.get("SOCIAL_FIRST_ONLY") == "1":
+        articles = articles[:1]
     for article in articles:
         key = {"article_id": article["id"], "platform": platform}
         filters = {k: "eq." + v for k, v in key.items()}

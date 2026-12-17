@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-16T21:43:12.993Z",
+  "generatedAt": "2026-12-17T18:26:11.753Z",
   "schemaVersion": 1,
-  "datasetVersion": "45f3aedebc69297fe248382e862ac348889e6562633309dff49caa9afe11df91",
-  "count": 726,
+  "datasetVersion": "dc5c663c6d3fb2042fecd9b36ed88d85527b784c02d5cd8e3feb56b862b41038",
+  "count": 727,
   "sourceCounts": {
     "SCOTUS": 71,
     "US_CIRCUIT": 412,
     "BIA": 185,
-    "WHITE_HOUSE": 8,
+    "WHITE_HOUSE": 9,
     "FEDERAL_REGISTER": 50
   },
   "checks": [
@@ -29,7 +29,7 @@
     {
       "ok": true,
       "label": "White House executive-order dataset loaded",
-      "detail": "records=8"
+      "detail": "records=9"
     },
     {
       "ok": true,
@@ -54,12 +54,12 @@
     {
       "ok": true,
       "label": "content-addressed dataset version generated",
-      "detail": "45f3aedebc69297f"
+      "detail": "dc5c663c6d3fb204"
     },
     {
       "ok": true,
       "label": "all five legal authority source systems represented",
-      "detail": "{\"SCOTUS\":71,\"US_CIRCUIT\":412,\"BIA\":185,\"WHITE_HOUSE\":8,\"FEDERAL_REGISTER\":50}"
+      "detail": "{\"SCOTUS\":71,\"US_CIRCUIT\":412,\"BIA\":185,\"WHITE_HOUSE\":9,\"FEDERAL_REGISTER\":50}"
     }
   ],
   "failures": 0

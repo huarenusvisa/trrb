@@ -42,7 +42,17 @@ jobs:
           import social_news_publish as s
           p = os.environ['PLATFORM']
           if p == 'facebook':
-              me = s.request('GET', s.FB + '/me', headers={'Authorization': 'Bearer ' + os.environ['FB_PAGE_ACCESS_TOKEN']}, params={'fields': 'id,name'}).json()
+              response = s.requests.get(s.FB + '/me', headers={'Authorization': 'Bearer ' + os.environ['FB_PAGE_ACCESS_TOKEN']}, params={'fields': 'id,name'}, timeout=(8, 30), allow_redirects=False)
+              if not response.ok:
+                  try:
+                      error = response.json().get('error') or {}
+                  except ValueError:
+                      error = {}
+                  def numeric(key):
+                      value = error.get(key)
+                      return value if type(value) is int else None
+                  raise RuntimeError(f"Facebook page authentication HTTP {response.status_code}, code={numeric('code')}, subcode={numeric('error_subcode')}")
+              me = response.json()
               assert me['id'] == os.environ['FB_PAGE_ID'] and me['name'] == '唐人日报'
           else:
               if all(os.environ.get(k) for k in ('X_CLIENT_ID', 'X_CLIENT_SECRET')):

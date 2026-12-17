@@ -3,7 +3,12 @@ import {pathToFileURL} from 'node:url';
 const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
 const date=d=>{const x=ny(d);return [x.year,x.month,x.day].join('-')};
-const targets=[0,0,12,8,0,0,30];
+export const quotas=Object.freeze({hot:80,regular:15,xiMax:5});
+const daily=quotas.hot+quotas.regular;
+const xiTitle=t=>/习近平|習近平|\bXi Jinping\b/i.test(t||'');
+export const xiStory=r=>Number(r.desk_topic)===3||xiTitle(r.title);
+export const xiOpen=rows=>rows.filter(r=>chinaLane(r)==='regular'&&xiStory(r)).length<quotas.xiMax;
+export const topicsFor=(hot,rows)=>hot?[6]:xiOpen(rows)?[2,3]:[2];
 const topics=['美国移民执法及拘留','特朗普政府及美国时政','中国政治','习近平','BIA及移民判例政策','美国华人','中国社会事件'];
 const feeds=['from:ICEgov OR from:DHSgov OR from:CBP OR from:ACLU OR from:ICEHouston OR from:ICEgovERO','from:WhiteHouse OR from:DOJgov OR from:USTreasury OR from:USDOL OR from:FBIDirectorKash','from:VOAChinese OR from:bbcchinese OR from:hkfp OR from:zaobaosg','(习近平 OR "Xi Jinping") (from:ChineseEmbinUS OR from:XHNews OR from:CGTNOfficial OR from:Reuters OR from:SCMPNews)','from:DOJ_EOIR OR from:USCIS OR from:AILANational OR from:immcouncil','from:WorldJournalUSA OR from:SinovisionNet OR from:SingTaoUSA OR from:USAO_EDNY OR from:USAO_NDCA OR from:USAO_CDCA','from:chinesehotnews OR from:ChinaNewsService OR from:caixin OR from:SixthTone'];
 const iso=()=>new Date().toISOString(),hash=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
@@ -16,15 +21,16 @@ export function houseCopy(t){
 const style='年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
  const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
- return Math.ceil((hourly.slice(0,h).reduce((s,x)=>s+x,0)+hourly[h]*(Math.floor(m/10)+1)/6)/2)
+ return Math.ceil((hourly.slice(0,h).reduce((s,x)=>s+x,0)+hourly[h]*(Math.floor(m/10)+1)/6)*daily/100)
 }
 export function lanePlan(h,m,hot){
- const total=plan(h,m), headlines=Math.round(total*0.6);
+ const total=plan(h,m), headlines=Math.round(total*quotas.hot/daily);
  return hot?headlines:total-headlines;
 }
 export function chinaLane(r){
- if(isHot(r))return 'hot';
- return /^(china-politics|中国政治)$/.test(r.primary_section)||r.category_name==='中国政治'?'regular':null;
+ if(r.primary_section==='china-politics'||r.category_name==='中国政治')return 'regular';
+ if(isHot(r))return xiStory(r)?'regular':'hot';
+ return r.primary_section==='中国政治'?'regular':null;
 }
 export const isHot=r=>/whyyoutouzhele|李老师不是你老师|rolling-hot|hot-headlines|中国热门头条/i.test([r.source_account,r.source_url,r.source_name,r.automation_source,r.primary_section,r.category_name].join(' '));
 export function bucket(t){
@@ -102,7 +108,7 @@ async function main(lane){
  const {supabase:db,publishArticle}=await import('./china-hot-li-teacher-ingest.mjs');
  const standard=(await import('../netlify/functions/_shared/news-writing-standard.js')).default;
  const get=(t,query)=>db(t,{query}), post=(t,body)=>db(t,{method:'POST',body,prefer:'return=minimal'});
- const log={pipeline:mode==='collect'?pipeline+'-collect':pipeline,fetched:0,processed:0,published:0,failed:0,drafted:0,duplicates:0,details:{date:today,due,dayTarget:50,combinedDue:plan(h,m),run:process.env.GITHUB_RUN_ID,errors:[],urls:[]}};
+ const log={pipeline:mode==='collect'?pipeline+'-collect':pipeline,fetched:0,processed:0,published:0,failed:0,drafted:0,duplicates:0,details:{date:today,due,dayTarget:daily,targets:quotas,combinedDue:plan(h,m),run:process.env.GITHUB_RUN_ID,errors:[],urls:[]}};
  const err=e=>{log.failed++;log.details.errors.push(String(e.message).replace(/Bearer\s+\S+|sk-\S+/g,'[redacted]').slice(0,160))};
  const since=ms=>'gte.'+new Date(Date.now()-ms).toISOString();
  const recent=()=>get('articles',{select:'id,title,source_url,source_account,source_name,source_post_id,category_name,primary_section,automation_source,published_at,summary,metadata->>desk_topic,metadata->>body_han,content',published_at:since(2*day),status:'eq.published',visibility:'eq.public',order:'published_at.desc',limit:1000});
@@ -112,9 +118,9 @@ async function main(lane){
  const todayRows=()=>live.filter(r=>date(new Date(r.published_at))===today&&chinaLane(r));
  const regular=()=>todayRows().filter(r=>chinaLane(r)==='regular');
  const totals=()=>todayRows().filter(r=>chinaLane(r)===lane);
- const full=()=>totals().length>=due||todayRows().length>=50;
+ const full=()=>totals().length>=due||todayRows().length>=daily;
  const allowed=i=>hot?i===6:i===2||i===3;
- const sortTopics=()=>{const n=targets.map(()=>0);for(const r of totals())n[Number(r.desk_topic??bucket(r.title))]++;return targets.map((_,i)=>i).filter(allowed).sort((i,j)=>n[i]/targets[i]-n[j]/targets[j])};
+ const openTopics=()=>topicsFor(hot,todayRows());
  const check=checkedJson;
  async function ask(prompt,search,tokens){
  if(typeof search!=="boolean"||!Number.isInteger(tokens)||tokens<1||tokens>12500)throw Error("invalid bounded request");
@@ -127,13 +133,16 @@ async function main(lane){
  const fresh=r=>Date.parse(r.created_at)>Date.now()-day&&Date.parse(r.created_at)<=Date.now();
  const enqueue=async items=>{
  if(!items.length)return;
- const rows=items.filter(fresh).map(t=>({external_id:'rolling:'+t.id,pipeline,source_url:t.url,source_account:'@'+t.user,source_name:t.user,source_level:'priority_social',raw_text:t.text,raw_payload:t,decision:'pending',collected_at:iso()}));
+ const canCollectXi=xiOpen(todayRows());
+ const rows=items.filter(fresh).map(t=>xiTitle(t.text)?{...t,topic:3}:t)
+ .filter(t=>t.topic!==3||canCollectXi)
+ .map(t=>({external_id:'rolling:'+t.id,pipeline:t.topic===3?'rolling-regular':pipeline,source_url:t.url,source_account:'@'+t.user,source_name:t.user,source_level:'priority_social',raw_text:t.text,raw_payload:t,decision:'pending',collected_at:iso()}));
  if(!rows.length)return;
  const inserted=await db('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=representation',body:rows});log.fetched+=inserted.length
  };
  async function collect(i,limit,history){
  const url=new URL('https://api.x.com/2/tweets/search/recent');
- url.search=new URLSearchParams({query:'('+(hot?'from:whyyoutouzhele':feeds[i])+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
+ url.search=new URLSearchParams({query:'('+(hot?'from:whyyoutouzhele':(xiOpen(todayRows())?feeds[i]+' OR ('+feeds[3]+')':feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
  const feedKey=hash(url.searchParams.get('query'));
  const {start,fullAt}=searchStart(history,feedKey,started,hot?day:12*3600000);
  url.searchParams.set('start_time',new Date(start).toISOString());
@@ -154,8 +163,8 @@ async function main(lane){
  }
  if(complete)Object.assign(log.details,{feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)});
  }
- async function discover(i){
- const r=await ask('搜索过去24小时'+topics[i]+'的公开新消息，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
+ async function discover(i,subject=topics[i]){
+ const r=await ask('搜索过去24小时'+subject+'的公开新消息，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
  if(!r.refs.length)return;
  const a=await ask('从下方带引文的资料提取清单JSON {items:[{index,text,created_at}]}。index为链接数组从0起下标，严格按出处对应。created_at必须是来源有时间和时区的ISO时间，日期不详、只有日期或没有原文支持的条目舍弃。'+JSON.stringify(r),false,2300);
  await enqueue((a.items||[]).slice(0,10).flatMap(x=>{
@@ -206,9 +215,14 @@ async function main(lane){
  Object.assign(context,second)
  }
  const notes=JSON.stringify({source:raw,research:context});
- const rule=hot?'只写中国境内社会热点，topic必须为6。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或习近平动态topic=3。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。';
+ const rule=hot?'只写中国境内社会热点，topic必须为6。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或以习近平为主体的动态topic=3。优先中共高层、官场人事、重大政策。习近平动态没有最低数量，只选有实质进展的事件，不得凑数。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。';
  const d=await ask(style+rule+'根据资料写唐人日报深度报道。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑或地标英文名，不能猜人物。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500);
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
+ if(xiTitle(d.title)||d.topic===3){
+  if(hot)return update(row,'pending','转入政治栏目',{pipeline:'rolling-regular',raw_payload:{...t,topic:3},ai_payload:{}});
+  d.topic=3;
+  if(!xiOpen(todayRows()))return;
+ }
  if(!allowed(d.topic))return update(row,'review_required','不在中国新闻自动采编范围');
  if(!hot){
  d.level=2;
@@ -271,7 +285,7 @@ async function main(lane){
  }
  standard.assertReaderBody(d.body);
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','已发同题')}
- const i=Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
+ const i=xiTitle(d.title)?3:Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
  let cover=await picture(t,d.photo).catch(()=>null);
  if(!cover){
  const filter=/移民法庭|移民上诉委员会/.test(d.title)?'移民案件资料图':/美国司法部|美国联邦检|联邦检方/.test(d.title)?'美国司法部总部大楼入口资料照片':'';
@@ -289,6 +303,7 @@ async function main(lane){
  if(!cat?.is_active||!cat.auto_fetch||!cat.ai_rewrite||!cat.auto_publish||!enabled.global||!enabled.china_hot)throw Error('turned off');
  live=await recent();
  if(!fresh(t)||date()!==today||full())return;
+ if(i===3&&(hot||!xiOpen(todayRows())))return;
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','发布前同题拦截')}
  const [current]=await get('news_candidates',{select:'updated_at,decision,article_id',id:'eq.'+row.id});
  if(current.updated_at!==row.updated_at||current.article_id)return;
@@ -303,21 +318,21 @@ async function main(lane){
  try{
  const last=await get('automation_logs',{select:'run_at,details',pipeline:'in.('+pipeline+','+pipeline+'-collect)',run_at:since(3*3600000),order:'run_at.desc',limit:24});
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
- if(todayRows().length>=50||totals().length>=(hot?30:20))return;
+ if(todayRows().length>=daily||totals().length>=quotas[lane])return;
  if(mode!=='edit'&&(hot||elapsed('collected')>=27||elapsed('supplement')>=27&&totals().length<due-10)){
- const seq=Math.floor(started/1800000),order=sortTopics(),i=hot?6:order[seq%order.length];
- try{await collect(i,hot?20:10,last);log.details.collected=iso()}catch(e){err(e)}
- if(order.length&&(!hot||elapsed('discovered')>=55)&&(log.fetched<6||h===21||h===23||elapsed('selected')>=115||totals().length<due-5)){
+ const order=openTopics(),i=hot?6:2;
+ try{await collect(i,20,last);log.details.collected=iso()}catch(e){err(e)}
+ if(order.length&&(!hot||elapsed('discovered')>=27)&&(log.fetched<6||h===21||h===23||elapsed('selected')>=115||totals().length<due-5)){
  try{await discover(order[0]);log.details.discovered=iso();log.details.collected=iso()}catch(e){err(e)}
  }
  }
  if(!hot&&mode!=='edit'&&totals().length<due-5&&elapsed('supplement')>=27){
- const order=sortTopics();
- for(const i of order.filter(i=>i!==order[0]).slice(0,2))try{await discover(i)}catch(e){err(e);break}
+ try{await discover(2,'中共高层、地方官员任免、反腐调查、重大政策调整')}catch(e){err(e)}
  log.details.supplement=iso();
  }
  if(mode==="collect")return;
- let pool=(await queue()).filter(r=>allowed(r.raw_payload?.topic)&&fresh(r.raw_payload)&&retryReady(r)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
+ const available=openTopics();
+ let pool=(await queue()).filter(r=>available.includes(r.raw_payload?.topic)&&fresh(r.raw_payload)&&retryReady(r)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
  if(full())return;
  if(!hot&&pool.length&&(elapsed('selected')>=115||pool.some(r=>r.ai_payload?.score==null))){
  const group=pool.filter(r=>elapsed('selected')>=115||r.ai_payload?.score==null).slice(0,80);
@@ -327,24 +342,25 @@ async function main(lane){
  if(elapsed('selected')>=115)log.details.selected=iso()
  }catch(e){err(e)}
  }
- const order=sortTopics();pool=pool.filter(r=>r.decision!=='review_required').sort((a,b)=>hot?Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at):(b.ai_payload?.score??50)-(a.ai_payload?.score??50)+4*(order.indexOf(a.raw_payload.topic)-order.indexOf(b.raw_payload.topic)));
+ pool=pool.filter(r=>r.decision!=='review_required').sort((a,b)=>hot?Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at):(b.ai_payload?.score??50)-(a.ai_payload?.score??50));
  let limit=Math.max(0,due-totals().length);
  const attempts=Math.min(pool.length,limit*3,24);
  for(const row of pool.slice(0,attempts)){
  if(Date.now()-started>1270000||date()!==today||log.published>=limit)break;
+ if(!openTopics().includes(row.raw_payload.topic))continue;
  try{await edit(row)}catch(e){err(e);
  if(/budget|HTTP (401|403|429)/i.test(e.message))break;
  if(!row.article_id){const tries=(row.ai_payload?.tries||0)+1;await update(row,tries>=3?'review_required':'retry',String(e.message).slice(0,120),{ai_payload:{...row.ai_payload,tries}}).catch(err)}
  }
  }
  }catch(e){err(e)}finally{
- live=await recent();log.details.regularAll=regular().length;log.details.regular=regular().length;log.details.hot=live.filter(r=>date(new Date(r.published_at))===today&&isHot(r)).length;
- log.details.combined=todayRows().length;log.details.shortfall=Math.max(0,50-log.details.combined);
+ live=await recent();log.details.regularAll=regular().length;log.details.regular=regular().length;log.details.hot=todayRows().length-regular().length;log.details.xi=regular().filter(xiStory).length;
+ log.details.combined=todayRows().length;log.details.shortfall=Math.max(0,daily-log.details.combined);
  log.details.dueShortfall=Math.max(0,plan(h,m)-log.details.combined);
  log.details.attempt=process.env.GITHUB_RUN_ATTEMPT;
  log.details.commit=process.env.GITHUB_SHA;
  log.run_at=iso();console.log(JSON.stringify(log));await post('automation_logs',log);
- if(mode!=='collect'&&!hot&&[21,23].includes(h)&&m<10&&log.details.dueShortfall)await post('automation_notifications',{control_key:'global',severity:'warning',title:'纽约晚间补采',message:'中国新闻距当前累计目标'+due+'篇尚缺'+log.details.dueShortfall+'篇，已含中国热门头条。',details:log.details});
+ if(mode!=='collect'&&!hot&&[21,23].includes(h)&&m<10&&log.details.dueShortfall)await post('automation_notifications',{control_key:'global',severity:'warning',title:'纽约晚间补采',message:'中国新闻距当前累计目标'+log.details.combinedDue+'篇尚缺'+log.details.dueShortfall+'篇，已含中国热门头条。',details:log.details});
  if(log.failed)process.exitCode=1
  }
 }

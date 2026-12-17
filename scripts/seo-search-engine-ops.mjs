@@ -23,7 +23,12 @@ const report={generatedAt:new Date().toISOString(),site:SITE_ORIGIN,writeMode:WR
 
 async function fetchText(url){const r=await fetch(url,{headers:{'user-agent':'TRRB-SEO-Ops/3.0','cache-control':'no-cache'}});return{status:r.status,url:r.url,text:await r.text(),headers:Object.fromEntries(r.headers.entries())};}
 function locs(xml){return[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1].replace(/&amp;/g,'&').trim());}
-async function sitemapUrls(root=`${SITE_ORIGIN}/sitemap.xml`){
+let sitemapSnapshot;
+async function sitemapUrls(){
+ if(!sitemapSnapshot)sitemapSnapshot=loadSitemap().catch(e=>{sitemapSnapshot=null;throw e});
+ return sitemapSnapshot;
+}
+async function loadSitemap(root=`${SITE_ORIGIN}/sitemap.xml`){
   const queue=[root],seen=new Set(),urls=new Set();
   while(queue.length&&seen.size<30){
     const current=queue.shift();if(seen.has(current))continue;seen.add(current);
@@ -124,6 +129,74 @@ async function localAudit(){
   try{const general=await livePageAudit();report.local.submissionCandidates=unique([...priority,...general]);}catch(e){report.failures.push(`Live page audit: ${e.message}`);report.local.submissionCandidates=priority;}
 }
 
+// Rotate one sample per UTC date. Retain a recent-news slice and include older URLs across sections.
+function articleSampleForDay(urls,day=Math.floor(Date.now()/86400000)){
+ const groups=new Map(),chosen=new Set();
+ for(const url of unique(urls)){
+   if(!url.startsWith(SITE_ORIGIN+'/'))continue;
+   const [section,slug,...rest]=url.slice(SITE_ORIGIN.length+1).split('/');
+   if(!slug || rest.length || /[?#]/.test(slug) || !/^(hot-headlines|china-politics|ice|iceandpolice|us-politics|trump|news|important-news|immigration)$/.test(section))continue;
+   if(!groups.has(section))groups.set(section,[]);
+   groups.get(section).push(url);
+ }
+ for(const [section,rows] of groups){
+   const recent=section==='hot-headlines'?50:section==='china-politics'?20:5;
+   for(const url of rows.slice(0,recent))chosen.add(url);
+ }
+ for(let i=0;i<urls.length&&chosen.size<500;i++){
+   let active=false;
+   for(const rows of groups.values()){
+     if(i>=rows.length)continue;
+     active=true;
+     chosen.add(rows[(day*71+i)%rows.length]);
+     if(chosen.size===500)break;
+   }
+   if(!active)break;
+ }
+ return [...chosen];
+}
+async function inspectDesk(searchconsole){
+ const date=report.generatedAt.slice(0,10);
+ const base=process.env.SUPABASE_URL?.replace(/\/+$/,'');
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const articles=articleSampleForDay(await sitemapUrls());
+ const urls=unique([...PRIORITY_PAGES.map(p=>p.url),SITE_ORIGIN+'/',SITE_ORIGIN+'/china-politics',SITE_ORIGIN+'/hot-headlines',...articles]);
+ const headers={apikey:secret,Authorization:'Bearer '+secret};
+ let prior=[];
+ if(base&&secret)try{
+   const r=await fetch(base+'/rest/v1/seo_content_inventory_runs?is_complete=eq.true&select=id,summary&order=created_at.desc&limit=1',{headers,signal:AbortSignal.timeout(12000)});
+   const last=r.ok?(await r.json())[0]:null;
+   if(last?.summary?.googleSample?.date===date&&last.summary.googleSample.returned>=articles.length*.95){
+     const cached=await fetch(base+'/rest/v1/seo_content_inventory_items?run_id=eq.'+last.id+'&select=check:payload->google->inspection&payload->google->>status=eq.inspection-returned&limit=500',{headers,signal:AbortSignal.timeout(15000)});
+     if(cached.ok)prior=(await cached.json()).map(x=>x.check).filter(x=>x?.url&&!x.error);
+   }
+ }catch{report.warnings.push('Inspection reuse unavailable');}
+ const hits=new Map(prior.map(x=>[x.url,x]));
+ let stopped=false;
+ const articleSet=new Set(articles);
+ report.google.urlInspection=await mapLimit(urls,4,async url=>{
+   if(hits.has(url))return hits.get(url);
+   if(stopped)return {url,error:'Inspection paused after quota or auth error'};
+   const priority=!articleSet.has(url);
+   try{
+     await new Promise(resolve=>setTimeout(resolve,480));
+     const x=await searchconsole.urlInspection.index.inspect({requestBody:{inspectionUrl:url,siteUrl:GSC_SITE_URL,languageCode:'zh-CN'}},{timeout:16000,retry:false});
+     const s=x.data.inspectionResult?.indexStatusResult;
+     if(!s)return {url,priority,error:'No index status returned'};
+     return {url,priority,verdict:s.verdict,coverageState:s.coverageState,indexingState:s.indexingState,lastCrawlTime:s.lastCrawlTime,pageFetchState:s.pageFetchState,googleCanonical:s.googleCanonical,userCanonical:s.userCanonical};
+   }catch(e){
+     if([401,403,429].includes(Number(e.response?.status||e.code)))stopped=true;
+     return {url,priority,error:e.message};
+   }
+ });
+ const rows=report.google.urlInspection.filter(x=>articleSet.has(x.url));
+ const counts={};
+ for(const r of rows){const key=r.error?'error':r.coverageState||'unknown';counts[key]=(counts[key]||0)+1;}
+ report.google.sample={date,requested:rows.length,returned:rows.filter(r=>!r.error).length,reused:rows.filter(r=>hits.has(r.url)).length,pass:rows.filter(r=>r.verdict==='PASS').length,counts};
+ console.log('Google article inspection',JSON.stringify(report.google.sample));
+ if(!rows.length||rows.some(r=>r.error))report.warnings.push('Article inspection incomplete; unknown is not unindexed');
+}
+
 async function googleOps(){
   if(!GSC_JSON){report.google.reason='missing GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON';return;}
   let creds;try{creds=JSON.parse(GSC_JSON);report.google.serviceAccountEmail=creds.client_email||null;}catch{report.failures.push('Google service account JSON is invalid');return;}
@@ -155,13 +228,7 @@ async function googleOps(){
     // Keep the historical field for readers of existing reports; it always covered 28 days, despite its name.
     if(report.google.performance28d.current){const {clicks,impressions}=report.google.performance28d.current;report.google.performance30d={clicks,impressions};}
     report.google.performance30dMetadata={deprecated:true,actualDays:28,replacement:'google.performance28d',windows:report.google.performance28d.windows};
-    const articleSample=(await sitemapUrls()).filter(u=>!PRIORITY_PAGES.some(p=>p.url===u)).slice(0,2);
-    const inspectionUrls=unique([...PRIORITY_PAGES.map(p=>p.url),...articleSample]);
-    report.google.urlInspection=[];
-    for(const u of inspectionUrls){
-      try{const x=await searchconsole.urlInspection.index.inspect({requestBody:{inspectionUrl:u,siteUrl:GSC_SITE_URL,languageCode:'zh-CN'}});const s=x.data.inspectionResult?.indexStatusResult||{};report.google.urlInspection.push({url:u,priority:PRIORITY_PAGES.some(p=>p.url===u),verdict:s.verdict,coverageState:s.coverageState,indexingState:s.indexingState,lastCrawlTime:s.lastCrawlTime,pageFetchState:s.pageFetchState,googleCanonical:s.googleCanonical,userCanonical:s.userCanonical});}
-      catch(e){report.google.urlInspection.push({url:u,priority:PRIORITY_PAGES.some(p=>p.url===u),error:e.message});}
-    }
+    await inspectDesk(searchconsole);
   }catch(e){report.failures.push(`Google Search Console: ${e.message}`);}
 }
 
@@ -215,7 +282,7 @@ try {
       throw new Error(`Inventory ${method} ${table} HTTP ${r.status}: ${String(detail.code||'')} ${String(detail.message||'').slice(0,250)}`);
     }
   };
-  const persist = row => persistInventory(row,request,{onCleanupWarning:message=>report.warnings.push(message)});
+  const persist = row => persistInventory({...row,summary:{...row.summary,googleSample:report.google.sample,googleSite28d:report.google.performance28d?.current,googlePrevious28d:report.google.performance28d?.previous,liveAudit:report.local.livePages}},request,{onCleanupWarning:message=>report.warnings.push(message)});
   const retired = (await fs.readFile('retired-indexnow-urls.txt','utf8').catch(()=>'' )).split(/\r?\n/).filter(x=>/^https?:/.test(x));
   report.local.inventorySitemapUrls = await sitemapUrls();
   try {

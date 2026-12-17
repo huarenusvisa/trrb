@@ -123,6 +123,20 @@ def x_oauth2():
     return {"headers": {"Authorization": "Bearer " + stored["access_token"]}}
 
 
+def x_credits_empty(user_auth):
+    # Only an explicit zero from the publishing payer pauses the queue.
+    # If accounting is unavailable, the normal POST/402 handler still applies.
+    try:
+        response = requests.get(X + "/usage/credits", **user_auth,
+                                timeout=(5, 8), allow_redirects=False)
+        if response.status_code == 200:
+            balance = response.json()["data"]["total_balance"]
+            return type(balance) in (int, float) and balance == 0
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        pass
+    return False
+
+
 def publish(platform):
     # The schedule may be woken by multiple workflows. Skip paid/provider
     # calls when a previous invocation has already drained the queue.
@@ -137,6 +151,8 @@ def publish(platform):
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
         if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET")):
             user_auth = x_oauth2()
+            if x_credits_empty(user_auth):
+                raise ProviderError("X publishing balance is zero; no articles claimed. Check publishing OAuth app billing.")
         elif all(ENV.get(k) for k in names):
             user_auth = {"auth": OAuth1(*(ENV[k] for k in names))}
         else:

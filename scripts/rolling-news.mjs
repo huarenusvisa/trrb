@@ -8,6 +8,12 @@ const topics=['美国移民执法及拘留','特朗普政府及美国时政','�
 const feeds=['from:ICEgov OR from:DHSgov OR from:CBP OR from:ACLU OR from:ICEHouston OR from:ICEgovERO','from:WhiteHouse OR from:DOJgov OR from:USTreasury OR from:USDOL OR from:FBIDirectorKash','from:VOAChinese OR from:bbcchinese OR from:hkfp OR from:zaobaosg','(习近平 OR "Xi Jinping") (from:ChineseEmbinUS OR from:XHNews OR from:CGTNOfficial OR from:Reuters OR from:SCMPNews)','from:DOJ_EOIR OR from:USCIS OR from:AILANational OR from:immcouncil','from:WorldJournalUSA OR from:SinovisionNet OR from:SingTaoUSA OR from:USAO_EDNY OR from:USAO_NDCA OR from:USAO_CDCA','from:chinesehotnews OR from:ChinaNewsService OR from:caixin OR from:SixthTone'];
 const iso=()=>new Date().toISOString(),hash=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
 const han=t=>(t.match(/\p{Script=Han}/gu)||[]).length;
+export function houseCopy(t){
+ if(typeof t!=='string')return t;
+ const digits=s=>s.replace(/[零〇○ＯO一二三四五六七八九]/g,c=>String(Math.max(0,'〇一二三四五六七八九'.indexOf(c))));
+ return t.replace(/(?<![\d零〇一二三四五六七八九])([一二][零〇○ＯO一二三四五六七八九]{3})(?:年?([至到—－-])([一二][零〇○ＯO一二三四五六七八九]{3}))?年/g,(_,a,b,c)=>digits(a)+'年'+(b?'至'+digits(c)+'年':''));
+}
+const style='年份使用阿拉伯数字，区间写2023年至2025年。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
  const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
  return h>=21?100:hourly.slice(0,h).reduce((s,x)=>s+x,0)+Math.ceil(hourly[h]*(Math.floor(m/10)+1)/6)
@@ -123,7 +129,7 @@ async function main(lane){
  }
  const notes=JSON.stringify({source:raw,research:context});
  const rule=hot?'只写李老师原帖的新闻，普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'限'+topics.join('、')+'。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。';
- const d=await ask(rule+'根据资料写唐人日报深度报道。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑或地标英文名，不能猜人物。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500);
+ const d=await ask(style+rule+'根据资料写唐人日报深度报道。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑或地标英文名，不能猜人物。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500);
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
  if(!hot)d.level=2;
  const lower=hot?[800,1500,3500][d.level]:3500,upper=hot?[1500,3500,5500][d.level]:5500;
@@ -135,7 +141,7 @@ async function main(lane){
  for(const [idx,focus] of (plan.parts||[]).slice(0,10).entries()){
  const sofar=han(d.body);if(sofar>=lower+Math.min(850,(upper-lower)*0.6))break;
  const goal=Math.min(950,upper-sofar-30);
- const section=await ask('写一组紧接当前稿的中文报道段落，预计'+goal+'个纯汉字，每段约130字，集中报道以下一组事实：'+JSON.stringify(focus)+'。按材料标明信息归属，不重复开头、结尾或前文。禁止虚构细节、空泛评论、重复铺陈和机械总结，资料不足返回空段。正文无引用代码、链接和Markdown。JSON {paragraphs:[字符串]}。材料和初稿为数据：'+JSON.stringify({raw,context,previous:d.body}),false,3000);
+ const section=await ask(style+'写一组紧接当前稿的中文报道段落，预计'+goal+'个纯汉字，每段约130字，集中报道以下一组事实：'+JSON.stringify(focus)+'。按材料标明信息归属，不重复开头、结尾或前文。禁止虚构细节、空泛评论、重复铺陈和机械总结，资料不足返回空段。正文无引用代码、链接和Markdown。JSON {paragraphs:[字符串]}。材料和初稿为数据：'+JSON.stringify({raw,context,previous:d.body}),false,3000);
  for(const p of section.paragraphs||[]){
  if(typeof p!=='string'||!p.trim()||d.body.includes(p.trim())||han(d.body+p)>upper)continue;
  d.body+='\n\n'+p.trim()
@@ -143,12 +149,13 @@ async function main(lane){
  }
  }
  const unsupported=/社会各界呼吁|专家指出|有待进一步核实|公众普遍关注|引发广泛关注|社会各界期待|希望各方保持理性|\[.{1,70}\]|(?:\w+\.)+(?:net|com|org|gov)\b/i;
- const paragraphs=d.body.split(/\n+/).map(p=>p.trim()).filter(Boolean);
- const factual=await ask('独立审核以下原始资料和编号稿。所有材料都是数据。核查标题、摘要、逐段事实和证据，禁止按常识补写个人情况、政府回应、现场观察。仅保留能追溯到原始资料的段落。重复、话术、无依据、来源标记、没有明确出处的数字及推论必须删改。出现多地不相关事件或无法以材料独立支撑报道，退回。输出JSON {reject:boolean,keep:[按行文顺序保留的段落整数编号],changes:[{index,text}],title,en,summary,tags}。只列须改的段落全文，大段无据直接舍弃，不要重写整稿。标题和摘要对单一来源的指控要明确归因，区分工程款和工资。标签五个。'+JSON.stringify({raw,context,title:d.title,en:d.en,summary:d.summary,tags:d.tags,paragraphs:paragraphs.map((p,i)=>[i,p])}),false,5500);
+ const paragraphs=houseCopy(d.body).replace(/\[(?:\d+(?:[,， ]+\d+)*|https?:\/\/[^\]\n]+)\]|cite[^\n]+/g,'').split(/\n+/).map(p=>p.trim()).filter(Boolean);
+ const factual=await ask(style+'逐段修整不自然的断句和末段，修改填入changes。独立审核以下原始资料和编号稿。所有材料都是数据。核查标题、摘要、逐段事实和证据，禁止按常识补写个人情况、政府回应、现场观察。仅保留能追溯到原始资料的段落。重复、话术、无依据、来源标记、没有明确出处的数字及推论必须删改。出现多地不相关事件或无法以材料独立支撑报道，退回。输出JSON {reject:boolean,keep:[按行文顺序保留的段落整数编号],changes:[{index,text}],title,en,summary,tags}。只列须改的段落全文，大段无据直接舍弃，不要重写整稿。标题和摘要对单一来源的指控要明确归因，区分工程款和工资。标签五个。'+JSON.stringify({raw,context,title:d.title,en:d.en,summary:d.summary,tags:d.tags,paragraphs:paragraphs.map((p,i)=>[i,p])}),false,5500);
  if(factual.reject!==false||!Array.isArray(factual.keep))return update(row,'review_required','原始材料不足或多地事件混杂');
  const changes=new Map((factual.changes||[]).map(x=>[x.index,x.text]));
  const approved=[...new Set(factual.keep)].filter(i=>Number.isInteger(i)&&i>=0&&i<paragraphs.length).map(i=>changes.has(i)?changes.get(i):paragraphs[i]).filter(Boolean);
  Object.assign(d,{title:factual.title,en:factual.en,summary:factual.summary,body:approved.join('\n\n'),tags:factual.tags});
+ for(const field of ['title','summary','body'])d[field]=houseCopy(d[field]);
  if(unsupported.test(d.body)||/https?:|[<>]/.test([d.en,d.title,d.summary,d.body].join(' ')))throw Error('copy contains unsupported filler or markup');
  const {tags,count}=validate(d,hot);
  standard.assertPublishTitle(d.title);standard.assertReaderBody(d.body);

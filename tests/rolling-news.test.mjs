@@ -1,6 +1,22 @@
 import {plan,isHot,similar,validate,bucket} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
-for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[20,90],[21,100],[23,100]])assert.equal(plan(h,59),n);
+for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[20,90],[21,95],[22,97],[23,100]])assert.equal(plan(h,59),n);
+let previous=0;
+for(let hour=0;hour<24;hour++){
+ const target=hour<6?2:hour<9?5:hour<12?6:hour<22?5:hour===22?2:3;
+ const start=previous;
+ for(let minute=0;minute<60;minute++){
+   const value=plan(hour,minute);
+   assert(value>=previous&&value<=previous+1);
+   assert(value<=start+target);
+   previous=value;
+ }
+ assert.equal(previous-start,target);
+}
+assert.equal(previous,100);
+assert.equal(plan(21,0),91);
+assert.equal(plan(22,0),96);
+assert.equal(plan(23,0),98);
 for(const a of [{category_name:'中国热门头条'},{source_account:'@whyyoutouzhele'},{primary_section:'hot-headlines'},{automation_source:'rolling-hot'}])assert(isHot(a));
 assert(!isHot({primary_section:'us-politics',source_account:'@DOJ_EOIR'}));
 assert(similar('移民法官在纽约就职','移民法官在纽约就职。'));assert(!similar('华人捐款','移民政策'));

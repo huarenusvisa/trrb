@@ -133,3 +133,31 @@ assert(rejectLead('hot',{url:'https://www.chinanews.com.cn/sh/2026/12-18/1075122
 for(const text of ['吉林企业宣布召回存在故障的造雪机','安吉生态警长巡护途中救出被困游客'])assert(!rejectLead('hot',{text}));
 for(const text of ['习近平会见美国总统','李强主持国务院常务会议','Xi Jinping meets visiting delegation','湖南省政协原副主席张灼华被开除公职'])assert(!rejectLead('regular',{text}),text);
 for(const text of ['美国友人赛考斯称中美元首已播种合作种子','上海市委常委会传达学习习近平总书记重要讲话','中共中央发布人事政策','法官公开宣判五件涉黑案件'])assert(rejectLead('regular',{text}),text);
+
+const {priorityLead,eligibleQueue,articleText,readCache,evidencePages,editEvidence}=await import('../scripts/rolling-evidence.mjs');
+const lead={id:'source',url:'https://www.chinanews.com.cn/gn/2026/12-18/report.shtml',text:'国务院举行宪法宣誓仪式 李强总理监誓'};
+assert(priorityLead(lead));
+assert(priorityLead({...lead,text:'李强主持召开国务院常务会议'}));
+assert(!priorityLead({...lead,text:'七部门基层卫生规划设2030年儿科覆盖目标'}));
+assert(!priorityLead({...lead,text:'上海市委常委会传达学习习近平总书记重要讲话'}));
+assert(!priorityLead({...lead,text:'派驻纪检组组长李强接受审查调查'}));
+assert(!priorityLead({...lead,url:'https://example.com'}));
+assert.equal(newsLane({category_name:'ICE执法与警情',primary_section:'us-crime'}),'us');
+const q={raw_payload:lead};
+assert.deepEqual(eligibleQueue([{...q,article_id:1},{...q,ai_payload:{manual_editor_lock:true}},q,{raw_payload:{...lead,text:'other',url:lead.url+'?utm_source=x'}}],()=>true,()=>true),[q]);
+const memo={...q,ai_payload:{evidence:{url:lead.url,id:lead.id,source:lead.text,at:new Date().toISOString(),refs:[lead.url],text:'facts'}}};
+assert.equal(readCache(memo).text,'facts');
+assert.equal(readCache(memo,Date.now()+91*60000),null);
+assert.equal(readCache({...memo,raw_payload:{...lead,text:'changed'}}),null);
+const evidence='李强监誓。'.repeat(45);
+assert.equal(articleText('<script><p>'+evidence+'</p></script><article><p>'+evidence+'</p></article>'),evidence);
+let gets=0;
+const pages=await evidencePages(['http://127.0.0.1','https://www.gov.cn.attacker.test','https://user@www.gov.cn/',lead.url,lead.url+'?utm_medium=news'],async(url,opts)=>{
+ gets++;assert.equal(url,lead.url);assert.equal(opts.redirect,'error');
+ return new Response('<article><p>'+evidence+'</p></article>',{headers:{'Content-type':'text/html'}})
+});
+assert.equal(gets,1);assert.equal(pages[0].text,evidence);
+const detailInput={draft:{},source:lead.text,research:{text:evidence,refs:[lead.url,'https://www.gov.cn/report']},ask:async()=>({independent:false}),compose:()=>assert.fail()};
+assert.equal(await editEvidence(detailInput),null);
+const sections=Array.from({length:6},(_,i)=>({question:'记录'+i,facts:'有出处的事实',refs:[i%2]}));
+assert.equal(await editEvidence({...detailInput,ask:async()=>({independent:true,sections}),compose:async opt=>{assert.equal(opt.research.depth_assignment.sections.length,6);return {content:'full'}}}),'full');

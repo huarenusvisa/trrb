@@ -16,11 +16,12 @@ export function domesticLocalStory(title) {
   return /安置房|房屋面积|城中村改造|购物商圈|二手房网签|消费品零售额|城市活力|城市持续活力|城市建设|文旅推介|旅游推介|灯饰|冰雪旅游|雨雪冰冻|雪地胎/.test(title)
     && !/中央政治局|中共中央|国务院|国家主席|习近平|全国人大|省委书记|部长|任免|落马|被查|被免职|受贿|出台新政/.test(title);
 }
-const OFFICIAL_ACTION = /会[谈晤见]|會[談晤見]|晤谈|通电话|通話|通话|举行会|舉行會|出席|主持|发表|發表|致电|致電|致辞|致辭|致信|签署|簽署|访问|訪問|出访|出訪|[访訪][美英法俄日德韩韓]|抵达|抵達|启程|离京|返京|考察|调研|調研|视察|視察|作出(?:重要)?指示|下令|宣布|表态|表態|公开活动|公開活動|交谈|呼吁|履新|任免|任命|当选|當選|调任|調任|出任|接任|辞职|辭職|卸任|免职|免職|撤职|撤職|罢免|罷免|被查|接受.{0,8}[审審調调]查|立案审查|立案調查|落[马馬]|双开|雙開|开除|開除|被起诉|被判|获刑|判刑|宣判|受[贿賄]案.{0,5}(?:开庭|受审|一审)|去世|逝世/;
+const OFFICIAL_ACTION = /监誓|監誓|会[谈晤见]|會[談晤見]|晤谈|通电话|通話|通话|举行会|舉行會|出席|主持|发表|發表|致电|致電|致辞|致辭|致信|签署|簽署|访问|訪問|出访|出訪|[访訪][美英法俄日德韩韓]|抵达|抵達|启程|离京|返京|考察|调研|調研|视察|視察|作出(?:重要)?指示|下令|宣布|表态|表態|公开活动|公開活動|交谈|呼吁|履新|任免|任命|当选|當選|调任|調任|出任|接任|辞职|辭職|卸任|免职|免職|撤职|撤職|罢免|罷免|被查|接受.{0,8}[审審調调]查|立案审查|立案調查|落[马馬]|双开|雙開|开除|開除|被起诉|被判|获刑|判刑|宣判|受[贿賄]案.{0,5}(?:开庭|受审|一审)|去世|逝世/;
 export function isChinaPolitical(row) {
   const title = String(row?.title || '').trim().slice(0,160);
   if (!title || POLITICAL_NOISE.some(term=>title.includes(term)) || domesticLocalStory(title)) return false;
-  if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录/.test(title)) return false;
+  if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
+  if(/(?:县委|镇长|乡长|派驻纪检组组长|副厅长|街道办主任|村主任|公司经理|民警)李强/.test(title)&&!/国务院总理李强/.test(title))return false;
   const names=findChinaPeople(title).flatMap(p=>p.aliases).filter(n=>title.includes(n));
   const targets=names.map(name=>[title.indexOf(name),name.length]);
   // Foreign ministers and organizations alone cannot identify a Chinese official.

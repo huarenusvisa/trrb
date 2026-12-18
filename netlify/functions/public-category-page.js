@@ -50,7 +50,11 @@ function asylumOrFilter() {
 
 function applyCategoryFilter(url, name, definition) {
   if (definition.mode === "china-hot") {
-    url.searchParams.set("or", '(category_name.eq.热门头条,category_name.eq.中国热门头条,related_sections.cs.["中国热门头条"])');
+    url.searchParams.set("or", '(category_name.eq.热门头条,category_name.eq.中国热门头条)');
+    return;
+  }
+  if (name === "美国时政" || name === "中国政治") {
+    url.searchParams.set("category_name", "eq." + name);
     return;
   }
   if (definition.mode === "ice") {

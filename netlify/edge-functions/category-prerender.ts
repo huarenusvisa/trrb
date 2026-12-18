@@ -190,9 +190,10 @@ export default async (request: Request, context: any) => {
       fetchCategoryPage(request, route.name, page)
     ]);
     const articles = pagePayload.articles;
-    const total = Number(pagePayload.total);
+    // Filtered feeds omit the exact count. A null count does not mean zero results.
+    const total = pagePayload.total == null ? NaN : Number(pagePayload.total);
     const totalPagesRaw = Number(pagePayload.total_pages);
-    const totalPages = Number.isFinite(totalPagesRaw) && totalPagesRaw > 0 ? totalPagesRaw : (articles.length ? page : 0);
+    const totalPages = Number.isFinite(totalPagesRaw) && totalPagesRaw > 0 ? totalPagesRaw : (pagePayload.has_more ? page + 1 : articles.length ? page : 0);
 
     if (!articles.length) {
       return fail(404, page > 1 ? "该栏目分页不存在" : "该栏目暂时没有可公开内容", "category-edge-v2-empty-noindex");

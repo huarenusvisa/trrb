@@ -117,9 +117,12 @@ jobs:
             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$DEPLOY_SHA" \
             -d '{"state":"pending","context":"trrb/production-accepted","description":"Waiting for Netlify Git deployment and production acceptance"}' >/dev/null
 
+      - name: 准备锁定的部署工具
+        if: env.SKIP_DEPLOY != 'true'
+        run: npm ci --prefix scripts/netlify-deploy-tool --no-audit --no-fund --omit=dev
+
       - name: 修复现有总控的即时启动凭据
         if: env.SKIP_DEPLOY != 'true' && contains(github.event.head_commit.message, '[repair-automation]')
-        continue-on-error: true
         env:
           REPAIR_DISPATCH_TOKEN: ${{ secrets.ICE_GITHUB_DISPATCH_TOKEN }}
           REPAIR_GH_PAT: ${{ secrets.GH_PAT }}
@@ -228,7 +231,6 @@ jobs:
             fi
             # Pin the publisher and its complete dependency graph. The floating
             # CLI previously resolved a ws tarball that the registry served as 404.
-            npm ci --prefix scripts/netlify-deploy-tool --no-audit --no-fund --omit=dev
             COMMIT_REF="$DEPLOY_SHA" scripts/netlify-deploy-tool/node_modules/.bin/netlify deploy --prod --site "$NETLIFY_SITE_ID" --no-build
           elif [ -n "${NETLIFY_BUILD_HOOK:-}" ]; then
             deploy_mode='build-hook'

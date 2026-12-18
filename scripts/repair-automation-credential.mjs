@@ -18,7 +18,7 @@ if (!selected) {
   console.log('No valid persistent dispatch credential available; production credential was not changed.');
   process.exitCode=1;
 } else {
-  const result=spawnSync('npx',['--yes','netlify-cli','env:set','GITHUB_AUTOMATION_TOKEN',selected,'--secret','--context','production','--scope','functions','--site',process.env.NETLIFY_SITE_ID,'--force'],{encoding:'utf8',stdio:'pipe',timeout:180000});
+  const result=spawnSync('scripts/netlify-deploy-tool/node_modules/.bin/netlify',['env:set','GITHUB_AUTOMATION_TOKEN',selected,'--secret','--context','production','--scope','functions','--site',process.env.NETLIFY_SITE_ID,'--force'],{encoding:'utf8',stdio:'pipe',timeout:180000});
   // CLI output may contain the value; never emit captured stdout/stderr.
   console.log(`Production dispatch credential synchronization: ${result.status===0?'success':'failed'}`);
   if(result.status!==0)process.exitCode=1;

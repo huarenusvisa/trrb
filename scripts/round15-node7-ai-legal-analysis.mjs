@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyReviewedBiaAnalysis } from './legal-bia-reviewed-analysis.mjs';
 import {gunzipSync} from 'node:zlib';
-import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap} from './legal-analysis-runtime.mjs';
+import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap,sourceSegments,bindEvidence} from './legal-analysis-runtime.mjs';
 import {completeLegalRelease} from './prepare-legal-release.mjs';
 
 const KEY=process.env.OPENAI_API_KEY||'';
@@ -37,7 +37,7 @@ function historicalRecordMap(datasetVersion){
   }catch(e){console.log(`WARN historical legal dataset lookup unavailable: ${e.message}`)}
   return null;
 }
-async function fetchText(url,id){
+async function fetchTextOnce(url,id){
   const r=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(45000),headers:{'user-agent':'TRRB-Legal-AI/1.0 (+https://trrb.net)','accept':'application/pdf,text/html,*/*;q=0.8'}});
   if(!r.ok)throw new Error(`source ${r.status}`);
   const type=r.headers.get('content-type')||'';
@@ -49,16 +49,28 @@ async function fetchText(url,id){
   }
   return cleanHtml(await r.text());
 }
-async function analyze(record,sourceText){
-  const schema={type:'object',additionalProperties:false,required:['chineseTitle','summary','legalIssue','holdingOrRule','impact','sourceGrounding','disclaimer','evidenceQuotes'],properties:{evidenceQuotes:{type:'array',items:{type:'string'}},chineseTitle:{type:'string'},summary:{type:'string'},legalIssue:{type:'string'},holdingOrRule:{type:'string'},impact:{type:'string'},sourceGrounding:{type:'string'},disclaimer:{type:'string'}}};
-  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。必须只依据下方官方一手材料生成中文解析，不得引用或模仿Westlaw、Lexis等商业摘要，不得补充材料中没有的事实，不得把行政命令/行政规则称为国会法律。如为BIA案件，称移民上诉委员会、移民法官及当事人。逐项保留裁判的权限边界，区分下令递解与已经执行、裁决日期与指定为先例日期。若材料不足以确认裁判结果，holdingOrRule必须明确写“官方材料不足，无法确认裁判结论”。必须尽量覆盖官方材料能够确认的标题、核心规则、裁判结论和重要结构，不得用一句泛化摘要代替可确认的官方内容。\n\n记录元数据：${JSON.stringify({sourceSystem:record.sourceSystem,authorityType:record.authorityType,issuingBody:record.issuingBody,title:record.title,citation:record.citation,docket:record.docket,publicationDate:record.publicationDate,decisionDate:record.decisionDate,precedentDesignationDate:record.precedentDesignationDate,officialUrl:record.officialUrl})}\n\n官方材料：\n${sourceText}\n\n要求：summary 120-320个汉字；legalIssue说明核心法律问题；holdingOrRule说明裁判结论/行政规则核心内容；impact说明可能影响的对象和范围，并明确区分“直接法律效力”和“可能影响”；sourceGrounding说明解析依据官方来源；disclaimer固定说明“${DISCLAIMER}”。补充evidenceQuotes：从英文原文逐字摘录两段20-180字符的短句，分别支持案件身份和实际裁判结论；不得改写。标题必须依据正文写出具体案件或核心事项，不得仅写‘最终意见’或‘非先例裁定’。注意NONPRECEDENTIAL DISPOSITION不具有先例约束力，不得把它描述为设立一般拘束规则。只返回JSON。`;
-  const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(150000),headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,...responseOptions(MODEL),input:prompt,max_output_tokens:4200,text:{format:{type:'json_schema',name:'trrb_legal_analysis',strict:true,schema}}})});
+async function fetchText(url,id){
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+  try{return await fetchTextOnce(url,id)}catch(e){last=e;if(attempt<2){console.log(`WARN official-source retry ${id} attempt=${attempt+1}: ${e.message}`);await new Promise(r=>setTimeout(r,1000*(attempt+1)))}}
+ }
+ throw last;
+}
+async function analyze(record,sourceText,feedback=[],model=MODEL){
+  const schema={type:'object',additionalProperties:false,required:['chineseTitle','summary','legalIssue','holdingOrRule','impact','sourceGrounding','disclaimer','evidenceIds'],properties:{evidenceIds:{type:'array',items:{type:'integer'}},chineseTitle:{type:'string'},summary:{type:'string'},legalIssue:{type:'string'},holdingOrRule:{type:'string'},impact:{type:'string'},sourceGrounding:{type:'string'},disclaimer:{type:'string'}}};
+  const glossary=[];
+  if(/Merit Systems Protection Board/.test(sourceText))glossary.push('Merit Systems Protection Board（MSPB）：功绩制度保护委员会');
+  if(/Physical Disability Board of Review/.test(sourceText))glossary.push('Physical Disability Board of Review（PDBR）：身体伤残审查委员会');
+  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。编辑基准日期：${new Date().toISOString().slice(0,10)}。仅依据下方官方原文生成中文解析，不得引入外部案件事实或商业摘要。准确保留案件身份、程序阶段、审查标准、裁判范围，区分实体结论、放弃审查的请求与附带说明，区分多数意见和异议。机构名称依据本案原文；术语表：${glossary.join('；')||'按原文准确翻译'}。${record.sourceSystem==='BIA'?'本案机关为移民上诉委员会。':''}\n记录元数据：${JSON.stringify(record)}\n官方全文（方括号数字为程序分配的原文段落编号）：\n${sourceSegments(sourceText).map((s,i)=>`[${i}] ${s}`).join('\n')}\n要求：标题用清晰的中文陈述案件核心结果；summary为120至320个汉字；legalIssue写本案法律问题；holdingOrRule准确写本案处置及必要理由，不扩大法院实际裁判范围；impact只写本案直接效力与明确标注为可能的影响，不推定原文未标明的先例地位；sourceGrounding说明官方原文依据。只写与本案有关的事实。evidenceIds选择至少两个真实原文段落编号，分别支持案件身份和主要裁判结论，摘录由程序完成。disclaimer固定为“${DISCLAIMER}”。${feedback.length?`上轮事实复核发现问题，请逐项修正：${JSON.stringify(feedback)}`:''}只返回JSON。`;
+
+  const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(240000),headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model,...responseOptions(model),input:prompt,max_output_tokens:10000,text:{format:{type:'json_schema',name:'trrb_legal_analysis',strict:true,schema}}})});
   const raw=await res.text();if(!res.ok)throw new Error(`OpenAI ${res.status}: ${raw.slice(0,500)}`);const data=JSON.parse(raw),text=outputText(data);if(!text)throw new Error('OpenAI returned no output text');return JSON.parse(text)
 }
-async function reviewAnalysis(record,analysis,sourceText){
+async function reviewAnalysis(record,analysis,sourceText,model=MODEL){
  const schema={type:'object',additionalProperties:false,required:['supported','issues'],properties:{supported:{type:'boolean'},issues:{type:'array',items:{type:'string'}}}};
- const prompt=`你是独立法律资料事实复核员。仅依据官方原文核对中文解析中的案件身份、事实、程序姿态、法律问题、裁判结论、直接法律效力及先例/非先例限制。不得补充外部知识；任何无依据的具体事实、颠倒结果或夸大效力都应supported=false并指出问题。可能影响必须与直接效力区分。无需挑剔文风。\n官方URL：${record.officialUrl}\n官方全文：${sourceText}\n待核对解析：${JSON.stringify(analysis)}`;
- const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(150000),headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,...responseOptions(MODEL),input:prompt,max_output_tokens:1400,text:{format:{type:'json_schema',name:'legal_factual_review',strict:true,schema}}})});
+ const prompt=`你是独立法律资料事实复核员。编辑基准日期：${new Date().toISOString().slice(0,10)}。仅依据给出的官方原文核对中文解析。只有存在实质性的无依据事实、错误案件/机构身份、颠倒裁判结果、混淆程序或实体处置、夸大裁判效力时，才设supported=false并指出具体错误及原文正确内容。不要因文风、可省略的细节或原文未标注先例地位而拒绝一份事实准确且未自行推定先例地位的解析。摘要不是全文翻译。可能影响明确标注为可能即可，不能将其误认为对既成事实的断言。\n官方URL：${record.officialUrl}\n官方全文：${sourceText}\n待核对解析：${JSON.stringify(analysis)}`;
+
+ const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(240000),headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model,...responseOptions(model),input:prompt,max_output_tokens:6000,text:{format:{type:'json_schema',name:'legal_factual_review',strict:true,schema}}})});
  const raw=await res.text();if(!res.ok)throw Error(`Factual review HTTP ${res.status}`);return JSON.parse(outputText(JSON.parse(raw)));
 }
 
@@ -114,14 +126,16 @@ await boundedMap(candidates,3,async r=>{
  catch(e){sourceFailures++;console.log(`WARN source ${r.id}: ${e.message}`);return;}
  try{
   let a;let review;
-  for(let attempt=0;attempt<2;attempt++){
-   a=await analyze(r,sourceText+(review?.issues?.length?`\n编辑复核指出上次解析存在以下问题，请重新依据上方原文修正，不要把复核意见视为原文：${JSON.stringify(review.issues)}`:''));
-   const evidence=verifyEvidence(a,sourceText);
-   review=await reviewAnalysis(r,a,sourceText);
-   if(!review.supported){console.log(`WARN factual review ${r.id}: ${JSON.stringify(review.issues)}`);continue;}
-   a={...a,...evidence,model:MODEL,factualReview:{supported:true,model:MODEL},generatedAt:new Date().toISOString()};
-   if(/NONPRECEDENTIAL DISPOSITION/i.test(sourceText))a.impact='本裁定为非先例裁定，不具有先例约束力；引用须遵守《联邦上诉程序规则》第32.1条。'+a.impact;
-   map.set(String(r.id),{...binding,...a,disclaimer:DISCLAIMER});generated++;console.log(`PASS AI analysis and official-text factual review ${r.sourceSystem} ${r.id} chars=${sourceText.length}`);return;
+  for(let attempt=0;attempt<3;attempt++){
+   const attemptModel=attempt<2?MODEL:'gpt-6.3-astra';
+   try{
+    a=bindEvidence(await analyze(r,sourceText,review?.issues||[],attemptModel),sourceText);
+    const evidence=verifyEvidence(a,sourceText);
+    review=await reviewAnalysis(r,a,sourceText,attemptModel);
+    if(!review.supported){console.log(`WARN factual review ${r.id}: ${JSON.stringify(review.issues)}`);continue;}
+    a={...a,...evidence,model:attemptModel,factualReview:{supported:true,model:attemptModel},generatedAt:new Date().toISOString()};
+    map.set(String(r.id),{...binding,...a,disclaimer:DISCLAIMER});generated++;console.log(`PASS AI analysis and official-text factual review ${r.sourceSystem} ${r.id} chars=${sourceText.length}`);return;
+   }catch(e){review={issues:[e.message]};console.log(`WARN retry ${r.id} attempt=${attempt+1}: ${e.message}`);}
   }
   throw Error('Independent factual review rejected the analysis');
  }catch(e){modelFailures++;console.log(`WARN model ${r.id}: ${e.message}`)}

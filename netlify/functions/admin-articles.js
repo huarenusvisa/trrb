@@ -10,6 +10,7 @@ const {
 } = require("./_shared/article-seo");
 const {
   suggestTitles,
+  TITLE_MODEL,
   uploadManualCover,
   generateCover
 } = require("./_shared/article-ai");
@@ -58,7 +59,8 @@ function json(statusCode, body) {
       "Cache-Control": "no-store, no-cache, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "X-Editorial-Standard": writingStandard.VERSION,
-      "X-Editorial-AI-Configured": process.env.OPENAI_API_KEY ? "true" : "false"
+      "X-Editorial-AI-Configured": process.env.OPENAI_API_KEY ? "true" : "false",
+      "X-Editorial-Title-Model": TITLE_MODEL
     },
     body: JSON.stringify(body)
   };

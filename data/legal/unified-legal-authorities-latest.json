@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "datasetVersion": "48198e27d8aa528f2af6d5685bbd7d592ce236591509564bdd87176d69e98b5b",
+  "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
   "versionStrategy": "SHA-256 over normalized deduplicated records; identical legal content produces identical version.",
   "scope": "TRRB U.S. judiciary and regulatory database. Database records remain separate from ordinary news articles.",
   "sourceCounts": {
     "SCOTUS": 71,
-    "US_CIRCUIT": 784,
+    "US_CIRCUIT": 780,
     "BIA": 185,
     "WHITE_HOUSE": 9,
     "FEDERAL_REGISTER": 50
   },
-  "count": 1099,
+  "count": 1095,
   "records": [
     {
       "id": "6d71998164d7fa814946b7a3",
@@ -14453,21 +14453,6 @@
       "sourceKey": "CIRCUIT:ca7:fbbc7708ffdb29e0"
     },
     {
-      "id": "8cd3ebb2d5558512cab29ed9",
-      "sourceSystem": "US_CIRCUIT",
-      "authorityType": "Federal Appellate Opinion",
-      "issuingBody": "U.S. Court of Appeals for the Eighth Circuit",
-      "jurisdiction": "United States",
-      "publicationDate": null,
-      "docket": null,
-      "title": "261409U.pdf",
-      "citation": null,
-      "precedentialStatus": "unknown",
-      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/261409U.pdf",
-      "officialPdfUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/261409U.pdf",
-      "sourceKey": "CIRCUIT:ca8:0749950c83be250e"
-    },
-    {
       "id": "20ba4b587783f420e167724c",
       "sourceSystem": "US_CIRCUIT",
       "authorityType": "Federal Appellate Opinion",
@@ -14513,21 +14498,6 @@
       "sourceKey": "CIRCUIT:ca8:916b303065c64c84"
     },
     {
-      "id": "3e5def09b7d5e77bb95190e9",
-      "sourceSystem": "US_CIRCUIT",
-      "authorityType": "Federal Appellate Opinion",
-      "issuingBody": "U.S. Court of Appeals for the Eighth Circuit",
-      "jurisdiction": "United States",
-      "publicationDate": null,
-      "docket": null,
-      "title": "253012P.pdf",
-      "citation": null,
-      "precedentialStatus": "unknown",
-      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/253012P.pdf",
-      "officialPdfUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/253012P.pdf",
-      "sourceKey": "CIRCUIT:ca8:9d8c94ab0d88dde7"
-    },
-    {
       "id": "02737056a350dbf5f1b2532b",
       "sourceSystem": "US_CIRCUIT",
       "authorityType": "Federal Appellate Opinion",
@@ -14541,36 +14511,6 @@
       "officialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/08/242946P.pdf",
       "officialPdfUrl": "https://ecf.ca8.uscourts.gov/opndir/26/08/242946P.pdf",
       "sourceKey": "CIRCUIT:ca8:a9df000aac708826"
-    },
-    {
-      "id": "e5b152825ecf99231ca3cb46",
-      "sourceSystem": "US_CIRCUIT",
-      "authorityType": "Federal Appellate Opinion",
-      "issuingBody": "U.S. Court of Appeals for the Eighth Circuit",
-      "jurisdiction": "United States",
-      "publicationDate": null,
-      "docket": null,
-      "title": "251981U.pdf",
-      "citation": null,
-      "precedentialStatus": "unknown",
-      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/251981U.pdf",
-      "officialPdfUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/251981U.pdf",
-      "sourceKey": "CIRCUIT:ca8:b76e20c56a4362d1"
-    },
-    {
-      "id": "ee55b7b670251d0dd5f1f5da",
-      "sourceSystem": "US_CIRCUIT",
-      "authorityType": "Federal Appellate Opinion",
-      "issuingBody": "U.S. Court of Appeals for the Eighth Circuit",
-      "jurisdiction": "United States",
-      "publicationDate": null,
-      "docket": null,
-      "title": "262943P.pdf",
-      "citation": null,
-      "precedentialStatus": "unknown",
-      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/262943P.pdf",
-      "officialPdfUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/262943P.pdf",
-      "sourceKey": "CIRCUIT:ca8:bcdb99d0d39f0964"
     },
     {
       "id": "7bea9c223b4681b3f4774db7",

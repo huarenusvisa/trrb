@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap} from './legal-analysis-runtime.mjs';
-import {retainCourtOpinions} from './legal-circuit-retention.mjs';
+import {retainCourtOpinions,ca8OpinionUrls} from './legal-circuit-retention.mjs';
 import {completeLegalRelease} from './prepare-legal-release.mjs';
 const source='United States Court of Appeals for the Seventh Circuit. No. 26-1234. The district court dismissed the complaint. We affirm the judgment because the appeal is untimely. This nonprecedential disposition is to be cited in accordance with Federal Rule of Appellate Procedure 32.1.';
 const analysis={chineseTitle:'第七巡回法院维持逾期上诉的驳回结果',summary:'法院认定上诉逾期，维持原判。',legalIssue:'上诉是否及时。',holdingOrRule:'维持原判。',impact:'限于本案，为非先例裁定。',sourceGrounding:'依据官方判决原文。',disclaimer:'仅供信息参考，不构成法律意见',evidenceQuotes:['United States Court of Appeals for the Seventh Circuit.','We affirm the judgment because the appeal is untimely.']};
@@ -52,4 +52,9 @@ test('rolling court windows preserve older opinions and refresh a repeated offic
  const old=Array.from({length:70},(_,i)=>({url:`https://court.gov/${i}.pdf`,text:'old'}));
  const recent=[{url:old[0].url,text:'corrected'},{url:'https://court.gov/new.pdf',text:'new'}];
  const retained=retainCourtOpinions(recent,old);assert.equal(retained.length,71);assert.equal(retained.find(d=>d.url===old[0].url).text,'corrected');assert.ok(old.every(d=>retained.some(r=>r.url===d.url)));
+});
+
+test('Eighth Circuit PDF discovery never invents cgi-bin copies of existing opinion files',()=>{
+ const html='<a href="../opndir/26/12/261409U.pdf">261409U.pdf</a><script>"/opndir/26/12/253012P.pdf"</script>';
+ const urls=ca8OpinionUrls(html).map(d=>d.url);assert.deepEqual(urls,['https://ecf.ca8.uscourts.gov/opndir/26/12/261409U.pdf','https://ecf.ca8.uscourts.gov/opndir/26/12/253012P.pdf']);assert.ok(urls.every(u=>!u.includes('/cgi-bin/')));
 });

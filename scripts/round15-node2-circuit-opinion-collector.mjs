@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import {retainCourtOpinions} from './legal-circuit-retention.mjs';
+import {retainCourtOpinions,ca8OpinionUrls} from './legal-circuit-retention.mjs';
 
 const registry = JSON.parse(readFileSync('data/legal/circuit-source-registry.json','utf8'));
 const UA = 'Mozilla/5.0 (compatible; TRRB-Legal-Collector/1.2; +https://trrb.net)';
@@ -52,13 +52,7 @@ function ca6OpinionUrls(text){
   }
   return out;
 }
-function ca8OpinionUrls(text){
-  const decoded=text.replace(/&amp;/gi,'&'); const out=[];
-  for(const m of decoded.matchAll(/(?:href\s*=\s*["']([^"']*?))?((?:\d{6,7})[PUN]\.pdf)/gi)){
-    const href=m[1]||m[2]; const url=abs('https://ecf.ca8.uscourts.gov/cgi-bin/TodayOpn.pl',href); if(url) out.push({url,text:m[2]});
-  }
-  return out;
-}
+
 async function get(url){
   const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),timeoutMs);
   try{const r=await fetch(url,{redirect:'follow',headers:{'user-agent':UA,'accept':'text/html,application/xhtml+xml,application/rss+xml,application/xml,text/xml,application/pdf;q=0.9,*/*;q=0.8'},signal:ac.signal});return{ok:r.ok,status:r.status,url:r.url,type:r.headers.get('content-type')||'',text:await r.text()};}

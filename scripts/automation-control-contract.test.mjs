@@ -13,7 +13,7 @@ const seoWorkflow = read('.github/workflows/seo-search-engine-ops.yml');
 assert.match(control, /CONTROL_PLANE_WORKFLOW = 'operations-control-plane\.yml'/);
 assert.match(control, /seo_suite[\s\S]*seo_indexnow[\s\S]*seo_search_engine[\s\S]*monitor/);
 assert.match(control, /controlKeyFilter\(targetKeys\)/);
-assert.match(controlUi, /搜索引擎提交与SEO监控/);
+assert.match(controlUi, /搜索收录与404统一巡检/);
 assert.match(controlUi, /唐人日报后台夜间安全维护/);
 assert.doesNotMatch(controlUi, /旧站404手动盘点/);
 assert.match(controlUi, /立即同步一次/);

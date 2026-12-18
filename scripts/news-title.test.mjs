@@ -97,6 +97,8 @@ test('后台三选一整组重拟，第二次请求仍使用原正文', async t 
   assert.equal(requests.length,2);
   for (const request of requests) {
     assert.match(request.instructions,/引发关注/);
+    assert.equal(request.model,"gpt-6-luna");
+    assert.equal(request.reasoning.effort,"none");
     assert.equal(JSON.parse(request.input).content,body);
   }
 });

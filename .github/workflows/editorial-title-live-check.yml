@@ -1,0 +1,27 @@
+name: Verify real editorial title generation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'netlify/functions/_shared/article-ai.js'
+      - 'netlify/functions/_shared/news-title.js'
+      - 'scripts/verify-title-standard-live.mjs'
+      - '.github/workflows/editorial-title-live-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  title-generator:
+    # Forks never receive the repository credential. This probe writes no data.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate three validated titles without saving or publishing
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/verify-title-standard-live.mjs --ai-only

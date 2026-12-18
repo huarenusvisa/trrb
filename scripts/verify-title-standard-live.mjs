@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
+async function verifyAI(admin){
+ const {createRequire}=await import('node:module');
+ const {suggestTitles,TITLE_MODEL}=createRequire(import.meta.url)('../netlify/functions/_shared/article-ai.js');
+ const content='重庆学校公布了秋季学期开学安排。校方通知要求各年级学生按通知日期分批返校，家长可以通过学校发布的通知查询具体报到时间。学校同时提醒家长提前准备入学材料，并按照通知列出的地点办理报到手续。';
+ if(admin)assert.equal(admin.headers.get('x-editorial-title-model'),TITLE_MODEL);
+ const titles=await suggestTitles({content,category_name:'中国热门头条'});
+ assert.equal(titles.length,3);
+ for(const title of titles)assert.deepEqual(standard.generatedTitleErrors(title,content,{min:8,max:32}),[]);
+ console.log('AI_TITLE_GENERATION_PASSED '+JSON.stringify({titles,model:TITLE_MODEL,saved:false}));
+}
+if(process.argv.includes('--ai-only')){await verifyAI();process.exit(0);}
+
 const origin=process.env.TRRB_ORIGIN||'https://trrb.net';
 const cases=[
  ['重庆一处现场视频引发关注',false],
@@ -22,13 +34,4 @@ assert.equal(admin.status,204);assert.equal(admin.headers.get('x-editorial-stand
 assert.equal(admin.headers.get('x-editorial-ai-configured'),'true');
 console.log('LIVE_ADMIN_TITLE_STANDARD '+standard.VERSION);
 
-// Exercise the exact deployed revision's AI generator without saving a story.
-if(process.env.OPENAI_API_KEY){
- const {createRequire}=await import('node:module');
- const {suggestTitles}=createRequire(import.meta.url)('../netlify/functions/_shared/article-ai.js');
- const content='重庆学校公布了秋季学期开学安排。校方通知要求各年级学生按通知日期分批返校，家长可以通过学校发布的通知查询具体报到时间。学校同时提醒家长提前准备入学材料，并按照通知列出的地点办理报到手续。';
- const titles=await suggestTitles({content,category_name:'中国热门头条'});
- assert.equal(titles.length,3);
- for(const title of titles)assert.deepEqual(standard.generatedTitleErrors(title,content,{min:8,max:32}),[]);
- console.log('AI_TITLE_GENERATION_PASSED '+JSON.stringify({titles,saved:false}));
-}
+if(process.env.OPENAI_API_KEY)await verifyAI(admin);

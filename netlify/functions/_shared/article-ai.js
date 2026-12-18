@@ -9,6 +9,7 @@ const {
 
 const OPENAI_KEY = process.env.OPENAI_API_KEY || "";
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5-mini";
+const TITLE_MODEL = process.env.OPENAI_TITLE_MODEL || "gpt-6-luna";
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-1";
 const ARTICLE_IMAGE_BUCKET = process.env.ARTICLE_IMAGE_BUCKET || "article-images";
 
@@ -56,7 +57,8 @@ async function requestTitles(content, category, attempt) {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: OPENAI_MODEL,
+      model: TITLE_MODEL,
+      ...(/^gpt-6(?:-|$)/.test(TITLE_MODEL) ? { reasoning: { effort: "none" } } : {}),
       instructions: [
         TITLE_INSTRUCTIONS,
         attempt ? "上一组未通过检查。重新通读正文，去掉次要细节和术语，独立拟写三个简短完整的标题。" : "你是唐人日报资深中文新闻标题编辑。",
@@ -229,4 +231,4 @@ async function translateArticle(input) {
   return { ...translation, model: OPENAI_MODEL };
 }
 
-module.exports = { suggestTitles, uploadManualCover, generateCover, translateArticle, splitTranslationContent, TRANSLATION_CHUNK_SIZE, MAX_TRANSLATION_CHUNKS };
+module.exports = { TITLE_MODEL, suggestTitles, uploadManualCover, generateCover, translateArticle, splitTranslationContent, TRANSLATION_CHUNK_SIZE, MAX_TRANSLATION_CHUNKS };

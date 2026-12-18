@@ -142,7 +142,9 @@ test("translation persistence records pure Chinese count and automatic old-news 
     written = JSON.parse(options.body);
     return Response.json([{id:"saved"}]);
   });
-  const title = "ICE通报纽约执法详情".repeat(30);
+  const title = "ICE通报纽约执法详情";
+  await assert.rejects(() => patchStory(shortStory, {title:title.repeat(30),content:"正文"},[{}]), /标题过长/);
+  assert.equal(written,undefined,"rejected headline must not write to the database");
   const content = '据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
   await patchStory(shortStory, { title, content, summary: "执法通报", sourceLength: 60, imageCount: 0,editorial_depth:"standard",editorial_review:passingReview,targetMin:800,targetMax:1999 }, [{}]);
   assert.equal(written.title, title);

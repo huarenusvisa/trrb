@@ -1,31 +1,57 @@
 {
-  "generatedAt": "2026-12-18T04:17:54.660Z",
-  "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
-  "candidates": 0,
-  "generated": 0,
+  "generatedAt": "2026-12-18T18:14:33.959Z",
+  "datasetVersion": "a3f999774570c534b889c87049aededca005112e1816ad555a93062f5f025a9d",
+  "candidates": 52,
+  "generated": 51,
   "fallbacks": 0,
   "sourceFailures": 0,
-  "modelFailures": 0,
-  "count": 1095,
-  "archivedOrphans": [],
-  "staleMetadata": [],
+  "modelFailures": 1,
+  "count": 1122,
+  "archivedOrphans": [
+    "0c272aa8e2cad95796d979b9",
+    "111aa626e38103a0dd84b084",
+    "220eec331615f2e919126dea",
+    "526089651be6a8d8960bc895",
+    "5fecd88d51516ad927730a79",
+    "60ea6c0ba13ea34771d5119d",
+    "67085e81616af9c18497d6da",
+    "6cdbb4bb9d44a414600733d7",
+    "a1ed95b0912f489e96a9dd78",
+    "a57b23e98541620685979900",
+    "d2e3ac98e08bc02636be884f",
+    "d98d57a12d0930e99c5133a8",
+    "dbfb9cf8166915a846096f4e",
+    "eceeff2a9a4b1528b96f5c06",
+    "ee492085b234d6a4f8d4a41b",
+    "f6e91f9f45e07b99efde9f7a",
+    "bbdbbfb25d4f113db6b43676",
+    "5f0ad60c45626c82921faa1c"
+  ],
+  "staleMetadata": [
+    "0acb393d00a533380d8547ae:core-metadata",
+    "a38cdf1c2cf2aad11d256f27:core-metadata",
+    "b46c4092cc15270e9ef98285:core-metadata",
+    "e872ede32dbdbf6b5bf8a830:core-metadata",
+    "e996e489f8e666f9d9c0b60e:core-metadata",
+    "f5352bced089af6bf90b8d68:core-metadata"
+  ],
   "seededFingerprints": 0,
   "historicalUnchangedReused": 0,
   "checks": [
     {
       "ok": true,
       "label": "unified legal database available",
-      "detail": "records=1095"
+      "detail": "records=1123"
     },
     {
       "ok": true,
       "label": "unified dataset version available",
-      "detail": "6a813b6b415cc84d"
+      "detail": "a3f999774570c534"
     },
     {
       "ok": true,
       "label": "AI analysis has records to process or preserve",
-      "detail": "newOrChanged=0; preserved=1095; model=gpt-6.2-sol; currentFingerprintsSeeded=0; historicalUnchangedReused=0"
+      "detail": "newOrChanged=52; preserved=1071; model=gpt-6.2-sol; currentFingerprintsSeeded=0; historicalUnchangedReused=0"
     },
     {
       "ok": true,
@@ -35,7 +61,7 @@
     {
       "ok": true,
       "label": "Chinese legal analyses generated/preserved",
-      "detail": "analyses=1095; generated=0"
+      "detail": "analyses=1122; generated=51"
     },
     {
       "ok": true,
@@ -63,15 +89,15 @@
       "detail": ""
     },
     {
-      "ok": true,
+      "ok": false,
       "label": "AI model calls completed without failures",
-      "detail": "failures=0"
+      "detail": "failures=1"
     },
     {
       "ok": true,
       "label": "official-source extraction reliability acceptable",
-      "detail": "sourceFailures=0/0; groundedFallbacks=0"
+      "detail": "sourceFailures=0/52; groundedFallbacks=0"
     }
   ],
-  "failures": 0
+  "failures": 1
 }

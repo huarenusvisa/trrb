@@ -37,7 +37,7 @@ function historicalRecordMap(datasetVersion){
   }catch(e){console.log(`WARN historical legal dataset lookup unavailable: ${e.message}`)}
   return null;
 }
-async function fetchText(url,id){
+async function fetchTextOnce(url,id){
   const r=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(45000),headers:{'user-agent':'TRRB-Legal-AI/1.0 (+https://trrb.net)','accept':'application/pdf,text/html,*/*;q=0.8'}});
   if(!r.ok)throw new Error(`source ${r.status}`);
   const type=r.headers.get('content-type')||'';
@@ -48,6 +48,13 @@ async function fetchText(url,id){
     try{execFileSync('pdftotext',['-layout',pdf,txt],{stdio:'ignore',timeout:45000});return readFileSync(txt,'utf8').replace(/\s+/g,' ').trim()}catch{return''}
   }
   return cleanHtml(await r.text());
+}
+async function fetchText(url,id){
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+  try{return await fetchTextOnce(url,id)}catch(e){last=e;if(attempt<2){console.log(`WARN official-source retry ${id} attempt=${attempt+1}: ${e.message}`);await new Promise(r=>setTimeout(r,1000*(attempt+1)))}}
+ }
+ throw last;
 }
 async function analyze(record,sourceText,feedback=[],model=MODEL){
   const schema={type:'object',additionalProperties:false,required:['chineseTitle','summary','legalIssue','holdingOrRule','impact','sourceGrounding','disclaimer','evidenceIds'],properties:{evidenceIds:{type:'array',items:{type:'integer'}},chineseTitle:{type:'string'},summary:{type:'string'},legalIssue:{type:'string'},holdingOrRule:{type:'string'},impact:{type:'string'},sourceGrounding:{type:'string'},disclaimer:{type:'string'}}};

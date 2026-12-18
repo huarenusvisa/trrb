@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWatchdog} from '../netlify/functions/rolling-news-watchdog.mjs';
-import {checkedJson,visionImage,imageInputFailure} from './rolling-news.mjs';
+import {needsExpansion,requireCompleted,optionalSection,checkedJson,visionImage,imageInputFailure} from './rolling-news.mjs';
 import budget from '../netlify/functions/_shared/paid-api-budget.cjs';
 
 const flagRows=[{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true},{control_key:'us_news',enabled:true}];
@@ -51,4 +51,22 @@ test('inline image budget still reserves image tokens but does not charge base64
  const large=budget.estimatePaidRequest('https://api.openai.com/v1/responses',request('data:image/png;base64,'+'A'.repeat(4000000)));
  assert.equal(small.micros,large.micros);assert(small.micros>3000);
  assert.throws(()=>budget.estimatePaidRequest('https://api.openai.com/v1/responses',request('data:image/svg+xml;base64,AAAA')),/unpriced_inline_image/);
+});
+
+test('standard copy already at minimum does not commission another search and expansion',()=>{
+ assert.equal(needsExpansion({body:'稿'.repeat(800),level:0},800,1500),false);
+ assert.equal(needsExpansion({body:'稿'.repeat(799)+' '.repeat(5),level:0},800,1500),true);
+ assert.equal(needsExpansion({body:'文'.repeat(3500),level:2},3500,5500),true);
+});
+test('an optional truncated section is discarded once, without accepting partial JSON',async()=>{
+ let calls=0,notices=0;
+ const generate=async()=>{calls++;requireCompleted({status:'incomplete',incomplete_details:{reason:'max_output_tokens'},output:[]},3000);};
+ assert.equal(await optionalSection(generate,()=>notices++),null);
+ assert.equal(calls,1);assert.equal(notices,1);
+ assert.throws(()=>requireCompleted({status:'incomplete',incomplete_details:{reason:'max_output_tokens'}},1200),{code:'OUTPUT_TRUNCATED'});
+ assert.deepEqual(await optionalSection(async()=>({paragraphs:['事实']}),assert.fail),{paragraphs:['事实']});
+ for(const reason of ['content_filter','other']){
+  await assert.rejects(optionalSection(async()=>requireCompleted({status:'incomplete',incomplete_details:{reason}},3000),assert.fail),{code:'INCOMPLETE_RESPONSE'});
+ }
+ await assert.rejects(optionalSection(async()=>{throw Error('budget denied')},assert.fail),/budget denied/);
 });

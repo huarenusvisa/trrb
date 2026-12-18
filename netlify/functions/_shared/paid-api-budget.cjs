@@ -9,7 +9,15 @@ const rates={
  'gpt-6-luna':[.1,.5,.01], 'gpt-6.2-sol':[2,10,.1], 'gpt-6.3-astra':[8,40,.4]
 };
 function estimatePaidRequest(url,body){
- const u=new URL(url), bytes=Buffer.byteLength(JSON.stringify(body));
+ const u=new URL(url);
+ const budgetBody=JSON.stringify(body,(key,value)=>{
+  if(key==='image_url'&&typeof value==='string'&&value.startsWith('data:')){
+   if(value.length>5400000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw new BudgetDeferred('unpriced_inline_image');
+   return '[bounded inline image]';
+  }
+  return value;
+ });
+ const bytes=Buffer.byteLength(budgetBody);
  if(u.hostname!=='api.openai.com')throw new BudgetDeferred('unsupported_provider');
  if(u.pathname==='/v1/images/generations'){
   if(body.model!=='gpt-image-1'||(body.n??1)!==1||body.size!=='1536x1024'||body.quality!=='medium'||bytes>20000)throw new BudgetDeferred('unpriced_image_request');

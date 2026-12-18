@@ -10,6 +10,9 @@ on:
     - cron: '3,13,23,33,43,53 * * * *'
 permissions:
   contents: read
+concurrency:
+  group: rolling-news-cycle
+  cancel-in-progress: false
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -36,9 +39,8 @@ jobs:
       fail-fast: false
       matrix:
         lane: [regular, hot, us]
-        task: [collect, edit]
     concurrency:
-      group: rolling-news-${{ matrix.lane }}${{ matrix.task == 'collect' && '-collect' || '' }}
+      group: rolling-news-${{ matrix.lane }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 29
@@ -49,7 +51,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tests/rolling-news.test.mjs
+      - run: |
+          node tests/rolling-news.test.mjs
+          node --test scripts/rolling-news-recovery.test.mjs
       - name: Collect, edit and verify
         # Technical failures remain visible on the step and in automation_logs.
         # The production monitor owns deduplicated incident notifications.
@@ -67,4 +71,10 @@ jobs:
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
         run: |
-          node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" "${{ matrix.task }}"
+          # Edit after this lane's collection finishes. A collection error does
+          # not discard already available drafts or stop their publication.
+          collection_status=0
+          node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" collect || collection_status=$?
+          editing_status=0
+          node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" edit || editing_status=$?
+          test "$collection_status" = 0 && test "$editing_status" = 0

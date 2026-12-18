@@ -54,6 +54,13 @@ jobs:
       - run: |
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
+          node --test scripts/rolling-news-cycle.test.mjs
+      - id: budget
+        name: Check remaining provider budgets before collecting
+        run: node scripts/rolling-news-cycle.mjs budget
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Collect, edit and verify
         # Technical failures remain visible on the step and in automation_logs.
         # The production monitor owns deduplicated incident notifications.
@@ -74,7 +81,32 @@ jobs:
           # Edit after this lane's collection finishes. A collection error does
           # not discard already available drafts or stop their publication.
           collection_status=0
-          node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" collect || collection_status=$?
+          if [ "${{ steps.budget.outputs.collect }}" = 'true' ]; then
+            node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" collect || collection_status=$?
+          else
+            echo 'Paid collection paused by budget preflight; existing drafts remain available.'
+          fi
           editing_status=0
           node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" edit || editing_status=$?
           test "$collection_status" = 0 && test "$editing_status" = 0
+  continue-cycle:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.gate.outputs.hot == 'true' || needs.gate.outputs.us == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Queue the next cycle with this job's temporary token
+        run: node scripts/rolling-news-cycle.mjs continue
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}

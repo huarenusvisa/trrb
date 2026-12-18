@@ -5,41 +5,33 @@ import {checkedJson,visionImage,imageInputFailure} from './rolling-news.mjs';
 import budget from '../netlify/functions/_shared/paid-api-budget.cjs';
 
 const flagRows=[{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true},{control_key:'us_news',enabled:true}];
-function fixture({flags=flagRows,heartbeats=[],runs=[],token='offline-token',status=204,cooldown=[]}={}){
+function fixture({flags=flagRows,heartbeats=[],cycle=[],incidents=[]}={}){
  const calls=[],records=[];
- const wake=createWatchdog({now:()=>Date.parse('2026-12-18T17:00:00Z'),log:()=>{},getEnv:k=>k==='GITHUB_AUTOMATION_TOKEN'?token:'',rest:async(table,options)=>{
+ const wake=createWatchdog({now:()=>Date.parse('2026-12-18T17:00:00Z'),log:()=>{},getEnv:()=>'',rest:async(table,options)=>{
   calls.push({table,options});
   if(table==='automation_controls')return flags;
   if(options.method==='POST'){records.push(options.body);return;}
-  return options.query.pipeline==='eq.rolling-watchdog'?cooldown:heartbeats;
- },fetcher:async(url,options)=>{
-  calls.push({url,options});
-  return url.endsWith('/dispatches')?new Response(null,{status}):Response.json({workflow_runs:runs});
+  if(options.query.pipeline==='eq.rolling-cycle')return cycle;
+  if(options.query.pipeline==='eq.rolling-watchdog')return incidents;
+  return heartbeats;
  }});
  return {wake,calls,records};
 }
-
-test('production deploy context wakes all enabled lanes without a build CONTEXT variable',async()=>{
- const f=fixture();assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);
- const dispatched=f.calls.filter(c=>c.url?.endsWith('/dispatches'));
- assert.equal(dispatched.length,1);assert.deepEqual(JSON.parse(dispatched[0].options.body),{ref:'main'});
- assert.deepEqual(f.records[0].details.lanes,['hot','regular','us']);assert.equal(f.records[0].failed,0);
+test('production monitor works with deploy context and no external credential',async()=>{
+ const f=fixture({cycle:[{run_at:'now'}]});assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);assert.equal(f.records.length,0);
 });
-test('healthy China lanes do not hide a stale US lane',async()=>{
+test('healthy China lanes do not hide a stale US lane; one incident covers all lanes',async()=>{
  const f=fixture({heartbeats:[{pipeline:'rolling-hot-collect'},{pipeline:'rolling-regular-collect'}]});
- await f.wake(null,{deploy:{context:'production'}});assert.equal(f.records.length,1);
+ await f.wake(null,{deploy:{context:'production'}});assert.equal(f.records.length,1);assert.equal(f.records[0].failed,1);
+ assert.deepEqual(f.records[0].details.lanes,['hot','regular','us']);
  const healthy=fixture({heartbeats:['hot','regular','us'].map(x=>({pipeline:'rolling-'+x+'-collect'}))});
- await healthy.wake(null,{deploy:{context:'production'}});assert(!healthy.calls.some(c=>c.url));
+ await healthy.wake(null,{deploy:{context:'production'}});assert.equal(healthy.records.length,0);
 });
-test('active or queued batches, cooldowns, paused switches and previews never dispatch duplicates',async()=>{
- for(const options of [{runs:[{status:'in_progress'}]},{runs:[{status:'queued'}]},{cooldown:[{run_at:'now'}]},{flags:flagRows.map(x=>({...x,enabled:false}))}]){
-  const f=fixture(options);await f.wake(null,{deploy:{context:'production'}});assert(!f.calls.some(c=>c.url?.endsWith('/dispatches')));
+test('monitor deduplicates incidents and respects paused switches and previews',async()=>{
+ for(const options of [{incidents:[{run_at:'now'}]},{flags:flagRows.map(x=>({...x,enabled:false}))}]){
+  const f=fixture(options);await f.wake(null,{deploy:{context:'production'}});assert.equal(f.records.length,0);
  }
  const f=fixture();await f.wake(null,{deploy:{context:'deploy-preview'}});assert.equal(f.calls.length,0);
-});
-test('credential and dispatch failures are recorded and are not automatically retried',async()=>{
- const missing=fixture({token:''});await assert.rejects(missing.wake(null,{deploy:{context:'production'}}),/credential/);assert.equal(missing.records[0].failed,1);
- const denied=fixture({status:403});await assert.rejects(denied.wake(null,{deploy:{context:'production'}}),/403/);assert.equal(denied.calls.filter(c=>c.url?.endsWith('/dispatches')).length,1);assert.equal(denied.records[0].failed,1);
 });
 test('nested OpenAI 400 errors preserve diagnostic code and parameter without leaking URLs or keys',async()=>{
  await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.openai.com/v1/responses',json:async()=>({error:{message:'Cannot download https://cdn.example/a?secret=x Bearer token-value sk-test-value',code:'invalid_image_url',param:'input[0].content[1].image_url'}})}),e=>e.providerCode==='invalid_image_url'&&imageInputFailure(e)&&!e.message.includes('token-value')&&!e.message.includes('cdn.example')&&!e.message.includes('sk-test-value'));

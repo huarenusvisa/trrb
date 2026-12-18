@@ -2,6 +2,11 @@ name: 第十六轮节点3-AI中文解析增量更新与事实约束
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/legal-analysis-*'
+      - 'scripts/round15-node7-ai-legal-analysis.mjs'
+      - '.github/workflows/round16-node3-ai-incremental-grounding.yml'
   push:
     branches: [main]
     paths:
@@ -19,13 +24,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  official-text-smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        model: [gpt-6.2-sol, gpt-6.3-astra]
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_LEGAL_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: node scripts/legal-analysis-smoke.mjs
+
   analyze-audit-production:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_LEGAL_MODEL: gpt-6-luna
+      OPENAI_LEGAL_MODEL: gpt-6.2-sol
       ROUND15_AI_BATCH: '300'
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +65,8 @@ jobs:
       - name: 检查AI密钥
         run: test -n "$OPENAI_API_KEY" || { echo '缺少OPENAI_API_KEY'; exit 1; }
       - name: 对统一法律数据库执行增量中文解析
+        id: analysis
+        continue-on-error: true
         run: |
           set -euo pipefail
           for batch in $(seq 1 10); do
@@ -58,6 +83,18 @@ jobs:
             if [ "$AFTER" -le "$BEFORE" ]; then echo 'Legal analysis made no progress'; exit 1; fi
           done
           node scripts/round17-node6-ai-coverage-grounding-audit.mjs
+      - name: Preserve successful analyses if another record needs retry
+        if: steps.analysis.outcome == 'failure'
+        run: |
+          git config user.name 'TRRB Legal AI Bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git add data/legal/legal-ai-analysis-latest.json round15-node7-ai-legal-analysis-audit.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve fingerprint-bound legal analysis progress for retry'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          exit 1
       - name: 验收事实约束与增量一致性
         run: node scripts/round16-node3-ai-incremental-grounding-audit.mjs
       - name: Preserve only a complete fingerprint-verified legal release

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
-export const LEGAL_MODEL=process.env.OPENAI_LEGAL_MODEL||'gpt-6-luna';
+export const LEGAL_MODEL=process.env.OPENAI_LEGAL_MODEL||'gpt-6.2-sol';
 export const normalizedText=value=>String(value||'').normalize('NFKC').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\s+/g,' ').trim();
-export function responseOptions(model=LEGAL_MODEL){return /^gpt-[56]/.test(model)?{reasoning:{effort:'none'}}:{}}
+export function responseOptions(model=LEGAL_MODEL){return /^gpt-[56]/.test(model)?{reasoning:{effort:/^gpt-6\.[23]-/.test(model)?'low':'none'}}:{}}
 export function verifyEvidence(analysis,source){
  const quotes=analysis.evidenceQuotes;
  if(!Array.isArray(quotes)||quotes.length<2)throw Error('Two official-text evidence excerpts are required');
@@ -12,4 +12,14 @@ export function verifyEvidence(analysis,source){
 }
 export async function boundedMap(items,limit,worker){
  let next=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{for(;;){const index=next++;if(index>=items.length)return;await worker(items[index],index)}}));
+}
+
+export function sourceSegments(source){
+ const words=String(source).split(/\s+/).filter(Boolean),segments=[];let current='';
+ for(const word of words){if(current.length+word.length>160&&current){segments.push(current);current=''}current+=(current?' ':'')+word}if(current){if(current.length<20&&segments.length)segments[segments.length-1]+=' '+current;else segments.push(current)}return segments;
+}
+export function bindEvidence(analysis,source){
+ const segments=sourceSegments(source),ids=analysis.evidenceIds;
+ if(!Array.isArray(ids)||new Set(ids).size<2||ids.some(i=>!Number.isInteger(i)||i<0||i>=segments.length))throw Error('Evidence segment IDs must identify two real official-text segments');
+ const bound={...analysis,evidenceQuotes:ids.map(i=>segments[i])};verifyEvidence(bound,source);return bound;
 }

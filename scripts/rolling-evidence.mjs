@@ -1,3 +1,4 @@
+import freshness from '../netlify/functions/_shared/news-freshness.js';
 import {allowedMediaPage} from './news-editorial-support.mjs';
 import {seniorLead} from '../netlify/shared/editorial-topics.mjs';
 
@@ -29,9 +30,9 @@ export function readCache(row,now=Date.now()){
  const c=row.ai_payload?.evidence,t=row.raw_payload;
  if(!c||c.id!==t.id||c.url!==t.url||c.source!==t.text||typeof c.text!=='string'||!Array.isArray(c.refs)||!c.refs.length)return null;
  const age=now-Date.parse(c.at);
- return age>=0&&age<90*60000?{text:c.text,refs:c.refs.slice(),at:c.at}:null;
+ return age>=0&&age<90*60000?{text:c.text,refs:c.refs.slice(),at:c.at,pages:c.pages||[]}:null;
 }
-const editorialHosts=/^(?:www\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|ccdi\.gov\.cn|npc\.gov\.cn)$/i;
+const editorialHosts=/^(?:www[0-3]?\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|ccdi\.gov\.cn|npc\.gov\.cn|csrc\.gov\.cn|ice\.gov|dhs\.gov|justice\.gov|whitehouse\.gov|senate\.gov)$/i;
 function readable(link){
  try{
   const u=new URL(link);
@@ -87,4 +88,53 @@ export async function editEvidence({draft,source,research,ask,compose}){
   if(/^深度分节/.test(e.message))return null;
   throw e;
  }
+}
+
+// A dateline or a fresh repost alone cannot establish the date of an action.
+export const dateInstructions=freshness.FRESHNESS_INSTRUCTIONS+
+ '使用原文或原始网页段落中的日期及新进展短句，不能用检索摘要作证，只有转载、回顾、作者评论或无新事实的采访不算新进展。';
+export function datedAction(audit,t,pages=[],now=Date.now()){
+ const key=referenceKey(audit?.freshness_source_url);
+ if(!key||audit.new_development!==true)return false;
+ const quote=String(audit.freshness_quote||'');
+ const original=key===referenceKey(t.url);
+ const page=pages.find(p=>referenceKey(p.url)===key);
+ if(!original&&!page)return false;
+ const time=original?t.created_at:undefined;
+ const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
+   .map(text=>({url:key,text,source_created_at:time}));
+ const date=audit.freshness_event_date;
+ if(typeof date!=='string'||!date||!quote.trim())return false;
+ // For an explicitly dated original, use its actual publication time as the
+ // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
+ let reference=now;
+ if(original&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
+  const published=Date.parse(time);
+  const localDate=new Date(published+(t.topic>=2?8:0)*3600000).toISOString().slice(0,10);
+  if(localDate===date)reference=Math.max(Date.parse(date),published);
+ }
+ if(!freshness.reviewFreshness({...audit,freshness_source_url:key},{sources,now:reference}))return false;
+ const day=new Date(date.slice(0,10)+'T00:00:00Z');
+ const m=day.getUTCMonth()+1,d=day.getUTCDate();
+ const stamp=new RegExp('(?:^|[^0-9])'+m+'月'+d+'日(?:电|訊|讯)?[，,。 ]*');
+ const lead=quote.replace(/^(?:20[0-9]{2}年)/,'').replace(stamp,'');
+ if(/^(?:据报道|回顾|转发|网传|评论|近日|此前|日前|早前|上月|去年)/.test(lead))return false;
+ return !/(?:没有|尚无|未有|未见)(?:任何)?(?:新进展|新回应|新消息)/.test(quote);
+}
+export function stockMismatch(url,caption){
+ const label=String(caption||'')+' '+String(url||'');
+ return /(?:地形图|地形地图|街道图|老地图|历史地图|[0-9]{4}年.{0,15}地图|(?:[_-]|\/)map[_.-]|US_Army_.+19[0-9]{2})/i.test(label);
+}
+export function repeatedClaims(text){
+ const parts=String(text).split(/\n+/).map(s=>s.replace(/[^\p{Script=Han}\d]/gu,'')).filter(s=>s.length>25);
+ const seen=new Set();
+ let overlap=0;
+ for(const p of parts){
+  const grams=new Set(Array.from({length:p.length-2},(_,i)=>p.slice(i,i+3)));
+  let same=0;
+  for(const g of grams){if(seen.has(g))same++;seen.add(g)}
+  if(same>grams.size*.60)return true;
+  if(same>grams.size*.32)overlap++;
+ }
+ return overlap>=3&&overlap>=parts.length*.22;
 }

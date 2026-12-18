@@ -161,3 +161,24 @@ const detailInput={draft:{},source:lead.text,research:{text:evidence,refs:[lead.
 assert.equal(await editEvidence(detailInput),null);
 const sections=Array.from({length:6},(_,i)=>({question:'记录'+i,facts:'有出处的事实',refs:[i%2]}));
 assert.equal(await editEvidence({...detailInput,ask:async()=>({independent:true,sections}),compose:async opt=>{assert.equal(opt.research.depth_assignment.sections.length,6);return {content:'full'}}}),'full');
+
+const {stockMismatch,datedAction,repeatedClaims}=await import('../scripts/rolling-evidence.mjs');
+assert(priorityLead({...lead,text:'许昆林当选中共辽宁省委书记'}));
+assert(priorityLead({...lead,text:'中国证监会主席吴清主持召开专家企业家座谈会'}));
+assert(!priorityLead({...lead,text:'中国证监会公布资本市场投资者保护意见'}));
+assert(stockMismatch('https://upload.wikimedia.org/US_Army_Hengyang_1954.jpg','资料图'));
+assert(stockMismatch('https://example.org/img.jpg','1954年美国军方绘制的衡阳市及周边地形地图'));
+assert(!stockMismatch('https://www.news.cn/img.jpg','2026年12月18日现场资料图'));
+const sentence='截至目前国家卫健委尚未对骑手的休息及工作时间安排作出进一步回应';
+assert(repeatedClaims(sentence+'\n\n'+sentence.replace('进一步','新的')));
+assert(!repeatedClaims(sentence));
+const timed={...lead,topic:2,text:'12月18日，李强主持召开国务院常务会议，听取公立医院改革进展汇报。',created_at:'2026-12-18T12:26:04.000Z'};
+const verified={new_development:true,freshness_event_date:'2026-12-18',freshness_source_url:timed.url,freshness_quote:timed.text};
+const instant=Date.parse('2026-12-18T23:45:00Z');
+assert(datedAction(verified,timed,[],instant));
+assert(datedAction(verified,timed,[],instant+3600000));
+assert(!datedAction({...verified,new_development:false},timed,[],instant));
+assert(!datedAction({...verified,freshness_event_date:'2026-12-15'},timed,[],instant));
+assert(!datedAction({...verified,freshness_quote:timed.text+'假内容'},timed,[],instant));
+assert(!datedAction({...verified,freshness_source_url:'https://example.com/other'},timed,[],instant));
+assert(!datedAction(verified,timed,[],instant+86400000));

@@ -79,3 +79,9 @@ assert.equal(sourceCover[0],'https://ichef.bbci.co.uk/news/photo.jpg');
 console.log('original/source image priority and unsafe image rejection passed');
 
 assert.equal(await findRollingCover({img:[],url:''},'Beijing',{fetcher:async()=>Response.json({query:{pages:{}}}),sourceImages:async()=>[]}),undefined);
+
+for(const host of ['i2.chinanews.com.cn','i2.chinanews.com']){
+ const value=await findRollingCover({img:[],url:'https://www.chinanews.com.cn/sh/story.shtml'},null,{fetcher:fakeFetch,sourceImages:async()=>[{url:'https://'+host+'/photo.jpg'}]});
+ assert.equal(value[0],'https://'+host+'/photo.jpg');
+}
+console.log('China News original image domains accepted');

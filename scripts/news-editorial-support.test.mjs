@@ -83,3 +83,19 @@ test('source image redirects remain inside approved HTTPS publisher hosts',async
  let requests=0;const blocked=await findSourceImages(['https://ice.gov/a'],{fetcher:async()=>{requests++;return new Response(null,{status:302,headers:{location:'https://127.0.0.1/private'}});}});
  assert.equal(requests,1);assert.deepEqual(blocked,[]);
 });
+
+// China News RSS items must be able to use photographs on their original page.
+test('China News original pages are trusted only under the exact publisher domains',async()=>{
+ for(const host of ['www.chinanews.com.cn','www.chinanews.com'])assert.equal(allowedMediaPage('https://'+host+'/sh/story.shtml'),true);
+ for(const host of ['chinanews.com.evil.test','chinanews.com.cn.evil.test'])assert.equal(allowedMediaPage('https://'+host+'/story'),false);
+ const [image]=await findSourceImages(['https://www.chinanews.com.cn/sh/story.shtml'],{fetcher:async()=>new Response('<meta property="og:image" content="https://i2.chinanews.com.cn/photo/story.jpg">',{headers:{'Content-Type':'text/html'}})});
+ assert.equal(image.url,'https://i2.chinanews.com.cn/photo/story.jpg');
+});
+
+test('China News article image wins over header logos and unrelated footer images',async()=>{
+ const html='<img src="https://www.chinanews.com.cn/logo.png"><div class="left_zw"><p>新闻正文</p><img src="//i2.chinanews.com.cn/simg/ypt/news.jpg"><!--正文end--><img src="https://i2.chinanews.com.cn/unrelated.jpg">';
+ const [image]=await findSourceImages(['https://www.chinanews.com.cn/sh/story.shtml'],{fetcher:async()=>new Response(html,{headers:{'Content-Type':'text/html'}})});
+ assert.equal(image.url,'https://i2.chinanews.com.cn/simg/ypt/news.jpg');
+ assert.equal(image.discovered_from,'source_article_body');
+ assert.deepEqual(await findSourceImages(['https://www.chinanews.com.cn/sh/story.shtml'],{fetcher:async()=>new Response('<div class="left_zw"><img src="https://127.0.0.1/private">',{headers:{'Content-Type':'text/html'}})}),[]);
+});

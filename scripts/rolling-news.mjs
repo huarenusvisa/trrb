@@ -126,7 +126,7 @@ export function rssItems(xml,topic,now=Date.now()){
  return items
 }
 export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findSourceImages}={}){
- const ok=async src=>{try{const u=new URL(src);if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(?:pbs\.twimg\.com|upload\.wikimedia\.org|bbci\.co\.uk|bbc\.co\.uk|reutersmedia\.net|apnews\.com|apimages\.com|cnn\.com|cnbcfm\.com|voanews\.com|rfa\.org|chinanews\.com\.cn)$/.test(u.hostname))return false;
+ const ok=async src=>{try{const u=new URL(src);if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(?:pbs\.twimg\.com|upload\.wikimedia\.org|bbci\.co\.uk|bbc\.co\.uk|reutersmedia\.net|apnews\.com|apimages\.com|cnn\.com|cnbcfm\.com|voanews\.com|rfa\.org|chinanews\.com(?:\.cn)?)$/.test(u.hostname))return false;
  const r=await fetcher(src,{redirect:'error',signal:AbortSignal.timeout(8000)});const yes=r.ok&&/^image\/(jpeg|png|webp)/.test(r.headers.get('content-type'));await r.body?.cancel();return yes}catch{return false}};
  for(const src of t.img||[])if(await ok(src))return [src,'原帖配图或视频画面，来源 @'+t.user];
  // A bound first-party source page is checked before searching stock photos.

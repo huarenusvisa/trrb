@@ -11,8 +11,8 @@ for(let j=0;j<1440;j++){
  previous=n;
 }
 assert.equal(previous,100);
-assert.equal(lanePlan(23,59,true),60);
-assert.equal(lanePlan(23,59,false),40);
+assert.equal(lanePlan(23,59,true),85);
+assert.equal(lanePlan(23,59,false),15);
 assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
 assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
 for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
@@ -44,11 +44,11 @@ assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
 import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
-assert.deepEqual(quotas,{hot:60,regular:40,xiMax:8});
-for(let i=0;i<=8;i++){
+assert.deepEqual(quotas,{hot:85,regular:15,xiMax:5});
+for(let i=0;i<=5;i++){
  const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
- assert.equal(xiOpen(rows),i<8);
- assert.deepEqual(topicsFor(false,rows),i<8?[2,3]:[2]);
+ assert.equal(xiOpen(rows),i<5);
+ assert.deepEqual(topicsFor(false,rows),i<5?[2,3]:[2]);
  assert.deepEqual(topicsFor(true,rows),[6]);
 }
 assert.equal(chinaLane({primary_section:'hot-headlines',title:'习近平会见外宾'}),'regular');
@@ -57,7 +57,7 @@ for(const hot of [true,false]){
  let last=0;
  for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+1);last=due}
 }
-console.log('100 articles: 60 headlines, 40 politics including optional 0-8 Xi stories passed');
+console.log('100 articles: 85 headlines, 15 politics including optional 0-5 Xi stories passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);

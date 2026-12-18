@@ -307,6 +307,8 @@ jobs:
 
       - name: Verify deployed editorial policy and admin title version
         if: env.SKIP_DEPLOY != 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: node scripts/verify-title-standard-live.mjs
 
       - name: 验收新闻封面文件在正式网站可访问

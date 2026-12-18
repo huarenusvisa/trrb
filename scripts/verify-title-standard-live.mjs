@@ -21,3 +21,14 @@ const admin=await fetch(new URL('/.netlify/functions/admin-articles',origin),{me
 assert.equal(admin.status,204);assert.equal(admin.headers.get('x-editorial-standard'),standard.VERSION);
 assert.equal(admin.headers.get('x-editorial-ai-configured'),'true');
 console.log('LIVE_ADMIN_TITLE_STANDARD '+standard.VERSION);
+
+// Exercise the exact deployed revision's AI generator without saving a story.
+if(process.env.OPENAI_API_KEY){
+ const {createRequire}=await import('node:module');
+ const {suggestTitles}=createRequire(import.meta.url)('../netlify/functions/_shared/article-ai.js');
+ const content='重庆学校公布了秋季学期开学安排。校方通知要求各年级学生按通知日期分批返校，家长可以通过学校发布的通知查询具体报到时间。学校同时提醒家长提前准备入学材料，并按照通知列出的地点办理报到手续。';
+ const titles=await suggestTitles({content,category_name:'中国热门头条'});
+ assert.equal(titles.length,3);
+ for(const title of titles)assert.deepEqual(standard.generatedTitleErrors(title,content,{min:8,max:32}),[]);
+ console.log('AI_TITLE_GENERATION_PASSED '+JSON.stringify({titles,saved:false}));
+}

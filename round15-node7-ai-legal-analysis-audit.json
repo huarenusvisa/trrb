@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-18T04:12:46.445Z",
+  "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
+  "candidates": 68,
+  "generated": 68,
+  "fallbacks": 0,
+  "sourceFailures": 0,
+  "modelFailures": 0,
+  "count": 1095,
+  "archivedOrphans": [],
+  "staleMetadata": [],
+  "seededFingerprints": 0,
+  "historicalUnchangedReused": 0,
+  "checks": [
+    {
+      "ok": true,
+      "label": "unified legal database available",
+      "detail": "records=1095"
+    },
+    {
+      "ok": true,
+      "label": "unified dataset version available",
+      "detail": "6a813b6b415cc84d"
+    },
+    {
+      "ok": true,
+      "label": "AI analysis has records to process or preserve",
+      "detail": "newOrChanged=68; preserved=1027; model=gpt-6.2-sol; currentFingerprintsSeeded=0; historicalUnchangedReused=0"
+    },
+    {
+      "ok": true,
+      "label": "active Chinese analyses have unique recordId bindings",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "Chinese legal analyses generated/preserved",
+      "detail": "analyses=1095; generated=68"
+    },
+    {
+      "ok": true,
+      "label": "AI analysis fields complete",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "all analyses include legal-information disclaimer",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "all active analyses bind to current official records",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "all active analyses bind to current dataset version",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "all active analyses bind to exact current record fingerprints",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "AI model calls completed without failures",
+      "detail": "failures=0"
+    },
+    {
+      "ok": true,
+      "label": "official-source extraction reliability acceptable",
+      "detail": "sourceFailures=0/68; groundedFallbacks=0"
+    }
+  ],
+  "failures": 0
+}

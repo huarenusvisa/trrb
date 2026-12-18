@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-17T20:00:03.219Z",
+  "generatedAt": "2026-12-18T04:12:46.624Z",
   "node": "3 AI中文解析增量更新与事实约束",
-  "datasetVersion": "6c349021f2c2d6d70fd11b38f9e793a0975d11fe4f101df47266d4d878f01680",
-  "count": 625,
-  "currentVersionAnalyses": 625,
+  "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
+  "count": 1095,
+  "currentVersionAnalyses": 1095,
   "orphan": 0,
   "urlMismatch": 0,
   "authorityMismatch": 0,
@@ -16,17 +16,22 @@
     {
       "ok": true,
       "label": "AI dataset pointer synchronized to unified database",
-      "detail": "ai=6c349021f2c2d6d70fd11b38f9e793a0975d11fe4f101df47266d4d878f01680; db=6c349021f2c2d6d70fd11b38f9e793a0975d11fe4f101df47266d4d878f01680"
+      "detail": "ai=6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e; db=6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e"
     },
     {
       "ok": true,
       "label": "AI count metadata matches analyses",
-      "detail": "metadata=625; analyses=625"
+      "detail": "metadata=1095; analyses=1095"
+    },
+    {
+      "ok": true,
+      "label": "complete N/N fingerprint-bound legal generation",
+      "detail": "records=1095; analyses=1095"
     },
     {
       "ok": true,
       "label": "incremental AI analysis corpus is non-empty",
-      "detail": "analyses=625"
+      "detail": "analyses=1095"
     },
     {
       "ok": true,
@@ -71,7 +76,7 @@
     {
       "ok": true,
       "label": "current dataset produced or refreshed incremental analyses",
-      "detail": "currentVersion=625/625"
+      "detail": "currentVersion=1095/1095"
     },
     {
       "ok": true,

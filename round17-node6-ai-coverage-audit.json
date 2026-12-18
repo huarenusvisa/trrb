@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T04:12:46.552Z",
+  "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
+  "totalLegalRecords": 1095,
+  "totalAnalyses": 1095,
+  "completeAnalyses": 1095,
+  "coveragePct": 100,
+  "completeCoveragePct": 100,
+  "missingBindings": [],
+  "orphans": [],
+  "metadataMismatch": [],
+  "incomplete": [],
+  "badDisclaimer": [],
+  "badVersion": [],
+  "duplicateRecordIds": 0,
+  "commercialLeak": [],
+  "biaOverclaim": [],
+  "productionPlaceholderHits": [],
+  "checks": [
+    [
+      "AI dataset version matches legal database",
+      true
+    ],
+    [
+      "AI metadata count matches analyses",
+      true
+    ],
+    [
+      "totalAnalyses exactly equals totalLegalRecords",
+      true
+    ],
+    [
+      "Chinese recordId coverage is exactly N/N",
+      true
+    ],
+    [
+      "complete Chinese coverage is exactly 100 percent",
+      true
+    ],
+    [
+      "no legal record is missing a Chinese analysis binding",
+      true
+    ],
+    [
+      "every analysis maps to a real legal record",
+      true
+    ],
+    [
+      "official metadata is copied exactly from source records",
+      true
+    ],
+    [
+      "every analysis is bound to current dataset version",
+      true
+    ],
+    [
+      "all analyses have complete required fields",
+      true
+    ],
+    [
+      "all analyses carry legal-information disclaimer",
+      true
+    ],
+    [
+      "analysis record IDs are unique",
+      true
+    ],
+    [
+      "commercial editorial material is excluded",
+      true
+    ],
+    [
+      "BIA scope is not overstated",
+      true
+    ],
+    [
+      "production list/detail scripts contain no missing-Chinese placeholder state",
+      true
+    ]
+  ]
+}

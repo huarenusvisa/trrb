@@ -1,9 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import {retainCourtOpinions} from './legal-circuit-retention.mjs';
 
 const registry = JSON.parse(readFileSync('data/legal/circuit-source-registry.json','utf8'));
 const UA = 'Mozilla/5.0 (compatible; TRRB-Legal-Collector/1.2; +https://trrb.net)';
 const timeoutMs = 20000;
 const results = [];
+let previous=[];try{previous=JSON.parse(readFileSync('data/legal/circuit-opinions-latest.json','utf8')).results||[]}catch{}
 let failures = 0;
 
 function abs(base, href) { try { return new URL(String(href||'').replace(/&amp;/g,'&'), base).toString(); } catch { return ''; } }
@@ -167,9 +169,10 @@ for(const court of registry.courts){
     }
   }
 
-  row.documents=dedupe(docs).slice(0,50).map(x=>({url:x.url,title:x.text||null}));
+  const retained=(previous.find(r=>r.courtId===court.id)?.documents||[]).map(d=>({url:d.url,text:d.title||''}));
+  row.documents=retainCourtOpinions(dedupe(docs),retained.filter(x=>isOfficial(x.url,court)&&isOpinionDoc(court,x))).map(x=>({url:x.url,title:x.text||null}));
   const suspicious=row.documents.filter(d=>/rulebook|rules|manual|handbook|guide|form|calendar|admission|fee schedule|procedure|policy|instructions|mediation/i.test((d.url||'')+' '+(d.title||'')));
-  if(row.documents.length===0||suspicious.length>0){failures++;row.notes.push(row.documents.length===0?'no opinion document discovered from official source':`non-opinion documents leaked=${suspicious.length}`);console.log(`FAIL opinion-only validation documents=${row.documents.length} suspicious=${suspicious.length}`);}
+  if(docs.length===0||suspicious.length>0){failures++;row.notes.push(docs.length===0?'no opinion document discovered from official source':`non-opinion documents leaked=${suspicious.length}`);console.log(`FAIL opinion-only validation documents=${row.documents.length} suspicious=${suspicious.length}`);}
   else console.log(`PASS official opinion documents=${row.documents.length}`);
   results.push(row);
 }

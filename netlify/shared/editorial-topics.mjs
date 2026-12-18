@@ -10,6 +10,12 @@ const MINISTRY_HEAD = /(?:外交部|国防部|國防部|教育部|财政部|財�
 export function hasChinaSeniorSubject(text) {
  return findChinaPeople(text).length > 0 || SENIOR_ROLES.test(text) || MINISTRY_HEAD.test(text) || /(?:中国|中國)(?:原|前任|现任|現任)?(?:国防|國防|外交|公安|财政|財政)?(?:部长|部長)/.test(text);
 }
+// Only a political subject and a political action in the headline can add a
+// second section. Names embedded in addresses and background are not subjects.
+export function domesticLocalStory(title) {
+  return /安置房|房屋面积|城中村改造|购物商圈|二手房网签|消费品零售额|城市活力|城市持续活力|城市建设|文旅推介|旅游推介|灯饰|冰雪旅游|雨雪冰冻|雪地胎/.test(title)
+    && !/中央政治局|中共中央|国务院|国家主席|习近平|全国人大|省委书记|部长|任免|落马|被查|被免职|受贿|出台新政/.test(title);
+}
 export function isChinaPolitical(row) {
   // An explicit editorial category is authoritative, including biographies
   // whose subject is absent from the current-office registry or event keywords.
@@ -22,8 +28,8 @@ export function isChinaPolitical(row) {
   // Foreign actors mentioning a generic minister must never establish China membership.
   const foreign = /美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|澳大利亞|法国|法國|德国|德國|以色列|特朗普|川普|拜登|奥巴马|歐巴馬|五角大楼|五角大樓|\bICE\b|\bDHS\b|\bCBP\b|\bFBI\b/i;
   if (foreign.test(text) && !findChinaPeople(title).length && !SENIOR_ROLES.test(title) && !/中国|中國|中共/.test(title)) return false;
-  if (!hasChinaSeniorSubject(text)) return false;
-  return POLITICAL_EVENTS.some(term => text.includes(term));
+  if (domesticLocalStory(title) || !hasChinaSeniorSubject(title)) return false;
+  return POLITICAL_EVENTS.some(term => title.includes(term));
 }
 export const XI_TERMS = ['习近平','習近平'];
 export const POLITICS_VIEWS = {
@@ -35,7 +41,8 @@ export function termFilter(terms) { return `(${terms.flatMap(term => [`title.ili
 export const POLITICS_FILTER = `(category_name.eq.中国政治,metadata->>china_politics_eligible.eq.true,and(or(${[...new Set([...POLITICS_TERMS,'中央办公厅','中央辦公廳','正部级','正部級'])].map(term => `title.ilike.*${term}*`).join(',')}),${POLITICAL_NOISE.map(term => `title.not.ilike.*${term}*`).join(',')}))`;
 export const XI_FILTER = termFilter(XI_TERMS);
 export const ICE_FILTER = '(topic_key.eq.ice,category_name.eq.ICE,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.ICE执法追踪,category_name.eq.ICE新闻,category_name.eq.驱逐快报)';
-export const ENFORCEMENT_FILTER = `(${ICE_FILTER.slice(1, -1)},category_name.eq.美国警情,category_name.eq.美国执法与警情,category_name.eq.ICE执法与警情)`;
+export const CRIME_FILTER = '(category_name.eq.美国警情,and(category_name.in.(ICE执法与警情,美国执法与警情,ICE与警情),or(primary_section.eq.us-crime,primary_section.eq.crime),or(topic_key.is.null,topic_key.neq.ice)))';
+export const ENFORCEMENT_FILTER = `(${ICE_FILTER.slice(1, -1)},category_name.eq.美国警情,category_name.eq.美国执法与警情,category_name.eq.ICE与警情,category_name.eq.ICE执法与警情)`;
 export function editorialTopics(row) {
   const text = `${row?.title || ''} ${row?.summary || row?.excerpt || ''}`;
   const topics = [];

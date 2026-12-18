@@ -58,7 +58,9 @@ test('collection filters retain privacy constraints, canonical pagination and or
   assert.match(html,/rel="canonical" href="https:\/\/trrb.net\/china-politics\?view=appointments&amp;page=2"/);
   assert.match(html,/href="\/hot-headlines\/existing"/);
   await collection(new Request('https://trrb.net/iceandpolice?view=crime'),context);
-  assert.equal(fetched.searchParams.get('category_name'),'eq.美国警情');
+  assert.match(fetched.searchParams.get('or'), /category_name.eq.美国警情/);
+  assert.match(fetched.searchParams.get('or'), /primary_section.eq.us-crime/);
+  assert.match(fetched.searchParams.get('or'), /topic_key.neq.ice/);
   await collection(new Request('https://trrb.net/iceandpolice?view=ice'),context);
   assert.doesNotMatch(fetched.searchParams.get('or'),/美国警情/);
   response = await collection(new Request('https://trrb.net/iceandpolice?view=bad'),context);
@@ -72,4 +74,12 @@ test('explicit China politics classification includes biographies without inferr
  assert.deepEqual(editorialTopics(row), ['china-politics']);
  assert.equal(JSON.stringify(row), before);
  assert.deepEqual(editorialTopics({...row,category_name:'文化'}), []);
+});
+
+test('local issues cannot become leadership news via a passing reference', () => {
+  for(const title of ['长沙黑石村安置房面积缩水 村民集体维权促纪委介入调查','江西南昌推动“打造六城”战略 激发城市持续活力','中国11月消费品零售额增长0.5%']){
+    assert.deepEqual(editorialTopics({title,category_name:'中国热门头条',summary:'省委书记在会议上要求调查'}),[]);
+  }
+  assert.deepEqual(editorialTopics({title:'长沙市委召开市民代表会议',summary:'省委书记出席会议'}),[]);
+  assert.deepEqual(editorialTopics({title:'省委书记因安置房项目受贿被查'}),['china-politics']);
 });

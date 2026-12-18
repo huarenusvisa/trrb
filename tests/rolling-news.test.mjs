@@ -103,3 +103,20 @@ for(const host of ['i2.chinanews.com.cn','i2.chinanews.com']){
  assert.equal(value[0],'https://'+host+'/photo.jpg');
 }
 console.log('China News original image domains accepted');
+
+const {deskConflict}=await import('../scripts/rolling-news.mjs');
+assert(deskConflict('regular',2,'江西南昌推动打造六城战略，激发城市持续活力'));
+assert(deskConflict('regular',2,'长沙黑石村安置房面积缩水，村民促纪委介入调查'));
+assert(!deskConflict('regular',2,'省委书记因安置房项目受贿被查'));
+assert(deskConflict('us',0,'哈尔滨中央大街灯饰亮灯','Ice sculptures attract visitors'));
+assert(deskConflict('us',0,'黄河以南将迎雨雪冰冻天气'));
+assert(deskConflict('us',0,'佛州选民虚报美国公民身份','HSI参与调查'));
+assert(!deskConflict('us',0,'美国ICE谴责暴力威胁联邦执法人员'));
+assert(!deskConflict('us',1,'美国国会通过新法案'));
+for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉盛跻身十大购物商圈','加州奥克兰两名八旬华人接连遇袭']){
+ assert(deskConflict('us',1,title));
+ assert(deskConflict('hot',6,title));
+}
+assert(!deskConflict('hot',6,'美国网红贵州行，省台制作宣传内容'));
+assert(deskConflict('us',1,'美国网红贵州行，省台制作宣传内容'));
+assert.notEqual(bucket('POLICE NOTICE'),0);

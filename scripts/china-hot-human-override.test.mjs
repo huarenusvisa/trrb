@@ -1,3 +1,6 @@
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const __dirname = import.meta.dirname;
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -64,5 +67,5 @@ test("public handlers select only the override key and strip it from responses",
 
 test("non-China-Hot public article queries do not request the override field", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "public-articles.js"), "utf8");
-  assert.match(source, /isChinaHotCategory\(category\) \? `,\$\{HUMAN_CATEGORY_OVERRIDE_SELECT\}` : ""/);
+  assert.match(source, /isChinaHotCategory\(category\) \? `,\$\{HUMAN_CATEGORY_OVERRIDE_SELECT\},\$\{REVIEW_SELECT\}` : ""/);
 });

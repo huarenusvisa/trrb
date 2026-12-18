@@ -9,7 +9,7 @@ const CATEGORY_ROUTES = {
   "中国热门头条": "/hot-headlines",
   "中国政治": "/china-politics",
   "ICE执法与警情": "/iceandpolice",
-  "美国时政": "/us-politics",
+  "美国时政": "/us-politics", "美国社会": "/us-society",
   "美国警情": "/us-crime",
   "中国官场": "/china-officialdom",
   "移民美国": "/immigration",
@@ -363,7 +363,7 @@ function hasRealImage(item) {
 }
 function normalizeCategory(value) {
   const category = String(value || "").trim();
-  if (["美国执法与警情", "ICE执法与警情", "美国警情", "ICE", "ICE执法动态", "ICE执法", "ICE执法追踪", "ICE新闻", "驱逐快报"].includes(category)) return "ICE执法与警情";
+  if (["美国执法与警情", "ICE与警情", "ICE执法与警情", "美国警情", "ICE", "ICE执法动态", "ICE执法", "ICE执法追踪", "ICE新闻", "驱逐快报"].includes(category)) return "ICE执法与警情";
   return category === "热门头条" ? "中国热门头条" : category;
 }
 window.TRRB_homeCategoryName = normalizeCategory;

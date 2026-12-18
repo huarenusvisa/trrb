@@ -7,7 +7,7 @@ const CHINA_SIGNALS = [
   "北京", "上海", "天津", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江", "安徽", "福建", "江西",
   "山东", "河南", "湖北", "湖南", "广东", "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海", "内蒙古", "广西",
   "西藏", "宁夏", "新疆", "广州", "深圳", "武汉", "成都", "西安", "杭州", "南京", "苏州", "郑州", "长沙", "合肥", "东莞", "宁波",
-  "济南", "青岛", "厦门", "福州", "南昌", "昆明", "贵阳", "海口", "乌鲁木齐", "哈尔滨", "长春", "沈阳", "大连",
+  "济南", "青岛", "厦门", "福州", "南昌", "昆明", "贵阳", "海口", "乌鲁木齐", "哈尔滨", "黄河以南", "黄河以北", "南方周末", "长春", "沈阳", "大连",
   "新华社", "人民日报", "环球时报", "央视", "抖音", "微博", "微信", "小红书", "B站", "哔哩哔哩", "知乎", "快手",
   "台湾", "台灣", "臺灣", "台海", "南海", "两岸", "兩岸", "东沙", "東沙", "解放军", "解放軍",
   "知到", "智慧树", "华为", "任正非", "Ren Zhengfei", "腾讯", "百度", "阿里巴巴", "京东", "拼多多", "小米", "比亚迪", "理想汽车", "理想智驾", "高考", "彩礼"
@@ -40,7 +40,9 @@ function isChinaHotHeadline(title, content = "") {
   if (!headline) return false;
 
   const firstIndex = (signals, text) => signals.reduce((best, signal) => {
-    const index = text.indexOf(normalize(signal));
+    const index = /^(ice|fbi|dhs)$/.test(signal)
+      ? text.search(new RegExp("\\b" + signal + "\\b","i"))
+      : text.indexOf(normalize(signal));
     return index >= 0 && (best < 0 || index < best) ? index : best;
   }, -1);
   const chinaHeadlineIndex = firstIndex(CHINA_SIGNALS, headline);
@@ -87,10 +89,13 @@ function hasHumanChinaHotOverride(row) {
 // Unreviewed/automatic records still go through the headline heuristic.
 function isChinaHotEligibleRow(row) {
   if (hasHumanChinaHotOverride(row)) return true;
+  if (isChinaHotCategory(row?.category_name) && row.section_review === 'hot-headlines' && row.review_title === row.title) return true;
   return isChinaHotHeadline(row?.title, `${row?.summary || ""} ${row?.content || ""}`);
 }
 
+const REVIEW_SELECT = "section_review:metadata->section_review_v1->>section,review_title:metadata->section_review_v1->>title";
 module.exports = {
+  REVIEW_SELECT,
   HUMAN_CATEGORY_OVERRIDE_SELECT,
   hasHumanChinaHotOverride,
   isChinaHotEligibleRow,

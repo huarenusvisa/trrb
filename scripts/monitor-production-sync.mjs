@@ -6,6 +6,7 @@
  */
 import {isWorkflowOnlyDifference} from './production-parity-policy.mjs';
 import {readFileSync} from 'node:fs';
+import {incidentTransition} from './incident-state.mjs';
 import {currentTopicChecks, hasTopicDocument} from './production-topic-policy.mjs';
 const SITE = 'https://trrb.net';
 const PROJECT = 'https://fwiznbpsqkfgkvyznebz.supabase.co';
@@ -105,16 +106,45 @@ async function verifyNews() {
   }
 }
 
-for (const [name,fn] of [['当前首页专题与配图',verifySite],['GitHub→Netlify',verifyDeployment],['数据库→首页新闻',verifyNews]]) {
+async function verifyNewsWorkers(){
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!key)throw Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+ const headers={apikey:key,Authorization:'Bearer '+key};
+ const flags=await request(PROJECT+'/rest/v1/automation_controls?select=control_key,enabled&control_key=in.(global,china_hot)',{headers});
+ if(!['global','china_hot'].every(k=>flags.some(r=>r.control_key===k&&r.enabled))){outcomes.push('中国采编已按现有开关暂停；不报告停机');return;}
+ const rows=await request(PROJECT+'/rest/v1/automation_logs?select=pipeline,failed,details,run_at&pipeline=in.(rolling-hot,rolling-regular,rolling-hot-collect,rolling-regular-collect)&order=run_at.desc&limit=80',{headers});
+ for(const pipeline of ['rolling-hot','rolling-regular','rolling-hot-collect','rolling-regular-collect']){
+  const row=rows.find(r=>r.pipeline===pipeline);
+  if(!row||NOW-Date.parse(row.run_at)>35*60000){failures.push(pipeline+'：超过35分钟没有完成回执');continue;}
+  if(row.failed>0)failures.push(pipeline+' 技术故障：'+[...new Set(row.details?.errors||[])].sort().join('；'));
+  else outcomes.push(pipeline+' 最近执行完成；预算递延及单篇编辑暂缓单列，不计技术失败');
+ }
+}
+
+async function deduplicateIncidents(){
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!key)throw Error('Missing incident state credentials');
+ const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
+ const pipeline='production-sync-alert-state';
+ const rows=await request(PROJECT+'/rest/v1/automation_logs?select=details&pipeline=eq.'+pipeline+'&order=run_at.desc&limit=1',{headers});
+ const result=incidentTransition(rows[0]?.details,failures);
+ if(result.changed){
+  const response=await fetch(PROJECT+'/rest/v1/automation_logs',{method:'POST',headers:{...headers,Prefer:'return=minimal'},signal:AbortSignal.timeout(16000),body:JSON.stringify({pipeline,fetched:0,processed:0,published:0,failed:0,drafted:0,duplicates:0,details:result.state,run_at:new Date().toISOString()})});
+  if(!response.ok)throw Error('Incident state write HTTP '+response.status);
+ }
+ return result;
+}
+
+for (const [name,fn] of [['当前首页专题与配图',verifySite],['GitHub→Netlify',verifyDeployment],['数据库→首页新闻',verifyNews],['自动采编运行',verifyNewsWorkers]]) {
  try {await fn()} catch(e) { failures.push(name+'检查失败：'+String(e.message||e));}
 }
 console.log('TRRB 同步检查 / '+new Date().toISOString());
 for(const x of outcomes) console.log('OK '+x);
 for(const f of failures) console.error('ALERT '+f);
-if(failures.length){
- console.error('检测到 '+failures.length+' 项问题；GitHub Actions将标记为失败并按账户通知偏好发送通知。');
- process.exitCode=1;
-} else {
- console.log('通过：没有发现超时部署、新闻不同步或当前首页专题异常。');
-}
+try{
+ const incident=await deduplicateIncidents();
+ if(incident.notify){console.error('新故障或故障范围改变：合并为一次报警。');process.exitCode=1;}
+ else if(failures.length)console.log('持续故障已合并：当前问题仍记录在本次日志，不重复发送失败通知。');
+ else console.log(incident.recovered?'已恢复：关闭此前合并故障。':'通过：无部署、新闻同步或采编运行异常。');
+}catch(e){console.error('报警状态读写失败：'+e.message);process.exitCode=1;}
 

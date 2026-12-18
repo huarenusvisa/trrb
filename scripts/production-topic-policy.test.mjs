@@ -57,19 +57,33 @@ function runFixture(mode) {
     const sha='a'.repeat(40);
     const ids=['china-hot','china-politics'];
     const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
-    globalThis.fetch=async(input)=>{
+    let incidentState;
+    globalThis.fetch=async(input,options={})=>{
       const u=new URL(input);calls.push(u.pathname);
-      if(u.hostname==='api.github.com' && u.pathname.endsWith('/commits/main')) return json({sha:mode==='drift'?'b'.repeat(40):sha,commit:{committer:{date:new Date(Date.now()-3600000).toISOString()}}});
+      if(u.hostname==='api.github.com' && u.pathname.endsWith('/commits/main')) return json({sha:['drift','repeat-drift','state-write-fail'].includes(mode)?'b'.repeat(40):sha,commit:{committer:{date:new Date(Date.now()-3600000).toISOString()}}});
       if(u.hostname==='api.github.com' && u.pathname.includes('/compare/')) return json({status:'ahead',merge_base_commit:{sha},files:[{filename:'index.html'}]});
       if(u.pathname==='/deploy-version.txt') return new Response(sha);
       if(u.pathname==='/') return new Response(mode==='missing-card'?home.replace(/<a[^>]*class="topic-focus-card[^>]*>[\\s\\S]*?<\\/a>/,''):home);
       if(paths.includes(u.pathname)) return new Response('<h1>Topic</h1><link rel="canonical" href="https://trrb.net'+(mode==='bad-topic'&&u.pathname===paths[0]?'/':u.pathname)+'">');
       if(u.pathname==='/.netlify/functions/public-home-bundle') return json({mode:'homepage',articles:(mode==='news-lag'?[]:ids).map(id=>({id}))});
+      if(u.pathname==='/rest/v1/automation_controls')return json([{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true}]);
+      if(u.pathname==='/rest/v1/automation_logs'){
+        if(options.method==='POST'){
+          if(mode==='state-write-fail')return new Response('unavailable',{status:503});
+          incidentState=JSON.parse(options.body).details;return new Response(null,{status:201});
+        }
+        if(u.searchParams.get('pipeline')==='eq.production-sync-alert-state')return json(incidentState?[{details:incidentState}]:[]);
+        return json(['rolling-hot','rolling-regular','rolling-hot-collect','rolling-regular-collect'].map(pipeline=>({pipeline,failed:mode==='worker-error'&&pipeline==='rolling-hot'?1:0,details:{errors:['HTTP 401 api.openai.com']},run_at:new Date(Date.now()-(mode==='stale-worker'?40:1)*60000).toISOString()})));
+      }
       if(u.pathname==='/rest/v1/articles') return json([{id:u.searchParams.get('category_name')==='eq.中国热门头条'?ids[0]:ids[1],title:'已核新闻',published_at:new Date(Date.now()-3600000).toISOString()}]);
       if(images.includes(u.href)) return new Response('image',{headers:{'Content-Type':mode==='bad-image'?'text/html':'image/webp'}});
       throw new Error('Unexpected request '+u.href);
     };
     await import(${JSON.stringify(new URL('./monitor-production-sync.mjs',import.meta.url).href)});
+    if(mode==='repeat-drift'){
+      console.log('FIRST_EXIT '+process.exitCode);process.exitCode=0;
+      await import(${JSON.stringify(new URL('./monitor-production-sync.mjs?repeat',import.meta.url).href)});
+    }
     console.log('REQUESTS '+JSON.stringify(calls));
   `;
   return spawnSync(process.execPath,['--input-type=module','-e',fixture],{
@@ -95,4 +109,12 @@ test('real monitor keeps deployment, news, active-topic and image failures actio
     assert.match(result.stdout,/GitHub=/,mode+': deployment check must still run');
     assert.match(result.stdout,/中国热门头条: 最新检查/,mode+': news check must still run');
   }
+});
+
+test('real monitor deduplicates persistent failures and does not suppress new worker failures',()=>{
+ const repeat=runFixture('repeat-drift');assert.equal(repeat.status,0,repeat.stdout+repeat.stderr);
+ assert.match(repeat.stdout,/FIRST_EXIT 1/);assert.match(repeat.stdout,/持续故障已合并/);
+ for(const mode of ['worker-error','stale-worker','state-write-fail']){
+  const result=runFixture(mode);assert.equal(result.status,1,result.stdout+result.stderr);
+ }
 });

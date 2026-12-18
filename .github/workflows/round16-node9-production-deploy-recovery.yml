@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: 锁定最新 main
         shell: bash
@@ -90,32 +90,18 @@ jobs:
             already_accepted=false
             echo "Forced redeploy requested for production configuration refresh."
           fi
-          legal_ready=$(node <<'NODE'
-          const db=require('./data/legal/unified-legal-authorities-latest.json');
-          const ai=require('./data/legal/legal-ai-analysis-latest.json');
-          const dbCount=Array.isArray(db.records)?db.records.length:0;
-          const aiCount=Array.isArray(ai.analyses)?ai.analyses.length:0;
-          const ready=Boolean(db.datasetVersion)
-            && String(db.datasetVersion)===String(ai.datasetVersion||'')
-            && Number(db.count)===dbCount
-            && Number(ai.count)===aiCount
-            && dbCount===aiCount;
-          process.stdout.write(ready?'true':'false');
-          NODE
-          )
-          skip_deploy=$already_accepted
-          if [ "$legal_ready" != "true" ] && [ "${{ inputs.force_redeploy }}" != "true" ]; then
-            skip_deploy=true
-            echo 'Legal DB and AI are in an expected intermediate state; the synchronized legal bridge will dispatch the single production deployment.'
-          fi
-          echo "SKIP_DEPLOY=$skip_deploy" >> "$GITHUB_ENV"
-          echo "already_accepted=$already_accepted legal_ready=$legal_ready skip_deploy=$skip_deploy"
+          # The legal build selects a complete current generation or the last
+          # accepted pair. Pending legal work must not block independent fixes.
+          echo "SKIP_DEPLOY=$already_accepted" >> "$GITHUB_ENV"
+          echo "already_accepted=$already_accepted"
 
       - name: 验证固定网址、发布快照和全量台账
         if: env.SKIP_DEPLOY != 'true'
         run: |
           node --experimental-strip-types --test scripts/editorial-taxonomy.test.mjs scripts/article-share-links.test.mjs scripts/seo-discovery.test.mjs scripts/publication-inventory.test.mjs scripts/article-indexability.test.mjs scripts/article-crawl-links.test.mjs scripts/sitemap-article-reader.test.mjs
           node scripts/asylumjudge-global-nationality-background.test.mjs
+          node --test scripts/news-title.test.mjs scripts/admin-article-length.test.mjs scripts/prepare-legal-release.test.mjs scripts/incident-state.test.mjs
+          node tests/rolling-news.test.mjs
 
       - name: 标记生产验收开始
         if: env.SKIP_DEPLOY != 'true'
@@ -318,6 +304,10 @@ jobs:
           done
           echo 'Current production SHA acceptance timed out.'
           exit 1
+
+      - name: Verify deployed editorial policy and admin title version
+        if: env.SKIP_DEPLOY != 'true'
+        run: node scripts/verify-title-standard-live.mjs
 
       - name: 验收新闻封面文件在正式网站可访问
         if: env.SKIP_DEPLOY != 'true'

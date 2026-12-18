@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-18T04:12:46.445Z",
+  "generatedAt": "2026-12-18T04:17:54.660Z",
   "datasetVersion": "6a813b6b415cc84d0b1618e15778018e8073c3220fa36181422042cc13cfb59e",
-  "candidates": 68,
-  "generated": 68,
+  "candidates": 0,
+  "generated": 0,
   "fallbacks": 0,
   "sourceFailures": 0,
   "modelFailures": 0,
@@ -25,7 +25,7 @@
     {
       "ok": true,
       "label": "AI analysis has records to process or preserve",
-      "detail": "newOrChanged=68; preserved=1027; model=gpt-6.2-sol; currentFingerprintsSeeded=0; historicalUnchangedReused=0"
+      "detail": "newOrChanged=0; preserved=1095; model=gpt-6.2-sol; currentFingerprintsSeeded=0; historicalUnchangedReused=0"
     },
     {
       "ok": true,
@@ -35,7 +35,7 @@
     {
       "ok": true,
       "label": "Chinese legal analyses generated/preserved",
-      "detail": "analyses=1095; generated=68"
+      "detail": "analyses=1095; generated=0"
     },
     {
       "ok": true,
@@ -70,7 +70,7 @@
     {
       "ok": true,
       "label": "official-source extraction reliability acceptable",
-      "detail": "sourceFailures=0/68; groundedFallbacks=0"
+      "detail": "sourceFailures=0/0; groundedFallbacks=0"
     }
   ],
   "failures": 0

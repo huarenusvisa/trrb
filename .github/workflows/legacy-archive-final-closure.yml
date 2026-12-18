@@ -1,18 +1,13 @@
 name: 旧归档最终闭环恢复
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "config/legacy-archive-final-closure-20260829.json"
-      - "supabase/migrations/20260901115000_human_approved_legacy_category_override.sql"
-      - "scripts/human-approved-category-override.test.mjs"
-      - "netlify/functions/admin-articles.js"
-      - "scripts/admin-publisher-v2.test.mjs"
-      - "supabase/migrations/20260901124500_legacy_important_news_to_china_hot.sql"
-      - "scripts/legacy-important-news-to-china-hot.test.mjs"
-      - "supabase/migrations/20260901133000_remaining_legacy_to_china_hot.sql"
-      - "scripts/remaining-legacy-to-china-hot.test.mjs"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Explicitly run the historical archive restoration'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +18,7 @@ concurrency:
 
 jobs:
   restore-safe-content:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

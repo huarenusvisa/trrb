@@ -64,8 +64,13 @@ jobs:
           VERSION=$(node -p "require('./data/legal/unified-legal-authorities-latest.json').datasetVersion")
           COUNT=$(node -p "require('./data/legal/unified-legal-authorities-latest.json').count")
           echo "ROUND16 NODE2 DATABASE PASS: version=$VERSION records=$COUNT"
-          AI_VERSION=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').datasetVersion")
-          if [ "$VERSION" != "$AI_VERSION" ]; then
+          if ! node --input-type=module <<'NODE'
+          import {completeLegalRelease} from './scripts/prepare-legal-release.mjs';
+          import {readFileSync} from 'node:fs';
+          const read=p=>JSON.parse(readFileSync(p));
+          process.exit(completeLegalRelease(read('data/legal/unified-legal-authorities-latest.json'),read('data/legal/legal-ai-analysis-latest.json'))?0:1);
+          NODE
+          then
             gh workflow run round16-node3-ai-incremental-grounding.yml --ref main
           else
             echo 'Existing legal analysis already uses this data version.'

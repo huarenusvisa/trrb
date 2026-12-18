@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - 'data/legal/unified-legal-authorities-latest.json'
+      - 'scripts/round15-node7-ai-legal-analysis.mjs'
+      - 'scripts/legal-analysis-runtime.mjs'
+      - '.github/workflows/round16-node3-ai-incremental-grounding.yml'
 
 permissions:
   contents: write
@@ -22,7 +25,7 @@ jobs:
     timeout-minutes: 60
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+      OPENAI_LEGAL_MODEL: gpt-6-luna
       ROUND15_AI_BATCH: '300'
     steps:
       - uses: actions/checkout@v4
@@ -32,12 +35,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 验证法律解析完整性与旧资料保留
+        run: node --test scripts/legal-analysis-runtime.test.mjs scripts/prepare-legal-release.test.mjs scripts/round16-legal-source-isolation.test.mjs
       - name: 安装官方PDF文本解析工具
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: 检查AI密钥
         run: test -n "$OPENAI_API_KEY" || { echo '缺少OPENAI_API_KEY'; exit 1; }
       - name: 对统一法律数据库执行增量中文解析
-        run: node scripts/round15-node7-ai-legal-analysis.mjs
+        run: |
+          set -euo pipefail
+          for batch in $(seq 1 10); do
+            BEFORE=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').count")
+            node scripts/round15-node7-ai-legal-analysis.mjs
+            if node --input-type=module <<'NODE'
+          import {completeLegalRelease} from './scripts/prepare-legal-release.mjs';
+          import {readFileSync} from 'node:fs';
+          const read=p=>JSON.parse(readFileSync(p));
+          process.exit(completeLegalRelease(read('data/legal/unified-legal-authorities-latest.json'),read('data/legal/legal-ai-analysis-latest.json'))?0:1);
+          NODE
+            then break; fi
+            AFTER=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').count")
+            if [ "$AFTER" -le "$BEFORE" ]; then echo 'Legal analysis made no progress'; exit 1; fi
+          done
+          node scripts/round17-node6-ai-coverage-grounding-audit.mjs
       - name: 验收事实约束与增量一致性
         run: node scripts/round16-node3-ai-incremental-grounding-audit.mjs
       - name: Preserve only a complete fingerprint-verified legal release
@@ -46,7 +66,8 @@ jobs:
           import {completeLegalRelease,prepareLegalRelease} from './scripts/prepare-legal-release.mjs';
           import {readFileSync} from 'node:fs';
           const read=p=>JSON.parse(readFileSync(p));
-          if(completeLegalRelease(read('data/legal/unified-legal-authorities-latest.json'),read('data/legal/legal-ai-analysis-latest.json')))prepareLegalRelease({checkpoint:true});
+          if(!completeLegalRelease(read('data/legal/unified-legal-authorities-latest.json'),read('data/legal/legal-ai-analysis-latest.json')))throw Error('Incomplete legal generation');
+          prepareLegalRelease({checkpoint:true});
           NODE
       - name: 有变化时提交AI解析和验收报告
         run: |
@@ -55,7 +76,7 @@ jobs:
           if git diff --quiet -- data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz; then
             echo 'No AI legal analysis changes to commit.'
           else
-            git add data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz round16-node3-ai-incremental-grounding-audit.json
+            git add data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz round16-node3-ai-incremental-grounding-audit.json round15-node7-ai-legal-analysis-audit.json round17-node6-ai-coverage-audit.json
             git commit -m 'Round 16 node3: sync grounded incremental Chinese legal analyses'
             git pull --rebase origin main
             git push origin HEAD:main
@@ -67,9 +88,13 @@ jobs:
           EXPECTED=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').datasetVersion")
           if node --input-type=module - "$EXPECTED" <<'NODE'
           const expected = process.argv[2];
+          const {completeLegalRelease}=await import('./scripts/prepare-legal-release.mjs');
+          const {readFileSync}=await import('node:fs');
+          const local=JSON.parse(readFileSync('data/legal/unified-legal-authorities-latest.json'));
           try {
             const r = await fetch('https://trrb.net/data/legal/legal-ai-analysis-latest.json', { signal: AbortSignal.timeout(10000), headers: {'cache-control':'no-cache'} });
-            process.exitCode = r.ok && (await r.json()).datasetVersion === expected ? 0 : 1;
+            const ai=r.ok?await r.json():null;
+            process.exitCode=ai?.datasetVersion===expected&&completeLegalRelease(local,ai)?0:1;
           } catch { process.exitCode = 1; }
           NODE
           then
@@ -81,8 +106,11 @@ jobs:
         run: |
           EXPECTED=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').datasetVersion")
           COUNT=$(node -p "require('./data/legal/legal-ai-analysis-latest.json').count")
-          node - "$EXPECTED" "$COUNT" <<'NODE'
+          node --input-type=module - "$EXPECTED" "$COUNT" <<'NODE'
           const expected=process.argv[2]; const count=Number(process.argv[3]);
+          const {completeLegalRelease}=await import('./scripts/prepare-legal-release.mjs');
+          const {readFileSync}=await import('node:fs');
+          const local=JSON.parse(readFileSync('data/legal/unified-legal-authorities-latest.json'));
           const url='https://trrb.net/data/legal/legal-ai-analysis-latest.json';
           let last='';
           // The single production gate can legitimately take more than five minutes
@@ -91,7 +119,7 @@ jobs:
             try{
               const r=await fetch(`${url}?round16node3=${Date.now()}`,{headers:{'cache-control':'no-cache'}});
               last=`HTTP ${r.status}`;
-              if(r.ok){const d=await r.json();last=`version=${d.datasetVersion} count=${d.count}`;if(d.datasetVersion===expected&&Number(d.count)===count){console.log(`PASS production AI legal analysis synchronized — ${last}`);console.log('ROUND16 NODE3 PRODUCTION PASS');process.exit(0)}}
+              if(r.ok){const d=await r.json();last=`version=${d.datasetVersion} count=${d.count}`;if(d.datasetVersion===expected&&Number(d.count)===count&&completeLegalRelease(local,d)){console.log(`PASS production AI legal analysis synchronized — ${last}`);console.log('ROUND16 NODE3 PRODUCTION PASS');process.exit(0)}}
             }catch(e){last=e.message}
             console.log(`Production not synchronized yet (${i+1}/40): ${last}`);await new Promise(r=>setTimeout(r,15000));
           }

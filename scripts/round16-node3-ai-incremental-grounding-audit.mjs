@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import {completeLegalRelease} from './prepare-legal-release.mjs';
 
 const checks=[]; let failures=0;
 function check(ok,label,detail=''){checks.push({ok:Boolean(ok),label,detail});if(!ok)failures++;console.log(`${ok?'PASS':'FAIL'} ${label}${detail?` — ${detail}`:''}`)}
@@ -19,6 +20,8 @@ const currentVersionAnalyses=analyses.filter(a=>a.datasetVersion===db.datasetVer
 
 check(ai.datasetVersion===db.datasetVersion,'AI dataset pointer synchronized to unified database',`ai=${ai.datasetVersion}; db=${db.datasetVersion}`);
 check(ai.count===analyses.length,'AI count metadata matches analyses',`metadata=${ai.count}; analyses=${analyses.length}`);
+check(completeLegalRelease(db,ai),'complete N/N fingerprint-bound legal generation'
+,`records=${records.size}; analyses=${analyses.length}`);
 check(analyses.length>0,'incremental AI analysis corpus is non-empty',`analyses=${analyses.length}`);
 check(orphan.length===0,'all AI analyses map to current legal records',`orphans=${orphan.length}`);
 check(urlMismatch.length===0,'official source URLs remain bound to source records',`mismatches=${urlMismatch.length}`);

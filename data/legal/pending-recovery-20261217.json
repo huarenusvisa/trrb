@@ -1,0 +1,375 @@
+{
+  "pendingAtStart": 72,
+  "officialTextAnalyses": 68,
+  "invalidLinkDuplicates": 4,
+  "records": [
+    {
+      "recordId": "e4022c24cb2aa11352821a04",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-16/C:26-1674:J:PerCuriam:aut:T:npDp:N:3659330:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "17f8a885f42aef85b8bd7c08",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-14/C:25-3089:J:Scudder:aut:T:fnOp:N:3657222:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "b15982998d0d39c12ac07b5b",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-14/C:24-3288:J:PerCuriam:aut:T:npDp:N:3657000:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "175d1c31b422c141d105a2e5",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-14/C:25-2595:J:Kolar:aut:T:fnOp:N:3657031:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "9a04b46b2337d90c6818805b",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-15/C:25-2510:J:PerCuriam:aut:T:npDp:N:3658317:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "94fe123b049c46be1f1062f5",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-16/C:25-2222:J:St__Eve:aut:T:fnOp:N:3658692:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "e3536d76d72f4d57661798f8",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-10/C:26-1628:J:St__Eve:aut:T:fnOp:N:3655595:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "da6efaa5560d67e5b03fd9bf",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-15/C:26-2666:J:PerCuriam:aut:T:npDp:N:3658003:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "47f63d2e2dabd4d50b9a044e",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-16/C:26-1902:J:PerCuriam:aut:T:npDp:N:3659353:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "cfdaedeb8605270b97134f45",
+      "officialUrl": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D12-10/C:25-2233:J:PerCuriam:aut:T:npDp:N:3655583:S:0",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "8cd3ebb2d5558512cab29ed9",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/261409U.pdf",
+      "action": "merged-invalid-link-duplicate",
+      "canonicalRecordId": "7bea9c223b4681b3f4774db7",
+      "canonicalOfficialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/261409U.pdf"
+    },
+    {
+      "recordId": "20ba4b587783f420e167724c",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/251981U.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "9ad057848c03f47a1e5f70e2",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/253012P.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "3e5def09b7d5e77bb95190e9",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/253012P.pdf",
+      "action": "merged-invalid-link-duplicate",
+      "canonicalRecordId": "9ad057848c03f47a1e5f70e2",
+      "canonicalOfficialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/253012P.pdf"
+    },
+    {
+      "recordId": "e5b152825ecf99231ca3cb46",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/251981U.pdf",
+      "action": "merged-invalid-link-duplicate",
+      "canonicalRecordId": "20ba4b587783f420e167724c",
+      "canonicalOfficialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/251981U.pdf"
+    },
+    {
+      "recordId": "ee55b7b670251d0dd5f1f5da",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/262943P.pdf",
+      "action": "merged-invalid-link-duplicate",
+      "canonicalRecordId": "1300d0c5ca531dbffee0a180",
+      "canonicalOfficialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/262943P.pdf"
+    },
+    {
+      "recordId": "7bea9c223b4681b3f4774db7",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/261409U.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "1300d0c5ca531dbffee0a180",
+      "officialUrl": "https://ecf.ca8.uscourts.gov/opndir/26/12/262943P.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "18dd21f03d4fcd0e302c011d",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/09/24-6376.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "5901bec207a1606662810255",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/24/24-2918.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "e38b64df65c333817acc70db",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/24/25-761.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "7704d5dce7344b800abf3091",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/01/24-2350.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "c3d067dd8fb8dbecbbc8d996",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/09/25-1922.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "00a05ea17fe8d58ffe122c01",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/30/23-2946.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "c0b61cf35beaf98794e580d6",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/08/24-565.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "c679c7a9c950306bd5332be6",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/08/25-5724.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "16a0caece761d2fcb7f2a7d4",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/10/24-3126.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "65b2f1f68e4fb1d49f34a3be",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/08/26-187.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "868768ff9ddce503d3cb7012",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/25/26-7372.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "9a0ccb2f78eca7b62734d15a",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/25/23-15491.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "bcf40378dd6a166b9bd0e359",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/11/25-437.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "619c5ed5ca5a8ddaf537fac0",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/01/26-6623.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "dcda3fcfd8c5ede550b0773f",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/11/25-2520.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "63fb389ae66c3dbe18c71b83",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/25/26-6307.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "1622dccfbe64d404541aa80b",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/11/25-273.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "44682aedea2b020f12e757bb",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/30/25-3767.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "8cf4bb4ec6198565cd11a464",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/08/24-1882.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "70076b60472beb55596264f3",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/11/24-5566.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "b1ca775fb74d4749dfa9f915",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/25/26-7369.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "01b0b9a67560c1663315ead2",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/24/25-2302.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "174c4c8a75cf44a788dd08df",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/30/25-432.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "21c32c434bad8920df450038",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/09/25-1160.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "5ff3cd60ea27553d1021ca12",
+      "officialUrl": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/11/24/25-2105.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "1ffb789224e29f60dcde9d84",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/11/25-5314.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "727b84037ae79b6348b0113a",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/25-1060.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "3909c54e03f5f23700ab2f34",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/09/25-7130-2195382.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "d180abd14b0cd0af778eeb3b",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/26-1027-2207930.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "0acb393d00a533380d8547ae",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/25-5209-2199126.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "64b3c4982d1e07318383d474",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/09/24-3161-2194974.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "8f29d98e4b93986c1a82bc4b",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/11/25-7152-2204313.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "a49cd18834e54d967bf6e1e8",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/26-5070-2207937.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "86aa6889b7f7d13d3f4df462",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/23-3233-2197329.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "17a65db4a4fc30d5ee9ab95a",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/24-1345PLACEHOLDER.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "ed8c097e78dc7b2fb9ee99e1",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/11/25-5257-2204306.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "827ae39136fe58347b00506b",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/09/25-5456-2194979.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "a1de2e09e178cbda4899a835",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/24-5231-2199837.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "7cf0a1b6f19ec35aa85b3dc1",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/11/25-5175-2203682.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "47015a6d0280d57d8788d3ee",
+      "officialUrl": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/25-5157-2208419.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "1eb27ba177059587de70186c",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-1311.OPINION.12-14-2026_2799883.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "577aff5f8009b43dac632b07",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-1729.OPINION.12-14-2026_2799891.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "a6514a2ff5e25adb4e09c155",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1122.OPINION.12-17-2026_2802018.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "752d56a52f4a00b220feafdd",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1166.OPINION.12-17-2026_2802035.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "63b14285355c1cec7f4e9980",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-1388.OPINION.12-14-2026_2799906.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "70154dacad88274e254ed73b",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/24-2350.OPINION.12-17-2026_2802051.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "9a6c48127b0c827ce912a828",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1674.OPINION.12-14-2026_2799860.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "913dd3428e54d72fa2ae07a2",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1155.OPINION.12-14-2026_2799846.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "7f0ded89546884c372fe77bf",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-1288.OPINION.12-15-2026_2800672.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "fdf224154cbf9fbaba790a4e",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-2067.OPINION.12-16-2026_2801331.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "a70499a5d85dcfd10551e9a1",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1334.OPINION.12-15-2026_2800712.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "16ad8edfb544b497eff0796c",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1342.OPINION.12-14-2026_2799938.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "7f15ee7d36022f6cdac7e19c",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/25-1129.OPINION.12-14-2026_2800005.pdf",
+      "action": "official-text-analysis"
+    },
+    {
+      "recordId": "9d21234c466b921e02788a8e",
+      "officialUrl": "https://www.cafc.uscourts.gov/opinions-orders/26-1464.OPINION.12-15-2026_2800722.pdf",
+      "action": "official-text-analysis"
+    }
+  ]
+}

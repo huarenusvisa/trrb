@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name 'TRRB Round16 Legal AI Bot'
           git config user.email 'actions@users.noreply.github.com'
-          if git diff --quiet -- data/legal/legal-ai-analysis-latest.json; then
+          if git diff --quiet -- data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz; then
             echo 'No AI legal analysis changes to commit.'
           else
             git add data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz round16-node3-ai-incremental-grounding-audit.json

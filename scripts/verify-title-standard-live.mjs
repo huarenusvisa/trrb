@@ -19,4 +19,5 @@ for(const [title,valid] of cases){
 }
 const admin=await fetch(new URL('/.netlify/functions/admin-articles',origin),{method:'OPTIONS',signal:AbortSignal.timeout(20000)});
 assert.equal(admin.status,204);assert.equal(admin.headers.get('x-editorial-standard'),standard.VERSION);
+assert.equal(admin.headers.get('x-editorial-ai-configured'),'true');
 console.log('LIVE_ADMIN_TITLE_STANDARD '+standard.VERSION);

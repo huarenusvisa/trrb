@@ -57,7 +57,8 @@ function json(statusCode, body) {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store, no-cache, must-revalidate",
       "X-Content-Type-Options": "nosniff",
-      "X-Editorial-Standard": writingStandard.VERSION
+      "X-Editorial-Standard": writingStandard.VERSION,
+      "X-Editorial-AI-Configured": process.env.OPENAI_API_KEY ? "true" : "false"
     },
     body: JSON.stringify(body)
   };

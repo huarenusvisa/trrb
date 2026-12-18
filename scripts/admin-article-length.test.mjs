@@ -14,7 +14,7 @@ function publisher({ authorized = true, existing = [], readError } = {}) {
   const actor = { user: { id: "10000000-0000-4000-8000-000000000001", email: "editor@example.test" }, admin: {} };
   const exports = {};
   vm.runInNewContext(code, {
-    exports, URL,
+    exports, URL, process:{env:{}},
     console: { error(_message, details) { logs.push(details); } },
     require(path) {
       if (path !== "./_shared/supabase-admin") return require(path);

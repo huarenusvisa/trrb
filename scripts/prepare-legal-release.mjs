@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -29,6 +29,7 @@ export function prepareLegalRelease({checkpoint=false}={}){
  if(checkpoint){
   if(!completeLegalRelease(db,ai))throw Error('Cannot checkpoint an incomplete legal generation');
   const bytes=Buffer.from(JSON.stringify({database:db,analysis:ai}));
+  if(existsSync(snapshot)&&JSON.parse(readFileSync(snapshot)).sha256===digest(bytes))return;
   writeFileSync(snapshot+'.gz',gzipSync(bytes,{mtime:0}));
   writeFileSync(snapshot,JSON.stringify({schemaVersion:1,sourceSha:process.env.GITHUB_SHA||process.env.COMMIT_REF||'',datasetVersion:db.datasetVersion,count:db.count,sha256:digest(bytes)},null,2)+'\n');
   return;

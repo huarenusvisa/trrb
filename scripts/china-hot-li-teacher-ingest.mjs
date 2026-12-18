@@ -963,6 +963,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
   const response = await structuredModel({
       model: OPENAI_MODEL, store: false, max_output_tokens: dailyDeep ? 18000 : 12000,
       instructions: [
+        writingStandard.TITLE_INSTRUCTIONS,
         dailyDeep ? DEEP_RESEARCH_INSTRUCTIONS.replace("降为普通稿/短讯", "停止本次深度成稿并补选其他题目") : DEEP_RESEARCH_INSTRUCTIONS,
         ATTRIBUTED_REPORT_INSTRUCTIONS,
         (qualified.route==="china" ? CHINA_NATURAL_SOURCE_INSTRUCTIONS : "") + CHINA_READABLE_REPORT_INSTRUCTIONS,
@@ -983,7 +984,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
         "随附的视频素材仅为静态缩略图。除非原文明确写出，否则不得写爆炸声、对话、连续动作、持续时间、多次发生或拍摄前后的过程。",
         "场景描述使用可核对的名词、颜色、数量、位置和可见动作，不写“环境整洁”“设施完善”“氛围紧张”等评价性形容。",
         "标题保留原文已提供的地点、机构或人物；社会与校园事件可以用学生、学校、工作单位等真实主体。原文未交代地名时不得补造中国或具体地点来满足分类。",
-        "标题简洁概括新闻事实，不设字数门槛，不得复制整段原文，不得以日期开头。摘要、标题和正文不得三段重复。",
+        "标题按统一可读性要求简洁概括新闻事实，不得复制整段原文，不得以日期开头。摘要、标题和正文不得三段重复。",
         "正文按意思分段，用一个空行分开。短讯至少两段，标准稿至少三段，深度稿至少六段；每段写清一件事，句号按意思使用，不强行限制句数，也不要用逗号把几层意思挤在一个句子里。",
         qualified.route==="china" ? "原帖没有正式表态时不要编一个；通过一句自然导语或图片说明把材料所示与分析分开，不要求有固定出处句。只有真实媒体报道才能写据某媒体报道；禁止虚构媒体、内部人员、知情人士或爆料渠道。" : "对未核实说法准确注明来自发帖者、截图、目击者或公开通报；不要反复写“尚待核实”。只有真实媒体报道才能写据某媒体报道；仅原报道确实援引匿名人士时才可写据该媒体援引知情人士称。普通账号只能写某账号发文称，禁止虚构媒体、内部人员、知情人士或爆料渠道。",
         "必须检查是否为旧闻。只有原文或图片明确显示过去日期、周年、回顾、旧视频、旧照片或旧事件重新传播时，appears_old_news才为true，并在old_news_reason写明证据；不得凭模型记忆判断。",

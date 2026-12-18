@@ -106,3 +106,43 @@ test('后台不返回重复、超长或不完整的标题组，最多请求两�
   await assert.rejects(suggestTitles({content:body}),/三个合格/);
   assert.equal(requests.length,2);
 });
+
+import {validate} from './rolling-news.mjs';
+
+const dense = [
+  "界立建称杭州访民李青在美庇护申请被拒，仍被羁押在宾州",
+  "ICE在加州图斯汀庇护办公室外带走一名男子，两起同址拘捕案已有释放令",
+  "众院415票、参院98票推翻特朗普否决，爱泼斯坦档案新法生效",
+  "三份庇护陈述都写妻子交了8000元，重读第六巡回法院2016年王案判决",
+  "丈夫称住院不能外出，妻子说他次日来探望，第九巡回法院驳回林家庇护复审请求",
+  "ICE拟把冈比亚六孩母亲送往加纳，联邦法官叫停遣返、维持羁押"
+];
+const clear = [
+  "界立建称杭州访民李青在美申请庇护被拒，仍被关在宾州",
+  "男子走出加州图斯汀庇护办公室后被ICE逮捕",
+  "美国国会推翻特朗普的否决，要求公开更多爱泼斯坦案档案",
+  "三份庇护申请写得太像，美国法官重审后拒绝王先生的申请",
+  "夫妻证词相互矛盾，林家四口在美国申请庇护被拒",
+  "美国法官叫停遣返，六个孩子的母亲仍被关在拘留中心"
+];
+
+test('六组真实标题经后台、滚动两条线和发布检查得到一致结果', () => {
+  for (const title of dense) {
+    assert.ok(standard.generatedTitleErrors(title, title).length, title);
+    assert.throws(() => standard.assertPublishTitle(title), /标题/);
+    for (const hot of [true,false]) {
+      assert.throws(() => validate({title,level:2,en:'News',summary:'摘要',body:'正文'},hot), /标题/);
+    }
+  }
+  for (const title of [...clear, '市政府拨款1,200,000美元修建学校','纽约州公布调查结果，报告说明学校如何处理入学投诉']) {
+    assert.deepEqual(standard.titleStyleErrors(title), [], title);
+    assert.equal(standard.assertPublishTitle(title),true);
+  }
+});
+
+test('后台遇到难读标题会重拟，第二次仍不合格就停止', async t => {
+  const requests = mockAI(t,[{...options,title_1:dense[0]},{...options,title_2:dense[5]}]);
+  await assert.rejects(suggestTitles({content:body}),/三个合格/);
+  assert.equal(requests.length,2);
+  for (const request of requests) assert.match(request.instructions,/谁做了什么、结果怎样/);
+});

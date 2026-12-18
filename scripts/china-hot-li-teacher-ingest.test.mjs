@@ -207,12 +207,12 @@ test("视频原帖使用预览缩略图作为发布封面", () => {
 
 test("已发布的X中国热门头条生成CHRT原生入站记录", () => {
   const qualified = qualifyTweet(chinaTweet);
-  const article = buildPublishedArticle(chinaTweet, qualified, { title: "重庆维权人士被拘留，相关地点仍待核实", summary: "重庆一名维权人士被拘留，公开材料暂未提供更多细节。", content: qualityBody, editorial_review, seo_keywords: "重庆,维权,拘留", target: targetLength(qualified.text) }, "2026-08-23T09:00:00.000Z");
+  const article = buildPublishedArticle(chinaTweet, qualified, { title: "网帖称重庆维权人士被拘留，地点尚不清楚", summary: "重庆一名维权人士被拘留，公开材料暂未提供更多细节。", content: qualityBody, editorial_review, seo_keywords: "重庆,维权,拘留", target: targetLength(qualified.text) }, "2026-08-23T09:00:00.000Z");
   const record = buildChrtRecord(article);
   assert.equal(record.sourcePlatform, "x");
   assert.equal(record.sourcePostId, "123");
   assert.equal(record.section, "中国热门头条");
-  assert.equal(record.title, "重庆维权人士被拘留,相关地点仍待核实");
+  assert.equal(record.title, "网帖称重庆维权人士被拘留,地点尚不清楚");
   assert.equal(record.originalText, qualified.text);
 });
 
@@ -353,7 +353,7 @@ test("不足800字的近期质量暂存只补采一次，人工锁定和过期�
   assert.equal(shouldRetryCandidate({...row,raw_payload:{source_created_at:new Date(now-25*3600000).toISOString()}},{accepted:true},now),false);
 });
 
-test("中国热门头条打开开关立即采集，并由每半小时唤醒器回看最多24小时内容", () => {
+test("中国热门头条由滚动台采集，旧流程只审计和同步", () => {
   const workflow = fs.readFileSync(new URL("../.github/workflows/china-hot-li-teacher-ingest.yml", import.meta.url), "utf8");
   const control = fs.readFileSync(new URL("../.github/workflows/operations-control-plane.yml", import.meta.url), "utf8");
   assert.match(workflow, /OPENAI_API_KEY/);
@@ -361,7 +361,9 @@ test("中国热门头条打开开关立即采集，并由每半小时唤醒器�
   assert.match(workflow, /CHRT_INGEST_URL/);
   assert.match(workflow, /recover_archived/);
   assert.match(workflow, /repair_today/);
-  assert.match(workflow, /--repair-today/);
+  assert.match(workflow, /NEWS_REPAIR_AUDIT_ONLY: "1"/);
+  assert.match(workflow, /china-hot-li-teacher-ingest\.mjs --sync-only/);
+  assert.doesNotMatch(workflow, /--repair-today/);
   assert.match(workflow, /LI_TEACHER_LOOKBACK_HOURS:.*24/);
   assert.doesNotMatch(workflow, /schedule:/);
   assert.doesNotMatch(workflow, /collection-cadence-gate/);
@@ -373,7 +375,8 @@ test("中国热门头条打开开关立即采集，并由每半小时唤醒器�
   assert.match(control, /github\.event_name == 'schedule'[\s\S]*inputs\.module == 'china-hot'/);
   assert.match(control, /china-hot-li-teacher:/);
   assert.match(control, /ice:/);
-  assert.match(control, /uses: \.\/\.github\/workflows\/china-hot-li-teacher-ingest\.yml/);
+  assert.match(control, /china-hot-li-teacher:[\s\S]*?run: node tests\/rolling-news\.test\.mjs/);
+  assert.doesNotMatch(control, /uses: \.\/\.github\/workflows\/china-hot-li-teacher-ingest\.yml/);
   assert.doesNotMatch(workflow, /-\s+["']?scripts\/\*\*/);
 });
 

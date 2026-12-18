@@ -102,7 +102,7 @@ test('defense meeting and Taiwan arms story are collected and published under US
  for(const text of texts){
   const tweet={...source,text,source_username:'bbcchinese',source_name:'BBC News 中文'};
   const q=qualifyTweet(tweet);assert.equal(q.accepted,true);assert.equal(q.route,'us-politics');
-  const article={...draft,title:text.split('，')[0],summary:'两国部长讨论军工合作与供给安排。',content:text+usBody,editorial_depth:'standard',publication_scope:'standard',editorial_review:verdict};
+  const article={...draft,title:text.includes('MQ-9B')?'美国售台无人机首次在台湾东部试飞':'美德两国防长在华盛顿会晤',summary:'两国部长讨论军工合作与供给安排。',content:text+usBody,editorial_depth:'standard',publication_scope:'standard',editorial_review:verdict};
   const row=buildPublishedArticle(tweet,q,article);
   assert.equal(row.category_name,'美国时政');assert.equal(row.primary_section,'美国时政');assert.equal(row.topic_key,'us-politics');
   assert.deepEqual(row.related_sections,['美国时政']);assert.deepEqual(row.metadata.editorial_topics,[]);assert.equal(row.metadata.china_politics_eligible,false);assert.equal(row.metadata.source_category_qualified,false);

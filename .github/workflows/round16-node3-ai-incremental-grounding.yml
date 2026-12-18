@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -39,14 +40,22 @@ jobs:
         run: node scripts/round15-node7-ai-legal-analysis.mjs
       - name: 验收事实约束与增量一致性
         run: node scripts/round16-node3-ai-incremental-grounding-audit.mjs
+      - name: Preserve only a complete fingerprint-verified legal release
+        run: |
+          node --input-type=module <<'NODE'
+          import {completeLegalRelease,prepareLegalRelease} from './scripts/prepare-legal-release.mjs';
+          import {readFileSync} from 'node:fs';
+          const read=p=>JSON.parse(readFileSync(p));
+          if(completeLegalRelease(read('data/legal/unified-legal-authorities-latest.json'),read('data/legal/legal-ai-analysis-latest.json')))prepareLegalRelease({checkpoint:true});
+          NODE
       - name: 有变化时提交AI解析和验收报告
         run: |
           git config user.name 'TRRB Round16 Legal AI Bot'
           git config user.email 'actions@users.noreply.github.com'
-          if git diff --quiet -- data/legal/legal-ai-analysis-latest.json; then
+          if git diff --quiet -- data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz; then
             echo 'No AI legal analysis changes to commit.'
           else
-            git add data/legal/legal-ai-analysis-latest.json round16-node3-ai-incremental-grounding-audit.json
+            git add data/legal/legal-ai-analysis-latest.json data/legal/releases/accepted.json data/legal/releases/accepted.json.gz round16-node3-ai-incremental-grounding-audit.json
             git commit -m 'Round 16 node3: sync grounded incremental Chinese legal analyses'
             git pull --rebase origin main
             git push origin HEAD:main

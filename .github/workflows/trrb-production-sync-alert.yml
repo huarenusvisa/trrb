@@ -1,5 +1,11 @@
 name: TRRB 生产发布同步警报
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/trrb-production-sync-alert.yml'
+      - 'scripts/monitor-production-sync.mjs'
+      - 'scripts/incident-state.mjs'
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -21,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: node --test scripts/production-topic-policy.test.mjs scripts/production-parity-policy.test.mjs
+      - run: node --test scripts/production-topic-policy.test.mjs scripts/production-parity-policy.test.mjs scripts/incident-state.test.mjs
   parity-check:
     name: 核查 Netlify、新闻栏目及当前首页专题
     if: github.event_name != 'pull_request'

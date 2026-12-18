@@ -50,6 +50,9 @@ jobs:
           node-version: 22
       - run: node tests/rolling-news.test.mjs
       - name: Collect, edit and verify
+        # Technical failures remain visible on the step and in automation_logs.
+        # The production monitor owns deduplicated incident notifications.
+        continue-on-error: true
         if: (matrix.lane == 'hot' && needs.gate.outputs.hot == 'true') || (matrix.lane == 'regular' && needs.gate.outputs.regular == 'true')
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

@@ -95,7 +95,7 @@ def caption(article, platform, allow_ai=True):
         if not allow_ai:
             return None
         for words in (min(14, max(2, budget // 9)), min(8, max(2, budget // 12))):
-            payload = {"model": "gpt-6-luna", "max_output_tokens": 200, "store": False,
+            payload = {"model": "gpt-6-luna", "max_output_tokens": 500, "reasoning": {"effort": "none"}, "store": False,
                        "instructions": f"Write a concise English news headline of at most {words} words and {budget} ASCII characters. Preserve attribution. Omit nonessential detail. Return only the headline on one line.", "input": zh}
             guarded = subprocess.run(["node", str(Path(__file__).with_name("paid-ai-request.mjs"))],
                                      input=json.dumps(payload), text=True, capture_output=True, timeout=65)

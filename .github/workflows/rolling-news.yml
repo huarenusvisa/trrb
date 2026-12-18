@@ -17,6 +17,7 @@ jobs:
     outputs:
       hot: ${{ steps.switch.outputs.china_hot == 'true' && steps.switch.outputs.global == 'true' }}
       regular: ${{ steps.switch.outputs.china_hot == 'true' && steps.switch.outputs.global == 'true' }}
+      us: ${{ steps.switch.outputs.us_news == 'true' && steps.switch.outputs.global == 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [regular, hot]
+        lane: [regular, hot, us]
         task: [collect, edit]
     concurrency:
       group: rolling-news-${{ matrix.lane }}${{ matrix.task == 'collect' && '-collect' || '' }}
@@ -53,7 +54,7 @@ jobs:
         # Technical failures remain visible on the step and in automation_logs.
         # The production monitor owns deduplicated incident notifications.
         continue-on-error: true
-        if: (matrix.lane == 'hot' && needs.gate.outputs.hot == 'true') || (matrix.lane == 'regular' && needs.gate.outputs.regular == 'true')
+        if: (matrix.lane == 'hot' && needs.gate.outputs.hot == 'true') || (matrix.lane == 'regular' && needs.gate.outputs.regular == 'true') || (matrix.lane == 'us' && needs.gate.outputs.us == 'true')
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -1,18 +1,36 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
-import {lanePlan,chinaLane} from '../scripts/rolling-news.mjs';
-for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[21,95],[23,100]])assert.equal(plan(h,59),n);
+import {lanePlan,chinaLane,newsLane,laneTopics,sectionFor,workerLimits} from '../scripts/rolling-news.mjs';
+for(const [h,n] of [[5,15],[8,33],[11,54],[17,90],[21,114],[23,120]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
  const h=Math.floor(j/60),m=j%60;
  const n=plan(h,m);
- assert(n>=previous&&n<=previous+1);
- assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false));
+ assert(n>=previous&&n<=previous+2);
+ assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false)+lanePlan(h,m,'us'));
  previous=n;
 }
-assert.equal(previous,100);
+assert.equal(previous,120);
 assert.equal(lanePlan(23,59,true),85);
 assert.equal(lanePlan(23,59,false),15);
+assert.equal(lanePlan(23,59,'us'),20);
+assert.equal(Object.values(workerLimits).reduce((a,b)=>a+b,0),6);
+assert.deepEqual(laneTopics('us',[]),[0,1]);
+assert.equal(sectionFor('us',0),'iceandpolice');
+assert.equal(sectionFor('us',1),'us-politics');
+assert.throws(()=>sectionFor('us',4),/unavailable/);
+assert.throws(()=>sectionFor('hot',0),/unavailable/);
+assert.throws(()=>sectionFor('regular',1),/unavailable/);
+for(const topic of [0,1])assert.equal(newsLane({automation_source:'rolling-us',primary_section:sectionFor('us',topic),metadata:{desk_topic:topic}}),'us');
+assert.equal(newsLane({automation_source:'rolling-us',primary_section:'immigrate',metadata:{desk_topic:4}}),null);
+assert.equal(newsLane({automation_source:'rolling-hot',primary_section:'iceandpolice',category_name:'ICE执法与警情'}),null);
+assert.throws(()=>laneTopics('bia',[]),/unknown lane/);
+const {searchStart}=await import('../scripts/rolling-news.mjs');
+const cursorNow=Date.parse('2026-12-18T15:00:00Z');
+const cursorHistory=[{details:{feeds:{ice:{feedAt:cursorNow-600000,fullAt:cursorNow-3600000},politics:{feedAt:cursorNow-900000,fullAt:cursorNow-3600000}}}}];
+assert.equal(searchStart(cursorHistory,'ice',cursorNow,43200000).start,cursorNow-1200000);
+assert.equal(searchStart(cursorHistory,'politics',cursorNow,43200000).start,cursorNow-1500000);
+assert.equal(searchStart(cursorHistory,'unknown',cursorNow,43200000).start,cursorNow-43200000);
 assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
 assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
 for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
@@ -44,7 +62,7 @@ assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
 import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
-assert.deepEqual(quotas,{hot:85,regular:15,xiMax:5});
+assert.deepEqual(quotas,{hot:85,regular:15,us:20,xiMax:5});
 for(let i=0;i<=5;i++){
  const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
  assert.equal(xiOpen(rows),i<5);
@@ -53,11 +71,11 @@ for(let i=0;i<=5;i++){
 }
 assert.equal(chinaLane({primary_section:'hot-headlines',title:'习近平会见外宾'}),'regular');
 assert.equal(chinaLane({primary_section:'china-politics',source_account:'@whyyoutouzhele'}),'regular');
-for(const hot of [true,false]){
+for(const hot of [true,false,'us']){
  let last=0;
- for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+1);last=due}
+ for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+2);last=due}
 }
-console.log('100 articles: 85 headlines, 15 politics including optional 0-5 Xi stories passed');
+console.log('120 articles: 85 headlines, 15 China politics including optional 0-5 Xi stories, 20 US news; six workers passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);

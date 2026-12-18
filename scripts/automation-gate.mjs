@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { requestJson } from './lib/bounded-rest-request.mjs';
 
 const keys = [
-  'global', 'ice', 'china_hot', 'trump_x', 'jobs', 'secondhand',
+  'global', 'ice', 'china_hot', 'us_news', 'trump_x', 'jobs', 'secondhand',
   'seo_indexnow', 'seo_search_engine', 'monitor', 'maintenance',
   'seo_metadata', 'legacy_recovery'
 ];

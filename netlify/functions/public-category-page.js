@@ -89,7 +89,8 @@ exports.handler = async (event) => {
     url.searchParams.set("order", "published_at.desc.nullslast,created_at.desc");
     url.searchParams.set("limit", String(pageSize));
     url.searchParams.set("offset", String(offset));
-    applyCategoryFilter(url, category, definition);
+    if (category === '美国警情') url.searchParams.set('or',(await import('../shared/editorial-topics.mjs')).CRIME_FILTER);
+    else applyCategoryFilter(url, category, definition);
 
     const response = await fetch(url, {
       headers: {

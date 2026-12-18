@@ -2,7 +2,8 @@ import {loadChinaPeople,CHINA_PEOPLE_QUERY} from '../shared/china-person-registr
 import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
 import { isIceEnforcementText } from "./_shared/ice-enforcement.js";
-import { isChinaHotCategory, isChinaHotHeadline } from "./_shared/china-hot-headlines.js";
+import { CRIME_FILTER } from "../shared/editorial-topics.mjs";
+import { isChinaHotCategory, isChinaHotEligibleRow, REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT } from "./_shared/china-hot-headlines.js";
 
 const HOME_MAX_AGE_MS = 4 * 24 * 60 * 60 * 1000;
 
@@ -36,7 +37,7 @@ export default async (event: Request) => {
     const category = String(new URL(event.url).searchParams.get("category") || "").trim().slice(0, 80);
     const cutoffMs = Date.now() - HOME_MAX_AGE_MS;
     const query = {
-      select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
+      select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
       status: "eq.published",
       visibility: "eq.public",
       published_at: `gte.${new Date(cutoffMs).toISOString()}`,
@@ -45,6 +46,8 @@ export default async (event: Request) => {
     };
     if (category === "ICE执法动态") {
       query.or = "(topic_key.eq.ice,category_name.eq.ICE执法与警情,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)";
+    } else if (category === "美国警情") {
+      query.or = CRIME_FILTER;
     } else if (category) {
       query.category_name = "eq." + category;
     }
@@ -54,7 +57,7 @@ export default async (event: Request) => {
       if (articleTime(row) < cutoffMs) return false;
       if (category === "ICE执法动态") return isIceEnforcementText(row.title, row.summary);
       if (isChinaHotCategory(category) || isChinaHotCategory(row.category_name)) {
-        return isChinaHotHeadline(row.title, `${row.summary || ""} ${row.content || ""}`);
+        return isChinaHotEligibleRow(row);
       }
       return true;
     });
@@ -62,7 +65,7 @@ export default async (event: Request) => {
       freshness_hours: 96,
       generated_at: new Date().toISOString(),
       count: articles.length,
-      articles: articles.map(row => ({...row, body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row)}))
+      articles: articles.map(({human_category_override,section_review,review_title,...row}) => ({...row, body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row)}))
     });
   } catch (error) {
     console.error("Public home articles error:", error);

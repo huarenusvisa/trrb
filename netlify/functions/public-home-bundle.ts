@@ -3,7 +3,7 @@ import {loadChinaPeople,CHINA_PEOPLE_QUERY} from '../shared/china-person-registr
 import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
 import { isChinaHotCategory, isChinaHotEligibleRow, HUMAN_CATEGORY_OVERRIDE_SELECT, REVIEW_SELECT } from "./_shared/china-hot-headlines.js";
-import { ENFORCEMENT_FILTER } from "../shared/editorial-topics.mjs";
+import { CRIME_FILTER, ENFORCEMENT_FILTER } from "../shared/editorial-topics.mjs";
 
 const CORE_CATEGORIES = ["中国热门头条", "美国时政", "美国警情", "ICE执法与警情"];
 const ENFORCEMENT_CATEGORIES = new Set(["美国执法与警情", "ICE与警情", "ICE执法与警情", "美国警情", "ICE", "ICE执法动态", "ICE执法", "ICE执法追踪", "ICE新闻", "驱逐快报"]);
@@ -33,7 +33,7 @@ function homeCutoffIso() {
 
 async function fetchArticles(limit, category = "") {
   const query = {
-    select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,is_breaking,rank_score,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
+    select: "id,title,slug,publication_path,summary,content,category_id,category_name,primary_section,topic_key,cover_image,author,status,visibility,published_at,created_at,is_breaking,rank_score,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
     status: "eq.published",
     visibility: "eq.public",
     published_at: `gte.${homeCutoffIso()}`,
@@ -41,6 +41,7 @@ async function fetchArticles(limit, category = "") {
     limit: String(limit)
   };
   if (category === "ICE执法与警情") query.or = ENFORCEMENT_FILTER;
+  else if (category === "美国警情") query.or = CRIME_FILTER;
   else if (category) query.category_name = `eq.${category}`;
   const rows = await rest("articles", { query, timeoutMs: 8000 });
   return (Array.isArray(rows) ? rows : [])
@@ -52,7 +53,7 @@ async function fetchArticles(limit, category = "") {
 function categoryCounts(rows) {
   const counts = new Map();
   for (const row of rows) {
-    const category = String(row?.category_name || "").trim();
+    const category = row.primary_section === "us-crime" && row.category_name === "ICE执法与警情" ? "美国警情" : String(row.category_name || "").trim();
     if (!category) continue;
     counts.set(category, (counts.get(category) || 0) + 1);
     if (category !== "ICE执法与警情" && (ENFORCEMENT_CATEGORIES.has(category) || row.topic_key === "ice")) {
@@ -75,7 +76,7 @@ export default async (event: Request) => {
     // Start independent reads together; the old serial scan blocked all news.
     const globalTask = fetchArticles(globalLimit);
     const politicalTask = readPoliticalPage(({offset,limit})=>rest("articles", {query: {
-      select: "id,title,slug,publication_path,summary,content,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
+      select: "id,title,slug,publication_path,summary,content,category_name,primary_section,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
       status: "eq.published", visibility: "eq.public", published_at: `gte.${homeCutoffIso()}`,
       or: POLITICS_FILTER, order: "published_at.desc.nullslast,created_at.desc", limit: String(limit), offset: String(offset)
     }, timeoutMs: 5000}),{limit:perCategory,maxBatches:2}).catch(() => ({rows:[]}));
@@ -100,6 +101,8 @@ export default async (event: Request) => {
       .map(row => {
         // Classification and eligibility use the full server-side body; cards only need a summary.
         const { content, section_review, review_title, human_category_override, ...card } = row;
+        // Installed mobile readers group police cards by their original subtype.
+        if (card.category_name === "ICE执法与警情" && card.primary_section === "us-crime" && card.topic_key !== "ice") card.category_name = "美国警情";
         return { ...card, summary: row.summary || String(content || "").replace(/\s+/g, " ").slice(0, 160), body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row) };
       });
 

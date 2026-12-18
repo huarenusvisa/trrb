@@ -36,8 +36,16 @@ exports.handler = async (event) => {
     const isIceCategory = category === "ICE执法动态";
     const q = cleanSearch(event.queryStringParameters?.q || "");
 
+    const crime = category === '美国警情' ? (await import('../shared/editorial-topics.mjs')).CRIME_FILTER : null;
     if(q){
-      const result=await readArticleList({q,category:category||null,offset,page_size:limit},{publicOnly:true},rest);
+      const result=await readArticleList({q,category:category||null,offset,page_size:limit}, {publicOnly:true},crime ? (table,options)=>{
+        // Apply the subtype to all search partitions and the fallback without
+        // replacing the reader's publication clock or full-text predicates.
+        const query={...options.query};
+        delete query.category_name;
+        query.and='('+[query.and?.slice(1,-1),'or'+crime].filter(Boolean).join(',')+')';
+        return rest(table,{...options,query});
+      } : rest);
       return json(200,{...result,articles:result.articles.map(publicSource),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
     }
     const query = {
@@ -50,7 +58,8 @@ exports.handler = async (event) => {
       limit: String(limit),
       offset: String(offset)
     };
-    if (isIceCategory) {
+    if (crime) query.or = crime;
+    else if (isIceCategory) {
       query.or = "(topic_key.eq.ice,category_name.eq.ICE执法与警情,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.驱逐快报)";
     } else if (["热门头条", "中国热门头条"].includes(category)) {
       query.category_name = "in.(热门头条,中国热门头条)";

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import hot from '../netlify/functions/_shared/china-hot-headlines.js';
+import {CRIME_FILTER} from '../netlify/shared/editorial-topics.mjs';
 import test from 'node:test';
 
 async function handler(name,rest) {
@@ -10,7 +12,7 @@ async function handler(name,rest) {
   const context={URL,Response,Date,console,rest,
     policy:{VERSION:'test',bodyCharacterCount:x=>String(x||'').length,importantEligible:()=>true},
     pins:{effectiveMode:()=>'',isPinned:()=>false,pinState:()=>null},
-    isIceEnforcementText:()=>true,isChinaHotCategory:()=>false,isChinaHotHeadline:()=>true,
+    isIceEnforcementText:()=>true,...hot,CRIME_FILTER,
     loadChinaPeople:async()=>{},CHINA_PEOPLE_QUERY:{},ENFORCEMENT_FILTER:'ice',
     editorialModule:{editorialTopics:()=>[],POLITICS_FILTER:'china'},
     readPoliticalPage:async(read)=>({rows:await read({offset:0,limit:100})})};
@@ -40,4 +42,18 @@ test('focus succeeds with bounded reads and uncached pin decisions',async()=>{
   const run=await handler('focus',async(_table,{timeoutMs})=>{assert.equal(timeoutMs,8000);return [];});
   const response=await run(new Request('https://trrb.net/'));
   assert.equal(response.status,200);assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),'no-store');
+});
+
+test('mobile gets crime subtype and reviewed local news without private review fields',async()=>{
+ const now=new Date().toISOString();
+ const run=await handler('bundle',async(_table,{query})=>{
+   if(query.or==='china')return [];
+   if(query.or===CRIME_FILTER)return [{id:'c',category_name:'ICE执法与警情',primary_section:'us-crime',published_at:now}];
+   if(query.or||query.category_name)return [];
+   return [{id:'h',title:'家长批评学校让家长批改作业',category_name:'中国热门头条',section_review:'hot-headlines',review_title:'家长批评学校让家长批改作业',published_at:now}];
+ });
+ const result=await (await run(new Request('https://trrb.net/'))).json();
+ assert.equal(result.articles.find(row=>row.id==='c').category_name,'美国警情');
+ assert.equal(result.articles.find(row=>row.id==='h').category_name,'中国热门头条');
+ assert.doesNotMatch(JSON.stringify(result),/section_review|review_title|human_category_override/);
 });

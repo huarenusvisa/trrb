@@ -15,7 +15,7 @@ const RESERVED_SECTIONS = new Set([
 const FALLBACK_CATEGORY_SLUGS: Record<string, string> = {
   "重要新闻": "important-news",
   "热门头条": "hot-headlines",
-  "美国社会": "us-society", "美国时政": "us-politics",
+  "美国时政": "us-politics",
   "美国警情": "us-crime",
   "中国官场": "china-officialdom",
   "移民美国": "immigration",
@@ -279,11 +279,13 @@ async function canonicalFor(article: any): Promise<string> {
 function sectionPresentation(article: any, canonical: string) {
   const current = clean(article.category_name);
   if (current === '移民美国知识库' || current.startsWith('移民美国·')) return {href: '/immigrate/#editorial-reading', label: '移民美国知识库'};
+  if (!current && !article.category_id || current === '重要新闻') return {href:'/', label:'新闻'};
+  if (['ICE与警情','美国执法与警情','ICE执法追踪','ICE新闻'].includes(current)) return {href:'/iceandpolice', label:'ICE执法与警情'};
   if (current === 'ICE执法与警情') return {href: '/iceandpolice', label: 'ICE执法与警情'};
   // Editorial category controls presentation; pinned URLs remain stable for SEO.
   const categoryRoutes: Record<string, string> = {
     "中国热门头条": "hot-headlines", "热门头条": "hot-headlines",
-    "美国社会": "us-society", "美国时政": "us-politics", "中国政治": "china-politics",
+    "美国时政": "us-politics", "中国政治": "china-politics",
     "重要新闻": "important-news", "ICE": "iceandpolice",
     "ICE执法动态": "iceandpolice", "ICE执法": "iceandpolice",
     "美国警情": "iceandpolice", "驱逐快报": "iceandpolice"

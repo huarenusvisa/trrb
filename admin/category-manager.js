@@ -68,7 +68,7 @@
 
   function toggle(id, label, checked) { return `<label class="category-switch"><input id="${id}" type="checkbox" ${checked ? "checked" : ""}/><span>${label}</span></label>`; }
   function canManageCategories() { const role = String(currentAdmin?.role || "").toLowerCase(); return role === "owner" || role === "admin"; }
-  function isRetiredCategory(item) { return item.slug === "chinese-community" || item.name === "华人生活"; }
+  function isRetiredCategory(item) { return ["chinese-community","us-society","important-news"].includes(item.slug) || ["华人生活","美国社会","重要新闻"].includes(item.name); }
   function defaultValue(item, key, fallback = false) { return item?.[key] === undefined || item?.[key] === null ? fallback : Boolean(item[key]); }
 
   async function loadCategoryManager() {

@@ -18,7 +18,7 @@ function fixture({flags=flagRows,heartbeats=[],cycle=[],incidents=[]}={}){
  return {wake,calls,records};
 }
 test('production monitor works with deploy context and no external credential',async()=>{
- const f=fixture({cycle:[{run_at:'now'}]});assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);assert.equal(f.records.length,0);
+ const f=fixture({heartbeats:['hot','regular','us'].map(x=>({pipeline:'rolling-'+x}))});assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);assert.equal(f.records.length,0);
 });
 test('healthy China lanes do not hide a stale US lane; one incident covers all lanes',async()=>{
  const f=fixture({heartbeats:[{pipeline:'rolling-hot-collect'},{pipeline:'rolling-regular-collect'}]});

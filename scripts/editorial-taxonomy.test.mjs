@@ -46,7 +46,7 @@ test('legacy category links resolve to actual public collections',async()=>{
 });
 test('retired life collection returns 410 without changing article routes', async()=> {
  const next = () => Response.json({next:true});
- for (const path of ['/chinese-community','/chinese-community/','/chinese-community/index.html','/listing.html?category=华人生活']) {
+ for (const path of ['/us-society','/us-society/','/listing.html?category=美国社会','/chinese-community','/chinese-community/','/chinese-community/index.html','/listing.html?category=华人生活']) {
   const result = await redirect(new Request('https://trrb.net'+path),{next});
   assert.equal(result.status,410);
   assert.equal(result.headers.get('x-robots-tag'),'noindex');

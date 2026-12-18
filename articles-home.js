@@ -9,7 +9,7 @@ const CATEGORY_ROUTES = {
   "中国热门头条": "/hot-headlines",
   "中国政治": "/china-politics",
   "ICE执法与警情": "/iceandpolice",
-  "美国时政": "/us-politics", "美国社会": "/us-society",
+  "美国时政": "/us-politics",
   "美国警情": "/us-crime",
   "中国官场": "/china-officialdom",
   "移民美国": "/immigration",
@@ -202,6 +202,8 @@ function mergeArticles(live, archived) {
 }
 
 function categoryUrl(category) {
+  if (normalizeCategory(category) === "ICE执法与警情") return "/iceandpolice";
+  if (category === "重要新闻") return "/";
   if (String(category || "").trim() === "移民美国") return "/immigrate/";
   return CATEGORY_ROUTES[String(category || "").trim()] || "/";
 }

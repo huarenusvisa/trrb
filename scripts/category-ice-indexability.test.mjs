@@ -44,7 +44,7 @@ test('renamed China category uses canonical article links in cards and structure
 for (const method of ['GET', 'HEAD']) {
   test(`${method}: public categories do not inherit template noindex headers`, async t => {
     fixture(t);
-    for (const route of ['/hot-headlines', '/us-politics', '/us-crime', '/ice/news']) {
+    for (const route of ['/hot-headlines', '/us-politics']) {
       const response = await categoryPage(new Request(`https://trrb.net${route}`, { method }), context);
       const html = await response.text();
       assert.equal(response.status, 200, route);
@@ -63,7 +63,7 @@ for (const method of ['GET', 'HEAD']) {
 for (const method of ['GET', 'HEAD']) {
   test(`${method}: retired categories redirect to their replacement without fetching news`, async t => {
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('Redirect must not fetch category data'); });
-    for (const [route, destination] of [['/immigration', '/immigrate/'], ['/china-officialdom', '/hot-headlines']]) {
+    for (const [route, destination] of [['/immigration', '/immigrate/'], ['/china-officialdom', '/china-politics'], ['/us-crime','/iceandpolice?view=crime'],['/ice/news','/iceandpolice?view=ice'],['/important-news','/']]) {
       const response = await categoryPage(new Request(`https://trrb.net${route}`, { method }), context);
       assert.equal(response.status, 301, route);
       assert.equal(response.headers.get('location'), `https://trrb.net${destination}`, route);
@@ -117,7 +117,7 @@ test('redirect finalization removes normalized ICE self-loops, including stale g
     execFileSync(process.execPath, [path.join(root, 'scripts/finalize-redirects.mjs'), '--redirects-only'], { cwd: dir });
     const output = readFileSync(path.join(dir, '_redirects'), 'utf8');
     assert.match(output, /^\/ice \/topic\/ice\/live-v6.html 200!$/m);
-    assert.match(output, /^\/ice\/news \/listing.html\?category=\S+ 200!$/m);
+    assert.ok(output.includes('/ice/news /iceandpolice?view=ice 301!'));
     assert.doesNotMatch(output, /^\/ice(?:\/news)?\/\s/m);
     assert.match(output, /^\/topic\/ice \/ice 301!$/m);
     assert.match(output, /^\/unrelated \/kept 301!$/m);

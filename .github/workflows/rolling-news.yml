@@ -1,13 +1,8 @@
 name: TRRB rolling news desk
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/rolling-news.yml'
-      - 'scripts/rolling-news*.mjs'
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '13,43 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -28,6 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: |
+          node tests/rolling-news.test.mjs
+          node --test scripts/rolling-news-recovery.test.mjs
+          node --test scripts/rolling-news-cycle.test.mjs
       - id: switch
         run: node scripts/automation-gate.mjs
         env:
@@ -51,10 +50,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: |
-          node tests/rolling-news.test.mjs
-          node --test scripts/rolling-news-recovery.test.mjs
-          node --test scripts/rolling-news-cycle.test.mjs
       - id: budget
         name: Check remaining provider budgets before collecting
         run: node scripts/rolling-news-cycle.mjs budget
@@ -89,24 +84,3 @@ jobs:
           editing_status=0
           node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" edit || editing_status=$?
           test "$collection_status" = 0 && test "$editing_status" = 0
-  continue-cycle:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.gate.outputs.hot == 'true' || needs.gate.outputs.us == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 13
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Queue the next cycle with this job's temporary token
-        run: node scripts/rolling-news-cycle.mjs continue
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}

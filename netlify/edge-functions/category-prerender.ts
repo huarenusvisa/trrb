@@ -175,12 +175,21 @@ export default async (request: Request, context: any) => {
   if (request.method !== "GET" && request.method !== "HEAD") return context.next();
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
+  // Retire only listing URLs. Keep every article permalink under the original section.
+  if (path === "/us-crime" || path === "/ice/news") {
+    const destination = new URL("/iceandpolice", SITE);
+    destination.searchParams.set("view", path === "/us-crime" ? "crime" : "ice");
+    const page = pageNumber(url.searchParams.get("page"));
+    if (page > 1) destination.searchParams.set("page", String(page));
+    return Response.redirect(destination.href, 301);
+  }
+  if (path === "/important-news") return Response.redirect(SITE + "/",301);
   const route = ROUTES[path];
   if (!route) return context.next();
   if (path === "/immigration") return Response.redirect(`${SITE}/immigrate/`, 301);
   // 中国官场 no longer exists as a public category and has no published articles.
   // Consolidate the obsolete URL instead of serving a soft-404 category shell.
-  if (path === "/china-officialdom") return Response.redirect(`${SITE}/hot-headlines`, 301);
+  if (path === "/china-officialdom") return Response.redirect(`${SITE}/china-politics`, 301);
   const page = pageNumber(url.searchParams.get("page"));
   const displayName = route.displayName || route.name;
 

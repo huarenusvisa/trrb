@@ -4,7 +4,6 @@ const ARTICLE_SECTIONS = new Set([
   "important-news",
   "hot-headlines",
   "us-politics",
-  "us-society",
   "us-crime",
   "iceandpolice",
   "china-politics",

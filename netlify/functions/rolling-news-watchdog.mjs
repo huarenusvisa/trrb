@@ -1,6 +1,6 @@
 import admin from './_shared/supabase-admin.js';
 
-export const config = { schedule: '8,18,28,38,48,58 * * * *' };
+export const config = { schedule: '8,38 * * * *' };
 const env=key=>globalThis.Netlify?.env?.get(key)||process.env[key]||'';
 
 export function createWatchdog({rest=admin.rest,getEnv=env,now=Date.now,log=console.info}={}){
@@ -14,13 +14,9 @@ export function createWatchdog({rest=admin.rest,getEnv=env,now=Date.now,log=cons
    if(!enabled.global)return new Response(null,{status:204});
    const lanes=[...(enabled.china_hot?['hot','regular']:[]),...(enabled.us_news?['us']:[])];
    if(!lanes.length)return new Response(null,{status:204});
-   const pipelines=lanes.map(lane=>'rolling-'+lane+'-collect');
-   const recent=await rest('automation_logs',{query:{select:'pipeline',pipeline:'in.('+pipelines.join(',')+')',failed:'eq.0',run_at:'gte.'+new Date(now()-12*60000).toISOString()},timeoutMs:2500});
-   if(pipelines.every(p=>recent.some(x=>x.pipeline===p))){log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes}));return new Response(null,{status:204});}
-   // The Actions workflow now continues itself with its own temporary token.
-   // This independent monitor needs no external dispatch credential.
-   const cycle=await rest('automation_logs',{query:{select:'run_at',pipeline:'eq.rolling-cycle',failed:'eq.0',run_at:'gte.'+new Date(now()-45*60000).toISOString(),limit:1},timeoutMs:2500});
-   if(cycle.length){log(JSON.stringify({event:'rolling-watchdog',outcome:'cycle_active',lanes}));return new Response(null,{status:204});}
+   const pipelines=lanes.flatMap(lane=>['rolling-'+lane+'-collect','rolling-'+lane]);
+   const recent=await rest('automation_logs',{query:{select:'pipeline',pipeline:'in.('+pipelines.join(',')+')',failed:'eq.0',run_at:'gte.'+new Date(now()-55*60000).toISOString()},timeoutMs:2500});
+   if(lanes.every(lane=>recent.some(x=>x.pipeline==='rolling-'+lane+'-collect'||x.pipeline==='rolling-'+lane))){log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes}));return new Response(null,{status:204});}
    const recentIncident=await rest('automation_logs',{query:{select:'run_at',pipeline:'eq.rolling-watchdog',failed:'eq.1',run_at:'gte.'+new Date(now()-3600000).toISOString(),limit:1},timeoutMs:2500});
    if(!recentIncident.length)await record(1,{outcome:'stale',lanes,source:'netlify-health-monitor'});
    log(JSON.stringify({event:'rolling-watchdog',outcome:'stale',lanes}));

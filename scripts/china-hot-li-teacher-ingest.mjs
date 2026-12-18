@@ -27,7 +27,8 @@ import {contentDigest,sourceWithinCollectionWindow} from "./news-editorial-polic
 import {EDITORIAL_POLICY_VERSION, DEEP_REVIEW_FIELDS, DEEP_RESEARCH_INSTRUCTIONS, deepQualityErrors, independentSourceCount, factualSources} from "./news-editorial-policy.mjs";
 import { researchEvent, contextRetryEligible } from "./china-context-research.mjs";
 import { pathToFileURL } from "node:url";
-import { editorialTopics, politicalSections, isChinaPolitical } from "../netlify/shared/editorial-topics.mjs";
+import {isPromotion,departmentCircular} from './news-promotion.mjs';
+import { editorialTopics, politicalSections, isChinaPolitical, seniorLead } from "../netlify/shared/editorial-topics.mjs";
 import chinaHotHeadlines from "../netlify/functions/_shared/china-hot-headlines.js";
 import { findRenEventDuplicate } from "./ren-zhengfei-event-dedupe.mjs";
 
@@ -201,18 +202,7 @@ export function isUsPoliticalReport(title, content = "") {
 export const ROUTE_SECTIONS = {china: "中国热门头条", "us-politics": "美国时政", "us-enforcement": "美国警情", ice: "ICE执法动态"};
 export function primaryPublicationSection(route, article, source = article) {
   if (route !== 'china') return ROUTE_SECTIONS[route] || CHINA_HOT_CATEGORY;
-  const governmentEvent = row => {
-    if (isChinaPolitical(row)) return true;
-    const lead = `${row?.title || ''} ${String(row?.summary || row?.text || '').slice(0, 300)}`;
-    const chinese = /纪委|紀委|监委|監委|县委|縣委|市委|省委|乡党委|鄉黨委|县政府|縣政府|市政府|省政府|党组|黨組|副省长|副省長|人大常委会|人大常委會|检察院|檢察院|政法委/.test(lead)
-      && /任命|任免|免职|免職|调任|調任|履新|兼任|接替|出任|被查|撤职|撤職|纪律审查|紀律審查|审查调查|審查調查|监察调查|監察調查|受贿|受賄|巡视|巡視|问责|問責|机构调整|機構調整|财政预算|財政預算|预算执行|預算執行/.test(lead);
-    const english = /\b(?:China|Chinese)\b/i.test(lead) && /communist party|party (?:chief|secretary|official)|anti-graft|ministry|provincial governor/i.test(lead)
-      && /appoint|replace|remov|investigat|resign|succeed/i.test(lead);
-    return chinese || english;
-  };
-  // The source and reviewed copy must both support the political subject.
-  // Topic membership alone never migrates an already published article.
-  return governmentEvent(article) && governmentEvent(source) ? '中国政治' : CHINA_HOT_CATEGORY;
+  return isChinaPolitical(article) && seniorLead(source?.title || source?.text) ? '中国政治' : CHINA_HOT_CATEGORY;
 }
 export function collectedArticleRoute(title, content = "") {
   // A publisher's name is attribution, not the event's geography.
@@ -268,23 +258,18 @@ export function resolvePublicationRoute(qualified, article) {
 
 export function isPureCommercialPromotion(value) {
   const text = cleanText(value, 4_000);
-  // A launch/brand feature is not a public-affairs story merely because a
-  // large outlet shared it. Consumer harm, enforcement and material company
-  // changes remain eligible for independent reporting.
-  if (/监管|调查|調查|起诉|起訴|召回|质量问题|質量問題|安全隐患|安全隱患|数据泄露|數據洩露|侵权|侵權|停运|停運|裁员|裁員|破产|破產|罚款|罰款|处罚|處罰|欺诈|欺詐|投诉|投訴|禁令|禁止|罢工|罷工|事故/.test(text)) return false;
-  const item = /游戏|遊戲|手游|手遊|新品|新款|品牌|手机|手機|汽车|汽車|电动车|電動車|旅游套餐|旅遊套餐|楼盘|樓盤|餐厅|餐廳|(?:^|\W)app(?:$|\W)/i;
-  const marketing = /发布新作|發佈新作|推出新作|新作《|出品|首发|首發|发售|發售|开售|開售|预售|預售|限时优惠|限時優惠|促销|促銷|折扣|欢迎购买|歡迎購買|立即下载|立即下載|全新体验|全新體驗|推出.{0,25}(?:游戏|遊戲|手游|手遊|产品|產品|新品|品牌|手机|手機|汽车|汽車)|发布.{0,25}(?:游戏|遊戲|手游|手遊|产品|產品|新品|品牌|手机|手機|汽车|汽車)/i;
-  return item.test(text) && marketing.test(text);
+  return isPromotion(text);
 }
 
 export function qualifyTweet(tweet) {
   if (writingStandard.sourceBlocked(tweet)) return {accepted:false,reason:"source-withdrawn-by-publisher"};
-  if (isPureCommercialPromotion(tweet?.text)) return {accepted:false,reason:"commercial-promotion"};
+  if (isPromotion(tweet?.text,tweet?.url)) return {accepted:false,reason:"commercial-promotion"};
   const text = textWithoutLinks(tweet?.text);
   if (!tweet?.id || !text || !isOriginalPost(tweet)) return { accepted: false, reason: "not-original" };
   if (/^RT\s+@/i.test(text)) return { accepted: false, reason: "retweet" };
   if (isHeadlineDigest(text)) return { accepted: false, reason: "headline-digest" };
   const title = deriveTitle(text);
+  if (departmentCircular(title) && !seniorLead(title)) return {accepted:false,reason:'department-circular'};
   const route = collectedArticleRoute(title, text);
   if (!route && !isChinaHotHeadline(title, text) && !isChinaPolitical({title,summary:text}) && !findChinaPeople(text).length && !(chinaMediaSource(tweet.source_username) && /\b(?:China|Chinese|Beijing|Xi Jinping|Hong Kong)\b/i.test(text)) && !isSourceSocialReport(title, text)) return { accepted: false, reason: "outside-china-hot" };
   return { accepted: true, reason: route || "china-news", route: route || "china", text, title, original_x_post:tweet.original_x_post===true };
@@ -1450,6 +1435,8 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
 }
 
 export async function publishArticle(body, prior = null) {
+  if (body.status === "published" && (isPromotion(body.title, body.source_url) || isPromotion(body.title+' '+(body.summary||'')) || (departmentCircular(body.title) && !isChinaPolitical(body)))) throw qualityError("宣传或部门例行通知不予发布");
+  if (body.status === "published" && body.category_name === "中国政治" && !isChinaPolitical(body)) throw qualityError("缺少中国高官本人动向");
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
   if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,

@@ -5,8 +5,8 @@ export const POLITICAL_EVENTS = ['任命','任免','免职','免職','调任','�
 const POLITICAL_NOISE = ['招募','欢迎活动','歡迎活動','欢迎队伍','歡迎隊伍','接机','接機','观光','觀光','抽奖','抽獎','购物','購物','美食','演唱会','演唱會','餐馆','餐館','餐厅','餐廳','超市','欠薪','校园','校園','毕业生补贴','畢業生補貼'];
 // Watch names are subjects, not an assertion about their current office or faction.
 export const CHINA_LEADERS = chinaPersonNames();
-const SENIOR_ROLES = /中央政治局|政治局常委|中央书记处|中央書記處|中央军委|中央軍委|中央办公厅|中央辦公廳|中共中央|省委书记|省委書記|(?<!副)省长|(?<!副)省長|自治区党委书记|自治區黨委書記|自治区主席|自治區主席|(?:北京|上海|天津|重庆|重慶)(?:市委书记|市委書記|市长|市長)|省部级正职|省部級正職|正部级|正部級/;
-const MINISTRY_HEAD = /(?:外交部|国防部|國防部|教育部|财政部|財政部|公安部|国家安全部|國家安全部|司法部|商务部|商務部|应急管理部|應急管理部|交通运输部|交通運輸部|农业农村部|農業農村部|民政部|工业和信息化部|工業和信息化部|自然资源部|自然資源部|生态环境部|生態環境部|住房和城乡建设部|住房和城鄉建設部|人力资源和社会保障部|人力資源和社會保障部|水利部|文化和旅游部|文化和旅遊部|退役军人事务部|退役軍人事務部|科学技术部|科學技術部)[^。；\n]{0,16}(?<!副)(?:部长|部長)|(?:国家发展改革委|國家發展改革委|国家卫健委|國家衛健委|国家民族事务委员会|國家民族事務委員會)(?:原|前|现任|現任)?主任|中国人民银行行长|中國人民銀行行長/;
+const SENIOR_ROLES = /(?:中央)?政治局(?:常委|委员|委員)|中央(?:书记处书记|書記處書記|军委(?:副?主席|委员)|軍委(?:副?主席|委員)|办公厅主任|辦公廳主任)|省委(?:原)?(?:书记|書記|常委(?!会|會))|(?<!副)省[长長]|省政[协協](?:原)?副?主席|自治[区區](?:党委书记|黨委書記|政府)?(?:原)?副?主席|自治[区區](?:党委书记|黨委書記)|(?:北京|上海|天津|重庆|重慶)市委(?:原)?(?:书记|書記|常委(?!会|會))|(?:北京|上海|天津|重庆|重慶)市[长長]|正部[级級]官[员員]/;
+const MINISTRY_HEAD = /(?:外交部|国防部|國防部|教育部|财政部|財政部|公安部|国家安全部|國家安全部|司法部|商务部|商務部|应急管理部|應急管理部|交通运输部|交通運輸部|农业农村部|農業農村部|民政部|工业和信息化部|工業和信息化部|自然资源部|自然資源部|生态环境部|生態環境部|住房和城乡建设部|住房和城鄉建設部|人力资源和社会保障部|人力資源和社會保障部|水利部|文化和旅游部|文化和旅遊部|退役军人事务部|退役軍人事務部|科学技术部|科學技術部)(?:原|前|现任|現任)?(?:党委书记、|黨委書記、|党组书记、|黨組書記、)?(?:部长|部長|(?:中共)?党组书记)|(?:国家发展改革委|國家發展改革委|国家卫健委|國家衛健委|国家民族事务委员会|國家民族事務委員會)(?:原|前|现任|現任)?主任|中国人民银行行长|中國人民銀行行長/;
 export function hasChinaSeniorSubject(text) {
  return findChinaPeople(text).length > 0 || SENIOR_ROLES.test(text) || MINISTRY_HEAD.test(text) || /(?:中国|中國)(?:原|前任|现任|現任)?(?:国防|國防|外交|公安|财政|財政)?(?:部长|部長)/.test(text);
 }
@@ -16,20 +16,31 @@ export function domesticLocalStory(title) {
   return /安置房|房屋面积|城中村改造|购物商圈|二手房网签|消费品零售额|城市活力|城市持续活力|城市建设|文旅推介|旅游推介|灯饰|冰雪旅游|雨雪冰冻|雪地胎/.test(title)
     && !/中央政治局|中共中央|国务院|国家主席|习近平|全国人大|省委书记|部长|任免|落马|被查|被免职|受贿|出台新政/.test(title);
 }
+const OFFICIAL_ACTION = /会[谈晤见]|會[談晤見]|晤谈|通电话|通話|通话|举行会|舉行會|出席|主持|发表|發表|致电|致電|致辞|致辭|致信|签署|簽署|访问|訪問|出访|出訪|[访訪][美英法俄日德韩韓]|抵达|抵達|启程|离京|返京|考察|调研|調研|视察|視察|作出(?:重要)?指示|下令|宣布|表态|表態|公开活动|公開活動|交谈|呼吁|履新|任免|任命|当选|當選|调任|調任|出任|接任|辞职|辭職|卸任|免职|免職|撤职|撤職|罢免|罷免|被查|接受.{0,8}[审審調调]查|立案审查|立案調查|落[马馬]|双开|雙開|开除|開除|被起诉|被判|获刑|判刑|宣判|受[贿賄]案.{0,5}(?:开庭|受审|一审)|去世|逝世/;
 export function isChinaPolitical(row) {
-  // An explicit editorial category is authoritative, including biographies
-  // whose subject is absent from the current-office registry or event keywords.
-  if (String(row?.category_name || '').trim() === '中国政治') return true;
-  const title = String(row?.title || '');
-  const summary = String(row?.summary || row?.excerpt || '');
-  const text = `${title} ${summary}`;
-  if (POLITICAL_NOISE.some(term => title.includes(term))) return false;
-  if (/校区|校區|学校|學校|学院|學院|中学|中學|小学|小學|教材|电子念珠|電子念珠|行业协会|行業協會|企业培训|企業培訓/.test(title) && !/任免|任命|免职|免職|撤职|撤職|被查|落马|落馬|受贿|受賄|开除|開除|判刑|宣判|政变|政變/.test(title)) return false;
-  // Foreign actors mentioning a generic minister must never establish China membership.
-  const foreign = /美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|澳大利亞|法国|法國|德国|德國|以色列|特朗普|川普|拜登|奥巴马|歐巴馬|五角大楼|五角大樓|\bICE\b|\bDHS\b|\bCBP\b|\bFBI\b/i;
-  if (foreign.test(text) && !findChinaPeople(title).length && !SENIOR_ROLES.test(title) && !/中国|中國|中共/.test(title)) return false;
-  if (domesticLocalStory(title) || !hasChinaSeniorSubject(title)) return false;
-  return POLITICAL_EVENTS.some(term => title.includes(term));
+  const title = String(row?.title || '').trim().slice(0,160);
+  if (!title || POLITICAL_NOISE.some(term=>title.includes(term)) || domesticLocalStory(title)) return false;
+  if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录/.test(title)) return false;
+  const names=findChinaPeople(title).flatMap(p=>p.aliases).filter(n=>title.includes(n));
+  const targets=names.map(name=>[title.indexOf(name),name.length]);
+  // Foreign ministers and organizations alone cannot identify a Chinese official.
+  const role=title.match(SENIOR_ROLES);
+  if(role)targets.push([role.index,role[0].length]);
+  if(!/美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|法国|德国|俄罗斯|以色列|特朗普|川普/.test(title)||/中国|中國|中共/.test(title)){
+    const minister=title.match(MINISTRY_HEAD)||title.match(/中[国國](?:原|前任|现任|現任)?(?:国防|國防|外交|公安|财政|財政)?部[长長]/);
+    if(minister)targets.push([minister.index,minister[0].length]);
+  }
+  return targets.some(([index,len])=>{
+    const before=title.slice(0,index), after=title.slice(index+len).split(/[。！？；，,：:\n]/,1)[0];
+    if(/(?:批评|批評|质疑|回顾|评价|谈论|赞扬|反对|解读|学习|纪念|呼吁|要求|敦促|邀请|希望|期待|模仿|抗议)(?:中国国家主席)?$/.test(before) ||
+       /^(?:的(?:家人|妻子|女儿|儿子|亲属|秘书|讲话|政策)|时代|思想|语录|政策|曾经|曾在)/.test(after))return false;
+    return OFFICIAL_ACTION.test(after.slice(0,34)) || /(?:兼任|接任|出任|获任|任命|罢免|免去|开除|起诉|撤销)(?:.{0,8})$|[^主副现时责前]任$/.test(before);
+  });
+}
+export function seniorLead(value) {
+  const lead=String(value||'').trim().slice(0,160);
+  if (/\bChina (?:has )?(?:replaced|appointed|dismissed)\b.{0,85}\b(?:provincial governor|party (?:secretary|chief)|top official in (?:Beijing|Shanghai|Tianjin|Chongqing))\b/i.test(lead) && !/rumou?r|unconfirmed/i.test(lead)) return true;
+  return isChinaPolitical({title:lead}) || (/\b(?:Xi Jinping|Li Qiang|Wang Yi|Zhao Leji|Wang Huning|Cai Qi|Ding Xuexiang|Zhang Youxia)\b.{0,65}\b(?:meets?|met|arrives?|visits?|visited|attends?|attended|chairs?|announces?|appoints?|spoke|held talks|signs?|dismissed|sentenced)\b/i.test(lead) && !/rumou?r|unconfirmed|urges?|calls on|critici[sz]/i.test(lead));
 }
 export const XI_TERMS = ['习近平','習近平'];
 export const POLITICS_VIEWS = {

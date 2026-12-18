@@ -115,7 +115,7 @@ exports.handler = async (event) => {
     const totalMatch = contentRange.match(/\/(\d+|\*)$/);
     const total = totalMatch && totalMatch[1] !== "*" ? Number(totalMatch[1]) : null;
     const rawArticles = Array.isArray(rows) ? rows : [];
-    const contentFilter = definition.mode === "ice"
+    const contentFilter = category === '中国政治' ? (await import('../shared/editorial-topics.mjs')).isChinaPolitical : definition.mode === "ice"
       ? (row) => isIceEnforcementText(row.title, row.summary)
       : definition.mode === "china-hot"
           ? isChinaHotEligibleRow

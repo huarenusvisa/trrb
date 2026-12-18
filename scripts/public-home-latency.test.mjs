@@ -14,7 +14,7 @@ async function handler(name,rest) {
     pins:{effectiveMode:()=>'',isPinned:()=>false,pinState:()=>null},
     isIceEnforcementText:()=>true,...hot,CRIME_FILTER,
     loadChinaPeople:async()=>{},CHINA_PEOPLE_QUERY:{},ENFORCEMENT_FILTER:'ice',
-    editorialModule:{editorialTopics:()=>[],POLITICS_FILTER:'china'},
+    editorialModule:{isChinaPolitical:()=>true,editorialTopics:()=>[],POLITICS_FILTER:'china'},
     readPoliticalPage:async(read)=>({rows:await read({offset:0,limit:100})})};
   vm.createContext(context);vm.runInContext(source,context);return context.handler;
 }

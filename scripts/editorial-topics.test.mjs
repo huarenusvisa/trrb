@@ -68,10 +68,10 @@ test('collection filters retain privacy constraints, canonical pagination and or
 });
 
 
-test('explicit China politics classification includes biographies without inferred event tags', () => {
+test('explicit China politics classification excludes biographies without inferred event tags', () => {
  const row = {id:'biography',category_name:'中国政治',title:'你好，我叫刘延东',summary:'以第一人称传记形式回望刘延东的共青团、统战、全国政协与国务院经历'};
  const before = JSON.stringify(row);
- assert.deepEqual(editorialTopics(row), ['china-politics']);
+ assert.deepEqual(editorialTopics(row), []);
  assert.equal(JSON.stringify(row), before);
  assert.deepEqual(editorialTopics({...row,category_name:'文化'}), []);
 });

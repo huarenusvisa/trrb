@@ -192,6 +192,7 @@ function canonicalArticleUrl(article) {
   return `${SITE}/${encodeURIComponent(articleSection(article))}/${encodeURIComponent(slug)}`;
 }
 
+const retiredListing = slug => ['ice/news','us-crime','us-society','important-news','china-officialdom','chinese-community'].includes(slug);
 const categoryUrl = (category) => ['immigrate','community'].includes(category?.slug) ? `${SITE}/${category.slug}/` : `${SITE}/${encodeURIComponent(canonicalSection(category?.slug || ''))}`;
 
 if (categories.length) {
@@ -200,13 +201,11 @@ if (categories.length) {
     '/ren-zhengfei/ /ren-zhengfei/index.html 200!',
     '/ice /topic/ice/live-v6.html 200!',
     '/ice/ /topic/ice/live-v6.html 200!',
-    `/ice/news /listing.html?category=${encodeURIComponent('ICE执法动态')} 200!`,
-    `/ice/news/ /listing.html?category=${encodeURIComponent('ICE执法动态')} 200!`,
     '/topic/ice /topic/ice/live-v6.html 200!',
     '/topic/ice/ /topic/ice/live-v6.html 200!'
   ];
   const categoryRoutes = categories
-    .filter((item) => cleanText(item.slug) && cleanText(item.name) && canonicalSection(item.slug).toLowerCase() !== 'ice')
+    .filter((item) => cleanText(item.slug) && cleanText(item.name) && !retiredListing(item.slug) && canonicalSection(item.slug).toLowerCase() !== 'ice')
     .map((item) => `/${canonicalSection(item.slug)} /listing.html?category=${encodeURIComponent(cleanText(item.name))} 200`);
   fs.writeFileSync(path.join(ROOT, '_redirects'), `${[...specialRoutes, ...categoryRoutes].join('\n')}\n`);
   console.log(`[routes] generated ${categoryRoutes.length} category rewrites plus ICE dashboard routes`);
@@ -231,15 +230,14 @@ const staticEntries = [
   ...IMMIGRATION_KNOWLEDGE_ENTRIES.map((entry) => ({ ...entry, lastmod: TODAY }))
 ];
 if (categories.length) {
-  for (const category of categories.filter((item) => item.include_in_sitemap !== false && cleanText(item.slug))) {
+  for (const category of categories.filter((item) => item.include_in_sitemap !== false && !retiredListing(item.slug) && cleanText(item.slug))) {
     staticEntries.push({ loc: categoryUrl(category), lastmod: TODAY, priority: '0.8', changefreq: 'hourly' });
   }
   if (!staticEntries.some((entry) => entry.loc === `${SITE}/trump`)) {
     staticEntries.push({ loc: `${SITE}/trump`, lastmod: TODAY, priority: '0.8', changefreq: 'hourly' });
   }
-  staticEntries.push({ loc: `${SITE}/ice/news`, lastmod: TODAY, priority: '0.7', changefreq: 'hourly' });
 } else {
-  [...FALLBACK_CATEGORY_SLUGS.values()].forEach((slug) => staticEntries.push({
+  [...FALLBACK_CATEGORY_SLUGS.values()].filter(slug=>!retiredListing(slug)).forEach((slug) => staticEntries.push({
     loc: `${SITE}/${slug}`,
     lastmod: TODAY,
     priority: '0.7',

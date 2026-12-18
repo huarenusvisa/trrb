@@ -1,5 +1,6 @@
 import '../netlify/functions/_shared/paid-api-preload.cjs';
-import {domesticLocalStory} from '../netlify/shared/editorial-topics.mjs';
+import {isPromotion,departmentCircular} from './news-promotion.mjs';
+import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -15,8 +16,8 @@ const xiTitle=t=>/习近平|習近平|\bXi Jinping\b/i.test(t||'');
 export const xiStory=r=>Number(r.desk_topic)===3||xiTitle(r.title);
 export const xiOpen=rows=>rows.filter(r=>chinaLane(r)==='regular'&&xiStory(r)).length<quotas.xiMax;
 export const topicsFor=(hot,rows)=>hot?[6]:xiOpen(rows)?[2,3]:[2];
-const topics=['美国移民执法及拘留','特朗普政府及美国时政','中国政治','习近平','BIA及移民判例政策','美国华人','中国社会事件'];
-const feeds=['from:ICEgov OR from:DHSgov OR from:CBP OR from:ACLU OR from:ICEHouston OR from:ICEgovERO','from:WhiteHouse OR from:DOJgov OR from:USTreasury OR from:USDOL OR from:FBIDirectorKash','from:VOAChinese OR from:bbcchinese OR from:hkfp OR from:zaobaosg','(习近平 OR "Xi Jinping") (from:ChineseEmbinUS OR from:XHNews OR from:CGTNOfficial OR from:Reuters OR from:SCMPNews)','from:DOJ_EOIR OR from:USCIS OR from:AILANational OR from:immcouncil','from:WorldJournalUSA OR from:SinovisionNet OR from:SingTaoUSA OR from:USAO_EDNY OR from:USAO_NDCA OR from:USAO_CDCA','from:caixin OR from:SixthTone'];
+const topics=['美国移民执法及拘留','特朗普政府及美国时政','中国中央和省部级高官本人会谈、履职、人事和案件进展','习近平本人履职动向','BIA及移民判例政策','美国华人','中国社会事件'];
+const feeds=['from:ICEgov OR from:DHSgov OR from:CBP OR from:ACLU OR from:ICEHouston OR from:ICEgovERO','from:WhiteHouse OR from:DOJgov OR from:USTreasury OR from:USDOL OR from:FBIDirectorKash','(from:VOAChinese OR from:bbcchinese OR from:hkfp OR from:zaobaosg) (习近平 OR 李强 OR 王毅 OR 政治局委员 OR 省委书记 OR 省长 OR 部长 OR 省委常委 OR 省部级 OR 中央军委)','(习近平 OR "Xi Jinping") (from:ChineseEmbinUS OR from:XHNews OR from:CGTNOfficial OR from:Reuters OR from:SCMPNews)','from:DOJ_EOIR OR from:USCIS OR from:AILANational OR from:immcouncil','from:WorldJournalUSA OR from:SinovisionNet OR from:SingTaoUSA OR from:USAO_EDNY OR from:USAO_NDCA OR from:USAO_CDCA','from:caixin OR from:SixthTone'];
 const iso=()=>new Date().toISOString(),hash=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
 const han=t=>(t.match(/\p{Script=Han}/gu)||[]).length;
 export function houseCopy(t){
@@ -45,6 +46,7 @@ export function sectionFor(lane,topic){
  return lane==='us'?(topic===0?'iceandpolice':'us-politics'):lane==='hot'?'hot-headlines':'china-politics';
 }
 export function chinaLane(r){
+ if((r.category_name==='中国政治'||(!r.category_name&&r.primary_section==='china-politics'))&&r.title&&!isChinaPolitical(r))return null;
  if(r.category_name)return r.category_name==='中国政治'?'regular':r.category_name==='中国热门头条'?'hot':null;
  if(r.primary_section==='china-politics')return 'regular';
  if(isHot(r))return xiStory(r)?'regular':'hot';
@@ -53,7 +55,16 @@ export function chinaLane(r){
 export const isHot=r=>/whyyoutouzhele|李老师不是你老师|rolling-hot|hot-headlines|中国热门头条/i.test([r.source_account,r.source_url,r.source_name,r.automation_source,r.primary_section,r.category_name].join(' '));
 // Use the subject and jurisdiction of the event, not the nationality of
 // a visitor, a quote in the body, the source account or an English substring.
+export function rejectLead(lane,t){
+ const text=String(t?.text||'');
+ if(isPromotion(text,t?.url))return true;
+ if(lane==='us')return false;
+ if(lane==='regular'||xiTitle(text)||departmentCircular(text))return !seniorLead(text);
+ return false;
+}
 export function deskConflict(lane,topic,title,summary=''){
+ if(isPromotion(title)||isPromotion(title+' '+summary))return '拒绝广告及宣传稿';
+ if((lane==='regular'||(lane==='hot'&&departmentCircular(title)))&&!isChinaPolitical({title}))return '缺少中国高官本人动向';
  const lead=String(title||'')+' '+String(summary||'').slice(0,200);
  const chinaLocal=domesticLocalStory(title)||/贵州行|城市推介|文旅宣传|商圈客流|城市更新项目/.test(title);
  const usIncident=/纽约|新泽西|旧金山|法拉盛|奥克兰|洛杉矶|美国|加州|佛州|德州|布鲁克林/.test(lead)
@@ -254,7 +265,7 @@ async function main(lane){
  const enqueue=async items=>{
  if(!items.length)return;
  const canCollectXi=xiOpen(todayRows());
- const rows=items.filter(fresh).map(t=>!us&&xiTitle(t.text)?{...t,topic:3}:t)
+ const rows=items.filter(fresh).filter(t=>!rejectLead(lane,t)).map(t=>!us&&xiTitle(t.text)?{...t,topic:3}:t)
  .filter(t=>t.topic!==3||canCollectXi)
  .map(t=>({external_id:'rolling:'+t.id,pipeline:t.topic===3?'rolling-regular':pipeline,source_url:t.url,source_account:'@'+t.user,source_name:t.user,source_level:'priority_social',raw_text:t.text,raw_payload:t,decision:'pending',collected_at:iso()}));
  if(!rows.length)return;
@@ -284,7 +295,7 @@ async function main(lane){
  if(complete){const cursor={feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)};log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}
  }
  async function discover(i,subject=topics[i]){
- const r=await ask('搜索过去24小时'+subject+'的公开新消息，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
+ const r=await ask('搜索过去24小时'+subject+'的公开新消息，排除广告、产品推介和地方宣传，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
  if(!r.refs.length)return;
  const a=await ask('从下方带引文的资料提取清单JSON {items:[{index,text,created_at}]}。index为链接数组从0起下标，严格按出处对应。created_at必须是来源有时间和时区的ISO时间，日期不详、只有日期或没有原文支持的条目舍弃。'+JSON.stringify(r),false,2300);
  await enqueue((a.items||[]).slice(0,10).flatMap(x=>{
@@ -321,11 +332,12 @@ async function main(lane){
  Object.assign(context,second)
  }
  const notes=JSON.stringify({source:raw,research:context});
- const scope='按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
- const rule=scope+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态topic=1。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文800至1500汉字，有充分资料的重大政策或群体事件level=1正文1500至3500汉字，真正深度调查level=2正文3500至5500汉字；不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。排除外国国内事件、体育花絮和商业广告。按事实密度定级，普通事件写足1000至1300汉字，涉及群体维权或重大事故至少1800汉字。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或以习近平为主体的动态topic=3。仅限中共高层、官场人事、重大政策及外交动向，排除外国国内政治、个别企业涉诉。习近平动态没有最低数量，只选有实质进展的事件，不得凑数。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。');
+ const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。中国政治只收中国高官本人有明确来源的新履职、人事、会谈或案件进展，部门发文、规划、转载旧讲话和他人评论一律排除。按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
+ const rule=scope+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态topic=1。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文800至1500汉字，有充分资料的重大政策或群体事件level=1正文1500至3500汉字，真正深度调查level=2正文3500至5500汉字；不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。排除外国国内事件、体育花絮和商业广告。按事实密度定级，普通事件写足1000至1300汉字，涉及群体维权或重大事故至少1800汉字。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':'只允许中国政治topic=2或以习近平为主体的动态topic=3。仅限中国高官本人履职、人事变动、会谈及案件进展，排除外国国内政治、个别企业涉诉。习近平动态没有最低数量，只选有实质进展的事件，不得凑数。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。');
  const d=await ask(standard.TITLE_INSTRUCTIONS+style+rule+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑或地标英文名，不能猜人物。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500);
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
  if(!us&&(xiTitle(d.title)||d.topic===3)){
+  if(!isChinaPolitical(d)||rejectLead('regular',t))return update(row,'review_required','原始线索或成稿缺少本人动向');
   if(hot)return update(row,'pending','转入政治栏目',{pipeline:'rolling-regular',raw_payload:{...t,topic:3},ai_payload:{}});
   d.topic=3;
   if(!xiOpen(todayRows()))return;
@@ -402,6 +414,8 @@ async function main(lane){
  const {tags,count}=checked;
  try{standard.assertReaderBody(d.body)}catch(e){return deferCopy(row,e.message,{draft:d,research_urls:context.refs})}
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','已发同题')}
+ const finalConflict=deskConflict(lane,d.topic,d.title,d.summary);
+ if(finalConflict)return update(row,'review_required',finalConflict);
  const i=!us&&xiTitle(d.title)?3:Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
  let cover=await findRollingCover(t,null).catch(()=>null);
  if(!cover)for(const keyword of tags.slice(0,2)){
@@ -444,20 +458,25 @@ async function main(lane){
  try{
  const last=await get('automation_logs',{select:'run_at,details',pipeline:'in.('+pipeline+','+pipeline+'-collect)',run_at:since(3*3600000),order:'run_at.desc',limit:24});
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
- if(todayRows().length>=daily||totals().length>=quotas[lane])return;
- if(mode!=='edit'&&(hot||elapsed('collected')>=27||elapsed('supplement')>=27&&totals().length<due-10)){
+ if(full()||totals().length>=quotas[lane])return;
+ // Do not buy more leads while enough fresh, unassigned material is waiting.
+ if(mode==='collect'){
+  const ready=(await queue()).filter(r=>!r.article_id&&!r.ai_payload?.manual_editor_lock&&allowed(r.raw_payload?.topic)&&fresh(r.raw_payload)&&retryReady(r)&&!rejectLead(lane,r.raw_payload)&&!same(r.raw_payload));
+  if(ready.length>=Math.min(24,3*(due-totals().length)))return;
+ }
+ if(mode!=='edit'&&(elapsed('collected')>=27||elapsed('supplement')>=27&&totals().length<due-10)){
  const order=openTopics(),i=us?0:hot?6:2;
  try{
   if(us){for(const topic of order)await collect(topic,20,last,feeds[topic])}
   else await collect(i,20,last);
   log.details.collected=iso()
  }catch(e){err(e)}
- if(order.length&&(!hot||elapsed('discovered')>=27)&&(log.fetched<6||h===21||h===23||elapsed('selected')>=115||totals().length<due-5)){
+ if(order.length&&(!hot||elapsed('discovered')>=27)&&(log.fetched<6||h===21||h===23||totals().length<due-5)){
  try{for(const topic of us?order:[order[0]])await discover(topic);log.details.discovered=iso();log.details.collected=iso()}catch(e){err(e)}
  }
  }
  if(!shortForm&&mode!=='edit'&&totals().length<due-5&&elapsed('supplement')>=27){
- try{await discover(2,'中共高层、地方官员任免、反腐调查、重大政策调整')}catch(e){err(e)}
+ try{await discover(2,'中共中央及省部级高官本人出访、履职、任免及案件进展')}catch(e){err(e)}
  log.details.supplement=iso();
  }
  if(!us&&mode==='collect'&&totals().length<due-2&&elapsed('rss')>=25){
@@ -471,9 +490,9 @@ async function main(lane){
  await enqueue(items.slice(0,60))
  }catch(e){console.warn('Supplemental RSS unavailable',channel,e.name)}
  }
- const supplemental=hot?'(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese) (事故 OR 通报 OR 医院 OR 交通 OR 学校 OR 消费 OR 民生 OR 教育 OR 工人 OR 住房 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查)':'(from:XHNews OR from:PDChinese OR from:bbcchinese OR from:zaobaosg OR from:dw_chinese OR from:caixin) (中共 OR 中央纪委 OR 国务院 OR 任免 OR 政治局 OR 省委 OR 中央军委 OR 落马 OR 反腐 OR 人大常委会)';
+ const supplemental=hot?'(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese) (事故 OR 通报 OR 医院 OR 交通 OR 学校 OR 消费 OR 民生 OR 教育 OR 工人 OR 住房 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查)':'(from:XHNews OR from:PDChinese OR from:bbcchinese OR from:zaobaosg OR from:dw_chinese OR from:caixin) (习近平 OR 李强 OR 王毅 OR 政治局委员 OR 省委书记 OR 省长 OR 部长 OR 省委常委)';
  try{await collect(hot?6:2,40,[],supplemental);log.details.extraFeed=iso()}catch(e){err(e)}
- const subjects=hot?['中国各地民生、劳动就业、欠薪与社会保障新进展','中国突发事故、交通出行、公共安全及官方通报','中国各地教育、医疗、住房和消费维权热点','中国城市社区最新事件及网络热议的公共服务问题']:['中国中央部委重大政策和国务院最新决定','中国省级人事任免、纪委通报、地方政府重大决策'];
+ const subjects=hot?['中国各地民生、劳动就业、欠薪与社会保障新进展','中国突发事故、交通出行、公共安全及官方通报','中国各地教育、医疗、住房和消费维权热点','中国城市社区最新事件及网络热议的公共服务问题']:['中国中央领导人本人会见、出访及公开履职','中国省委书记、省长、中央部长本人任免及案件进展'];
  const offset=Math.floor(Date.now()/1200000)%subjects.length;
  for(let k=0;k<(hot?2:1)&&log.fetched<10;k++){
  try{await discover(hot?6:2,subjects[(offset+k)%subjects.length]);log.details.expanded=iso()}catch(e){err(e);break}
@@ -481,14 +500,14 @@ async function main(lane){
  }
  if(mode==="collect")return;
  const available=openTopics();
- let pool=(await queue()).filter(r=>available.includes(r.raw_payload?.topic)&&fresh(r.raw_payload)&&retryReady(r)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
+ let pool=(await queue()).filter(r=>!rejectLead(lane,r.raw_payload)&&available.includes(r.raw_payload?.topic)&&fresh(r.raw_payload)&&retryReady(r)&&!r.ai_payload?.manual_editor_lock&&!r.article_id);
  if(full())return;
- if(!shortForm&&pool.length&&(elapsed('selected')>=115||pool.some(r=>r.ai_payload?.score==null))){
- const group=pool.filter(r=>r.decision!=='retry'&&(elapsed('selected')>=115||r.ai_payload?.score==null)).slice(0,80);
+ if(!shortForm&&pool.some(r=>r.ai_payload?.score==null)){
+ const group=pool.filter(r=>r.decision!=='retry'&&r.ai_payload?.score==null).slice(0,80);
  if(group.length)try{
  const ranks=await ask('按对华人读者的实际影响、新闻性、时效性、原始资料、可深挖空间给每条新闻0至100分。不属于中国政治或习近平动态的稿件、缺乏可展开事实的花絮、纯口号、拉票、重复稿给0；重点考虑有充足公开材料的中国政治新闻。只返回JSON {scores:[数字]}，按输入顺序。'+JSON.stringify(group.map(x=>x.raw_payload.text.slice(0,300))),false,1500);
  for(const [i,r] of group.entries())if(Number.isFinite(ranks.scores[i])){const score=ranks.scores[i];await update(r,score>0?'pending':'review_required','选题评分 '+score,{ai_payload:{...r.ai_payload,score}})}
- if(elapsed('selected')>=115)log.details.selected=iso()
+ log.details.selected=iso()
  }catch(e){err(e)}
  }
  pool=pool.filter(r=>r.decision!=='review_required').sort((a,b)=>shortForm?Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at):(b.ai_payload?.score??50)-(a.ai_payload?.score??50));

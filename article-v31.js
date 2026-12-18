@@ -20,16 +20,16 @@
 
   function categoryHref(category) {
     const routes = {
-      "重要新闻": "/important-news",
+      "重要新闻": "/",
       "热门头条": "/hot-headlines",
       "中国热门头条": "/hot-headlines",
-      "美国时政": "/us-politics", "美国社会": "/us-society",
-      "美国警情": "/us-crime",
-      "中国官场": "/china-officialdom",
+      "美国时政": "/us-politics",
+      "美国警情": "/iceandpolice?view=crime",
+      "中国官场": "/china-politics",
       "移民美国": "/immigration",
-      "ICE执法动态": "/ice",
-      "ICE执法": "/ice",
-      "驱逐快报": "/ice",
+      "ICE执法动态": "/iceandpolice?view=ice",
+      "ICE执法": "/iceandpolice?view=ice",
+      "驱逐快报": "/iceandpolice?view=ice",
       "庇护百科": "/asylum"
     };
     return routes[category] || "/";

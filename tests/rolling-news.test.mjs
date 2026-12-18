@@ -31,7 +31,7 @@ const cursorHistory=[{details:{feeds:{ice:{feedAt:cursorNow-600000,fullAt:cursor
 assert.equal(searchStart(cursorHistory,'ice',cursorNow,43200000).start,cursorNow-1200000);
 assert.equal(searchStart(cursorHistory,'politics',cursorNow,43200000).start,cursorNow-1500000);
 assert.equal(searchStart(cursorHistory,'unknown',cursorNow,43200000).start,cursorNow-43200000);
-assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
+assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),null);
 assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
 for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
 for(const a of [{category_name:'中国热门头条'},{source_account:'@whyyoutouzhele'},{primary_section:'hot-headlines'},{automation_source:'rolling-hot'}])assert(isHot(a));
@@ -120,3 +120,16 @@ for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉�
 assert(!deskConflict('hot',6,'美国网红贵州行，省台制作宣传内容'));
 assert(deskConflict('us',1,'美国网红贵州行，省台制作宣传内容'));
 assert.notEqual(bucket('POLICE NOTICE'),0);
+
+const {rejectLead}=await import('../scripts/rolling-news.mjs');
+for(const text of ['吉林市企业研发造雪机和碳纤维滑雪板推动冰雪装备全链发展','从造雪机到雪板关键部件 吉林冰雪装备全链崛起','浙江安吉，如何“人与青山两不负”？','安吉生态警长张忠心每日巡护山林详细记录环境隐患','品牌新品限时优惠','13部门部署核技术产业发展，拟设基金并推进核医疗医保准入','七部门基层卫生规划设2030年儿科覆盖目标，医保支付向基层倾斜']){
+ for(const lane of ['regular','hot']){
+  assert(rejectLead(lane,{text}),text);
+  assert(deskConflict(lane,2,text),text);
+ }
+ assert.equal(chinaLane({title:text,category_name:'中国政治'}),null);
+}
+assert(rejectLead('hot',{url:'https://www.chinanews.com.cn/sh/2026/12-18/10751224.shtml?a=1',text:'换了标题'}));
+for(const text of ['吉林企业宣布召回存在故障的造雪机','安吉生态警长巡护途中救出被困游客'])assert(!rejectLead('hot',{text}));
+for(const text of ['习近平会见美国总统','李强主持国务院常务会议','Xi Jinping meets visiting delegation','湖南省政协原副主席张灼华被开除公职'])assert(!rejectLead('regular',{text}),text);
+for(const text of ['美国友人赛考斯称中美元首已播种合作种子','上海市委常委会传达学习习近平总书记重要讲话','中共中央发布人事政策','法官公开宣判五件涉黑案件'])assert(rejectLead('regular',{text}),text);

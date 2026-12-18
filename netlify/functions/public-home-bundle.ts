@@ -72,7 +72,7 @@ export default async (event: Request) => {
     const globalLimit = Math.min(Math.max(Number(new URL(event.url).searchParams.get("limit") || 200), 20), 200);
     const perCategory = Math.min(Math.max(Number(new URL(event.url).searchParams.get("per_category") || 12), 3), 20);
 
-    const { editorialTopics, POLITICS_FILTER } = await import("../shared/editorial-topics.mjs");
+    const { isChinaPolitical, editorialTopics, POLITICS_FILTER } = await import("../shared/editorial-topics.mjs");
     // Start independent reads together; the old serial scan blocked all news.
     const globalTask = fetchArticles(globalLimit);
     const politicalTask = readPoliticalPage(({offset,limit})=>rest("articles", {query: {
@@ -92,6 +92,7 @@ export default async (event: Request) => {
     const seen = new Set();
     const articles = [globalRows, politicalRows, ...supplements].flat()
       .filter((row) => {
+        if (row.category_name === "中国政治" && !isChinaPolitical(row)) return false;
         const id = String(row?.id || "").trim();
         if (!id || seen.has(id)) return false;
         seen.add(id);

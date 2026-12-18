@@ -23,3 +23,5 @@ export function bindEvidence(analysis,source){
  if(!Array.isArray(ids)||new Set(ids).size<2||ids.some(i=>!Number.isInteger(i)||i<0||i>=segments.length))throw Error('Evidence segment IDs must identify two real official-text segments');
  const bound={...analysis,evidenceQuotes:ids.map(i=>segments[i])};verifyEvidence(bound,source);return bound;
 }
+
+export function officialGrounding(){return '依据本页所列法院或政府官方原文进行中文整理。裁判结果、程序范围及先例性质以该官方原文为准。'}

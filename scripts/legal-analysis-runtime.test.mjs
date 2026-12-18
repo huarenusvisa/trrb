@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap,sourceSegments,bindEvidence} from './legal-analysis-runtime.mjs';
+import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap,sourceSegments,bindEvidence,officialGrounding} from './legal-analysis-runtime.mjs';
 import {retainCourtOpinions,ca8OpinionUrls} from './legal-circuit-retention.mjs';
 import {completeLegalRelease} from './prepare-legal-release.mjs';
 const source='United States Court of Appeals for the Seventh Circuit. No. 26-1234. The district court dismissed the complaint. We affirm the judgment because the appeal is untimely. This nonprecedential disposition is to be cited in accordance with Federal Rule of Appellate Procedure 32.1.';
@@ -62,3 +62,5 @@ test('Eighth Circuit PDF discovery never invents cgi-bin copies of existing opin
 test('evidence comes from immutable source segments rather than model-copied quotations',()=>{
  const bound=bindEvidence({...analysis,evidenceIds:[0,1],evidenceQuotes:['invented','invented']},source);assert.deepEqual(bound.evidenceQuotes,[sourceSegments(source)[0],sourceSegments(source)[1]]);assert.throws(()=>bindEvidence({...analysis,evidenceIds:[0,999]},source),/real official/);
 });
+
+test('source grounding never presents artificial evidence markers as official paragraph numbering',()=>{assert.match(officialGrounding(),/官方原文/);assert.doesNotMatch(officialGrounding(),/第[0-9]+|分段|指纹/)});

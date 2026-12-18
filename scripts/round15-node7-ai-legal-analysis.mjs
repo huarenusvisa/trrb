@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyReviewedBiaAnalysis } from './legal-bia-reviewed-analysis.mjs';
 import {gunzipSync} from 'node:zlib';
-import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap,sourceSegments,bindEvidence} from './legal-analysis-runtime.mjs';
+import {LEGAL_MODEL,responseOptions,verifyEvidence,boundedMap,sourceSegments,bindEvidence,officialGrounding} from './legal-analysis-runtime.mjs';
 import {completeLegalRelease} from './prepare-legal-release.mjs';
 
 const KEY=process.env.OPENAI_API_KEY||'';
@@ -61,7 +61,7 @@ async function analyze(record,sourceText,feedback=[],model=MODEL){
   const glossary=[];
   if(/Merit Systems Protection Board/.test(sourceText))glossary.push('Merit Systems Protection Board（MSPB）：功绩制度保护委员会');
   if(/Physical Disability Board of Review/.test(sourceText))glossary.push('Physical Disability Board of Review（PDBR）：身体伤残审查委员会');
-  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。编辑基准日期：${new Date().toISOString().slice(0,10)}。仅依据下方官方原文生成中文解析，不得引入外部案件事实或商业摘要。准确保留案件身份、程序阶段、审查标准、裁判范围，区分实体结论、放弃审查的请求与附带说明，区分多数意见和异议。机构名称依据本案原文；术语表：${glossary.join('；')||'按原文准确翻译'}。${record.sourceSystem==='BIA'?'本案机关为移民上诉委员会。':''}\n记录元数据：${JSON.stringify(record)}\n官方全文（方括号数字为程序分配的原文段落编号）：\n${sourceSegments(sourceText).map((s,i)=>`[${i}] ${s}`).join('\n')}\n要求：标题用清晰的中文陈述案件核心结果；summary为120至320个汉字；legalIssue写本案法律问题；holdingOrRule准确写本案处置及必要理由，不扩大法院实际裁判范围；impact只写本案直接效力与明确标注为可能的影响，不推定原文未标明的先例地位；sourceGrounding说明官方原文依据。只写与本案有关的事实。evidenceIds选择至少两个真实原文段落编号，分别支持案件身份和主要裁判结论，摘录由程序完成。disclaimer固定为“${DISCLAIMER}”。${feedback.length?`上轮事实复核发现问题，请逐项修正：${JSON.stringify(feedback)}`:''}只返回JSON。`;
+  const prompt=`你是唐人日报“美国判例与新规”法律资料编辑。编辑基准日期：${new Date().toISOString().slice(0,10)}。仅依据下方官方原文生成中文解析，不得引入外部案件事实或商业摘要。准确保留案件身份、程序阶段、审查标准、裁判范围，区分实体结论、放弃审查的请求与附带说明，区分多数意见和异议。机构名称依据本案原文；术语表：${glossary.join('；')||'按原文准确翻译'}。${record.sourceSystem==='BIA'?'本案机关为移民上诉委员会。':''}\n记录元数据：${JSON.stringify(record)}\n官方全文（方括号数字为程序分配的程序分段标记，并非官方段落编号）：\n${sourceSegments(sourceText).map((s,i)=>`[${i}] ${s}`).join('\n')}\n要求：标题用清晰的中文陈述案件核心结果；summary为120至320个汉字；legalIssue写本案法律问题；holdingOrRule准确写本案处置及必要理由，不扩大法院实际裁判范围；impact只写本案直接效力与明确标注为可能的影响，不推定原文未标明的先例地位；sourceGrounding说明官方原文依据，不得将程序分段标记称为原文的正式段落编号。只写与本案有关的事实。evidenceIds选择至少两个真实程序分段标记，并非官方段落编号，分别支持案件身份和主要裁判结论，摘录由程序完成。disclaimer固定为“${DISCLAIMER}”。${feedback.length?`上轮事实复核发现问题，请逐项修正：${JSON.stringify(feedback)}`:''}只返回JSON。`;
 
   const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(240000),headers:{Authorization:`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model,...responseOptions(model),input:prompt,max_output_tokens:10000,text:{format:{type:'json_schema',name:'trrb_legal_analysis',strict:true,schema}}})});
   const raw=await res.text();if(!res.ok)throw new Error(`OpenAI ${res.status}: ${raw.slice(0,500)}`);const data=JSON.parse(raw),text=outputText(data);if(!text)throw new Error('OpenAI returned no output text');return JSON.parse(text)
@@ -110,7 +110,7 @@ for(const a of prior.analyses||[]){
     historicalReused.push(id);
   }
 
-  map.set(id,{...a,...bindingMetadata(r),datasetVersion:db.datasetVersion,recordFingerprint:fingerprint,disclaimer:DISCLAIMER});
+  map.set(id,{...a,...(a.factualReview?.supported&&a.evidenceIds?{sourceGrounding:officialGrounding()}:{}),...bindingMetadata(r),datasetVersion:db.datasetVersion,recordFingerprint:fingerprint,disclaimer:DISCLAIMER});
 }
 const priority={SCOTUS:0,BIA:1,US_CIRCUIT:2,WHITE_HOUSE:3,FEDERAL_REGISTER:4};
 const candidates=[...(db.records||[])].filter(r=>r.officialUrl&&!map.has(String(r.id))).sort((a,b)=>(priority[a.sourceSystem]??9)-(priority[b.sourceSystem]??9)||String(b.publicationDate||'').localeCompare(String(a.publicationDate||''))).slice(0,LIMIT);
@@ -130,6 +130,7 @@ await boundedMap(candidates,3,async r=>{
    const attemptModel=attempt<2?MODEL:'gpt-6.3-astra';
    try{
     a=bindEvidence(await analyze(r,sourceText,review?.issues||[],attemptModel),sourceText);
+    a.sourceGrounding=officialGrounding();
     const evidence=verifyEvidence(a,sourceText);
     review=await reviewAnalysis(r,a,sourceText,attemptModel);
     if(!review.supported){console.log(`WARN factual review ${r.id}: ${JSON.stringify(review.issues)}`);continue;}

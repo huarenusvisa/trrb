@@ -128,10 +128,11 @@ jobs:
           const {completeLegalRelease}=await import('./scripts/prepare-legal-release.mjs');
           const {readFileSync}=await import('node:fs');
           const local=JSON.parse(readFileSync('data/legal/unified-legal-authorities-latest.json'));
+          const localAi=JSON.parse(readFileSync('data/legal/legal-ai-analysis-latest.json'));
           try {
             const r = await fetch('https://trrb.net/data/legal/legal-ai-analysis-latest.json', { signal: AbortSignal.timeout(10000), headers: {'cache-control':'no-cache'} });
             const ai=r.ok?await r.json():null;
-            process.exitCode=ai?.datasetVersion===expected&&completeLegalRelease(local,ai)?0:1;
+            process.exitCode=ai?.datasetVersion===expected&&completeLegalRelease(local,ai)&&JSON.stringify(ai)===JSON.stringify(localAi)?0:1;
           } catch { process.exitCode = 1; }
           NODE
           then
@@ -148,6 +149,7 @@ jobs:
           const {completeLegalRelease}=await import('./scripts/prepare-legal-release.mjs');
           const {readFileSync}=await import('node:fs');
           const local=JSON.parse(readFileSync('data/legal/unified-legal-authorities-latest.json'));
+          const localAi=JSON.parse(readFileSync('data/legal/legal-ai-analysis-latest.json'));
           const url='https://trrb.net/data/legal/legal-ai-analysis-latest.json';
           let last='';
           // The single production gate can legitimately take more than five minutes
@@ -156,7 +158,7 @@ jobs:
             try{
               const r=await fetch(`${url}?round16node3=${Date.now()}`,{headers:{'cache-control':'no-cache'}});
               last=`HTTP ${r.status}`;
-              if(r.ok){const d=await r.json();last=`version=${d.datasetVersion} count=${d.count}`;if(d.datasetVersion===expected&&Number(d.count)===count&&completeLegalRelease(local,d)){console.log(`PASS production AI legal analysis synchronized — ${last}`);console.log('ROUND16 NODE3 PRODUCTION PASS');process.exit(0)}}
+              if(r.ok){const d=await r.json();last=`version=${d.datasetVersion} count=${d.count}`;if(d.datasetVersion===expected&&Number(d.count)===count&&completeLegalRelease(local,d)&&JSON.stringify(d)===JSON.stringify(localAi)){console.log(`PASS production AI legal analysis synchronized — ${last}`);console.log('ROUND16 NODE3 PRODUCTION PASS');process.exit(0)}}
             }catch(e){last=e.message}
             console.log(`Production not synchronized yet (${i+1}/40): ${last}`);await new Promise(r=>setTimeout(r,15000));
           }

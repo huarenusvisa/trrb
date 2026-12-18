@@ -226,7 +226,10 @@ jobs:
                 exit "$build_status"
               fi
             fi
-            COMMIT_REF="$DEPLOY_SHA" npx --yes netlify-cli@latest deploy --prod --site "$NETLIFY_SITE_ID" --no-build
+            # Pin the publisher and its complete dependency graph. The floating
+            # CLI previously resolved a ws tarball that the registry served as 404.
+            npm ci --prefix scripts/netlify-deploy-tool --no-audit --no-fund --omit=dev
+            COMMIT_REF="$DEPLOY_SHA" scripts/netlify-deploy-tool/node_modules/.bin/netlify deploy --prod --site "$NETLIFY_SITE_ID" --no-build
           elif [ -n "${NETLIFY_BUILD_HOOK:-}" ]; then
             deploy_mode='build-hook'
             echo 'Deploy mode: Netlify build hook fallback'

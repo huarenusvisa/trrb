@@ -1,0 +1,7 @@
+{
+  "name": "trrb-netlify-deploy-tool",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {"netlify-cli": "27.31.0"},
+  "overrides": {"ws": "8.23.3"}
+}

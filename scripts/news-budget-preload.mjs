@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {basename} from 'node:path';
 import {requestEstimate,responseCost,NewsBudgetDeferred} from './news-cost-model.mjs';
@@ -29,6 +30,7 @@ export function createBudgetFetch({nativeFetch,rpc,pipeline,phase,runId,checkpoi
     if (!['api.openai.com','api.x.com','api.twitter.com'].includes(original.hostname)) return nativeFetch(input,options);
     const req=new Request(input,options);
     const provider=original.hostname==='api.openai.com'?'openai':'x';
+    if(provider==='openai' && nativeFetch.trrbPaidBudget) return nativeFetch(input,options);
     if (req.method !== (provider==='openai'?'POST':'GET')) throw deferred('unpriced_method','request_contract',provider);
     let body={};
     if (req.method==='POST') { try { body=await req.clone().json(); } catch { throw deferred('invalid_paid_body','request_contract',provider); } }
@@ -134,4 +136,5 @@ if (process.env.NEWS_BUDGET_ENFORCE==='1') {
   console.log(JSON.stringify({event:'news-budget-enabled',pipeline,phase:basename(process.argv[1] || '')}));
   const nativeFetch=globalThis.fetch;
   globalThis.fetch=createBudgetFetch({nativeFetch,...budgetDatabase(nativeFetch),pipeline,phase:basename(process.argv[1] || ''),runId:process.env.GITHUB_RUN_ID || 'local'});
+  globalThis.fetch.trrbPaidBudget=true;
 }

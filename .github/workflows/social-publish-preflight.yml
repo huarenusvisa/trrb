@@ -26,7 +26,6 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
           X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
@@ -64,7 +63,11 @@ jobs:
           articles = s.db('POST', 'rpc/social_sync_candidates', json={'destination': p}).json()
           if articles:
               a = articles[0]
-              lines = s.caption(a,p).splitlines()
+              preview = s.caption(a,p,allow_ai=False)
+              if preview is None:
+                  print(p, 'paid caption test skipped; production publisher uses the shared budget')
+                  sys.exit(0)
+              lines = preview.splitlines()
               assert len(lines) == 3 and lines[0] == a['title'] and lines[2] == s.urljoin(s.SITE,a['publication_path'])
               if p == 'facebook':
                   assert s.cover(a)

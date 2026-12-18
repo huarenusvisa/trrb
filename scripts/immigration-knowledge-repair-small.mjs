@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import crypto from 'node:crypto';
 
 const categoryKey = process.argv[2];

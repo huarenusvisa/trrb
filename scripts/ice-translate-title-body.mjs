@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import {expandShortCopy} from './news-short-copy-expand.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS,sourceReviewPassed,makeAttributionExplicit,primarySourceReviewSchema} from './news-attributed-report-policy.mjs';

@@ -24,30 +24,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  official-text-smoke:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        model: [gpt-6.2-sol, gpt-6.3-astra]
-    env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_LEGAL_MODEL: ${{ matrix.model }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-      - run: node scripts/legal-analysis-smoke.mjs
-
   analyze-audit-production:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_LEGAL_MODEL: gpt-6.2-sol
       ROUND15_AI_BATCH: '300'
     steps:

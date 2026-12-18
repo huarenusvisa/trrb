@@ -1,3 +1,4 @@
+require('./_shared/paid-api-preload.cjs');
 const { SUPABASE_URL, SERVICE_KEY, safeText, requestJson } = require('./_shared/supabase-admin');
 
 const OPENAI_KEY = process.env.OPENAI_API_KEY || '';

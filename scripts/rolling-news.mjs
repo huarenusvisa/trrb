@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';

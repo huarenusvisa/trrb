@@ -1,3 +1,4 @@
+require('./_shared/paid-api-preload.cjs');
 const crypto = require("node:crypto");
 const {
   SUPABASE_URL,

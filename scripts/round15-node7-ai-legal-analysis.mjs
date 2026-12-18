@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -136,7 +137,7 @@ await boundedMap(candidates,3,async r=>{
     if(!review.supported){console.log(`WARN factual review ${r.id}: ${JSON.stringify(review.issues)}`);continue;}
     a={...a,...evidence,model:attemptModel,factualReview:{supported:true,model:attemptModel},generatedAt:new Date().toISOString()};
     map.set(String(r.id),{...binding,...a,disclaimer:DISCLAIMER});generated++;console.log(`PASS AI analysis and official-text factual review ${r.sourceSystem} ${r.id} chars=${sourceText.length}`);return;
-   }catch(e){review={issues:[e.message]};console.log(`WARN retry ${r.id} attempt=${attempt+1}: ${e.message}`);}
+   }catch(e){if(e.code==='NEWS_BUDGET_DEFERRED')throw e;review={issues:[e.message]};console.log(`WARN retry ${r.id} attempt=${attempt+1}: ${e.message}`);}
   }
   throw Error('Independent factual review rejected the analysis');
  }catch(e){modelFailures++;console.log(`WARN model ${r.id}: ${e.message}`)}

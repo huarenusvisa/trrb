@@ -1,4 +1,4 @@
-name: Verify real editorial title generation
+name: Verify editorial title rules without paid API calls
 on:
   pull_request:
     branches: [main]
@@ -21,7 +21,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate three validated titles without saving or publishing
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: node scripts/verify-title-standard-live.mjs --ai-only
+      - name: Offline editorial title contract
+        run: node --test scripts/news-title.test.mjs

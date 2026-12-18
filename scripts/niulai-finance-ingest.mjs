@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import writingStandard from '../netlify/functions/_shared/news-writing-standard.js';
 import process from "node:process";
 import { pathToFileURL } from "node:url";

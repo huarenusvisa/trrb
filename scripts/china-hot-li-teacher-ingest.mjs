@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {chinaEditorialContinuationEligible} from './news-china-continuation.mjs';
 import {composeDepthDraft} from './news-depth-compose.mjs';
 import {expandShortCopy} from './news-short-copy-expand.mjs';

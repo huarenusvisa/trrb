@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import fs from 'node:fs/promises';
 import {insertUniqueKnowledge} from './knowledge-publication.mjs';
 import crypto from 'node:crypto';

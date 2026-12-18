@@ -60,7 +60,8 @@ function json(statusCode, body) {
       "X-Content-Type-Options": "nosniff",
       "X-Editorial-Standard": writingStandard.VERSION,
       "X-Editorial-AI-Configured": process.env.OPENAI_API_KEY ? "true" : "false",
-      "X-Editorial-Title-Model": TITLE_MODEL
+      "X-Editorial-Title-Model": TITLE_MODEL,
+      "X-AI-Budget-Guard": "mandatory-reservation-v1"
     },
     body: JSON.stringify(body)
   };

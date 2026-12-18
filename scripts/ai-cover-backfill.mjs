@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 

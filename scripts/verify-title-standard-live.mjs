@@ -34,4 +34,4 @@ assert.equal(admin.status,204);assert.equal(admin.headers.get('x-editorial-stand
 assert.equal(admin.headers.get('x-editorial-ai-configured'),'true');
 console.log('LIVE_ADMIN_TITLE_STANDARD '+standard.VERSION);
 
-if(process.env.OPENAI_API_KEY)await verifyAI(admin);
+// Real AI probes require the explicit --ai-only flag; normal deployment checks are free.

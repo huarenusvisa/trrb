@@ -100,7 +100,7 @@ jobs:
         run: |
           node --experimental-strip-types --test scripts/editorial-taxonomy.test.mjs scripts/article-share-links.test.mjs scripts/seo-discovery.test.mjs scripts/publication-inventory.test.mjs scripts/article-indexability.test.mjs scripts/article-crawl-links.test.mjs scripts/sitemap-article-reader.test.mjs
           node scripts/asylumjudge-global-nationality-background.test.mjs
-          node --test scripts/news-title.test.mjs scripts/admin-article-length.test.mjs scripts/prepare-legal-release.test.mjs scripts/incident-state.test.mjs
+          node --test scripts/paid-api-budget.test.mjs scripts/news-budget.test.mjs scripts/news-title.test.mjs scripts/admin-article-length.test.mjs scripts/prepare-legal-release.test.mjs scripts/incident-state.test.mjs
           node tests/rolling-news.test.mjs
 
       - name: 标记生产验收开始
@@ -194,6 +194,13 @@ jobs:
             fi
           fi
 
+          live_sha=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://trrb.net/deploy-version.txt?v=$(date +%s)" 2>/dev/null | tr -d '\r\n[:space:]' || true)
+          if [ "$live_sha" = "$DEPLOY_SHA" ] && [ "${{ inputs.force_redeploy }}" != "true" ]; then
+            echo "DEPLOY_MODE=reused-current-production" >> "$GITHUB_ENV"
+            echo 'Exact SHA already live; verifying without another charged deployment.'
+            exit 0
+          fi
+
           if [ "$token_valid" = "true" ]; then
             deploy_mode='cli'
             echo 'Deploy mode: Netlify CLI direct production deploy via validated repository token'
@@ -219,19 +226,7 @@ jobs:
                 exit "$build_status"
               fi
             fi
-            if ! COMMIT_REF="$DEPLOY_SHA" npx --yes netlify-cli@latest deploy --prod --site "$NETLIFY_SITE_ID" --no-build; then
-              if [ -z "${NETLIFY_BUILD_HOOK:-}" ]; then
-                exit 2
-              fi
-              echo 'Netlify CLI upload failed; falling back to the configured Git build hook.'
-              deploy_mode='build-hook'
-              if [[ "$NETLIFY_BUILD_HOOK" == *\?* ]]; then
-                hook_url="${NETLIFY_BUILD_HOOK}&trigger_branch=main&clear_cache=true"
-              else
-                hook_url="${NETLIFY_BUILD_HOOK}?trigger_branch=main&clear_cache=true"
-              fi
-              curl -fsS -X POST "$hook_url"
-            fi
+            COMMIT_REF="$DEPLOY_SHA" npx --yes netlify-cli@latest deploy --prod --site "$NETLIFY_SITE_ID" --no-build
           elif [ -n "${NETLIFY_BUILD_HOOK:-}" ]; then
             deploy_mode='build-hook'
             echo 'Deploy mode: Netlify build hook fallback'
@@ -307,8 +302,6 @@ jobs:
 
       - name: Verify deployed editorial policy and admin title version
         if: env.SKIP_DEPLOY != 'true'
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: node scripts/verify-title-standard-live.mjs
 
       - name: 验收新闻封面文件在正式网站可访问

@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {commissionDepth} from './news-forward-policy.mjs';
 import './news-budget-preload.mjs';
 import {DEEP_RESEARCH_INSTRUCTIONS,EDITORIAL_POLICY_VERSION} from './news-editorial-policy.mjs';

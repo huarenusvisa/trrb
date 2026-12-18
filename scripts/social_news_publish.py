@@ -1,6 +1,9 @@
 """Publish newly public Tangren Daily articles using each destination's own API."""
 import time
 import io
+import json
+import subprocess
+from pathlib import Path
 import os
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin, urlparse
@@ -78,7 +81,7 @@ def weight(text):
     return sum(1 if ord(c) < 128 else 2 for c in text)
 
 
-def caption(article, platform):
+def caption(article, platform, allow_ai=True):
     zh = " ".join(article["title"].split())
     url = urljoin(SITE, article["publication_path"] or "")
     if not article["publication_path"] or urlparse(url).netloc != "trrb.net" or urlparse(url).path == "/":
@@ -89,12 +92,16 @@ def caption(article, platform):
     if budget < 12:
         raise ValueError("Chinese headline requires editorial shortening")
     if not en or weight(en) > budget:
+        if not allow_ai:
+            return None
         for words in (min(14, max(2, budget // 9)), min(8, max(2, budget // 12))):
-            result = request("POST", "https://api.openai.com/v1/responses",
-                             headers={"Authorization": "Bearer " + ENV["OPENAI_API_KEY"]},
-                             json={"model": "gpt-6-luna", "instructions":
-                                   f"Write a concise English news headline of at most {words} words and {budget} ASCII characters. Preserve attribution. Omit nonessential detail. Return only the headline on one line.",
-                                   "input": zh}).json()
+            payload = {"model": "gpt-6-luna", "max_output_tokens": 200, "store": False,
+                       "instructions": f"Write a concise English news headline of at most {words} words and {budget} ASCII characters. Preserve attribution. Omit nonessential detail. Return only the headline on one line.", "input": zh}
+            guarded = subprocess.run(["node", str(Path(__file__).with_name("paid-ai-request.mjs"))],
+                                     input=json.dumps(payload), text=True, capture_output=True, timeout=65)
+            if guarded.returncode:
+                raise ProviderError("AI headline deferred by shared budget or provider failure")
+            result = json.loads(guarded.stdout)
             en = " ".join(c["text"].strip() for item in result.get("output", [])
                           for c in item.get("content", []) if c.get("type") == "output_text")
             if en and weight(en) <= budget:

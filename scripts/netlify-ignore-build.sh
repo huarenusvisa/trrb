@@ -2,6 +2,13 @@
 
 set -euo pipefail
 
+# One production publisher: the exact-SHA GitHub gate. Git webhooks must not
+# publish a second charged copy. Build-hook emergency recovery bypasses ignore.
+if [[ "${CONTEXT:-}" == "production" && "${SITE_ID:-}" == "b30280d2-b4f8-4a19-9135-862dd9c7171f" ]]; then
+  echo "Production publication is owned by the central GitHub gate; skipping duplicate Git build."
+  exit 0
+fi
+
 base_ref="${CACHED_COMMIT_REF:-}"
 head_ref="${COMMIT_REF:-}"
 

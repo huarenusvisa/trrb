@@ -1,3 +1,4 @@
+import '../netlify/functions/_shared/paid-api-preload.cjs';
 import './news-budget-preload.mjs';
 import {createHash} from 'node:crypto';
 import {factualSources,independentSourceCount} from './news-editorial-policy.mjs';

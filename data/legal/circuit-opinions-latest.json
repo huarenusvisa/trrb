@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:14:58.089Z",
+  "generatedAt": "2026-12-18T18:06:41.977Z",
   "scope": "13 federal appellate courts: Circuits 1-11, D.C. Circuit, Federal Circuit",
   "courts": 13,
   "covered": 13,
@@ -12,6 +12,18 @@
       "sourceStatus": 200,
       "sourceFinalUrl": "https://www.ca1.uscourts.gov/opinions",
       "documents": [
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-1080P-01A.pdf",
+          "title": "25-1080 US v. Oladipo"
+        },
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-1441P-01A.pdf",
+          "title": "25-1441 DeSilva v. Guardian Life Insurance Co. of America"
+        },
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/26-2210O2-01A.pdf",
+          "title": "26-2210 State of New Jersey v. U.S. Office of Management and Budget"
+        },
         {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-9001P-01A.pdf",
           "title": "24-9001 Simoes v. Sivieri"
@@ -77,24 +89,12 @@
           "title": "25-1366 US v. Bayron-Ramos"
         },
         {
-          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-2179E-01A.pdf",
-          "title": "25-2179 US v. Lopez-Diaz"
-        },
-        {
-          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-2000P-01A.pdf",
-          "title": "24-2000 Doelger v. JPMorgan Chase Bank, N.A."
-        },
-        {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-1869E-01A.pdf",
           "title": null
         },
         {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/21-1232P-01A.pdf",
           "title": "21-1232P.01A"
-        },
-        {
-          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-1869P-01A.pdf",
-          "title": "24-1869P.01A"
         },
         {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-1279O-01A.pdf",
@@ -107,6 +107,18 @@
         {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-1366P-01A.pdf",
           "title": "25-1366P.01A"
+        },
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-2179E-01A.pdf",
+          "title": "25-2179 US v. Lopez-Diaz"
+        },
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-2000P-01A.pdf",
+          "title": "24-2000 Doelger v. JPMorgan Chase Bank, N.A."
+        },
+        {
+          "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/24-1869P-01A.pdf",
+          "title": "24-1869P.01A"
         },
         {
           "url": "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/25-2179P-01A.pdf",
@@ -290,6 +302,10 @@
       "sourceStatus": 200,
       "sourceFinalUrl": "https://ww3.ca2.uscourts.gov/nav/rss.html",
       "documents": [
+        {
+          "url": "https://ww3.ca2.uscourts.gov/decisions/OPN/24-3116_opn.pdf",
+          "title": "24-3116 (L)"
+        },
         {
           "url": "https://ww3.ca2.uscourts.gov/decisions/OPN/21-1058_amd_complete_opn.pdf",
           "title": "21-1058"
@@ -563,12 +579,20 @@
           "title": "USA v. Jason Cain"
         },
         {
-          "url": "https://www2.ca3.uscourts.gov/opinarch/262072po.pdf",
-          "title": "Holy Trinity Ukrainian Catholic Church v. Township of Collier"
+          "url": "https://www2.ca3.uscourts.gov/opinarch/253533np.pdf",
+          "title": "Cameron McCary v. B. Cunningham"
+        },
+        {
+          "url": "https://www2.ca3.uscourts.gov/opinarch/252936np.pdf",
+          "title": "Gandee & Associates Inc v. Virgin Islands Housing Finance Authority"
         },
         {
           "url": "https://www2.ca3.uscourts.gov/opinarch/262448np.pdf",
           "title": "Christian Womack v. Warden Canaan USP"
+        },
+        {
+          "url": "https://www2.ca3.uscourts.gov/opinarch/261249np.pdf",
+          "title": "USA v. Edwin Encarnacion"
         },
         {
           "url": "https://www2.ca3.uscourts.gov/opinarch/253205np.pdf",
@@ -701,6 +725,10 @@
         {
           "url": "https://www2.ca3.uscourts.gov/opinarch/251099np.pdf",
           "title": "USA v. Eduardo Hernandez-Lugo"
+        },
+        {
+          "url": "https://www2.ca3.uscourts.gov/opinarch/262072po.pdf",
+          "title": "Holy Trinity Ukrainian Catholic Church v. Township of Collier"
         },
         {
           "url": "https://www2.ca3.uscourts.gov/opinarch/242871np.pdf",
@@ -920,6 +948,10 @@
       "sourceStatus": 200,
       "sourceFinalUrl": "https://www.ca4.uscourts.gov/opinions/recent-opinions",
       "documents": [
+        {
+          "url": "https://www.ca4.uscourts.gov/opinions/246962.U.pdf",
+          "title": "https://www.ca4.uscourts.gov/opinions/246962.U.pdf"
+        },
         {
           "url": "https://www.ca4.uscourts.gov/opinions/254682.U.pdf",
           "title": "https://www.ca4.uscourts.gov/opinions/254682.U.pdf"
@@ -1331,24 +1363,56 @@
       "sourceFinalUrl": "https://www.ca5.uscourts.gov/electronic-case-filing/case-information/current-opinions",
       "documents": [
         {
-          "url": "https://www.ca5.uscourts.gov/opinions/pub/24/24-10900-CV0.pdf",
-          "title": "24-10900 X Corp v. Media Matters Dec 17, 2026 Published Opinion PDF"
+          "url": "https://www.ca5.uscourts.gov/opinions/pub/25/25-50253-CR0.pdf",
+          "title": "25-50253 USA v. Perez Dec 18, 2026 Published Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-30184.0.pdf",
+          "title": "26-30184 Sanders v. Community Academies Dec 18, 2026 Unpublished Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-50241.0.pdf",
+          "title": "26-50241 USA v. Hernandez-Vasquez Dec 18, 2026 Unpublished Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/25/25-11394.0.pdf",
+          "title": "25-11394 USA v. Reis Dec 18, 2026 Unpublished Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-20186.0.pdf",
+          "title": "26-20186 USA v. Williams Dec 18, 2026 Unpublished Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-60225.0.pdf",
+          "title": "26-60225 Reyes Galafet v. Blanche Dec 18, 2026 Unpublished Opinion PDF"
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/pub/26/26-50299-CV0.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-20205.0.pdf",
+          "title": null
         },
         {
           "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-10320.0.pdf",
-          "title": "26-10320 Barron v. McLane Dec 17, 2026 Unpublished Opinion PDF"
+          "title": null
         },
         {
           "url": "https://www.ca5.uscourts.gov/opinions/unpub/25/25-50727.0.pdf",
-          "title": "25-50727 USA v. Cabrera-Paredes Dec 17, 2026 Unpublished Opinion PDF"
+          "title": null
         },
         {
           "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-10315.0.pdf",
-          "title": "26-10315 USA v. Martinez Cardona Dec 17, 2026 Unpublished Opinion PDF"
+          "title": null
         },
         {
           "url": "https://www.ca5.uscourts.gov/opinions/unpub/26/26-60612.0.pdf",
-          "title": "26-60612 Robinson v. St Bar Mississippi Fdn Dec 17, 2026 Unpublished Opinion PDF"
+          "title": null
+        },
+        {
+          "url": "https://www.ca5.uscourts.gov/opinions/pub/24/24-10900-CV0.pdf",
+          "title": null
         },
         {
           "url": "https://www.ca5.uscourts.gov/opinions/unpub/25/25-40691.0.pdf",
@@ -1741,10 +1805,6 @@
       "sourceFinalUrl": "https://www.opn.ca6.uscourts.gov/opinions/opinions.php?todo=today/1000",
       "documents": [
         {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0319p-06.pdf",
-          "title": "26a0319p-06.pdf"
-        },
-        {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0320p-06.pdf",
           "title": "26a0320p-06.pdf"
         },
@@ -1775,42 +1835,6 @@
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0327p-06.pdf",
           "title": "26a0327p-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0495n-06.pdf",
-          "title": "26a0495n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0496n-06.pdf",
-          "title": "26a0496n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0497n-06.pdf",
-          "title": "26a0497n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0498n-06.pdf",
-          "title": "26a0498n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0499n-06.pdf",
-          "title": "26a0499n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0500n-06.pdf",
-          "title": "26a0500n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0501n-06.pdf",
-          "title": "26a0501n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0502n-06.pdf",
-          "title": "26a0502n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0503n-06.pdf",
-          "title": "26a0503n-06.pdf"
         },
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0504n-06.pdf",
@@ -1941,16 +1965,72 @@
           "title": "26a0535n-06.pdf"
         },
         {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0536n-06.pdf",
+          "title": "26a0536n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0537n-06.pdf",
+          "title": "26a0537n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/23a0180p-06.pdf",
+          "title": "23a0180p-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/20a0403n-06.pdf",
+          "title": "20a0403n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/17a0156p-06.pdf",
+          "title": "17a0156p-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0319p-06.pdf",
+          "title": "26a0319p-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0495n-06.pdf",
+          "title": "26a0495n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0496n-06.pdf",
+          "title": "26a0496n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0497n-06.pdf",
+          "title": "26a0497n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0498n-06.pdf",
+          "title": "26a0498n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0499n-06.pdf",
+          "title": "26a0499n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0500n-06.pdf",
+          "title": "26a0500n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0501n-06.pdf",
+          "title": "26a0501n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0502n-06.pdf",
+          "title": "26a0502n-06.pdf"
+        },
+        {
+          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0503n-06.pdf",
+          "title": "26a0503n-06.pdf"
+        },
+        {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0231p-06.pdf",
           "title": "26a0231p-06.pdf"
         },
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0362n-06.pdf",
           "title": "26a0362n-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/20a0403n-06.pdf",
-          "title": "20a0403n-06.pdf"
         },
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0239p-06.pdf",
@@ -1969,20 +2049,12 @@
           "title": "26a0363n-06.pdf"
         },
         {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/17a0156p-06.pdf",
-          "title": "17a0156p-06.pdf"
-        },
-        {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0236p-06.pdf",
           "title": "26a0236p-06.pdf"
         },
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0238p-06.pdf",
           "title": "26a0238p-06.pdf"
-        },
-        {
-          "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/23a0180p-06.pdf",
-          "title": "23a0180p-06.pdf"
         },
         {
           "url": "https://www.opn.ca6.uscourts.gov/opinions.pdf/26a0232p-06.pdf",
@@ -2115,10 +2187,6 @@
           "title": "Final Opinion"
         },
         {
-          "url": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl",
-          "title": null
-        },
-        {
           "url": "https://media.ca7.uscourts.gov/cgi-bin/OpinionsWeb/processWebInputExternal.pl?Submit=Display&Path=Y2026/D08-18/C:24-3104:J:Maldonado:aut:T:fnOp:N:3592905:S:0",
           "title": "Final Opinion"
         },
@@ -2150,6 +2218,22 @@
       "sourceStatus": 200,
       "sourceFinalUrl": "https://ecf.ca8.uscourts.gov/cgi-bin/TodayOpn.pl",
       "documents": [
+        {
+          "url": "https://ecf.ca8.uscourts.gov/opndir/26/12/252712P.pdf",
+          "title": "252712P.pdf"
+        },
+        {
+          "url": "https://ecf.ca8.uscourts.gov/opndir/26/12/252939U.pdf",
+          "title": "252939U.pdf"
+        },
+        {
+          "url": "https://ecf.ca8.uscourts.gov/opndir/26/12/253317P.pdf",
+          "title": "253317P.pdf"
+        },
+        {
+          "url": "https://ecf.ca8.uscourts.gov/opndir/26/12/261010P.pdf",
+          "title": "261010P.pdf"
+        },
         {
           "url": "https://ecf.ca8.uscourts.gov/opndir/26/12/251981U.pdf",
           "title": "251981U.pdf"
@@ -2192,6 +2276,10 @@
       "sourceStatus": 200,
       "sourceFinalUrl": "https://www.ca9.uscourts.gov/decisions/opinions/index.xml",
       "documents": [
+        {
+          "url": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/18/24-1011.pdf",
+          "title": null
+        },
         {
           "url": "https://cdn.ca9.uscourts.gov/datastore/opinions/2026/12/11/25-273.pdf",
           "title": null
@@ -2403,27 +2491,15 @@
       "sourceFinalUrl": "https://www.ca10.uscourts.gov/opinions/new/daily_decisions.rss",
       "documents": [
         {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565612.pdf",
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111566411.pdf",
           "title": null
         },
         {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565597.pdf",
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111566418.pdf",
           "title": null
         },
         {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565652.pdf",
-          "title": null
-        },
-        {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565644.pdf",
-          "title": null
-        },
-        {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565765.pdf",
-          "title": null
-        },
-        {
-          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565735.pdf",
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111566541.pdf",
           "title": null
         },
         {
@@ -2465,6 +2541,30 @@
         {
           "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010131995.pdf",
           "title": "06-3097 - Hinkley v. Roadway Express, Inc, et al. [9512618] 09/13/2007"
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565612.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565597.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565652.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565644.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565765.pdf",
+          "title": null
+        },
+        {
+          "url": "https://www.ca10.uscourts.gov/sites/ca10/files/opinions/010111565735.pdf",
+          "title": null
         }
       ],
       "notes": []
@@ -2887,6 +2987,10 @@
       "sourceFinalUrl": "https://media.cadc.uscourts.gov/opinions/",
       "documents": [
         {
+          "url": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/25-1156-2209107.pdf",
+          "title": "25-1156"
+        },
+        {
           "url": "https://media.cadc.uscourts.gov/opinions/docs/2026/12/24-1345PLACEHOLDER.pdf",
           "title": "24-1345"
         },
@@ -2924,7 +3028,7 @@
         },
         {
           "url": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/25-5209-2199126.pdf",
-          "title": "25-5209"
+          "title": null
         },
         {
           "url": "https://media.cadc.uscourts.gov/opinions/docs/2026/10/23-3233-2197329.pdf",
@@ -3157,6 +3261,14 @@
       "sourceFinalUrl": "https://www.cafc.uscourts.gov/home/case-information/opinions-orders/",
       "documents": [
         {
+          "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1035.OPINION.12-18-2026_2802897.pdf",
+          "title": "XENE CORP. v. NOURYON B.V. [OPINION]"
+        },
+        {
+          "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1651.OPINION.12-18-2026_2802860.pdf",
+          "title": "ROBOCAST, INC. v. NETFLIX, INC. [OPINION]"
+        },
+        {
           "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1122.OPINION.12-17-2026_2802018.pdf",
           "title": "PROSLIDE TECHNOLOGY, INC. v. WHITEWATER WEST INDUSTRIES, LTD. [OPINION]"
         },
@@ -3197,12 +3309,12 @@
           "title": "BYNUM v. COLLINS [OPINION]"
         },
         {
-          "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1674.OPINION.12-14-2026_2799860.pdf",
-          "title": "PT. ZINUS GLOBAL INDONESIA v. US [OPINION]"
-        },
-        {
           "url": "https://www.cafc.uscourts.gov/opinions-orders/26-1729.OPINION.12-14-2026_2799891.pdf",
           "title": "PYRDECK v. MSPB [OPINION]"
+        },
+        {
+          "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1674.OPINION.12-14-2026_2799860.pdf",
+          "title": "PT. ZINUS GLOBAL INDONESIA v. US [OPINION]"
         },
         {
           "url": "https://www.cafc.uscourts.gov/opinions-orders/25-1129.OPINION.12-14-2026_2800005.pdf",

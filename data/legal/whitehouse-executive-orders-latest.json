@@ -1,10 +1,19 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T19:15:09.883Z",
+  "generatedAt": "2026-12-18T18:06:52.613Z",
   "scope": "Official White House Executive Orders; source text retained as authoritative reference.",
   "source": "https://www.whitehouse.gov/presidential-actions/executive-orders/",
   "count": 9,
   "orders": [
+    {
+      "authorityType": "Executive Order",
+      "issuer": "President of the United States",
+      "executiveOrderNumber": "14444",
+      "title": "PROVIDING FOR THE CLOSING OF EXECUTIVE DEPARTMENTS AND AGENCIES OF THE FEDERAL GOVERNMENT ON DECEMBER 24, 2026",
+      "date": "December 24, 2026",
+      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/providing-for-the-closing-of-executive-departments-and-agencies-of-the-federal-government-on-december-24-2026/",
+      "source": "The White House"
+    },
     {
       "authorityType": "Executive Order",
       "issuer": "President of the United States",
@@ -75,15 +84,6 @@
       "title": "EMERGENCY TAX RELIEF ON DIESEL FUEL",
       "date": "October 5, 2026",
       "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/10/emergency-tax-relief-on-diesel-fuel/",
-      "source": "The White House"
-    },
-    {
-      "authorityType": "Executive Order",
-      "issuer": "President of the United States",
-      "executiveOrderNumber": "11582",
-      "title": "PROVIDING FOR THE CLOSING OF EXECUTIVE DEPARTMENTS AND AGENCIES OF THE FEDERAL GOVERNMENT ON DECEMBER 24, 2026",
-      "date": "December 24, 2026",
-      "officialUrl": "https://www.whitehouse.gov/presidential-actions/2026/12/providing-for-the-closing-of-executive-departments-and-agencies-of-the-federal-government-on-december-24-2026/",
       "source": "The White House"
     }
   ]

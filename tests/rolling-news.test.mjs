@@ -1,7 +1,7 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
 import {lanePlan,chinaLane} from '../scripts/rolling-news.mjs';
-for(const [h,n] of [[5,6],[8,14],[11,23],[17,38],[21,48],[23,50]])assert.equal(plan(h,59),n);
+for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[21,95],[23,100]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
  const h=Math.floor(j/60),m=j%60;
@@ -10,9 +10,9 @@ for(let j=0;j<1440;j++){
  assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false));
  previous=n;
 }
-assert.equal(previous,50);
-assert.equal(lanePlan(23,59,true),30);
-assert.equal(lanePlan(23,59,false),20);
+assert.equal(previous,100);
+assert.equal(lanePlan(23,59,true),60);
+assert.equal(lanePlan(23,59,false),40);
 assert.equal(chinaLane({category_name:'中国政治',title:'习近平'}),'regular');
 assert.equal(chinaLane({source_account:'@whyyoutouzhele',primary_section:'hot-headlines'}),'hot');
 for(const primary_section of ['us-politics','ice','iceandpolice','immigrate'])assert.equal(chinaLane({primary_section}),null);
@@ -44,7 +44,7 @@ assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
 import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
-assert.deepEqual(quotas,{hot:30,regular:20,xiMax:8});
+assert.deepEqual(quotas,{hot:60,regular:40,xiMax:8});
 for(let i=0;i<=8;i++){
  const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
  assert.equal(xiOpen(rows),i<8);
@@ -57,7 +57,7 @@ for(const hot of [true,false]){
  let last=0;
  for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+1);last=due}
 }
-console.log('50 articles: 30 headlines, 20 politics including optional 0-8 Xi stories passed');
+console.log('100 articles: 60 headlines, 40 politics including optional 0-8 Xi stories passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);

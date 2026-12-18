@@ -7,7 +7,7 @@ import {findSourceImages} from './news-editorial-support.mjs';
 const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
 const date=d=>{const x=ny(d);return [x.year,x.month,x.day].join('-')};
-export const quotas=Object.freeze({hot:30,regular:20,xiMax:8});
+export const quotas=Object.freeze({hot:60,regular:40,xiMax:8});
 const daily=quotas.hot+quotas.regular;
 const xiTitle=t=>/习近平|習近平|\bXi Jinping\b/i.test(t||'');
 export const xiStory=r=>Number(r.desk_topic)===3||xiTitle(r.title);

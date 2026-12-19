@@ -70,3 +70,27 @@ test('an optional truncated section is discarded once, without accepting partial
  }
  await assert.rejects(optionalSection(async()=>{throw Error('budget denied')},assert.fail),/budget denied/);
 });
+
+import {directEvidence,recoverableLookup} from './rolling-news.mjs';
+test('only unresolved same-day source retrieval failures can be revisited once',()=>{
+ const now=Date.parse('2026-12-19T19:05:00Z');
+ const row={decision:'review_required',decision_reason:'两次检索未取得可引用来源',raw_payload:{web:true,created_at:'2026-12-19T05:00:00Z'}};
+ assert.ok(recoverableLookup(row,now));
+ for(const key of ['manual_editor_lock','editor_rejected','draft','lookup_rechecked_at','backlog_review']){
+  assert.equal(recoverableLookup({...row,ai_payload:{[key]:true}},now),false);
+ }
+ for(const override of [{article_id:'published'},{decision:'retry'},{decision_reason:'不合格'},
+  {raw_payload:{...row.raw_payload,web:false}},{raw_payload:{...row.raw_payload,created_at:'2026-12-19T04:59:59Z'}}]){
+  assert.equal(recoverableLookup({...row,...override},now),false);
+ }
+});
+test('direct evidence requires dated original page, never a title, other URL or social post',async()=>{
+ const url='https://www.ice.gov/news/test',t={web:true,url,text:'12月19日'};
+ const page={url,text:'December 19, 2026 '+ 'confirmed facts '.repeat(40)};
+ for(const p of [null,{...page,text:'December 19, 2026'}, {...page,text:'no date '.repeat(90)},{...page,url:url+'2'}]){
+  assert.equal(await directEvidence(t,async()=>p?[p]:[]),null);
+ }
+ assert.equal(await directEvidence({...t,web:false},async()=>assert.fail()),null);
+ assert.deepEqual(await directEvidence(t,async links=>{assert.deepEqual(links,[url]);return [page]}),
+ {text:url+'\n'+page.text,refs:[url],pages:[page]});
+});

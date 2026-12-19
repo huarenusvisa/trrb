@@ -1,6 +1,7 @@
 """Publish newly public Tangren Daily articles using each destination's own API."""
 import time
 import io
+import re
 import json
 import subprocess
 from pathlib import Path
@@ -79,6 +80,25 @@ def cover(article):
 
 def weight(text):
     return sum(1 if ord(c) < 128 else 2 for c in text)
+
+
+def reviewed_headline(article, page):
+    """Only reuse the English headline of a matching reviewed newsroom article."""
+    if any(page.get(k) != article.get(k) for k in ("id", "title", "publication_path", "cover_image")):
+        return None
+    if page.get("automation_source") not in ("rolling-hot", "rolling-us", "rolling-regular"):
+        return None
+    if (page.get("metadata") or {}).get("copy_gate") != "source-review-v2":
+        return None
+    en, sep, rest = (page.get("content") or "").strip().partition("\n\n")
+    en = en.translate(str.maketrans("，：。", ",:."))
+    if not sep or not rest.startswith("图为") or len(en.split()) < 3:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ,.'’“”()–—:%$&-]{11,239}", en):
+        return None
+    if re.search(r"(?i)https?:|www\.|[a-z]\.[a-z]{2,}", en):
+        return None
+    return en
 
 
 def caption(article, platform, allow_ai=True):
@@ -194,6 +214,14 @@ def publish(platform):
         submitting = False
         stage = "prepare headline"
         try:
+            if not article.get("english"):
+                pages = db("GET", "articles", params={
+                    "id": filters["article_id"], "status": "eq.published", "visibility": "eq.public",
+                    "archived_at": "is.null", "hidden_at": "is.null",
+                    "select": "id,title,cover_image,publication_path,automation_source,metadata,content"
+                }).json()
+                if pages:
+                    article["english"] = reviewed_headline(article, pages[0])
             text = caption(article, platform)
             if platform == "facebook":
                 stage = "load cover"

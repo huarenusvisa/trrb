@@ -386,7 +386,9 @@ async function* prepareDesk(lane,mode,serialize){
  if(complete){const cursor={feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)};log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}
  }
  async function discover(i,subject=topics[i]){
- const r=await ask('仅搜索纽约时间'+today+'零点以来发布的'+subject+'的公开新消息。须有最近24小时内的具体事件或实质进展，同一事件仅保留最可信原文，找不到可返回空。排除广告、产品推介、地方宣传、文旅活动、生活贴士、口号、评论和旧闻，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
+ // Diversify original article-level sources within the existing bounded search, without adding paid requests.
+ const sourceHints=i===6?'优先查省市应急管理、公安、市场监管、人社、卫生健康等官方通报，以及澎湃新闻、新京报、南方都市报、广州日报、财新等有原始采访和精确时间的报道；新华社、央视和中新网以事件原文为准，不采同一稿的层层转载。':i===0?'优先ICE、DHS、CBP、司法部及联邦法院的正式行动通报，以及美联社、路透社和有原始采访的当地媒体或相关组织声明，明确指控、裁决和实际执法阶段。':'优先白宫、国会委员会、联邦机构的正式决定及美联社、路透社、当地原创政治报道；区分计划、已采取措施、法律生效。';
+ const r=await ask('仅搜索纽约时间'+today+'零点以来发布的'+subject+'的公开新消息。'+sourceHints+'只选具体事件原文详情页，不选门户首页、滚动新闻集合、通用搜索页或单纯转述。须有最近24小时内的具体事件或实质进展，同一事件仅保留最可信原文，找不到可返回空。排除广告、产品推介、地方宣传、文旅活动、生活贴士、口号、评论和旧闻，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
  if(!r.refs.length)return;
  const a=await ask('从下方带引文的资料提取清单JSON {items:[{index,text,created_at}]}。index为链接数组从0起下标，严格按出处对应。created_at必须是来源有时间和时区的ISO时间，日期不详、只有日期或没有原文支持的条目舍弃。'+JSON.stringify(r),false,2300);
  await enqueue((a.items||[]).slice(0,10).flatMap(x=>{

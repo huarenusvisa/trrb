@@ -68,3 +68,24 @@ export function copyKey(text){
  const clean=String(text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
  return clean.length>=30?clean:'';
 }
+
+
+// Only X status URLs with matching post identity enter production.
+export function xOriginLead(t){
+ if(!t||t.web===true||typeof t.text!=='string'||!t.text.trim()||!/^\d+$/.test(String(t.id||''))||!/^\w{1,15}$/.test(t.user||''))return false;
+ try{
+  const u=new URL(t.url);
+  const p=u.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+  return u.protocol==='https:'&&u.hostname==='x.com'&&!u.port&&!u.username&&!u.password&&!!p&&p[1].toLowerCase()===t.user.toLowerCase()&&p[2]===String(t.id);
+ }catch{return false}
+}
+
+// Sole collection channel: X recent search.
+export const xDeskQueries=Object.freeze({
+ hotPrimary:'from:whyyoutouzhele',
+ hotExtra:'(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese OR from:Reuters OR from:AP) (中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 香港 OR China) (事故 OR 通报 OR 召回 OR 欠薪 OR 交通 OR 学校 OR 医院 OR 维权 OR 火灾 OR 救援 OR 警方 OR 医保 OR arrested OR strike OR recall) -from:whyyoutouzhele',
+ hotTopics:'(中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏 OR China) (欠薪 OR 罢工 OR 维权 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 医保 OR 突发 OR 警方 OR 调查 OR 破产 OR 裁员) -from:whyyoutouzhele',
+ regular:'(正部级 OR 正省级 OR 省委书记 OR 省长 OR 政治局 OR 部长 OR 习近平 OR 中纪委 OR 中央纪委 OR 中央委员) (被查 OR 审查调查 OR 纪律审查 OR 监察调查 OR 留置 OR 被捕 OR 被拘留 OR 逮捕 OR 被抓 OR 落马) -from:whyyoutouzhele',
+ iceExtra:'(from:AP OR from:Reuters OR from:ACLU OR from:ICEgov OR from:DHSgov OR from:CBP) (ICE OR immigration OR deportation OR detention OR asylum OR HSI) (arrested OR detained OR deported OR ruling OR ordered OR released OR enforcement)',
+ usExtra:'(from:AP OR from:Reuters OR from:WhiteHouse OR from:DOJgov OR from:USTreasury) (Trump OR Congress OR Senate OR "White House" OR federal OR president) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked)'
+});

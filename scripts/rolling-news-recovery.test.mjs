@@ -139,3 +139,21 @@ test('ignore links in duplicate posts without losing changed facts or a new date
  assert.notEqual(copyKey(report),copyKey(report.replace('19日','20日')));
  assert.equal(copyKey('同一简短口号'),'');
 });
+
+
+test('X-only intake admits matching status identities and blocks legacy web candidates',async()=>{
+ const {xOriginLead,xDeskQueries}=await import('./rolling-intake.mjs');
+ const post={user:'whyyoutouzhele',id:'1234567890123456789',url:'https://x.com/whyyoutouzhele/status/1234567890123456789',text:'当日新闻'};
+ assert.equal(xOriginLead(post),true);
+ for(const patch of [
+  {web:true},{url:'https://www.chinanews.com.cn/news/1234567890123456789'},
+  {url:'https://x.com.evil.test/whyyoutouzhele/status/1234567890123456789'},
+  {url:'https://x.com/whyyoutouzhele/status/5'},{user:'other'},{text:''},
+  {url:'https://x.com/whyyoutouzhele'},{id:'hash'}
+ ])assert.equal(xOriginLead({...post,...patch}),false);
+ assert.equal(xDeskQueries.hotPrimary,'from:whyyoutouzhele');
+ assert.match(xDeskQueries.regular,/审查调查/);
+ assert.match(xDeskQueries.hotExtra,/from:Reuters/);
+ assert.match(xDeskQueries.iceExtra,/from:AP/);
+ for(const q of Object.values(xDeskQueries))assert.ok(q.length+32<512);
+});

@@ -1,6 +1,6 @@
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
-import {intakeReason,screeningReason,collectionStart,supplementNeeded,copyKey,xOriginLead,xDeskQueries} from './rolling-intake.mjs';
+import {intakeReason,screeningReason,collectionStart,supplementNeeded,copyKey,xOriginLead,xDeskQueries,xKeywordReason} from './rolling-intake.mjs';
 import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
@@ -339,7 +339,7 @@ async function* prepareDesk(lane,mode,serialize){
  }
  const fresh=r=>Date.parse(r?.created_at)>Date.now()-day&&Date.parse(r.created_at)<=Date.now();
  // Match the publisher's New York day check before paying for research.
- const readyLead=t=>xOriginLead(t)&&allowed(t.topic)&&fresh(t)&&sourceWithinCollectionWindow(t.created_at)&&!rejectLead(lane,t)&&!same(t);
+ const readyLead=t=>xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&sourceWithinCollectionWindow(t.created_at)&&!rejectLead(lane,t)&&!same(t);
  const queuedUrls=new Set(),queuedText=new Set();
  const enqueue=async items=>{
  if(!items.length)return;
@@ -348,7 +348,7 @@ async function* prepareDesk(lane,mode,serialize){
  const skip=reason=>{skipped[reason]=(skipped[reason]||0)+1;return false};
  const rows=items.filter(t=>{
   if(!xOriginLead(t))return skip('non_x_origin');
-   const reason=screeningReason(lane,t);
+   const reason=xKeywordReason(t)||screeningReason(lane,t);
   if(reason)return skip(reason);
   if(!fresh(t)||rejectByPolicy(lane,t))return skip('policy');
   const url=referenceKey(t.url),text=copyKey(t.text);
@@ -376,7 +376,7 @@ async function* prepareDesk(lane,mode,serialize){
  const batch=(p.data||[]).flatMap(t=>{
  const user=p.includes?.users?.find(a=>a.id===t.author_id)?.username;if(!user||(!hot&&/^whyyoutouzhele$/i.test(user)))return [];
  const img=(t.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
- return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,topic:i}]
+ return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,topic:i,discovery:extra===xDeskQueries.hotTopics?'x-keyword':'x-account'}]
  });
  if(p.errors?.length||batch.length!==(p.data||[]).length||(!p.data&&p.meta?.result_count!==0))complete=false;
  const before=log.fetched;await enqueue(batch);
@@ -613,7 +613,9 @@ async function* prepareDesk(lane,mode,serialize){
    else if(order.length)await collect(2,20,last,xDeskQueries.regular);
    log.details.collected=iso();
   }catch(e){err(e)}
-  if(shortForm&&order.length&&supplementNeeded(log.fetched,readyCount,elapsed('extraFeed'))){
+ }
+ if(mode!=='edit'&&shortForm&&openTopics().length&&supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'))){
+   const order=openTopics();
    try{
     if(hot){
      await collect(6,20,last,xDeskQueries.hotExtra);
@@ -621,9 +623,8 @@ async function* prepareDesk(lane,mode,serialize){
     }else{
      for(const topic of order)await collect(topic,20,last,topic===0?xDeskQueries.iceExtra:xDeskQueries.usExtra);
     }
-    log.details.extraFeed=iso();
+    log.details.xCuratedAt=iso();
    }catch(e){err(e)}
-  }
  }
  if(mode==='collect')return;
  let pool=eligibleQueue(await queue(),readyLead,retryReady);

@@ -157,3 +157,15 @@ test('X-only intake admits matching status identities and blocks legacy web cand
  assert.match(xDeskQueries.iceExtra,/from:AP/);
  for(const q of Object.values(xDeskQueries))assert.ok(q.length+32<512);
 });
+
+
+test('broad X searches discard undated commentary and promotional posts before paid editing',async()=>{
+ const {xKeywordReason,xDeskQueries}=await import('./rolling-intake.mjs');
+ const now=Date.parse('2026-12-19T15:00:00Z'),p=text=>({text,discovery:'x-keyword'});
+ assert.equal(xKeywordReason(p('上海警方通报，侦破医保诈骗刑案17起'),now),'');
+ assert.equal(xKeywordReason(p('12月19日，杭州地铁发生事故，部分站点封闭'),now),'');
+ assert.ok(xKeywordReason(p('很多人以为欧洲的医保很好，其实并不是'),now));
+ assert.ok(xKeywordReason(p('1936年12月18日发生了事故'),now));
+ assert.equal(xKeywordReason({text:'欠薪现场',discovery:'x-account'},now),'');
+ assert.match(xDeskQueries.hotExtra,/from:RFA_Chinese/);
+});

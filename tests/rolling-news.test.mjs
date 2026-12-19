@@ -75,7 +75,7 @@ for(const hot of [true,false,'us']){
  let last=0;
  for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+2);last=due}
 }
-console.log('120 articles: 85 headlines, 15 China politics including optional 0-5 Xi stories, 20 US news; six workers passed');
+console.log('120 articles: 85 headlines, up to 15 verified full minister or higher cases, 20 US news; six workers passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);
@@ -107,7 +107,8 @@ console.log('China News original image domains accepted');
 const {deskConflict}=await import('../scripts/rolling-news.mjs');
 assert(deskConflict('regular',2,'江西南昌推动打造六城战略，激发城市持续活力'));
 assert(deskConflict('regular',2,'长沙黑石村安置房面积缩水，村民促纪委介入调查'));
-assert(!deskConflict('regular',2,'省委书记因安置房项目受贿被查'));
+assert(deskConflict('regular',2,'省委书记因安置房项目受贿被查'));
+assert(!deskConflict('regular',2,'河南省委原书记测试甲被查'));
 assert(deskConflict('us',0,'哈尔滨中央大街灯饰亮灯','Ice sculptures attract visitors'));
 assert(deskConflict('us',0,'黄河以南将迎雨雪冰冻天气'));
 assert(deskConflict('us',0,'佛州选民虚报美国公民身份','HSI参与调查'));
@@ -131,13 +132,15 @@ for(const text of ['吉林市企业研发造雪机和碳纤维滑雪板推动冰
 }
 assert(rejectLead('hot',{url:'https://www.chinanews.com.cn/sh/2026/12-18/10751224.shtml?a=1',text:'换了标题'}));
 for(const text of ['吉林企业宣布召回存在故障的造雪机','安吉生态警长巡护途中救出被困游客'])assert(!rejectLead('hot',{text}));
-for(const text of ['习近平会见美国总统','李强主持国务院常务会议','Xi Jinping meets visiting delegation','湖南省政协原副主席张灼华被开除公职'])assert(!rejectLead('regular',{text}),text);
+for(const text of ['习近平会见美国总统','李强主持国务院常务会议','Xi Jinping meets visiting delegation','湖南省政协原副主席张灼华被开除公职'])assert(rejectLead('regular',{text}),text);
 for(const text of ['美国友人赛考斯称中美元首已播种合作种子','上海市委常委会传达学习习近平总书记重要讲话','中共中央发布人事政策','法官公开宣判五件涉黑案件'])assert(rejectLead('regular',{text}),text);
 
 const {priorityLead,eligibleQueue,articleText,readCache,evidencePages,editEvidence}=await import('../scripts/rolling-evidence.mjs');
-const lead={id:'source',url:'https://www.chinanews.com.cn/gn/2026/12-18/report.shtml',text:'国务院举行宪法宣誓仪式 李强总理监誓'};
+const lead={id:'source',url:'https://www.chinanews.com.cn/gn/2026/12-18/report.shtml',web:true,created_at:'2026-12-18T10:00:00Z',text:'12月18日，中央纪委国家监委通报，财政部原部长测试甲接受纪律审查和监察调查'};
 assert(priorityLead(lead));
-assert(priorityLead({...lead,text:'李强主持召开国务院常务会议'}));
+assert(!rejectLead('regular',lead));
+assert(rejectLead('hot',lead));
+assert(!priorityLead({...lead,text:'李强主持召开国务院常务会议'}));
 assert(!priorityLead({...lead,text:'七部门基层卫生规划设2030年儿科覆盖目标'}));
 assert(!priorityLead({...lead,text:'上海市委常委会传达学习习近平总书记重要讲话'}));
 assert(!priorityLead({...lead,text:'派驻纪检组组长李强接受审查调查'}));
@@ -163,8 +166,8 @@ const sections=Array.from({length:6},(_,i)=>({question:'记录'+i,facts:'有出�
 assert.equal(await editEvidence({...detailInput,ask:async()=>({independent:true,sections}),compose:async opt=>{assert.equal(opt.research.depth_assignment.sections.length,6);return {content:'full'}}}),'full');
 
 const {stockMismatch,datedAction,repeatedClaims}=await import('../scripts/rolling-evidence.mjs');
-assert(priorityLead({...lead,text:'许昆林当选中共辽宁省委书记'}));
-assert(priorityLead({...lead,text:'中国证监会主席吴清主持召开专家企业家座谈会'}));
+assert(!priorityLead({...lead,text:'许昆林当选中共辽宁省委书记'}));
+assert(!priorityLead({...lead,text:'中国证监会主席吴清主持召开专家企业家座谈会'}));
 assert(!priorityLead({...lead,text:'中国证监会公布资本市场投资者保护意见'}));
 assert(stockMismatch('https://upload.wikimedia.org/US_Army_Hengyang_1954.jpg','资料图'));
 assert(stockMismatch('https://example.org/img.jpg','1954年美国军方绘制的衡阳市及周边地形地图'));

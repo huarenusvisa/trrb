@@ -1,3 +1,4 @@
+import {officialCase} from './official-case.mjs';
 import {chinaPersonNames,findChinaPeople} from './china-person-registry.mjs';
 // Topic membership never changes the article's primary category or canonical URL.
 export const POLITICS_TERMS = ['习近平','習近平','李强','李強','赵乐际','趙樂際','王沪宁','王滬寧','蔡奇','丁薛祥','李希','张又侠','張又俠','薄熙来','薄熙來','王岐山','胡春华','胡春華','中央政治局','政治局常委','中央军委','中央軍委','中央纪委','中央紀委','国家监委','國家監委','中共中央','国务院','國務院','全国人大','全國人大','全国政协','全國政協','省委书记','省委書記','市委书记','市委書記','党委书记','黨委書記','官员','官員','省长','省長','市长','市長','部长','部長','军委','軍委','军队','軍隊','解放军','解放軍','上将','上將','中将','中將','统战部','統戰部','组织部','組織部','政法委','中共'];
@@ -22,6 +23,7 @@ export function isChinaPolitical(row) {
   if (!title || POLITICAL_NOISE.some(term=>title.includes(term)) || domesticLocalStory(title)) return false;
   if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
   if(/(?:县委|镇长|乡长|派驻纪检组组长|副厅长|街道办主任|村主任|公司经理|民警)李强/.test(title)&&!/国务院总理李强/.test(title))return false;
+  if(officialCase(title))return true;
   const names=findChinaPeople(title).flatMap(p=>p.aliases).filter(n=>title.includes(n));
   const targets=names.map(name=>[title.indexOf(name),name.length]);
   // Foreign ministers and organizations alone cannot identify a Chinese official.

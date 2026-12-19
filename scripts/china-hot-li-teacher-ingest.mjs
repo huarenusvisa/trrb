@@ -28,6 +28,7 @@ import {EDITORIAL_POLICY_VERSION, DEEP_REVIEW_FIELDS, DEEP_RESEARCH_INSTRUCTIONS
 import { researchEvent, contextRetryEligible } from "./china-context-research.mjs";
 import { pathToFileURL } from "node:url";
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
+import { officialCase } from "../netlify/shared/official-case.mjs";
 import { editorialTopics, politicalSections, isChinaPolitical, seniorLead } from "../netlify/shared/editorial-topics.mjs";
 import chinaHotHeadlines from "../netlify/functions/_shared/china-hot-headlines.js";
 import { findRenEventDuplicate } from "./ren-zhengfei-event-dedupe.mjs";
@@ -1436,7 +1437,12 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
 
 export async function publishArticle(body, prior = null) {
   if (body.status === "published" && (isPromotion(body.title, body.source_url) || isPromotion(body.title+' '+(body.summary||'')) || (departmentCircular(body.title) && !isChinaPolitical(body)))) throw qualityError("宣传或部门例行通知不予发布");
-  if (body.status === "published" && body.category_name === "中国政治" && !isChinaPolitical(body)) throw qualityError("缺少中国高官本人动向");
+  if (body.status === "published" && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
+    const subject=officialCase(body.title), proof=body.metadata?.official_case;
+    if (!subject || proof?.policy!=='full-minister-case-v1' || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
+        !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<2 ||
+        !/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
+  }
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
   if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,

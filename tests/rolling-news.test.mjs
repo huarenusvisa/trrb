@@ -186,3 +186,33 @@ assert(!datedAction({...verified,freshness_event_date:'2026-12-15'},timed,[],ins
 assert(!datedAction({...verified,freshness_quote:timed.text+'假内容'},timed,[],instant));
 assert(!datedAction({...verified,freshness_source_url:'https://example.com/other'},timed,[],instant));
 assert(!datedAction(verified,timed,[],instant+86400000));
+
+{
+ const {dateSources,completeOrdinary}=await import('../scripts/rolling-news.mjs');
+ const source={url:'https://test.invalid/a',text:'12月19日，铁路部门宣布增派工作人员，帮助雨雪天气中受影响的旅客办理退票和改签手续。'};
+ const page={url:'https://test.invalid/b',text:'December 19, 2026. Rail staff announced more customer service desks at the station.'};
+ assert.equal(dateSources({text:'旧闻回顾'},[]).length,0);
+ assert.deepEqual(dateSources(source,[page]).map(s=>s.url),[source.url,page.url]);
+ const text='据铁路部门通报，车站将增加服务人员，为在雨雪天气中需要退票或改签的旅客办理相应手续。';
+ const item={source:0,quote:source.text,text,after:0};
+ const d=short();
+ let calls=0;
+ const result=await reviewCopy(d,true,()=>completeOrdinary(d.body,source,[page],async(prompt,search)=>{
+  calls++;
+  assert.equal(search,false);
+  assert.match(prompt,/还差35个/);
+  return {additions:[item,item]};
+ }));
+ assert.equal(calls,1);
+ assert.ok(result.count>=800);
+ assert.equal(d.body,short().body+'\n\n'+text);
+ assert.equal(await completeOrdinary(d.body,source,[],assert.fail),d.body);
+ const original=short().body;
+ for(const patch of [{quote:'编造的日期和事实完全没有出现在原始资料中的句子'},{source:1},{after:-1},{after:2},{text:'乙'.repeat(740)},{text:text+' https://invalid.example'},{text:'甲'.repeat(60)}]){
+  assert.equal(await completeOrdinary(original,source,[page],async()=>({additions:[{...item,...patch}]})),original);
+ }
+ const fail=code=>async()=>{throw Object.assign(new Error(code),{code})};
+ assert.equal(await completeOrdinary(original,source,[],fail('OUTPUT_TRUNCATED')),original);
+ await assert.rejects(completeOrdinary(original,source,[],fail('BUDGET_LIMIT')),/BUDGET_LIMIT/);
+ console.log('Bounded evidence supplement, date preflight and cost guard passed');
+}

@@ -1,0 +1,70 @@
+// No network or model calls here. Publication still requires the independent
+// date, evidence, image and editorial checks in rolling-news.
+import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
+const dateNY=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+
+// Find the actual New York midnight, including on clock-change days.
+export function collectionStart(start,now){
+ const today=dateNY.format(now);
+ if(dateNY.format(start)===today)return start;
+ let lo=start,hi=now;
+ while(hi-lo>1){
+  const mid=Math.floor((lo+hi)/2);
+  if(dateNY.format(mid)===today)hi=mid;else lo=mid;
+ }
+ return hi;
+}
+
+const incident=/召回|被查|查处|立案|起诉|宣判|判决|改判|拘留|逮捕|被捕|刑拘|获刑|伤亡|死亡|遇难|失踪|被困|坠楼|坠亡|爆炸|火灾|事故|撤离|疏散|预警|救出|被救|封路|限行|停运|停水|停电|停课|欠薪|罢工|维权|投诉|抗议|提现困难|爆雷|裁员|破产|泄露|被罚|罚款|网暴|诈骗|通报|被曝|举报|问责|被控|停产|停工|中断|倒塌|受灾|地震|确诊|伤者|受伤|被害|失联/;
+const publicIssue=/养老|医保|养老金|社会保障|低保|补贴|劳动|就业|工资|医疗|看病|教育|中小学|学费|房贷|住房|租金|收费|税费|消费者|交通|高速|铁路|航班|公共安全|公共服务|气象|降雪|暴雨|防汛|灾害|疫情|药品|食品安全|司法|环境污染|数据安全|个人信息|公共卫生|污染|网约车|油价|电价|物价|食安|社保|公积金|托育|生育|迁移|救灾|救援|救助/;
+const action=/通过|颁布|施行|执行|生效|落地|投用|开通|启动|新增|下调|上调|调整|暂停|取消|恢复|关闭|修订|立法|审议|公示|征求意见|实施|出台|公布|扩围|提价|降价|调拨|安置|管控|中止|中断|结算|发生|批准|开设|受限|涨价|降雪|迎来.{0,8}(雪|雨)|发布.{0,12}(结果|报告|数据|名单|清单|方案|新规)|(?:调查|研究|调研|监测)(?:发现|显示|指出)|(?:学者|专家).{0,24}(?:指出|发现|共探)|(?:研讨会|听证会).{0,15}(?:举行|召开)/;
+const feature=/文旅活动|文旅持续|赛旅融合|灯会亮灯|游客打卡|网红打卡|解锁.{0,10}体验|文旅消费|城市名片|文化中国行|乡村行.{0,5}看振兴|走好.{0,15}发展之路|揽才|创新生态|助力.{0,10}创业|(?:网红|外国|海外|外籍).{0,8}博主|年味|乡愁|幸福图景|兴边富民|(?:展现|彰显).{0,15}风貌|技能竞赛|订单翻番|知识科普|小贴士|专家支招|消防提示|律师解答|如何.{0,12}(?:预防|养生|建立)|你知道吗|[?？]$/;
+const foreign=/^(?:又有一名|一名|在|来自|驻)?(?:英国|加拿大|美国|日本|新加坡|新西兰|澳大利亚|匈牙利|德国|法国|印度|韩国|孟加拉|意大利|马来西亚|泰国|越南|菲律宾|俄罗斯|以色列|乌克兰|伊朗|驻日|地中海)/;
+const chineseLink=/中国境内|中国大陆|在华|在中国|来华|中国公民|中国游客|中国留学生|中国警方|中国法院|中国市场|中国大使馆|中国驻|北京|上海|广州|深圳|杭州|成都|武汉|南京|天津|重庆/;
+const usChange=/\b(?:arrest(?:s|ed)?|detain(?:s|ed)?|custody|deport(?:s|ed|ation)?|remov(?:e[sd]?|al)|raid(?:s|ed)?|indict(?:s|ed|ment)?|sentenced|pleaded|charged|signed|vetoed|passed|blocked|issued|filed|vot(?:es?|ed)|approv(?:es?|ed)|order(?:s|ed)?|rul(?:es?|ed|ing)|terminat(?:ed|es)|suspended|lifted|announced|resigned|nominated|confirmed|appointed|sanction(?:ed|s)|imposed|banned|launched|rescinded|repealed|reversed|halted|released|seized|authorized|withdraws?|overturned|struck down|agreed|pardons?|proposed|introduced)\b/i;
+const usSubject=/\b(?:ICE|HSI|ERO|DHS|CBP|immigration|deportation|detainer|border|asylum|alien|migrant|refugees?|visa|congress|president|Trump|White House|senate|house|court|administration|cabinet|governor|secretary|tariff|treasury|lawmakers?|federal|bill|law|DOJ|election|executive order)\b|移民|执法|拘押|遣返|海关|关税|白宫|国会|法案|政府|总统|特朗普|川普|参议院|众议院|法官|联邦|州长|大选|选举|法院|行政令/i;
+
+export function intakeReason(lane,t){
+ if(lane==='regular')return ''; // The official-case classifier owns this lane.
+ const raw=String(t?.text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,' ').trim();
+ if(!raw)return 'empty';
+ const text=raw.replace(/\s+/g,' ').slice(0,1300);
+ const title=(t.headline||raw.split('\n')[0]).trim().slice(0,95);
+ if(/广告合作|付费推广|赞助内容|促销链接|扫码下单|立即购买|点击购买|领券下单|#(?:ad|sponsored)\b|paid partnership|shop now/i.test(text)&&
+    !/涉嫌|投诉|诈骗|被罚|查处|举报|曝光|investigation|charged with/i.test(title))return 'promotion';
+ if(lane==='us'){
+  if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
+  if(!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&
+     !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire)\b/i.test(text))return 'no_action';
+  if(!usSubject.test(text)&&!/^WhiteHouse$/i.test(t.user||'')&&!/^(?:ICEgov|DHSgov|CBP|ICEgovERO|ICEHouston)$/i.test(t.user||''))return 'off_desk';
+  return '';
+ }
+ const start=title.replace(/^(?:\d{4}年)?\d{1,2}月\d{1,2}日(?:上午|下午|晚)?[ ,，]*/,'').replace(/^[【「“]/,'');
+ if(foreign.test(start)&&!chineseLink.test(text)&&!/(?:在|赴|抵达|来到)[\u4e00-\u9fff]{2,6}(?:省|市|县|区)|中美|中方|中企|对华|中国(?:政府|外交部|海关|商务部|企业|留学|学生)|在华|来华/.test(text))return 'off_desk';
+ if(/(?:网友发帖提问|网友分享.{0,60}弹幕|评论区.{0,20}(?:刷屏|围观)|发布AI短片|多年前的.{0,8}旧照|\d+年前.{0,15}标语)/.test(text)&&
+    !/立案|受伤|获救|通报|被查|判决|举报|投诉|被捕|当事人回应|官方回应|欠薪|罢工现场|集体罢工/.test(text))return 'commentary';
+ if(incident.test(title))return '';
+ if(feature.test(title)&&!incident.test(text))return 'feature';
+ if(/(?:事件一览|历年盘点|年度回顾|往事回顾|评论区.{0,15}刷屏|网友发帖提问|博主发文讽刺|话题被屏蔽|发帖质疑|谣言合集)/.test(title)&&!incident.test(text))return 'commentary';
+ // Syndicated feeds mix reporting with tourism, human-interest and how-to copy.
+ // A concrete incident or a public-service change is required for these feeds.
+ if(t.web && !incident.test(text)&&!(publicIssue.test(text)&&action.test(text))&&
+    !/\b(?:China|Chinese|Beijing|Shanghai)\b/i.test(text)&&
+    !/判处|整改|被迫|诉讼|监管部门|安全隐患|停业|解雇|退费|退款|强拆|暴力|封禁|调查结果|食品中毒|大规模|征地|拆迁|警情|新规|新政|封闭|下架|禁令/.test(text))return 'no_public_event';
+ return '';
+}
+
+export function screeningReason(lane,t,now=Date.now()){
+ if(!sourceWithinCollectionWindow(t?.created_at,now))return 'outside_day';
+ return intakeReason(lane,t);
+}
+
+export function supplementNeeded(newCount,readyCount,minutes){
+ return minutes>=27 && newCount+readyCount<6;
+}
+
+// Keep dates, numbers and case stages intact. A related update is a new lead.
+export function copyKey(text){
+ const clean=String(text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
+ return clean.length>=30?clean:'';
+}

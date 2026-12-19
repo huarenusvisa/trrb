@@ -1,5 +1,6 @@
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
+import {intakeReason,screeningReason,collectionStart,supplementNeeded,copyKey} from './rolling-intake.mjs';
 import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
@@ -62,6 +63,9 @@ export const isHot=r=>/whyyoutouzhele|李老师不是你老师|rolling-hot|hot-h
 // Use the subject and jurisdiction of the event, not the nationality of
 // a visitor, a quote in the body, the source account or an English substring.
 export function rejectLead(lane,t){
+ return Boolean(intakeReason(lane,t))||rejectByPolicy(lane,t);
+}
+function rejectByPolicy(lane,t){
  const text=String(t?.text||'');
  if(isPromotion(text,t?.url))return true;
  if(lane==='us')return false;
@@ -336,10 +340,21 @@ async function* prepareDesk(lane,mode,serialize){
  const fresh=r=>Date.parse(r?.created_at)>Date.now()-day&&Date.parse(r.created_at)<=Date.now();
  // Match the publisher's New York day check before paying for research.
  const readyLead=t=>allowed(t.topic)&&fresh(t)&&sourceWithinCollectionWindow(t.created_at)&&!rejectLead(lane,t)&&!same(t);
+ const queuedUrls=new Set(),queuedText=new Set();
  const enqueue=async items=>{
  if(!items.length)return;
  const canCollectXi=xiOpen(todayRows());
- const rows=items.filter(fresh).filter(t=>sourceWithinCollectionWindow(t.created_at)).filter(t=>!rejectLead(lane,t)).map(t=>!shortForm&&officialCase(t.text)?.name==='习近平'?{...t,topic:3}:t)
+ const skipped=log.details.intakeSkipped??={};
+ const skip=reason=>{skipped[reason]=(skipped[reason]||0)+1;return false};
+ const rows=items.filter(t=>{
+  const reason=screeningReason(lane,t);
+  if(reason)return skip(reason);
+  if(!fresh(t)||rejectByPolicy(lane,t))return skip('policy');
+  const url=referenceKey(t.url),text=copyKey(t.text);
+  if(!url||!t.id)return skip('invalid');
+  if(queuedUrls.has(url)||(text&&queuedText.has(text))||same(t))return skip('duplicate');
+  queuedUrls.add(url);if(text)queuedText.add(text);return true;
+ }).map(t=>!shortForm&&officialCase(t.text)?.name==='习近平'?{...t,topic:3}:t)
  .filter(t=>t.topic!==3||canCollectXi)
  .map(t=>({external_id:'rolling:'+t.id,pipeline:t.topic===3?'rolling-regular':pipeline,source_url:t.url,source_account:'@'+t.user,source_name:t.user,source_level:'priority_social',raw_text:t.text,raw_payload:t,decision:'pending',collected_at:iso()}));
  if(!rows.length)return;
@@ -350,7 +365,9 @@ async function* prepareDesk(lane,mode,serialize){
  url.search=new URLSearchParams({query:'('+(extra||(hot?'from:whyyoutouzhele':feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
  const feedKey=hash(url.searchParams.get('query'));
  const {start,fullAt}=searchStart(history,feedKey,started,hot?day:12*3600000);
- url.searchParams.set('start_time',new Date(start).toISOString());
+ const from=collectionStart(start,started);
+ if(started-from<30000)return;
+ url.searchParams.set('start_time',new Date(from).toISOString());
  let complete=true;
  for(let page=0;page<(hot&&!extra?6:1);page++){
  const p=await check(await fetch(url,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(30000)}));
@@ -369,7 +386,7 @@ async function* prepareDesk(lane,mode,serialize){
  if(complete){const cursor={feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)};log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}
  }
  async function discover(i,subject=topics[i]){
- const r=await ask('搜索过去24小时'+subject+'的公开新消息，排除广告、产品推介和地方宣传，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
+ const r=await ask('仅搜索纽约时间'+today+'零点以来发布的'+subject+'的公开新消息。须有最近24小时内的具体事件或实质进展，同一事件仅保留最可信原文，找不到可返回空。排除广告、产品推介、地方宣传、文旅活动、生活贴士、口号、评论和旧闻，优先政府公告、判决、主流媒体或地方媒体，按新闻价值列出最多10条。每条给出来源原文标题、精确发布时间（必须来自页面，带时区）、简要事实和原始引用。排除李老师不是你老师和转载其原帖的报道。',true,3000);
  if(!r.refs.length)return;
  const a=await ask('从下方带引文的资料提取清单JSON {items:[{index,text,created_at}]}。index为链接数组从0起下标，严格按出处对应。created_at必须是来源有时间和时区的ISO时间，日期不详、只有日期或没有原文支持的条目舍弃。'+JSON.stringify(r),false,2300);
  await enqueue((a.items||[]).slice(0,10).flatMap(x=>{
@@ -597,9 +614,20 @@ async function* prepareDesk(lane,mode,serialize){
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
  if(full()||totals().length>=quotas[lane])return;
  // Do not buy more leads while enough fresh, unassigned material is waiting.
+ let readyCount=0;
  if(mode==='collect'){
   const ready=eligibleQueue(await queue(),readyLead,retryReady);
+  readyCount=ready.length;
   if(ready.length>=Math.min(24,3*(ceiling-totals().length)))return;
+  if(shortForm){
+   const past=await get('news_candidates',{select:'source_url,raw_text',pipeline:'eq.'+pipeline,
+    collected_at:'gte.'+new Date(collectionStart(started-26*3600000,started)).toISOString(),order:'collected_at.desc',limit:600});
+   for(const row of past){
+    const url=referenceKey(row.source_url),key=copyKey(row.raw_text);
+    if(url)queuedUrls.add(url);
+    if(key)queuedText.add(key);
+   }
+  }
  }
  if(shortForm&&mode!=='edit'&&(elapsed('collected')>=27)){
  const order=openTopics();
@@ -608,7 +636,7 @@ async function* prepareDesk(lane,mode,serialize){
   else await collect(6,20,last);
   log.details.collected=iso()
  }catch(e){err(e)}
- if(order.length&&(!hot||elapsed('discovered')>=27)&&(log.fetched<6||h===21||h===23||totals().length<due-5)){
+ if(order.length&&(!hot||mode==='both')&&supplementNeeded(log.fetched,readyCount,elapsed('discovered'))){
  try{for(const topic of us?order:[order[0]])await discover(topic);log.details.discovered=iso();log.details.collected=iso()}catch(e){err(e)}
  }
  }
@@ -623,7 +651,7 @@ async function* prepareDesk(lane,mode,serialize){
    await enqueue(cases);log.details.rssAt=iso();
   }catch(e){console.warn('Case feed unavailable',e.name);log.details.bulletinsUnavailable=true}
  }
- for(const channel of hot?['society','life','scroll-news']:['china','scroll-news']){
+ for(const channel of hot?['society','scroll-news']:['china','scroll-news']){
  try{
  const source=await fetch('https://www.chinanews.com.cn/rss/'+channel+'.xml',{signal:AbortSignal.timeout(12000),redirect:'error'});
  if(!source.ok)throw Error('RSS HTTP '+source.status);
@@ -634,12 +662,13 @@ async function* prepareDesk(lane,mode,serialize){
  }catch(e){console.warn('Supplemental RSS unavailable',channel,e.name)}
  }
  if(hot){
- const supplemental='(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese) (事故 OR 通报 OR 医院 OR 交通 OR 学校 OR 消费 OR 民生 OR 教育 OR 工人 OR 住房 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查)';
- try{if(log.fetched<6)await collect(6,20,last,supplemental);log.details.extraFeed=iso()}catch(e){err(e)}
- const subjects=['中国各地民生、劳动就业、欠薪与社会保障新进展','中国突发事故、交通出行、公共安全及官方通报','中国各地教育、医疗、住房和消费维权热点','中国城市社区最新事件及网络热议的公共服务问题'];
+ const supplemental='(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese) (中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 香港 OR China) (事故 OR 通报 OR 召回 OR 欠薪 OR 交通 OR 学校 OR 医院 OR 维权 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查 OR arrested OR strike OR recall)';
+ try{if(log.fetched+readyCount<6){await collect(6,20,last,supplemental);log.details.extraFeed=iso()}}catch(e){err(e)}
+ const subjects=['中国境内劳动就业、欠薪与社会保障新进展','中国境内突发事故、交通中断、公共安全及官方通报','中国境内教育、医疗、住房和消费维权实质进展','中国境内公共服务变动、产品召回与消费者权益事件'];
  const offset=Math.floor(Date.now()/1200000)%subjects.length;
- for(let k=0;k<2&&log.fetched<10;k++){
- try{await discover(6,subjects[(offset+k)%subjects.length]);log.details.expanded=iso()}catch(e){err(e);break}
+ // Check the free feeds before buying a search. No successive broad searches.
+ if(supplementNeeded(log.fetched,readyCount,elapsed('discovered'))){
+ try{await discover(6,subjects[offset]);log.details.discovered=iso()}catch(e){err(e)}
  }
  }
  }

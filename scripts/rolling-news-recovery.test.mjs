@@ -94,3 +94,48 @@ test('direct evidence requires dated original page, never a title, other URL or 
  assert.deepEqual(await directEvidence(t,async links=>{assert.deepEqual(links,[url]);return [page]}),
  {text:url+'\n'+page.text,refs:[url],pages:[page]});
 });
+
+import {collectionStart,screeningReason,supplementNeeded} from './rolling-intake.mjs';
+import {rejectLead} from './rolling-news.mjs';
+test('do not pay to read yesterday’s X feed, including New York clock changes',()=>{
+ for(const [day,utc] of [['2026-03-08','05'],['2026-03-09','04'],['2026-11-01','04'],['2026-11-02','05']]){
+  const now=Date.parse(day+'T15:00:00Z'),midnight=Date.parse(day+'T'+utc+':00:00Z');
+  assert.equal(collectionStart(now-86400000,now),midnight);
+  assert.equal(collectionStart(now-600000,now),now-600000);
+  assert.equal(screeningReason('hot',{created_at:new Date(midnight-1).toISOString(),text:'警方通报'},now),'outside_day');
+  assert.equal(screeningReason('hot',{created_at:new Date(midnight).toISOString(),text:'警方通报'},now),'');
+ }
+});
+test('exclude syndicated lifestyle, promotion, overseas local stories and rhetoric',()=>{
+ for(const text of ['冬季文旅活动点亮城市','冬季健康小贴士','助力企业创新创业，发布年度新品',
+ '湖南某地专家支招，守护冬季菜篮子','文旅新体验吸引了许多游客','日本北海道东部发生地震','新加坡一家银行被罚款','商家限时优惠，扫码下单']){
+  assert.ok(rejectLead('hot',{text,headline:text,web:true}),text);
+ }
+ for(const text of ['NO AMNESTY. https://t.co/sample','When your agency partners with ICE, the community is safer.','12 Days of Recaps: 20 arrested last July']){
+  assert.ok(rejectLead('us',{text,user:'ICEgov'}),text);
+ }
+});
+test('public interest developments still reach independent review',()=>{
+ for(const text of ['理财平台暂停提现，多位用户投诉','吉林文旅活动期间有3名游客被困','教育部门启动学校供餐预算调整',
+ '养老结算调研发现跨区支付存在困难','暴雨导致跨省高速入口限行','安徽市场监管部门要求召回一批食品','深圳工人集体罢工，要求结清欠薪',
+ '美国公司在上海被查，警方通报案情']){
+  assert.equal(rejectLead('hot',{text,web:true,headline:text}),false,text);
+ }
+ for(const text of ['ICE arrested a suspect in Virginia','A federal court blocked an executive order','特朗普政府同意启动小企业关税退款','ICE探员在纽约拘押一名男子']){
+  assert.equal(rejectLead('us',{text}),false,text);
+ }
+});
+test('do not supplement when six stories are ready or the search interval has not elapsed',()=>{
+ assert.equal(supplementNeeded(2,4,90),false);
+ assert.equal(supplementNeeded(0,0,20),false);
+ assert.equal(supplementNeeded(1,4,30),true);
+});
+
+import {copyKey} from './rolling-intake.mjs';
+test('ignore links in duplicate posts without losing changed facts or a new date',()=>{
+ const report='12月19日当地交通部门确认因降雪临时封闭10个高速公路入口，已开始除雪。';
+ assert.equal(copyKey(report+' https://t.co/abc'),copyKey(report+' https://example.org/1'));
+ assert.notEqual(copyKey(report),copyKey(report.replace('10个','8个')));
+ assert.notEqual(copyKey(report),copyKey(report.replace('19日','20日')));
+ assert.equal(copyKey('同一简短口号'),'');
+});

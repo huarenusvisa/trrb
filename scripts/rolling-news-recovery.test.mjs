@@ -169,3 +169,10 @@ test('broad X searches discard undated commentary and promotional posts before p
  assert.equal(xKeywordReason({text:'欠薪现场',discovery:'x-account'},now),'');
  assert.match(xDeskQueries.hotExtra,/from:RFA_Chinese/);
 });
+
+
+test('X post expanded URLs can only serve as bounded evidence pointers',async()=>{
+ const {xPostEvidenceLinks}=await import('./rolling-intake.mjs');
+ const post={entities:{urls:[{expanded_url:'https://www.reuters.com/world/story/#section'},{expanded_url:'https://x.com/a/status/5'},{expanded_url:'http://example.com'},{expanded_url:'https://t.co/token'},{expanded_url:'https://www.reuters.com/world/story/'}]},note_tweet:{entities:{urls:[{unwound_url:'https://www.zaobao.com.sg/news/story'}]}}};
+ assert.deepEqual(xPostEvidenceLinks(post),['https://www.zaobao.com.sg/news/story','https://www.reuters.com/world/story/']);
+});

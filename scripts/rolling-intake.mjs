@@ -106,3 +106,20 @@ export function xKeywordReason(t,now=Date.now()){
  if(!explicit.test(text)&&!attributed.test(text))return 'keyword_no_dated_evidence';
  return '';
 }
+
+
+// Capture only links actually present in the X post (not links discovered by crawling).
+// The evidence reader separately enforces its public publisher allowlist.
+export function xPostEvidenceLinks(post){
+ const entities=[...(post?.note_tweet?.entities?.urls||[]),...(post?.entities?.urls||[])];
+ const urls=[];
+ for(const entry of entities){
+  try{
+   const u=new URL(entry.unwound_url||entry.expanded_url);
+   if(u.protocol!=='https:'||u.username||u.password||u.port||/^(?:t\.co|(?:www\.)?(?:x|twitter)\.com)$/i.test(u.hostname))continue;
+   u.hash='';
+   urls.push(u.href);
+  }catch{}
+ }
+ return [...new Set(urls)].slice(0,3);
+}

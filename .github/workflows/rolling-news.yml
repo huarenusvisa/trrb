@@ -26,7 +26,7 @@ jobs:
       - run: |
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
-          node --test scripts/rolling-news-cycle.test.mjs
+          node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs
       - id: switch
         run: node scripts/automation-gate.mjs
         env:
@@ -34,13 +34,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
-    strategy:
-      fail-fast: false
-      matrix:
-        lane: [regular, hot, us]
-    concurrency:
-      group: rolling-news-${{ matrix.lane }}
-      cancel-in-progress: false
+    if: needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 29
     steps:
@@ -60,7 +54,6 @@ jobs:
         # Technical failures remain visible on the step and in automation_logs.
         # The production monitor owns deduplicated incident notifications.
         continue-on-error: true
-        if: (matrix.lane == 'hot' && needs.gate.outputs.hot == 'true') || (matrix.lane == 'regular' && needs.gate.outputs.regular == 'true') || (matrix.lane == 'us' && needs.gate.outputs.us == 'true')
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -73,14 +66,17 @@ jobs:
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
         run: |
-          # Edit after this lane's collection finishes. A collection error does
-          # not discard already available drafts or stop their publication.
+          lanes=()
+          if [ "${{ needs.gate.outputs.hot }}" = 'true' ]; then lanes+=(hot); fi
+          if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi
+          if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
+          # Keep already collected stories eligible even if a collector failed.
           collection_status=0
           if [ "${{ steps.budget.outputs.collect }}" = 'true' ]; then
-            node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" collect || collection_status=$?
+            node --experimental-strip-types scripts/rolling-news.mjs shared collect "${lanes[@]}" || collection_status=$?
           else
             echo 'Paid collection paused by budget preflight; existing drafts remain available.'
           fi
           editing_status=0
-          node --experimental-strip-types scripts/rolling-news.mjs "${{ matrix.lane }}" edit || editing_status=$?
+          node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}" || editing_status=$?
           test "$collection_status" = 0 && test "$editing_status" = 0

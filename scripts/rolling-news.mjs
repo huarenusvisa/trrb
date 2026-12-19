@@ -14,7 +14,8 @@ const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
 const date=d=>{const x=ny(d);return [x.year,x.month,x.day].join('-')};
 export const quotas=Object.freeze({hot:85,regular:15,us:20,xiMax:5});
-export const workerLimits=Object.freeze({hot:3,regular:2,us:1});
+import {runDesks} from './rolling-pool.mjs';
+import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
 const daily=quotas.hot+quotas.regular+quotas.us;
 const xiTitle=t=>/习近平|習近平|\bXi Jinping\b/i.test(t||'');
 export const xiStory=r=>Number(r.desk_topic)===3||xiTitle(r.title);
@@ -237,9 +238,9 @@ export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findS
  return [im.url,'资料图，'+x.title.slice(5)+'，'+credit+'，Wikimedia Commons，'+license]
  }}
  }
-async function main(lane){
+async function* prepareDesk(lane,mode,serialize){
  if(!['hot','regular','us'].includes(lane))throw Error('unknown lane');
- const mode=process.argv[3]||'both',hot=lane==='hot',us=lane==='us',shortForm=hot||us,pipeline='rolling-'+lane,started=Date.now(),today=date(),{hour,minute}=ny(),h=+hour,m=+minute,due=lanePlan(h,h===23&&m>=30?59:m,lane);
+ const hot=lane==='hot',us=lane==='us',shortForm=hot||us,pipeline='rolling-'+lane,started=Date.now(),today=date(),{hour,minute}=ny(),h=+hour,m=+minute,due=lanePlan(h,h===23&&m>=30?59:m,lane);
  process.env.NEWS_BUDGET_PIPELINE='china-hot';
  const {supabase:db,publishArticle}=await import('./china-hot-li-teacher-ingest.mjs');
 
@@ -273,6 +274,8 @@ async function main(lane){
  return {text:txt,refs:[...new Set(parts.flatMap(x=>x.annotations||[]).map(x=>x.url).filter(u=>/^https:\/\//.test(u)))]}
  }
  const fresh=r=>Date.parse(r?.created_at)>Date.now()-day&&Date.parse(r.created_at)<=Date.now();
+ // Match the publisher's New York day check before paying for research.
+ const readyLead=t=>allowed(t.topic)&&fresh(t)&&sourceWithinCollectionWindow(t.created_at)&&!rejectLead(lane,t)&&!same(t);
  const enqueue=async items=>{
  if(!items.length)return;
  const canCollectXi=xiOpen(todayRows());
@@ -328,7 +331,7 @@ async function main(lane){
  (log.details.editorialHolds??=[]).push({id:row.id,reason,decision,tries});
  console.log('::notice::候选稿 '+row.id+' '+decision+' '+reason);
  }
- const serialize=publicationQueue();
+
  async function edit(row){
  const t=row.raw_payload;
  if(!fresh(t)||row.article_id||row.ai_payload?.manual_editor_lock)return;
@@ -503,7 +506,7 @@ async function main(lane){
  if(full()||totals().length>=quotas[lane])return;
  // Do not buy more leads while enough fresh, unassigned material is waiting.
  if(mode==='collect'){
-  const ready=eligibleQueue(await queue(),t=>allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t),retryReady);
+  const ready=eligibleQueue(await queue(),readyLead,retryReady);
   if(ready.length>=Math.min(24,3*(ceiling-totals().length)))return;
  }
  if(shortForm&&mode!=='edit'&&(elapsed('collected')>=27)){
@@ -540,7 +543,7 @@ async function main(lane){
  }
  if(hot){
  const supplemental='(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese) (事故 OR 通报 OR 医院 OR 交通 OR 学校 OR 消费 OR 民生 OR 教育 OR 工人 OR 住房 OR 地震 OR 火灾 OR 救援 OR 警方 OR 医保 OR 调查)';
- try{if(log.fetched<workerLimits.hot*2)await collect(6,20,last,supplemental);log.details.extraFeed=iso()}catch(e){err(e)}
+ try{if(log.fetched<6)await collect(6,20,last,supplemental);log.details.extraFeed=iso()}catch(e){err(e)}
  const subjects=['中国各地民生、劳动就业、欠薪与社会保障新进展','中国突发事故、交通出行、公共安全及官方通报','中国各地教育、医疗、住房和消费维权热点','中国城市社区最新事件及网络热议的公共服务问题'];
  const offset=Math.floor(Date.now()/1200000)%subjects.length;
  for(let k=0;k<2&&log.fetched<10;k++){
@@ -549,8 +552,7 @@ async function main(lane){
  }
  }
  if(mode==="collect")return;
- const available=openTopics();
- let pool=eligibleQueue(await queue(),t=>available.includes(t.topic)&&fresh(t)&&!rejectLead(lane,t),retryReady);
+ let pool=eligibleQueue(await queue(),readyLead,retryReady);
  if(full())return;
  if(!shortForm&&pool.length){
   const held=await get('news_candidates',{select:'raw_payload',pipeline:'eq.'+pipeline,decision:'eq.review_required',collected_at:since(day),order:'collected_at.desc',limit:300});
@@ -567,25 +569,26 @@ async function main(lane){
  limit=Math.max(0,ceiling-totals().length);
  log.details.available=pool.length;
  const attempts=Math.min(pool.length,limit*3,shortForm?24:8);
- let cursor=0,halt=false;
- async function worker(){
- while(!halt&&cursor<attempts){
- const row=pool[cursor++];
- if(Date.now()-started>1190000||date()!==today||log.published>=limit)break;
- if(!openTopics().includes(row.raw_payload.topic))continue;
- try{await edit(row)}catch(e){
- if(e.code==='DESK_DEADLINE'){halt=true;break}
- if(editorialFailure(e)){await deferCopy(row,e.message);continue;}
- err(e);
- if(/budget|HTTP (401|403|429)/i.test(e.message)){halt=true;break}
- if(!row.article_id){const tries=(row.ai_payload?.tries||0)+1;await update(row,!shortForm||tries>=3?'review_required':'retry',String(e.message).slice(0,120),{ai_payload:{...row.ai_payload,tries}}).catch(err)}
- }
- }
- }
- const workers=Math.min(limit,workerLimits[lane],attempts);
- log.details.workers=workers;
- const results=await Promise.allSettled(Array.from({length:workers},worker));
- for(const result of results)if(result.status==='rejected')err(result.reason)
+ const stopAll=e=>isBudgetDeferred(e)||/budget|HTTP (401|403|429)/i.test(e.message);
+ yield {
+  lane,rows:pool,details:log.details,maxAttempts:attempts,stopAll,error:err,edit,
+  remaining:()=>Date.now()-started>1190000||date()!==today||full()?0:Math.min(limit-log.published,ceiling-totals().length,daily-todayRows().length),
+  eligible:row=>readyLead(row.raw_payload),
+  keys:row=>{
+   const t=row.raw_payload, text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
+   return ['id:'+t.id,'url:'+referenceKey(t.url),...(text.length>=14?['text:'+hash(text)]:[])];
+  },
+  async failed(row,e){
+   if(e.code==='DESK_DEADLINE')return;
+   if(stopAll(e)){err(e);return}
+   if(editorialFailure(e))return deferCopy(row,e.message);
+   err(e);
+   if(!row.article_id){
+    const tries=(row.ai_payload?.tries||0)+1;
+    await update(row,!shortForm||tries>=3?'review_required':'retry',String(e.message).slice(0,120),{ai_payload:{...row.ai_payload,tries}});
+   }
+  }
+ };
  }catch(e){err(e)}finally{
  live=await recent();log.details.regularAll=regular().length;log.details.regular=regular().length;log.details.hot=todayRows().filter(r=>newsLane(r)==='hot').length;log.details.us=todayRows().filter(r=>newsLane(r)==='us').length;log.details.xi=regular().filter(xiStory).length;
  log.details.combined=todayRows().length;log.details.shortfall=Math.max(0,daily-log.details.combined);
@@ -598,4 +601,10 @@ async function main(lane){
  if(log.failed)process.exitCode=1
  }
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main(process.argv[2]).catch(e=>{console.error(e.message.slice(0,200));process.exitCode=1});
+export async function runNewsroom([target,mode='both',...selected]){
+ const lanes=target==='shared'?selected:[target];
+ if(!lanes.length||lanes.some(l=>!['hot','regular','us'].includes(l))||new Set(lanes).size!==lanes.length||!['collect','edit','both'].includes(mode))throw Error('invalid newsroom request');
+ const serialize=publicationQueue();
+ await runDesks(lanes.map(lane=>prepareDesk(lane,mode,serialize)));
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)runNewsroom(process.argv.slice(2)).catch(e=>{console.error(e.message.slice(0,200));process.exitCode=1});

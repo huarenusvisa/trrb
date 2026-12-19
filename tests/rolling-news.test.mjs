@@ -1,6 +1,6 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
-import {lanePlan,chinaLane,newsLane,laneTopics,sectionFor,workerLimits} from '../scripts/rolling-news.mjs';
+import {lanePlan,chinaLane,newsLane,laneTopics,sectionFor} from '../scripts/rolling-news.mjs';
 for(const [h,n] of [[5,15],[8,33],[11,54],[17,90],[21,114],[23,120]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
@@ -14,7 +14,8 @@ assert.equal(previous,120);
 assert.equal(lanePlan(23,59,true),85);
 assert.equal(lanePlan(23,59,false),15);
 assert.equal(lanePlan(23,59,'us'),20);
-assert.equal(Object.values(workerLimits).reduce((a,b)=>a+b,0),6);
+const {workerCount}=await import('../scripts/rolling-pool.mjs');
+assert.equal(workerCount,6);
 assert.deepEqual(laneTopics('us',[]),[0,1]);
 assert.equal(sectionFor('us',0),'iceandpolice');
 assert.equal(sectionFor('us',1),'us-politics');

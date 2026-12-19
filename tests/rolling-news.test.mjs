@@ -216,3 +216,13 @@ assert(!datedAction(verified,timed,[],instant+86400000));
  await assert.rejects(completeOrdinary(original,source,[],fail('BUDGET_LIMIT')),/BUDGET_LIMIT/);
  console.log('Bounded evidence supplement, date preflight and cost guard passed');
 }
+{
+ const {selectReviewed}=await import('../scripts/rolling-news.mjs');
+ const parts=['19日停运的是经京九铁路运行的D3197次和D3198次。','未经确认的原因','已购停运车票的旅客可免费退票。'];
+ const review={reject:false,keep:[2,0],drop:[1]};
+ assert.deepEqual(selectReviewed(parts,review),[parts[0],parts[2]]);
+ for(const invalid of [{reject:true},{keep:[2]},{keep:[2,3]},{drop:[0]},{changes:[{index:0,text:'省略车次'}]}]){
+  assert.deepEqual(selectReviewed(parts,{...review,...invalid}),[]);
+ }
+ console.log('Paragraph selection preserves approved facts and fails closed on incomplete reviews');
+}

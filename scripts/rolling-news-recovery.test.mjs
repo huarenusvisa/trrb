@@ -7,9 +7,9 @@ import budget from '../netlify/functions/_shared/paid-api-budget.cjs';
 const flagRows=[{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true},{control_key:'us_news',enabled:true}];
 const clock=Date.parse('2026-12-18T17:00:00Z');
 const hb=lane=>({pipeline:'rolling-'+lane,run_at:new Date(clock-15*60000).toISOString(),failed:0,published:1,processed:1,details:{date:'2026-12-18',run:'42',combined:5,dueShortfall:8}});
-function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],token='',runs=[],status=200}={}){
+function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],token='',runs=[],status=200,source='netlify-health-monitor'}={}){
  const calls=[],records=[],alerts=[],requests=[];
- const wake=createWatchdog({now:()=>clock,log:()=>{},getEnv:key=>key==='GITHUB_AUTOMATION_TOKEN'?token:'',fetcher:async(url,options)=>{
+ const wake=createWatchdog({now:()=>clock,log:()=>{},source,getEnv:key=>key==='GITHUB_AUTOMATION_TOKEN'?token:'',fetcher:async(url,options)=>{
   requests.push({url,method:options.method||'GET'});
   return options.method==='POST'?{status:204}:{ok:status===200,status,json:async()=>({workflow_runs:runs})};
  },rest:async(table,options)=>{
@@ -215,4 +215,12 @@ test('only a fresh X length hold with traceable evidence and an almost complete 
  assert.equal(recoverableLength({...row,decision_reason:'缺少可追溯的24小时新事实及原文日期'},now),false);
  assert.equal(recoverableLength({...row,raw_payload:{...post,web:true}},now),false);
  assert.equal(recoverableLength(row,now+86400000),false);
+});
+
+
+test('expired site credential does not block the existing GitHub gate from recovering with its job token',async()=>{
+ const f=fixture({source:'github-operations-recovery',token:'fixture-token',cooldown:[{details:{outcome:'recovery_blocked',source:'netlify-health-monitor'}}],notifications:[{id:1}]});
+ await f.wake(null,{deploy:{context:'production'}});
+ assert.equal(f.requests.filter(r=>r.method==='POST').length,1);
+ assert.equal(f.records.at(-1).details.source,'github-operations-recovery');
 });

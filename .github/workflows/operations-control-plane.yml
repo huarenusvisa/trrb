@@ -143,10 +143,13 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      # Short-lived token can only wake this repository's existing newsroom.
+      actions: write
     outputs:
       global: ${{ steps.gate.outputs.global }}
       ice: ${{ steps.gate.outputs.ice }}
       china_hot: ${{ steps.gate.outputs.china_hot }}
+      us_news: ${{ steps.gate.outputs.us_news }}
       trump_x: ${{ steps.gate.outputs.trump_x }}
       jobs: ${{ steps.gate.outputs.jobs }}
       secondhand: ${{ steps.gate.outputs.secondhand }}
@@ -158,12 +161,23 @@ jobs:
       legacy_recovery: ${{ steps.gate.outputs.legacy_recovery }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: gate
         name: 从正式数据库读取开关（失败即暂停）
         env:
           SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/automation-gate.mjs
+
+      - name: Verify newsroom heartbeat and wake an idle single workflow
+        if: github.event_name == 'schedule' && steps.gate.outputs.global == 'true' && (steps.gate.outputs.china_hot == 'true' || steps.gate.outputs.us_news == 'true')
+        continue-on-error: true
+        env:
+          SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/rolling-news-monitor.mjs
 
 
   ice:

@@ -32,7 +32,7 @@ export function newsroomHealth(rows,lanes,now){
  return {missing,cycle};
 }
 
-export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info}={}){
+export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info,source='netlify-health-monitor'}={}){
  return async function wake(_request,context={}){
   if((context.deploy?.context||getEnv('CONTEXT'))!=='production')return new Response(null,{status:204});
   const record=async(failed,details)=>rest('automation_logs',{method:'POST',body:{pipeline:'rolling-watchdog',run_at:new Date(now()).toISOString(),fetched:0,processed:0,published:0,failed,details},prefer:'return=minimal',timeoutMs:2500});
@@ -52,13 +52,13 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,processed,published,failed,details',pipeline:'in.('+pipelines.join(',')+')',run_at:'gte.'+new Date(now()-3*hour).toISOString(),order:'run_at.desc',limit:60},timeoutMs:2500});
    const health=newsroomHealth(rows,lanes,now()),cycle=health.cycle;
    if(health.missing.length){
-    const details={outcome:'stale',lanes,missing:health.missing,cycle,source:'netlify-health-monitor'};
+    const details={outcome:'stale',lanes,missing:health.missing,cycle,source};
     const sent=await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
     if(sent)await record(1,details);
     // No new secret or permissions are provisioned here. Only an existing
     // dedicated dispatch credential may recover the same single workflow.
     const cooldown=await rest('automation_logs',{query:{select:'run_at,details',pipeline:'eq.rolling-watchdog',run_at:'gte.'+new Date(now()-hour).toISOString(),order:'run_at.desc',limit:30},timeoutMs:2500});
-    if(cooldown.some(r=>['recovery_attempt','dispatched','recovery_blocked'].includes(r.details?.outcome)))return new Response(null,{status:204});
+    if(cooldown.some(r=>['recovery_attempt','dispatched'].includes(r.details?.outcome)||(r.details?.outcome==='recovery_blocked'&&(r.details.source||'netlify-health-monitor')===source)))return new Response(null,{status:204});
     const token=getEnv('GITHUB_AUTOMATION_TOKEN')||getEnv('GH_AUTOMATION_TOKEN');
     try{
      if(!token)throw Error('缺少已授权的 GitHub 工作流恢复凭据');
@@ -68,14 +68,14 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
      const payload=await response.json();
      if(!Array.isArray(payload.workflow_runs))throw Error('工作流状态响应无效');
      if(payload.workflow_runs.some(r=>active.has(r.status)))return new Response(null,{status:204});
-     await record(0,{outcome:'recovery_attempt',lanes,source:'netlify-health-monitor'});
+     await record(0,{outcome:'recovery_attempt',lanes,source});
      const dispatched=await fetcher(endpoint+'/dispatches',{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4000),body:JSON.stringify({ref:'main'})});
      if(dispatched.status!==204)throw Error('GitHub 工作流恢复 HTTP '+dispatched.status);
-     await record(0,{outcome:'dispatched',lanes,source:'netlify-health-monitor'});
+     await record(0,{outcome:'dispatched',lanes,source});
      log(JSON.stringify({event:'rolling-watchdog',outcome:'dispatched',lanes}));
     }catch(error){
      const message=redact(error);
-     await record(1,{outcome:'recovery_blocked',error:message,lanes});
+     await record(1,{outcome:'recovery_blocked',error:message,lanes,source});
      await alert('新闻采编自动恢复受阻','error','自动恢复失败：'+message+'。未启动重复任务；请恢复 GitHub 专用工作流凭据或手动启动。',{outcome:'recovery_blocked',error:message,lanes});
     }
     return new Response(null,{status:204});
@@ -85,7 +85,7 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    if(cycle&&cycle.shortfall>0&&(cycle.published===0||cycle.failed||cycle.budgetDeferred)){
     const title=cycle.budgetDeferred?'新闻采编预算暂停':cycle.failed?'新闻采编异常':'新闻采编零发布';
     const message='最近一轮实际审核'+cycle.processed+'篇，发布'+cycle.published+'篇，今日累计'+cycle.total+'篇，距当前累计目标缺'+cycle.shortfall+'篇。'+(cycle.budgetDeferred?'预算保护已暂停请求，不自动提高预算。':'请检查候选队列和退稿原因。');
-    if(await alert(title,cycle.failed?'error':'warning',message,{...cycle,lanes,source:'netlify-health-monitor'}))await record(cycle.failed?1:0,{outcome:'publication_warning',...cycle,lanes});
+    if(await alert(title,cycle.failed?'error':'warning',message,{...cycle,lanes,source}))await record(cycle.failed?1:0,{outcome:'publication_warning',...cycle,lanes});
    }
    log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes,cycle}));
    return new Response(null,{status:204});

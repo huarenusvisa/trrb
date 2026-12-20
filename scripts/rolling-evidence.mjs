@@ -28,7 +28,7 @@ export function readCache(row,now=Date.now()){
  const age=now-Date.parse(c.at);
  return age>=0&&age<90*60000?{text:c.text,refs:c.refs.slice(),at:c.at,pages:c.pages||[]}:null;
 }
-const editorialHosts=/^(?:www[0-3]?\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|ccdi\.gov\.cn|spp\.gov\.cn|mps\.gov\.cn|people\.com\.cn|npc\.gov\.cn|csrc\.gov\.cn|ice\.gov|dhs\.gov|justice\.gov|whitehouse\.gov|senate\.gov)$/i;
+const editorialHosts=/^(?:www[0-3]?\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|xinhuanet\.com\.cn|samr\.gov\.cn|ccdi\.gov\.cn|spp\.gov\.cn|mps\.gov\.cn|people\.com\.cn|npc\.gov\.cn|csrc\.gov\.cn|ice\.gov|dhs\.gov|justice\.gov|whitehouse\.gov|senate\.gov)$/i;
 function readable(link){
  try{
   const u=new URL(link);
@@ -40,6 +40,9 @@ export function articleText(html,profile=false){
  const article=clean.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]||clean.split(/<div\b[^>]*(?:left_zw|TRS_Editor|id=["']detail["']|article-body)[^>]*>/i)[1]||clean;
  const paragraphs=article.split(/<!--\s*正文end|相关阅读|相关推荐|Related Articles|版权声明/i,1)[0].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/ig);
  const result=[];
+ const visible=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/\s+/g,' ');
+ const published=visible.match(/(?:发布时间|发布日期|Published\s*(?:on|at)?)\s*[:：]?\s*(?:20\d{2}[-/]\d{1,2}[-/]\d{1,2}|20\d{2}年\d{1,2}月\d{1,2}日)\s+\d{1,2}:\d{2}(?::\d{2})?/i);
+ if(published)result.push(published[0]);
  for(const [,p] of paragraphs){
   const value=p.replace(/<[^>]*>/g,'').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
   if((value.length>=26||(profile&&/(?:19|20)\d\d年.{3,}(长|主任|书记|委员|主席)/.test(value)))&&!/免责声明|点击下载|版权所有|广告服务|cookie policy|subscribe now|Copyright ©/i.test(value))result.push(value);

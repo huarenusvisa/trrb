@@ -32,7 +32,7 @@ export function newsroomHealth(rows,lanes,now){
  return {missing,cycle};
 }
 
-export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info,source='netlify-health-monitor'}={}){
+export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info,source='netlify-health-monitor',verifyIdle=false}={}){
  return async function wake(_request,context={}){
   if((context.deploy?.context||getEnv('CONTEXT'))!=='production')return new Response(null,{status:204});
   const record=async(failed,details)=>rest('automation_logs',{method:'POST',body:{pipeline:'rolling-watchdog',run_at:new Date(now()).toISOString(),fetched:0,processed:0,published:0,failed,details},prefer:'return=minimal',timeoutMs:2500});
@@ -51,9 +51,13 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    const pipelines=lanes.map(l=>'rolling-'+l);
    const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,processed,published,failed,details',pipeline:'in.('+pipelines.join(',')+')',run_at:'gte.'+new Date(now()-3*hour).toISOString(),order:'run_at.desc',limit:60},timeoutMs:2500});
    const health=newsroomHealth(rows,lanes,now()),cycle=health.cycle;
-   if(health.missing.length){
+   // The explicitly requested verification mode tests the same dispatcher with
+   // real controls and current run status. It never manufactures stale heartbeats.
+   const verify=verifyIdle&&!health.missing.length&&cycle&&cycle.shortfall>0&&cycle.published===0&&!cycle.budgetDeferred&&!cycle.failed;
+   if(verify)await record(0,{outcome:'verification_check',lanes,cycle,source});
+   if(health.missing.length||verify){
     const details={outcome:'stale',lanes,missing:health.missing,cycle,source};
-    const sent=await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
+    const sent=health.missing.length&&await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
     if(sent)await record(1,details);
     // No new secret or permissions are provisioned here. Only an existing
     // dedicated dispatch credential may recover the same single workflow.
@@ -67,11 +71,15 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
      if(!response.ok)throw Error('GitHub 工作流状态查询 HTTP '+response.status);
      const payload=await response.json();
      if(!Array.isArray(payload.workflow_runs))throw Error('工作流状态响应无效');
-     if(payload.workflow_runs.some(r=>active.has(r.status)))return new Response(null,{status:204});
-     await record(0,{outcome:'recovery_attempt',lanes,source});
+     if(payload.workflow_runs.some(r=>active.has(r.status))){if(verify)await record(0,{outcome:'verification_busy',lanes,source});return new Response(null,{status:204});}
+     // Explicit verification may wake the desk only when an actual pending X
+     // candidate exists; the normal watchdog still requires stale heartbeats.
+     if(verify){const ready=await rest('news_candidates',{query:{select:'id',pipeline:'in.('+pipelines.join(',')+')',decision:'in.(pending,retry)',source_url:'like.https://x.com/*',article_id:'is.null',collected_at:'gte.'+new Date(now()-hour*24).toISOString(),limit:1},timeoutMs:2500});if(!ready.length){await record(0,{outcome:'verification_empty',lanes,source});return new Response(null,{status:204});}}
+     await record(0,{outcome:'recovery_attempt',lanes,source,verification:!!verify});
      const dispatched=await fetcher(endpoint+'/dispatches',{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4000),body:JSON.stringify({ref:'main'})});
      if(dispatched.status!==204)throw Error('GitHub 工作流恢复 HTTP '+dispatched.status);
-     await record(0,{outcome:'dispatched',lanes,source});
+     await record(0,{outcome:'dispatched',lanes,source,verification:!!verify});
+     await alert(verify?'新闻采编恢复链路验收':'新闻采编自动恢复已启动','info',verify?'真实待处理队列存在，原采编工作流处于空闲，恢复验证已成功提交同一个工作流。发布结果仍需核对。':'监控已唤醒唯一采编工作流，等待实际编辑与发布结果。',{outcome:'dispatched',lanes,source,verification:!!verify});
      log(JSON.stringify({event:'rolling-watchdog',outcome:'dispatched',lanes}));
     }catch(error){
      const message=redact(error);

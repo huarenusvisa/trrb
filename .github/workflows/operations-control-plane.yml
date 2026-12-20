@@ -76,6 +76,7 @@ on:
           - trump-x
           - jobs
           - secondhand
+          - newsroom-recovery
   schedule:
     # Enabled collectors run on every hourly heartbeat. Manual switch-on dispatches
     # immediately and must never be blocked by an internal cadence lock.
@@ -171,12 +172,13 @@ jobs:
         run: node scripts/automation-gate.mjs
 
       - name: Verify newsroom heartbeat and wake an idle single workflow
-        if: github.event_name == 'schedule' && steps.gate.outputs.global == 'true' && (steps.gate.outputs.china_hot == 'true' || steps.gate.outputs.us_news == 'true')
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.module == 'newsroom-recovery')) && steps.gate.outputs.global == 'true' && (steps.gate.outputs.china_hot == 'true' || steps.gate.outputs.us_news == 'true')
         continue-on-error: true
         env:
           SUPABASE_URL: https://fwiznbpsqkfgkvyznebz.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          NEWSROOM_VERIFY_IDLE: ${{ github.event_name == 'workflow_dispatch' && inputs.module == 'newsroom-recovery' }}
         run: node scripts/rolling-news-monitor.mjs
 
 
@@ -221,7 +223,7 @@ jobs:
   chrt-published-sync:
     needs: automation-gate
     # Published-only reconciliation remains active when collection is paused.
-    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' }}
+    if: ${{ !cancelled() && needs.automation-gate.result == 'success' && needs.automation-gate.outputs.global == 'true' && inputs.module != 'newsroom-recovery' }}
     uses: ./.github/workflows/chrt-sync-recovery.yml
     with:
       lookback_hours: '72'

@@ -207,3 +207,24 @@ test('state AG announcement of federal action can document a statement, not yest
  assert(datedAction(a,t));assert(!datedAction({...a,statement_reporting:false},t));
  assert(!datedAction({...a,freshness_quote:'an invented first person announcement of a court ruling'},t));
 });
+
+test('X account reads are metered once for missing authors, never inferred or charged for filtered posts',async()=>{
+ const {authorCache,collectAuthors}=await import('./rolling-supply.mjs');
+ const {requestEstimate,responseCost}=await import('./news-cost-model.mjs');
+ const now=Date.now();
+ const history=[{details:{xAuthorLookups:{'1':{username:'one',at:now-600000},'2':{username:'old',at:now-14400000},'4':{username:'bad!',at:now}}}}];
+ const cache=authorCache(history,now), state={};
+ assert.deepEqual([...cache.keys()],['1']);
+ const requested=[];
+ const lookup=async ids=>{requested.push(ids);return {data:[{id:'2',username:'two'},{id:'5',username:'unrequested'}]}};
+ const posts=['1','2','2','3'].map(author_id=>({author_id}));
+ const result=await collectAuthors(posts,cache,state,lookup,now);
+ assert.deepEqual([...result],[['1','one'],['2','two']]);assert.equal(state.xMissingAuthors,1);
+ await collectAuthors(posts.slice(0,3),cache,state,lookup,now);
+ await collectAuthors([],cache,state,lookup,now);
+ assert.deepEqual(requested,[['2','3']]);assert.equal(state.xAuthorCacheHits,3);
+ assert.equal(requestEstimate('https://api.x.com/2/tweets/search/recent?max_results=10&expansions=attachments.media_keys').micros,50000);
+ const users=requestEstimate('https://api.x.com/2/users?ids=2,3');
+ assert.equal(users.micros,20000);assert.equal(responseCost(users,{data:[{id:'2'}]}).micros,10000);
+ await assert.rejects(collectAuthors([{author_id:'?'}],cache,state,lookup,now),/invalid X author/);
+});

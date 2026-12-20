@@ -62,3 +62,40 @@ export function scopeMismatch(a){
  return a?.inScope===false&&a.pass===true&&a.duplicate===false&&a.new_development===true&&
   /符合.{0,15}(?:范围|要求|栏目|标准)/.test(a.reason)&&!/(?:不|未|并非|难以)符合|超出|不属于|不在|排除|不适合|缺少/.test(a.reason);
 }
+
+// Cache only account IDs returned by X, scoped to this desk. A cached name
+// must never confer the right to date an official statement.
+export function authorCache(history,now){
+ const map=new Map();
+ for(const row of history){
+  for(const [id,v] of Object.entries(row.details?.xAuthorLookups||{})){
+   if(!/^\d{1,22}$/.test(id)||!/^[A-Za-z0-9_]{1,15}$/.test(v?.username||'')||
+    !Number.isFinite(v.at)||v.at>now||now-v.at>=4*3600000||map.get(id)?.at>=v.at)continue;
+   map.set(id,v);
+  }
+ }
+ return map;
+}
+export async function collectAuthors(posts,cache,details,lookup,now=Date.now()){
+ const ids=[...new Set(posts.map(p=>p.author_id))];
+ if(ids.some(id=>typeof id!=='string'||!/^\d{1,22}$/.test(id))||ids.length>20)throw Error('invalid X author set');
+ const result=new Map();
+ for(const id of ids){
+  const v=cache.get(id);
+  if(v&&v.at<=now&&now-v.at<4*3600000&&/^\w{1,15}$/.test(v.username))result.set(id,v.username);
+ }
+ details.xAuthorCacheHits=(details.xAuthorCacheHits||0)+result.size;
+ const missing=ids.filter(id=>!result.has(id));
+ if(missing.length){
+  const data=await lookup(missing);
+  for(const {id,username} of data?.data||[]){
+   if(!missing.includes(id)||!/^\w{1,15}$/.test(username))continue;
+   result.set(id,username);
+   const record={username,at:now};
+   cache.set(id,record);
+   (details.xAuthorLookups??={})[id]=record;
+  }
+  if(missing.some(k=>!result.has(k)))details.xMissingAuthors=(details.xMissingAuthors||0)+missing.filter(k=>!result.has(k)).length;
+ }
+ return result;
+}

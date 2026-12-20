@@ -1,6 +1,6 @@
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
-import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks,hotSupplementGroups,keywordGroups,freshQueryRotation,publicAccountabilityLead,officialStatementLead} from './rolling-intake.mjs';
+import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks,hotSupplementGroups,keywordGroups,freshQueryRotation,publicAccountabilityLead,officialStatementLead,corroborationQuery} from './rolling-intake.mjs';
 import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
@@ -459,6 +459,31 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(complete){const cursor=collectionProgress(window,oldest,partial,feedKey);if(cursor){log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}}
  }
+ // Secondary X reads are evidence for this same event, never new intake.
+ // Bound per-lane research to avoid wasting paid reads on noisy leads.
+ let corroborationCalls=0;
+ async function relatedX(t){
+  if(!shortForm||corroborationCalls>=(hot?4:3)||Date.now()>deadline-180000)return [];
+  corroborationCalls++;
+  const subject=await ask('从原帖逐字选择2至3个足以唯一定位同一事件的简短关键字或专名，例如具体地点加主体、法案名称加发言人。不得添加原帖没有的词、日期或搜索操作符，不选择泛词。仅JSON {terms:[字符串]}，不足2个返回空。原帖：'+JSON.stringify(t.text),false,400);
+  const query=corroborationQuery(t,subject.terms);if(!query)return [];
+  const u=new URL('https://api.x.com/2/tweets/search/recent');
+  u.search=new URLSearchParams({query,max_results:'10','tweet.fields':'author_id,created_at,note_tweet,entities',expansions:'author_id',start_time:new Date(Date.now()-day).toISOString()});
+  const response=await check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(25000)}));
+  if(response.errors?.length&&!response.data)return [];
+  const sources=[],seen=new Set([String(t.user).toLowerCase()]);
+  for(const p of response.data||[]){
+   const user=response.includes?.users?.find(x=>x.id===p.author_id)?.username;
+   const lead={user,id:p.id,text:p.note_tweet?.text||p.text,created_at:p.created_at,url:'https://x.com/'+user+'/status/'+p.id};
+   const name=String(user||'').toLowerCase();
+   if(!xOriginLead(lead)||!fresh(lead)||seen.has(name)||lead.text.length<55||isPromotion(lead.text,lead.url))continue;
+   seen.add(name);sources.push({url:lead.url,text:lead.text.slice(0,3500),x_source_created_at:lead.created_at});
+   if(sources.length>=4)break;
+  }
+  log.details.xEvidenceReads=(log.details.xEvidenceReads||0)+1;
+  log.details.xEvidencePosts=(log.details.xEvidencePosts||0)+sources.length;
+  return sources;
+ }
  const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
@@ -501,6 +526,22 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    context.text+='\n'+pages.map(p=>p.url+'\n'+p.text).join('\n');
    context.refs=[...new Set([...context.refs,...pages.map(p=>p.url)])];
   }
+ }
+ if(shortForm&&!cached&&!row.ai_payload?.x_corroboration_attempted&&(!context.pages?.length||!dateSources(t,context.pages).length)){
+   // Collect a small batch of directly attributable material on X only.
+   row.ai_payload={...row.ai_payload,x_corroboration_attempted:true};
+   const related=await relatedX(t);
+   if(related.length){
+    context.pages=[...(context.pages||[]),...related];
+    context.refs=[...new Set([...context.refs,...related.map(p=>p.url)])];
+    context.text+='\n'+related.map(p=>'X原帖 '+p.url+'（发布于 '+p.x_source_created_at+'，并不自动证明事件发生时间）\n'+p.text).join('\n');
+   }
+ }
+ if(shortForm&&(officialStatementLead(t)||publicAccountabilityLead(t))){
+   // The first-party public declaration itself has a real X timestamp;
+   // no requirement to fabricate an independent second publisher.
+   context.refs=[...new Set([...context.refs,t.url])];
+   context.text+='\n直接资料：'+t.url+'\n'+t.text;
  }
  if(!shortForm&&!context.refs.length)return update(row,'review_required','未找到可追溯的简历和独立报道');
  if(!context.refs.length&& !hot){
@@ -739,6 +780,18 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    }catch(e){err(e)}
  }
  if(mode==='collect')return;
+ // One audited reroute of a mechanical classification/lookup hold, never
+ // an editorial rejection or a previously published item.
+ if(us&&!full()){
+  const misc=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:100});
+  const safe=r=>readyLead(r.raw_payload)&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review;
+  for(const row of misc.filter(r=>safe(r)&&r.decision_reason==='缺少明确的美国移民执法主体或行动'&&publicAccountabilityLead(r.raw_payload)&&!r.ai_payload?.public_route_rework).slice(0,3)){
+   try{await update(row,'pending','公共利益投诉归入美国公共事务并重新审核',{ai_payload:{...row.ai_payload,public_route_rework:true,draft:row.ai_payload?.draft?{...row.ai_payload.draft,topic:1}:undefined}});log.details.publicRouteRework=(log.details.publicRouteRework||0)+1;}catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+  for(const row of misc.filter(r=>safe(r)&&['两次检索未取得可引用来源','原帖和已取得原文均无可供核对的日期，停止付费写稿'].includes(r.decision_reason)&&officialStatementLead(r.raw_payload)&&!r.ai_payload?.official_statement_rework).slice(0,3)){
+   try{await update(row,'pending','官方账号原始通报重新进入完整审核',{ai_payload:{...row.ai_payload,official_statement_rework:true}});}catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+ }
  // The prior quality gate is retained. Reopen only mechanical holds with
  // independently traceable evidence, never manual or facts-based rejections.
  if(shortForm&&!full()){
@@ -755,10 +808,16 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const rows=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',decision_reason:'eq.原帖和已取得原文均无可供核对的日期，停止付费写稿',collected_at:since(day),order:'collected_at.desc',limit:40});
    for(const row of rows.filter(r=>recoverableDateHold(r)&&readyLead(r.raw_payload)).slice(0,hot?4:2)){
     try{
-     const t=row.raw_payload,links=await xLinkedEvidence(t),pages=originalMediaEvidence(t,await evidencePages(links));
+     const t=row.raw_payload,links=await xLinkedEvidence(t);let pages=originalMediaEvidence(t,await evidencePages(links));
+     if(!pages.length&&!row.ai_payload?.x_corroboration_attempted&&corroborationCalls<(hot?4:3)){
+      pages=await relatedX(t);
+      if(!pages.length||!dateSources(t,pages).some(d=>d.url!==t.url)){
+       await update(row,'review_required',row.decision_reason,{ai_payload:{...row.ai_payload,x_corroboration_attempted:true}});continue;
+      }
+     }
      const dates=dateSources(t,pages);
      if(!pages.length||!dates.some(d=>d.url!==t.url))continue;
-     await update(row,'pending','原帖所链接的新日期证据已取得，重新审核一次',{ai_payload:{...row.ai_payload,date_rework_used:true,evidence:{url:t.url,id:t.id,source:t.text,at:iso(),pages,text:pages.map(p=>p.url+'\n'+p.text).join('\n'),refs:pages.map(p=>p.url)}}});
+     await update(row,'pending','原帖所链接的新日期证据已取得，重新审核一次',{ai_payload:{...row.ai_payload,date_rework_used:true,x_corroboration_attempted:true,evidence:{url:t.url,id:t.id,source:t.text,at:iso(),pages,text:pages.map(p=>p.url+'\n'+p.text).join('\n'),refs:pages.map(p=>p.url)}}});
      log.details.dateRework=(log.details.dateRework||0)+1;
     }catch(e){if(e.message!=='candidate changed')err(e)}
    }

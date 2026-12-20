@@ -172,3 +172,13 @@ export const keywordGroups=new Set([xDeskQueries.hotTopics,xDeskQueries.hotSafet
 export function freshQueryRotation(groups,attempted,now,maximum,refill=false){
  return leastRecentQueries(groups,attempted,groups.length).filter(q=>!refill||now-(Number(attempted[q])||0)>=30*60000).slice(0,maximum);
 }
+
+// A corroboration search must be about an already-collected X post. Search
+// terms are literal fragments chosen from that post, not arbitrary syntax.
+export function corroborationQuery(t,terms){
+ if(!xOriginLead(t)||!Array.isArray(terms))return null;
+ const source=t.text.normalize('NFKC').toLowerCase();
+ const selected=[...new Set(terms.filter(x=>typeof x==='string').map(x=>x.normalize('NFKC').trim()).filter(x=>x.length>=2&&x.length<=30&&/^[\p{L}\p{N}\s.-]+$/u.test(x)&&source.includes(x.toLowerCase())))].slice(0,3);
+ if(selected.length<2||selected.every(x=>x.length<4))return null;
+ return selected.map(x=>'"'+x+'"').join(' ')+' -from:'+t.user+' -is:retweet -is:reply';
+}

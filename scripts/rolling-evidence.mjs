@@ -150,7 +150,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const original=key===referenceKey(t.url);
  const page=pages.find(p=>referenceKey(p.url)===key);
  if(!original&&!page)return false;
- const time=original?t.created_at:undefined;
+ const time=original?t.created_at:page?.x_source_created_at;
  const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
    .map(text=>({url:key,text,source_created_at:time}));
  const date=audit.freshness_event_date;
@@ -159,7 +159,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
  let reference=now;
- if(original&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
+ if((original||page?.x_source_created_at)&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
   const published=Date.parse(time);
   const localDate=new Date(published+(t.topic>=2?8:0)*3600000).toISOString().slice(0,10);
   if(localDate===date)reference=Math.max(Date.parse(date),published);

@@ -30,6 +30,15 @@ export function publicAccountabilityLead(t){
  /(?:善款|捐款|募捐|慈善|消费者|公共资金|政府拨款|公共利益|劳动权益|工资|公益)/.test(text)&&
  !/我准备|我要去举报|呼吁大家举报而非|纯属猜测/.test(text);
 }
+// An official account's current, attributable release/statement is a news
+// event in itself. The posting time never establishes when underlying
+// enforcement, injuries or other events took place.
+export function officialStatementLead(t){
+ if(!/^(?:ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|DOJgov|WhiteHouse|StateDept|USTreasury|USDOL|USDOT|EPA|HHSGov|USDA)$/i.test(t?.user||''))return false;
+ const text=String(t.text||'');
+ return text.length>=100&&!/\b(?:throwback|year in review|last year|years ago|on this day|retrospective|two years|months ago)\b/i.test(text)&&
+ /\b(?:announc(?:e[sd]?|ing|ement)|issued|released|signed|filed|charged|arrested|detained|reported|ordered|published|statement|press release|today)\b/i.test(text);
+}
 export function intakeReason(lane,t){
  if(lane==='regular')return ''; // The official-case classifier owns this lane.
  const raw=String(t?.text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,' ').trim();
@@ -40,6 +49,7 @@ export function intakeReason(lane,t){
     !/涉嫌|投诉|诈骗|被罚|查处|举报|曝光|investigation|charged with/i.test(title))return 'promotion';
  if(lane==='us'){
   if(publicAccountabilityLead(t))return '';
+  if(t?.discovery==='x-public-accountability')return 'not_public_accountability';
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
   if(!attributableUpdate&&!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&

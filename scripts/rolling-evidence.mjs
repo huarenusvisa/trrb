@@ -1,5 +1,5 @@
 import freshness from '../netlify/functions/_shared/news-freshness.js';
-import {publicAccountabilityLead} from './rolling-intake.mjs';
+import {publicAccountabilityLead,officialStatementLead} from './rolling-intake.mjs';
 import {allowedMediaPage} from './news-editorial-support.mjs';
 import {qualifiedLead,caseCopy} from './official-case.mjs';
 
@@ -154,7 +154,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
    .map(text=>({url:key,text,source_created_at:time}));
  const date=audit.freshness_event_date;
- if(original&&audit.statement_reporting===true&&t.topic===1&&publicAccountabilityLead(t)&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
+ if(original&&audit.statement_reporting===true&&(t.topic===1&&publicAccountabilityLead(t)||t.topic<2&&officialStatementLead(t))&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
  if(typeof date!=='string'||!date||!quote.trim())return false;
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.

@@ -228,9 +228,12 @@ assert(!datedAction(verified,timed,[],instant+86400000));
 }
 
 {
- const {publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
+ const {officialStatementLead,publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
  const t={topic:1,user:'ProjectHekaton',text:'我已通过两个渠道正式举报：募捐平台、纽约州总检察长慈善局。在此也呼吁大家要求公开账目。不是指控谁犯罪，而是要求查证善款用途。'};
  assert(publicAccountabilityLead(t));assert.equal(intakeReason('us',t),'');
+ assert.equal(intakeReason('us',{...t,discovery:'x-public-accountability',text:'Trump announced a policy today; the post is unrelated to formal accountability complaints.'}),'not_public_accountability');
+ assert(officialStatementLead({user:'HSI_HQ',text:'Today our office announced an enforcement action and released further information about the operation and federal court documents.'}));
+ assert(!officialStatementLead({user:'unknown',text:'Today our office announced an enforcement action and released further information about the operation and federal court documents.'}));
  assert(!publicAccountabilityLead({...t,text:'大家以后应该去举报慈善机构，要求公开账目。'}));
  assert(hotSupplementGroups.length>=8);assert(xDeskQueries.usChinesePublic.includes('ProjectHekaton'));
  const now=Date.now();assert.deepEqual(freshQueryRotation(['a','b','c'],{a:now-1000,b:now-31*60000},now,3,true),['c','b']);

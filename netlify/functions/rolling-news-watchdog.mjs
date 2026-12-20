@@ -55,8 +55,20 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    // real controls and current run status. It never manufactures stale heartbeats.
    const verify=verifyIdle&&!health.missing.length&&cycle&&cycle.shortfall>0&&cycle.published===0&&!cycle.budgetDeferred&&!cycle.failed;
    if(verify)await record(0,{outcome:'verification_check',lanes,cycle,source});
-   if(health.missing.length||verify){
-    const details={outcome:'stale',lanes,missing:health.missing,cycle,source};
+   // A completed runner and empty queue are not success. A genuine hour
+   // without a public X-sourced story triggers recovery even if all heartbeats
+   // are current. Never re-dispatch during an explicit budget pause.
+   let publicationStalled=false;
+   if(cycle&&cycle.shortfall>0&&cycle.published===0&&!cycle.budgetDeferred){
+    const sections=[...(lanes.includes('hot')?['hot-headlines']:[]),...(lanes.includes('regular')?['china-politics']:[]),...(lanes.includes('us')?['iceandpolice','us-politics']:[])];
+    const publicRows=await rest('articles',{query:{select:'id,published_at',status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',source_platform:'eq.x',primary_section:'in.('+sections.join(',')+')',and:'(published_at.gte.'+new Date(now()-hour).toISOString()+',published_at.lte.'+new Date(now()).toISOString()+')',limit:1},timeoutMs:2500});
+    // Absence of actual public records for a full rolling hour is distinct
+    // from a single low-yield cycle. Warn even if a recovery is rate-limited.
+    publicationStalled=publicRows.length===0;
+   }
+   if(publicationStalled&&await alert('新闻采编持续零发布','error','最近60分钟没有实际公开发布的X来源新闻，距累计目标缺'+cycle.shortfall+'篇。系统检查唯一工作流并触发补采恢复。',{...cycle,lanes,source,outcome:'publication_stalled'}))await record(1,{outcome:'publication_stalled',...cycle,lanes,source});
+   if(health.missing.length||publicationStalled||verify){
+    const details={outcome:'stale',lanes,missing:health.missing,cycle,publicationStalled,source};
     const sent=health.missing.length&&await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
     if(sent)await record(1,details);
     // No new secret or permissions are provisioned here. Only an existing
@@ -74,12 +86,12 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
      if(payload.workflow_runs.some(r=>active.has(r.status))){if(verify)await record(0,{outcome:'verification_busy',lanes,source});return new Response(null,{status:204});}
      // Explicit verification may wake the desk only when an actual pending X
      // candidate exists; the normal watchdog still requires stale heartbeats.
-     if(verify){const ready=await rest('news_candidates',{query:{select:'id',pipeline:'in.('+pipelines.join(',')+')',decision:'in.(pending,retry)',source_url:'like.https://x.com/*',article_id:'is.null',collected_at:'gte.'+new Date(now()-hour*24).toISOString(),limit:1},timeoutMs:2500});if(!ready.length){await record(0,{outcome:'verification_empty',lanes,source});return new Response(null,{status:204});}}
-     await record(0,{outcome:'recovery_attempt',lanes,source,verification:!!verify});
+     if(verify&&!publicationStalled){const ready=await rest('news_candidates',{query:{select:'id',pipeline:'in.('+pipelines.join(',')+')',decision:'in.(pending,retry)',source_url:'like.https://x.com/*',article_id:'is.null',collected_at:'gte.'+new Date(now()-hour*24).toISOString(),limit:1},timeoutMs:2500});if(!ready.length){await record(0,{outcome:'verification_empty',lanes,source});return new Response(null,{status:204});}}
+     await record(0,{outcome:'recovery_attempt',lanes,source,verification:!!verify,publicationStalled});
      const dispatched=await fetcher(endpoint+'/dispatches',{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4000),body:JSON.stringify({ref:'main'})});
      if(dispatched.status!==204)throw Error('GitHub 工作流恢复 HTTP '+dispatched.status);
-     await record(0,{outcome:'dispatched',lanes,source,verification:!!verify});
-     await alert(verify?'新闻采编恢复链路验收':'新闻采编自动恢复已启动','info',verify?'真实待处理队列存在，原采编工作流处于空闲，恢复验证已成功提交同一个工作流。发布结果仍需核对。':'监控已唤醒唯一采编工作流，等待实际编辑与发布结果。',{outcome:'dispatched',lanes,source,verification:!!verify});
+     await record(0,{outcome:'dispatched',lanes,source,verification:!!verify,publicationStalled});
+     await alert(verify?'新闻采编恢复链路验收':'新闻采编自动恢复已启动','info',verify&&!publicationStalled?'真实待处理队列存在，原采编工作流处于空闲，恢复验证已成功提交同一个工作流。发布结果仍需核对。':'监控已唤醒唯一采编工作流，等待实际补采、编辑与发布结果。',{outcome:'dispatched',lanes,source,verification:!!verify});
      log(JSON.stringify({event:'rolling-watchdog',outcome:'dispatched',lanes}));
     }catch(error){
      const message=redact(error);
@@ -95,7 +107,7 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
     const message='最近一轮实际审核'+cycle.processed+'篇，发布'+cycle.published+'篇，今日累计'+cycle.total+'篇，距当前累计目标缺'+cycle.shortfall+'篇。'+(cycle.budgetDeferred?'预算保护已暂停请求，不自动提高预算。':'请检查候选队列和退稿原因。');
     if(await alert(title,cycle.failed?'error':'warning',message,{...cycle,lanes,source}))await record(cycle.failed?1:0,{outcome:'publication_warning',...cycle,lanes});
    }
-   log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes,cycle}));
+   log(JSON.stringify({event:'rolling-watchdog',outcome:cycle&&cycle.shortfall>0&&(cycle.published===0||cycle.failed||cycle.budgetDeferred)?'publication_warning':'healthy',lanes,cycle}));
    return new Response(null,{status:204});
   }catch(error){
    const message=redact(error);

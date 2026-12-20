@@ -1,18 +1,13 @@
 // No network or model calls here. Publication still requires the independent
 // date, evidence, image and editorial checks in rolling-news.
-import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
-const dateNY=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
-
-// Find the actual New York midnight, including on clock-change days.
+// Publication quotas remain New York calendar-day totals, but discovery and
+// eligibility use the preceding 24 hours across midnight and DST transitions.
+export function sourceWithinRollingWindow(value,now=Date.now()){
+ const time=Date.parse(value||'');
+ return Number.isFinite(time)&&time<=now&&now-time<86400000;
+}
 export function collectionStart(start,now){
- const today=dateNY.format(now);
- if(dateNY.format(start)===today)return start;
- let lo=start,hi=now;
- while(hi-lo>1){
-  const mid=Math.floor((lo+hi)/2);
-  if(dateNY.format(mid)===today)hi=mid;else lo=mid;
- }
- return hi;
+ return Math.max(now-86400000,Math.min(start,now));
 }
 
 const incident=/召回|被查|查处|立案|起诉|宣判|判决|改判|拘留|逮捕|被捕|刑拘|获刑|伤亡|死亡|遇难|失踪|被困|坠楼|坠亡|爆炸|火灾|事故|撤离|疏散|预警|救出|被救|封路|限行|停运|停水|停电|停课|欠薪|罢工|维权|投诉|抗议|提现困难|爆雷|裁员|破产|泄露|被罚|罚款|网暴|诈骗|通报|被曝|举报|问责|被控|停产|停工|中断|倒塌|受灾|地震|确诊|伤者|受伤|被害|失联/;
@@ -55,12 +50,21 @@ export function intakeReason(lane,t){
 }
 
 export function screeningReason(lane,t,now=Date.now()){
- if(!sourceWithinCollectionWindow(t?.created_at,now))return 'outside_day';
+ if(!sourceWithinRollingWindow(t?.created_at,now))return 'outside_24h';
  return intakeReason(lane,t);
 }
 
-export function supplementNeeded(newCount,readyCount,minutes){
- return minutes>=27 && newCount+readyCount<6;
+export function collectionDue(readyCount,minutes){
+ return minutes>=(readyCount===0?15:27);
+}
+export function supplementNeeded(newCount,readyCount,minutes,target=12){
+ const total=newCount+readyCount;
+ return minutes>=(total===0?15:27)&&total<target;
+}
+// Prefer groups that have not been attempted recently, rather than repeatedly
+// buying the same newest page from one crowded query.
+export function leastRecentQueries(queries,attempted={},maximum=2){
+ return [...new Set(queries)].sort((a,b)=>(Number(attempted[a])||0)-(Number(attempted[b])||0)).slice(0,maximum);
 }
 
 // Keep dates, numbers and case stages intact. A related update is a new lead.
@@ -84,10 +88,12 @@ export function xOriginLead(t){
 export const xDeskQueries=Object.freeze({
  hotPrimary:'from:whyyoutouzhele',
  hotExtra:'(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese OR from:RFA_Chinese OR from:Reuters OR from:AP) (中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 哈尔滨 OR 香港 OR China OR Chinese OR 召回 OR 欠薪 OR 医保 OR 维权) -from:whyyoutouzhele',
- hotTopics:'(中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏) (欠薪 OR 罢工 OR 维权 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 医保 OR 突发 OR 警方 OR 调查 OR 破产 OR 裁员) lang:zh -from:whyyoutouzhele',
+ hotRegional:'(from:hkfp OR from:Focus_Taiwan OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese OR from:RFA_Chinese) (中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR China OR Chinese) (警方 OR 通報 OR 通报 OR 調查 OR 调查 OR 欠薪 OR 罷工 OR 政策 OR arrested OR investigation OR recalled OR workers OR court)',
+ hotPublicService:'(from:caixin OR from:SixthTone OR from:PDChinese OR from:Reuters OR from:AP) (中国 OR 中國 OR China OR Chinese OR Beijing OR Shanghai) (医疗 OR 醫療 OR 教育 OR 就业 OR 就業 OR 召回 OR 交通 OR 住房 OR 事故 OR labor OR healthcare OR recall OR transport OR economy OR flooding)',
+ hotTopics:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 通報 OR 医保 OR 警方 OR 调查 OR 破产 OR 裁员) lang:zh -from:whyyoutouzhele',
  regular:'(正部级 OR 正省级 OR 省委书记 OR 省长 OR 政治局 OR 部长 OR 习近平 OR 中纪委 OR 中央纪委 OR 中央委员) (被查 OR 审查调查 OR 纪律审查 OR 监察调查 OR 留置 OR 被捕 OR 被拘留 OR 逮捕 OR 被抓 OR 落马) -from:whyyoutouzhele',
  iceExtra:'(from:AP OR from:Reuters OR from:ACLU OR from:ICEgov OR from:DHSgov OR from:CBP) (ICE OR immigration OR deportation OR detention OR asylum OR HSI) (arrested OR detained OR deported OR ruling OR ordered OR released OR enforcement)',
- usExtra:'(from:AP OR from:Reuters OR from:WhiteHouse OR from:DOJgov OR from:USTreasury) (Trump OR Congress OR Senate OR "White House" OR federal OR president) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked)'
+ usExtra:'(from:AP OR from:Reuters OR from:AP_Politics OR from:NBCPolitics OR from:thehill) (Trump OR Congress OR Senate OR "White House" OR federal OR president) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked OR introduced OR confirmed)'
 });
 
 
@@ -101,7 +107,11 @@ export function xKeywordReason(t,now=Date.now()){
  if(!incident.test(text)&&!(publicIssue.test(text)&&action.test(text)))return 'keyword_no_event';
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'}).formatToParts(now);
  const month=parts.find(p=>p.type==='month').value,day=parts.find(p=>p.type==='day').value;
- const explicit=new RegExp(month+'月0?'+day+'[日号]|今天|今日|当日|今晨');
+ const prior=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'}).formatToParts(now-86400000);
+ const pm=prior.find(p=>p.type==='month').value,pd=prior.find(p=>p.type==='day').value;
+ const years=[...text.matchAll(/\b(19\d{2}|20\d{2})年\d{1,2}月\d{1,2}日/g)].map(m=>Number(m[1]));
+ if(years.length&&years.every(y=>y<new Date(now-86400000).getUTCFullYear()))return 'keyword_old_date';
+ const explicit=new RegExp('(?:'+month+'月0?'+day+'|'+pm+'月0?'+pd+')[日号]|今天|今日|当日|今晨|昨天|昨日');
  const attributed=/(?:警方|公安|消防|市场监管|应急管理|卫健委|人社|法院|检察院|教育局|政府|官方).{0,12}(?:通报|发布|公布|宣布|证实|回应|立案|裁定|判处)/;
  if(!explicit.test(text)&&!attributed.test(text))return 'keyword_no_dated_evidence';
  return '';

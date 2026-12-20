@@ -76,6 +76,7 @@ jobs:
             node --experimental-strip-types scripts/rolling-news.mjs shared collect "${lanes[@]}" || collection_status=$?
           else
             echo 'Paid collection paused by budget preflight; existing drafts remain available.'
+            export NEWS_COLLECTION_DEFERRED=1
           fi
           editing_status=0
           node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}" || editing_status=$?

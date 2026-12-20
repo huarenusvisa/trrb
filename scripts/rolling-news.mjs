@@ -1,6 +1,6 @@
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
-import {intakeReason,screeningReason,collectionStart,supplementNeeded,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks} from './rolling-intake.mjs';
+import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks} from './rolling-intake.mjs';
 import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
@@ -101,6 +101,19 @@ export function similar(a,b){
  const grams=t=>new Set(norm(t).match(/(?=(.{3}))/gu)?.map((_,i)=>norm(t).slice(i,i+3))||[]);
  const x=grams(a),y=grams(b);return norm(a)===norm(b)||[...x].filter(g=>y.has(g)).length>0.55*Math.max(1,Math.min(x.size,y.size))
 }
+// Distinct dated developments can share names and old background. Keep the
+// exact-source and independent semantic duplicate gates; only the coarse
+// title gate needs to distinguish materially different actions.
+export function sameRollingHeadline(a,b){
+ const n=norm(a),m=norm(b);
+ if(n===m)return true;
+ const actions=/约谈|挂牌督办|督办|立案|被查|拘留|逮捕|起诉|开庭|判刑|宣判|判决|获释|撤销|取消|恢复|召回|通报|回应|公布|批准|生效|签署|通过|否决|辞职|任命|遣返|驱逐|拘押|被捕|撤离|停运|复工|遇难|救援|调查|公布|发布/g;
+ const key=t=>[...new Set(t.match(actions)||[])].sort().join('|');
+ if(key(a)!==key(b)||JSON.stringify(a.match(/\d+/g)||[])!==JSON.stringify(b.match(/\d+/g)||[]))return false;
+ const grams=t=>new Set(Array.from({length:Math.max(0,t.length-2)},(_,i)=>t.slice(i,i+3)));
+ const x=grams(n),y=grams(m);
+ return [...x].filter(g=>y.has(g)).length>=0.82*Math.max(1,x.size,y.size);
+}
 export function repetitive(body){
  const seen=new Set();let recycled=0,total=0;
  for(const p of body.split(/\n+/)){
@@ -146,7 +159,7 @@ export async function reviewCopy(d,hot,repair){
 // Only the original and retrieved pages can supply a verifiable date. This is
 // a cheap necessary condition, never a replacement for the datedAction audit.
 export function dateSources(t,pages){
- const marker=/\d{1,2}月\d{1,2}日|\d{4}-\d\d-\d\d|[A-Za-z]{3,9} \d{1,2}, \d{4}|今天|今日|\btoday\b/i;
+ const marker=/\d{1,2}月\d{1,2}[日号]|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:,?\s+\d{4})?\b|今天|今日|昨天|昨日|\btoday\b/i;
  return [{url:t.url,text:t.text},...pages].flatMap(({url,text})=>{
   const clean=String(text||'').normalize('NFKC').replace(/\s+/g,' ');
   const start=clean.search(marker);
@@ -239,7 +252,7 @@ export async function checkedJson(response){
  throw error;
 }
 export function imageInputFailure(error){return error?.statusCode===400&&/image/i.test([error.providerCode,error.providerParam,error.message].join(' '))}
-const coverHosts=/(^|\.)(?:pbs\.twimg\.com|upload\.wikimedia\.org|bbci\.co\.uk|bbc\.co\.uk|reutersmedia\.net|apnews\.com|apimages\.com|cnn\.com|cnbcfm\.com|voanews\.com|rfa\.org|chinanews\.com(?:\.cn)?|ice\.gov|dhs\.gov|cbp\.gov|whitehouse\.gov|justice\.gov)$/;
+const coverHosts=/(^|\.)(?:pbs\.twimg\.com|upload\.wikimedia\.org|bbci\.co\.uk|bbc\.co\.uk|reutersmedia\.net|apnews\.com|apimages\.com|cnn\.com|cnbcfm\.com|voanews\.com|voachinese\.com|rfa\.org|zaobao\.com\.sg|zaobao\.com|sixthtone\.com|caixin\.com|people\.com\.cn|hongkongfp\.com|focustaiwan\.tw|nbcnews\.com|thehill\.com|chinanews\.com(?:\.cn)?|ice\.gov|dhs\.gov|cbp\.gov|whitehouse\.gov|justice\.gov)$/;
 export async function visionImage(src,{fetcher=fetch,maxBytes=4000000}={}){
  const fail=message=>Object.assign(new Error(message),{code:'EDITORIAL_QUALITY_HOLD'});
  const u=new URL(src);
@@ -260,11 +273,17 @@ export async function visionImage(src,{fetcher=fetch,maxBytes=4000000}={}){
 export function recoverableLength(row,now=Date.now()){
  const p=row?.ai_payload||{},t=row?.raw_payload,d=p.draft,c=p.evidence;
  const match=String(row?.decision_reason||'').match(/^正文(\d+)字，要求(800|1500|3500)至(1500|3500|5500)字$/);
- if(row?.decision!=='review_required'||row.article_id||p.manual_editor_lock||p.editor_rejected||p.backlog_review||p.rework_length||p.length_rework_used||!match||!xOriginLead(t)||!sourceWithinCollectionWindow(t.created_at,now))return false;
+ if(row?.decision!=='review_required'||row.article_id||p.manual_editor_lock||p.editor_rejected||p.backlog_review||p.rework_length||p.length_rework_used||!match||!xOriginLead(t)||!sourceWithinRollingWindow(t.created_at,now))return false;
  const lower=[800,1500,3500][d?.level],upper=[1500,3500,5500][d?.level];
  if(!lower||lower!==Number(match[2])||upper!==Number(match[3])||Number(match[1])>=lower||typeof d.body!=='string'||han(d.body)<lower*.60||han(d.body)>=lower)return false;
  if(!c||c.id!==t.id||c.url!==t.url||c.source!==t.text||!Array.isArray(c.refs)||!c.refs.length||!Array.isArray(c.pages)||!c.pages.some(x=>typeof x?.text==='string'&&x.text.length>=160)||!dateSources(t,c.pages).length)return false;
  return true;
+}
+// Only a mechanical missing-date hold can be revisited with NEW original
+// evidence. Do not reopen editor rejections, duplicates or published articles.
+export function recoverableDateHold(row,now=Date.now()){
+ const t=row?.raw_payload,p=row?.ai_payload||{};
+ return row?.decision==='review_required'&&row.decision_reason==='原帖和已取得原文均无可供核对的日期，停止付费写稿'&&!row.article_id&&!p.manual_editor_lock&&!p.editor_rejected&&!p.backlog_review&&!p.date_rework_used&&xOriginLead(t)&&sourceWithinRollingWindow(t.created_at,now)&&Array.isArray(t.linked_urls)&&t.linked_urls.length>0;
 }
 export function retryReady(row,now=Date.now()){
  if(row.decision!=='retry')return true;
@@ -298,8 +317,8 @@ export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findS
  const r=await fetcher(src,{redirect:'error',signal:AbortSignal.timeout(8000)});const yes=r.ok&&/^image\/(jpeg|png|webp)/.test(r.headers.get('content-type'));await r.body?.cancel();return yes}catch{return false}};
  for(const src of t.img||[])if(await ok(src))return [src,'原帖配图或视频画面，来源 @'+t.user];
  // A bound first-party source page is checked before searching stock photos.
- for(const media of await sourceImages(t.url?[t.url]:[],{fetcher})){
-  if(await ok(media.url))return [media.url,'原报道配图，来源 '+new URL(t.url).hostname];
+ for(const media of await sourceImages([...(t.linked_urls||[]),...(t.url?[t.url]:[])],{fetcher})){
+  if(await ok(media.url))return [media.url,'原报道配图，来源 '+new URL(media.source_page||t.url).hostname];
  }
  if(!query)return;
  const u=new URL('https://commons.wikimedia.org/w/api.php');
@@ -313,6 +332,20 @@ export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findS
  return [im.url,'资料图，'+x.title.slice(5)+'，'+credit+'，Wikimedia Commons，'+license]
  }}
  }
+// HTTP 200 alone can be a generic SPA fallback. Require the new page's
+// actual headline on the public production host, never a preview URL.
+export async function verifyArticlePage(url,title,fetcher=fetch){
+ try{
+  const u=new URL(url);
+  if(u.protocol!=='https:'||u.hostname!=='trrb.net'||u.username||u.password||u.port||!u.pathname.match(/^\/(?:hot-headlines|china-politics|iceandpolice|us-politics)\/rolling-[a-z]+-\d+$/))return false;
+  const r=await fetcher(u,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html'}});
+  if(!r.ok||!/^text\/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();return false}
+  const reader=r.body.getReader(),decoder=new TextDecoder();let bytes=0,html='';
+  while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>600000){await reader.cancel();break}html+=decoder.decode(value,{stream:true});}
+  const clean=x=>String(x).normalize('NFKC').replace(/&(?:quot|#34);/g,'"').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/\s/g,'');
+  return clean(html).includes(clean(title))&&title.length>=8;
+ }catch{return false}
+}
 async function* prepareDesk(lane,mode,serialize){
  if(!['hot','regular','us'].includes(lane))throw Error('unknown lane');
  const hot=lane==='hot',us=lane==='us',shortForm=hot||us,pipeline='rolling-'+lane,started=Date.now(),today=date(),{hour,minute}=ny(),h=+hour,m=+minute,due=lanePlan(h,h===23&&m>=30?59:m,lane);
@@ -332,7 +365,9 @@ async function* prepareDesk(lane,mode,serialize){
  const regular=()=>todayRows().filter(r=>chinaLane(r)==='regular');
  const totals=()=>todayRows().filter(r=>newsLane(r)===lane);
  // A rare eligible case can run immediately. The daily limit still applies.
- const ceiling=shortForm?due:quotas.regular;
+ // Allow two normal cycles of headroom so idle workers can prepare/publish
+ // qualified stories without suppressing later daily quota checks.
+ const ceiling=shortForm?Math.min(quotas[lane],due+(hot?6:2)):quotas.regular;
  const full=()=>totals().length>=ceiling||todayRows().length>=daily;
  const allowed=i=>laneTopics(lane,todayRows()).includes(i);
  const openTopics=()=>laneTopics(lane,todayRows());
@@ -348,9 +383,9 @@ async function* prepareDesk(lane,mode,serialize){
  if(!search)return JSON.parse(txt);
  return {text:txt,refs:[...new Set(parts.flatMap(x=>x.annotations||[]).map(x=>x.url).filter(u=>/^https:\/\//.test(u)))]}
  }
- const fresh=r=>Date.parse(r?.created_at)>Date.now()-day&&Date.parse(r.created_at)<=Date.now();
- // Match the publisher's New York day check before paying for research.
- const readyLead=t=>xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&sourceWithinCollectionWindow(t.created_at)&&!rejectLead(lane,t)&&!same(t);
+ const fresh=r=>sourceWithinRollingWindow(r?.created_at);
+ // Candidate age is rolling; publication totals alone use the NY date.
+ const readyLead=t=>xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t);
  const queuedUrls=new Set(),queuedText=new Set();
  const enqueue=async items=>{
  if(!items.length)return;
@@ -374,14 +409,16 @@ async function* prepareDesk(lane,mode,serialize){
  };
  async function collect(i,limit,history,extra=''){
  const url=new URL('https://api.x.com/2/tweets/search/recent');
- url.search=new URLSearchParams({query:'('+(extra||(hot?xDeskQueries.hotPrimary:feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments,entities','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-(hot?day:12*3600000)).toISOString()});
+ url.search=new URLSearchParams({query:'('+(extra||(hot?xDeskQueries.hotPrimary:feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments,entities','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-day).toISOString()});
  const feedKey=hash(url.searchParams.get('query'));
- const {start,fullAt}=searchStart(history,feedKey,started,hot?day:12*3600000);
+ const {start,fullAt}=searchStart(history,feedKey,started,day);
  const from=collectionStart(start,started);
  if(started-from<30000)return;
  url.searchParams.set('start_time',new Date(from).toISOString());
  let complete=true;
- for(let page=0;page<(hot&&!extra?6:1);page++){
+ const pageLimit=hot&&!extra?2:1;
+ if(extra)(log.details.xQueryAttempts??={})[extra]=started;
+ for(let page=0;page<pageLimit;page++){
  const p=await check(await fetch(url,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(30000)}));
  if(p.errors?.length&&!p.data)throw Error('X collection '+p.errors[0].title);
  const batch=(p.data||[]).flatMap(t=>{
@@ -390,19 +427,19 @@ async function* prepareDesk(lane,mode,serialize){
  return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,linked_urls:xPostEvidenceLinks(t),topic:i,discovery:extra===xDeskQueries.hotTopics?'x-keyword':'x-account'}]
  });
  if(p.errors?.length||batch.length!==(p.data||[]).length||(!p.data&&p.meta?.result_count!==0))complete=false;
- const before=log.fetched;await enqueue(batch);
+ await enqueue(batch);
  if(!p.meta?.next_token)break;
- if(before===log.fetched||page===(hot?5:0)){complete=false;break}
+ if(page===pageLimit-1){complete=false;break}
  url.searchParams.set('next_token',p.meta.next_token)
  }
- if(complete){const cursor={feedKey,feedAt:started,fullAt,incremental:start>started-(hot?day:12*3600000)};log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}
+ if(complete){const cursor={feedKey,feedAt:started,fullAt,incremental:start>started-day};log.details.feeds={...log.details.feeds,[feedKey]:cursor};if(!extra)Object.assign(log.details,cursor)}
  }
  const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0])
  }
- const same=(t,a)=>live.some(r=>(!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id))||(a&&(!shortForm&&officialCase(r.title)?sameCase(a,r.title):similar(a,r.title))));
+ const same=(t,a)=>live.some(r=>(!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id))||(a&&(!shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title))));
  async function deferCopy(row,reason,extra={}){
  const tries=(row.ai_payload?.tries||0)+1;
  const decision=!shortForm||tries>=3?'review_required':'retry';
@@ -414,14 +451,15 @@ async function* prepareDesk(lane,mode,serialize){
 
  async function edit(row){
  const t=row.raw_payload;
- if(!xOriginLead(t)||!fresh(t)||!sourceWithinCollectionWindow(t.created_at)||row.article_id||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected)return;
+ if(!xOriginLead(t)||!fresh(t)||row.article_id||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected)return;
  const [active]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
  if(!active||active.updated_at!==row.updated_at||active.article_id||active.ai_payload?.manual_editor_lock||active.ai_payload?.editor_rejected||!['pending','retry'].includes(active.decision))return;
  if(same(t)||(await get('articles',{select:'id',source_url:'eq.'+t.url,limit:1})).length){log.duplicates++;return update(row,'duplicate','来源已发布')}
  log.processed++;
  const linked=Array.isArray(t.linked_urls)?t.linked_urls.slice(0,3):[];
  const raw=JSON.stringify({text:t.text,time:t.created_at,url:t.url,linked_urls:linked});
- if(hot&&(t.text.match(/\d{1,2}月\d{1,2}日/g)||[]).length>=3)return update(row,'review_required','多条消息须逐事区分');
+ // Multiple dates may belong to one developing story. The independent
+ // single-event audit, not a date counter, rejects mixed roundups.
  if(!shortForm&&!priorityLead(t))return update(row,'review_required','超出案件范围或已报道');
  const cached=shortForm?readCache(row):null;
  const policy=shortForm?'':caseCopy;
@@ -598,19 +636,24 @@ async function* prepareDesk(lane,mode,serialize){
  const [v]=await get('articles',{select:'status,visibility,canonical_url,content,seo_keywords,cover_image,category_name,primary_section',id:'eq.'+saved.id});
  if(v?.status!=='published'||v.visibility!=='public'||!v.canonical_url||!v.cover_image||v.seo_keywords?.split(',').length!==5||!shortForm&&han(v.content)<3500||v.category_name!==cat.name||v.primary_section!==section)throw Error('publication readback');
  log.published++;log.details.urls.push(v.canonical_url);
- console.log('Published',lane,saved.id,count);
+ const publiclyVerified=await verifyArticlePage(v.canonical_url,d.title);
+ (log.details[publiclyVerified?'liveVerifiedUrls':'liveVerificationPending']??=[]).push(v.canonical_url);
+ console.log('Published',lane,saved.id,count,'live_page_verified',publiclyVerified);
  });
  }
  try{
  const last=await get('automation_logs',{select:'run_at,details',pipeline:'in.('+pipeline+','+pipeline+'-collect)',run_at:since(3*3600000),order:'run_at.desc',limit:24});
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
+ const recentAttempts={};
+ for(const row of last)for(const [q,at] of Object.entries(row.details?.xQueryAttempts||{}))recentAttempts[q]=Math.max(recentAttempts[q]||0,Number(at)||0);
+ if(mode==='edit'&&process.env.NEWS_COLLECTION_DEFERRED==='1')log.details.budgetDeferred=true;
  if(full()||totals().length>=quotas[lane])return;
  // Do not buy more leads while enough fresh, unassigned material is waiting.
  let readyCount=0;
  if(mode==='collect'){
   const ready=eligibleQueue(await queue(),readyLead,retryReady);
   readyCount=ready.length;
-  if(ready.length>=Math.min(24,3*(ceiling-totals().length)))return;
+  if(ready.length>=Math.min(24,Math.max(shortForm?12:4,3*(ceiling-totals().length))))return;
   if(shortForm){
    const past=await get('news_candidates',{select:'source_url,raw_text,raw_payload',pipeline:'eq.'+pipeline,
     collected_at:'gte.'+new Date(collectionStart(started-26*3600000,started)).toISOString(),order:'collected_at.desc',limit:600});
@@ -623,23 +666,27 @@ async function* prepareDesk(lane,mode,serialize){
   }
  }
  // X is the sole intake channel. External evidence may only verify an already collected X post.
- if(mode!=='edit'&&elapsed('collected')>=27){
+ if(mode!=='edit'&&collectionDue(readyCount,elapsed('collected'))){
   const order=openTopics();
   try{
    if(us){for(const topic of order)await collect(topic,20,last,feeds[topic])}
    else if(hot)await collect(6,20,last);
-   else if(order.length)await collect(2,20,last,xDeskQueries.regular);
+   else if(order.length)await collect(2,10,last,xDeskQueries.regular);
    log.details.collected=iso();
   }catch(e){err(e)}
  }
- if(mode!=='edit'&&shortForm&&openTopics().length&&supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'))){
+ if(mode!=='edit'&&shortForm&&openTopics().length&&supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?12:8)){
    const order=openTopics();
    try{
     if(hot){
-     await collect(6,20,last,xDeskQueries.hotExtra);
-     if(log.fetched+readyCount<6)await collect(6,20,last,xDeskQueries.hotTopics);
+     const groups=[xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotTopics];
+      const rotation=leastRecentQueries(groups,recentAttempts);
+      for(const query of rotation){
+       if(log.fetched+readyCount>=12)break;
+       await collect(6,20,last,query);
+      }
     }else{
-     for(const topic of order)await collect(topic,20,last,topic===0?xDeskQueries.iceExtra:xDeskQueries.usExtra);
+     for(const topic of order)await collect(topic,10,last,topic===0?xDeskQueries.iceExtra:xDeskQueries.usExtra);
     }
     log.details.xCuratedAt=iso();
    }catch(e){err(e)}
@@ -657,6 +704,18 @@ async function* prepareDesk(lane,mode,serialize){
    }catch(e){if(e.message!=='candidate changed')err(e)}
   }
  }
+ if(shortForm&&!full()){
+   const rows=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',decision_reason:'eq.原帖和已取得原文均无可供核对的日期，停止付费写稿',collected_at:since(day),order:'collected_at.desc',limit:40});
+   for(const row of rows.filter(r=>recoverableDateHold(r)&&readyLead(r.raw_payload)).slice(0,hot?4:2)){
+    try{
+     const t=row.raw_payload,pages=originalMediaEvidence(t,await evidencePages(t.linked_urls));
+     const dates=dateSources(t,pages);
+     if(!pages.length||!dates.some(d=>d.url!==t.url))continue;
+     await update(row,'pending','原帖所链接的新日期证据已取得，重新审核一次',{ai_payload:{...row.ai_payload,date_rework_used:true,evidence:{url:t.url,id:t.id,source:t.text,at:iso(),pages,text:pages.map(p=>p.url+'\n'+p.text).join('\n'),refs:pages.map(p=>p.url)}}});
+     log.details.dateRework=(log.details.dateRework||0)+1;
+    }catch(e){if(e.message!=='candidate changed')err(e)}
+   }
+ }
  let pool=eligibleQueue(await queue(),readyLead,retryReady);
  if(full())return;
  if(!shortForm&&pool.length){
@@ -670,7 +729,11 @@ async function* prepareDesk(lane,mode,serialize){
    seen.add(key);return true;
   });
  }
- pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
+ const priority=r=>{
+   const t=r.raw_payload;
+   return (Array.isArray(t.linked_urls)&&t.linked_urls.length?3:0)+(t.img?.length?1:0)+(dateSources(t,[]).length?2:0)+(r.ai_payload?.evidence?.pages?.length?2:0);
+  };
+  pool.sort((a,b)=>shortForm?(priority(b)-priority(a)||Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at)):Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
  limit=Math.max(0,ceiling-totals().length);
  log.details.available=pool.length;
  const attempts=Math.min(pool.length,limit*3,shortForm?24:8);

@@ -40,6 +40,17 @@ export function articleText(html,profile=false){
  const article=clean.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]||clean.split(/<div\b[^>]*(?:left_zw|TRS_Editor|id=["']detail["']|article-body)[^>]*>/i)[1]||clean;
  const paragraphs=article.split(/<!--\s*正文end|相关阅读|相关推荐|Related Articles|版权声明/i,1)[0].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/ig);
  const result=[];
+ // Preserve an original publisher's explicitly labeled publication metadata.
+ // Never use dateModified/updated_time as evidence of a new event.
+ const attributes=tag=>Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*["']([^"']*)["']/g)].map(m=>[m[1].toLowerCase(),m[2]]));
+ for(const tag of html.match(/<(?:meta|time)\b[^>]*>/gi)||[]){
+  const a=attributes(tag),label=a.property||a.name||a.itemprop||'';
+  const value=a.content||a.datetime||'';
+  if(/^(?:article:published_time|datePublished|pubdate|publishdate|publication_date)$/i.test(label)&&
+     /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value))){
+   result.push('Published: '+value);break;
+  }
+ }
  const visible=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/\s+/g,' ');
  const published=visible.match(/(?:发布时间|发布日期|Published\s*(?:on|at)?)\s*[:：]?\s*(?:20\d{2}[-/]\d{1,2}[-/]\d{1,2}|20\d{2}年\d{1,2}月\d{1,2}日)\s+\d{1,2}:\d{2}(?::\d{2})?/i);
  if(published)result.push(published[0]);
@@ -124,10 +135,12 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // Directly linked reporting from its own established account is usable
  // evidence, not another discovery feed. External searches are a fallback.
 export function originalMediaEvidence(t,pages){
- const hosts={reuters:['reuters.com'],ap:['apnews.com'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],icegov:['ice.gov'],dhsgov:['dhs.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov']};
+ const hosts={reuters:['reuters.com'],ap:['apnews.com'],ap_politics:['apnews.com'],nbcpolitics:['nbcnews.com'],thehill:['thehill.com'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],caixin:['caixin.com'],pdchinese:['people.com.cn'],hkfp:['hongkongfp.com'],focus_taiwan:['focustaiwan.tw','cna.com.tw'],icegov:['ice.gov'],icegovero:['ice.gov'],dhsgov:['dhs.gov'],cbp:['cbp.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov'],ustreasury:['treasury.gov']};
  const allowed=hosts[String(t?.user||'').toLowerCase()]||[];
  const own=(pages||[]).filter(p=>{try{const h=new URL(p.url).hostname;return allowed.some(d=>h===d||h.endsWith('.'+d));}catch{return false;}});
- return own.some(p=>p.text.length>=1000)?own:[];
+ // A substantial directly linked report is enough to commission an ordinary
+ // draft; the independent copy and freshness gates still own publication.
+ return own.some(p=>p.text.length>=850)?own:[];
 }
 // A public agency's explicitly labeled publication timestamp is evidence of
 // the new published announcement, never a guessed time of the underlying act.

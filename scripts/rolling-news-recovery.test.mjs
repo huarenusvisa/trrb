@@ -7,7 +7,7 @@ import budget from '../netlify/functions/_shared/paid-api-budget.cjs';
 const flagRows=[{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true},{control_key:'us_news',enabled:true}];
 const clock=Date.parse('2026-12-18T17:00:00Z');
 const hb=lane=>({pipeline:'rolling-'+lane,run_at:new Date(clock-15*60000).toISOString(),failed:0,published:1,processed:1,details:{date:'2026-12-18',run:'42',combined:5,dueShortfall:8}});
-function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],token='',runs=[],status=200,source='netlify-health-monitor',verifyIdle=false,ready=[]}={}){
+function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],token='',runs=[],status=200,source='netlify-health-monitor',verifyIdle=false,ready=[],publicRows=[{id:1}]}={}){
  const calls=[],records=[],alerts=[],requests=[];
  const wake=createWatchdog({now:()=>clock,log:()=>{},source,verifyIdle,getEnv:key=>key==='GITHUB_AUTOMATION_TOKEN'?token:'',fetcher:async(url,options)=>{
   requests.push({url,method:options.method||'GET'});
@@ -18,6 +18,7 @@ function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],toke
   if(options.method==='POST'){(table==='automation_notifications'?alerts:records).push(options.body);return;}
   if(table==='automation_notifications')return notifications;
   if(table==='news_candidates')return ready;
+  if(table==='articles')return publicRows;
   if(options.query.pipeline==='eq.rolling-watchdog')return cooldown;
   return heartbeats;
  }});
@@ -126,13 +127,14 @@ test('direct evidence requires dated original page, never a title, other URL or 
 
 import {collectionStart,screeningReason,supplementNeeded} from './rolling-intake.mjs';
 import {rejectLead} from './rolling-news.mjs';
-test('do not pay to read yesterday’s X feed, including New York clock changes',()=>{
- for(const [day,utc] of [['2026-03-08','05'],['2026-03-09','04'],['2026-11-01','04'],['2026-11-02','05']]){
-  const now=Date.parse(day+'T15:00:00Z'),midnight=Date.parse(day+'T'+utc+':00:00Z');
-  assert.equal(collectionStart(now-86400000,now),midnight);
+test('rolling 24-hour discovery spans New York midnight and DST without accepting stale or future posts',()=>{
+ for(const day of ['2026-03-08','2026-03-09','2026-11-01','2026-11-02']){
+  const now=Date.parse(day+'T15:00:00Z');
+  assert.equal(collectionStart(now-86400000,now),now-86400000);
   assert.equal(collectionStart(now-600000,now),now-600000);
-  assert.equal(screeningReason('hot',{created_at:new Date(midnight-1).toISOString(),text:'警方通报'},now),'outside_day');
-  assert.equal(screeningReason('hot',{created_at:new Date(midnight).toISOString(),text:'警方通报'},now),'');
+  assert.equal(screeningReason('hot',{created_at:new Date(now-86400000).toISOString(),text:'警方通报'},now),'outside_24h');
+  assert.equal(screeningReason('hot',{created_at:new Date(now-86399999).toISOString(),text:'警方通报'},now),'');
+  assert.equal(screeningReason('hot',{created_at:new Date(now+1).toISOString(),text:'警方通报'},now),'outside_24h');
  }
 });
 test('exclude syndicated lifestyle, promotion, overseas local stories and rhetoric',()=>{
@@ -154,10 +156,15 @@ test('public interest developments still reach independent review',()=>{
   assert.equal(rejectLead('us',{text}),false,text);
  }
 });
-test('do not supplement when six stories are ready or the search interval has not elapsed',()=>{
- assert.equal(supplementNeeded(2,4,90),false);
- assert.equal(supplementNeeded(0,0,20),false);
+test('empty queue refills after 15 minutes and diverse supplements stop at target',async()=>{
+ const {collectionDue,leastRecentQueries}=await import('./rolling-intake.mjs');
+ assert.equal(supplementNeeded(2,10,90),false);
+ assert.equal(supplementNeeded(0,0,14),false);
+ assert.equal(supplementNeeded(0,0,15),true);
  assert.equal(supplementNeeded(1,4,30),true);
+ assert.equal(collectionDue(0,15),true);
+ assert.equal(collectionDue(3,15),false);
+ assert.deepEqual(leastRecentQueries(['a','b','c'],{a:50}),['b','c']);
 });
 
 import {copyKey} from './rolling-intake.mjs';
@@ -257,4 +264,36 @@ test('official announcement timestamp resolves an otherwise valid source review 
  assert.deepEqual(originalMediaEvidence(post,[original]),[original]);
  assert.deepEqual(originalMediaEvidence(post,[{...original,url:'https://rfa.org.evil.test/story'}]),[]);
  assert.deepEqual(originalMediaEvidence(post,[{...original,text:'一句话'}]),[]);
+});
+test('real hour of zero X publications dispatches the same idle workflow even when queue is empty',async()=>{
+ const heartbeats=['hot','regular','us'].map(l=>({...hb(l),published:0,processed:0}));
+ const f=fixture({heartbeats,publicRows:[],ready:[],token:'fixture-token'});
+ await f.wake(null,{deploy:{context:'production'}});
+ assert.ok(f.alerts.some(a=>a.title==='新闻采编持续零发布'));
+ assert.equal(f.requests.filter(r=>r.method==='POST').length,1);
+ assert.equal(f.records.at(-1).details.publicationStalled,true);
+ for(const patch of [{runs:[{status:'queued'}]},{cooldown:[{details:{outcome:'dispatched'}}]},{heartbeats:heartbeats.map(x=>({...x,details:{...x.details,budgetDeferred:true}}))}]){
+  const q=fixture({heartbeats,publicRows:[],token:'fixture-token',...patch});
+  await q.wake(null,{deploy:{context:'production'}});
+  assert.equal(q.requests.filter(r=>r.method==='POST').length,0);
+ }
+});
+
+test('explicit new publisher date is retained, update time is not; close but materially different headline is independent',async()=>{
+ const {articleText}=await import('./rolling-evidence.mjs');
+ const {dateSources,sameRollingHeadline,recoverableDateHold,verifyArticlePage}=await import('./rolling-news.mjs');
+ const content='<meta property="article:published_time" content="2026-12-19T14:35:00+08:00"><meta property="article:modified_time" content="2026-12-20T14:35:00+08:00"><article><p>'+'有根据的事实。'.repeat(80)+'</p></article>';
+ const text=articleText(content);
+ assert.match(text,/Published: 2026-12-19T14:35:00\+08:00/);assert.doesNotMatch(text,/2026-12-20/);
+ assert.equal(dateSources({url:'https://x.com/test/status/1',text:'Dec. 19 new ruling'},[]).length,1);
+ assert.equal(sameRollingHeadline('四部门挂牌督办哈尔滨屠宰事件','四部门约谈哈尔滨屠宰事件'),false);
+ assert.equal(sameRollingHeadline('四部门就哈尔滨屠宰事件约谈市政府','四部门就哈尔滨屠宰事件约谈市政府。'),true);
+ const raw_payload={url:'https://x.com/Reuters/status/123',id:'123',user:'Reuters',text:'Direct report',created_at:'2026-12-19T13:00:00Z',linked_urls:['https://www.reuters.com/story']};
+ const held={raw_payload,decision:'review_required',decision_reason:'原帖和已取得原文均无可供核对的日期，停止付费写稿'};
+ assert(recoverableDateHold(held,Date.parse('2026-12-19T14:00:00Z')));
+ assert(!recoverableDateHold({...held,ai_payload:{date_rework_used:true}},Date.parse('2026-12-19T14:00:00Z')));
+ const url='https://trrb.net/hot-headlines/rolling-hot-123',title='真实新闻标题已正式发布';
+ assert(await verifyArticlePage(url,title,async()=>new Response('<title>'+title+'</title>',{headers:{'content-type':'text/html'}})));
+ assert(!await verifyArticlePage(url,title,async()=>new Response('<title>唐人日报首页</title>',{headers:{'content-type':'text/html'}})));
+ assert(!await verifyArticlePage('https://trrb.net.evil.test/hot-headlines/rolling-hot-123',title,assert.fail));
 });

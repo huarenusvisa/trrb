@@ -1,5 +1,5 @@
 import freshness from '../netlify/functions/_shared/news-freshness.js';
-import {publicAccountabilityLead,officialStatementLead} from './rolling-intake.mjs';
+import {publicAccountabilityLead,officialStatementLead,xOriginLead,sourceWithinRollingWindow} from './rolling-intake.mjs';
 import {allowedMediaPage} from './news-editorial-support.mjs';
 import {qualifiedLead,caseCopy} from './official-case.mjs';
 
@@ -177,6 +177,10 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const date=audit.freshness_event_date;
  if(original&&audit.statement_reporting===true&&(t.topic===1&&publicAccountabilityLead(t)||t.topic<2&&officialStatementLead(t))&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
  if(typeof date!=='string'||!date||!quote.trim())return false;
+ if(!original&&audit.pass===true&&audit.inScope===true&&audit.duplicate===false){
+  const marker=weekdayLead(t,page,now);
+  if(marker&&date===marker.freshness_event_date&&quote===marker.freshness_quote)return true;
+ }
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
  let reference=now;
@@ -269,4 +273,28 @@ export function repeatedClaims(text){
   if(same>grams.size*.32)overlap++;
  }
  return overlap>=3&&overlap>=parts.length*.22;
+}
+// A recent X link plus a matching, expressly dated first publication and an
+// unambiguous same-day action in its lead can disambiguate a bare weekday.
+// Never infer from "updated", a re-share, a previous week or a planned date.
+export function weekdayLead(t,p,now=Date.now()){
+ if(!(t?.topic===0||t?.topic===1)||!p||p.context_only||!sourceWithinRollingWindow(t.created_at,now)||!xOriginLead(t))return null;
+ if(!(t.linked_urls||[]).some(u=>referenceKey(u)===referenceKey(p.url))||!originalMediaEvidence(t,[p]).length)return null;
+ const local=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
+ const date=local(Date.parse(t.created_at));
+ if(date!==local(now))return null;
+ const stamp=originalPageTimestamp(p);
+ if(stamp){
+   if(!sourceWithinRollingWindow(stamp,now)||local(Date.parse(stamp))!==date)return null;
+ }else{
+   const m=p.text.match(/This story published first on CBS News at \d{1,2}:\d{2} [ap]\.m\. on ([A-Za-z]{3,9})\.? (\d{1,2}), (20\d{2})\./i);
+   if(!m||!/^CBSNews$/i.test(t.user))return null;
+   const ms=Date.parse(m[1]+' '+m[2]+', '+m[3]+' 12:00:00 GMT');
+   if(!Number.isFinite(ms)||local(ms)!==date)return null;
+ }
+ const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'long'}).format(Date.parse(t.created_at));
+ const quote=p.text.split(/\n+/).filter(l=>l.trim().length>=90&&!/^Published:|^Updated on:/.test(l)).slice(0,2).find(l=>
+  new RegExp('\\b'+day+'\\b').test(l)&&!/\b(?:last|next|previous|earlier this|upcoming|scheduled|expected|plans to|will|would|anniversary|ago)\b/i.test(l)&&
+  new RegExp('\\b(?:told|demanded|announced|confirmed|responded|issued|released|signed|blocked|ruled|filed|said|voted|passed|hit back|reported)\\b[^.!?;]{0,60}\\b'+day+'\\b','i').test(l));
+ return quote?{freshness_event_date:date,freshness_source_url:p.url,freshness_quote:quote.trim()}:null;
 }

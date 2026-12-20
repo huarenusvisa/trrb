@@ -154,3 +154,29 @@ test('rejects impossible weekdays and internal attribution markup',async()=>{
  const reason=body=>sourceGap({body},{topic:0,text:'原帖'},[],Date.parse('2026-12-20T04:00Z'));
  assert(reason('2026年12月19日星期五'));assert(!reason('2026年12月19日星期六'));assert(reason('（来源：报纸，第8引文）'));
 });
+import {rotateFeeds,thinPool,companionPosts} from './rolling-supply.mjs';
+import {weekdayLead,datedAction} from './rolling-evidence.mjs';
+test('rotate new and effective X groups, enforce cooling and top up a pool with fewer than six stories',()=>{
+ const now=Date.now(),old=now-3600000;
+ const history=[{details:{xQueryAttempts:{a:old,b:old,c:now},feedResult:{a:{read:20,added:1},b:{read:10,added:6}}}}];
+ assert.deepEqual(rotateFeeds(['a','b','c','d'],history,now,3),['d','b','a']);
+ assert(thinPool([{details:{available:5,dueShortfall:1}}]));
+ assert(!thinPool([{details:{available:6,dueShortfall:1}}]));
+});
+test('reuse matching X background but never date from it or include an editor hold',()=>{
+ const now=Date.now(),t={id:'123',user:'a',url:'https://x.com/a/status/123',created_at:new Date(now-1e4).toISOString(),text:'Airport immigration passenger records lawsuit filed federal'};
+ const p={...t,id:'124',user:'b',url:'https://x.com/b/status/124',text:t.text+' The records were collected across all flights.'};
+ assert.equal(companionPosts(t,[{raw_payload:p}],now)[0].context_only,true);
+ assert.deepEqual(companionPosts(t,[{raw_payload:p,ai_payload:{manual_editor_lock:true}},{raw_payload:t}],now),[]);
+});
+test('weekday date requires same-day original publication, matching X link, live attribution and exact supported quote',()=>{
+ const now=Date.parse('2026-12-20T04:20Z'),url='https://thehill.com/news/story/';
+ const t={id:'123',topic:1,user:'thehill',url:'https://x.com/thehill/status/123',linked_urls:[url],created_at:'2026-12-20T01:00:02Z',text:'Response'};
+ const p={url,text:'Published: 2026-12-20T00:34:13+00:00\nA government spokesperson demanded an apology Saturday after the committee published additional information about the action.\n'+'f'.repeat(900)};
+ const m=weekdayLead(t,p,now);
+ assert.equal(m.freshness_event_date,'2026-12-19');
+ const a={...m,pass:true,inScope:true,duplicate:false,new_development:true};
+ assert(datedAction(a,t,[p],now));assert(!datedAction({...a,freshness_quote:m.freshness_quote+' invented'},t,[p],now));
+ for(const text of [p.text.replace('Saturday','last Saturday'),p.text.replace('Saturday','Friday'),p.text.replace('Published:','Updated:'),p.text.replace('12-20','12-13')])assert(!weekdayLead(t,{...p,text},now));
+ assert(!weekdayLead({...t,linked_urls:[]},p,now));
+});

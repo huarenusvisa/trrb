@@ -42,6 +42,7 @@ export function officialStatementLead(t){
 export function intakeReason(lane,t){
  if(lane==='regular')return ''; // The official-case classifier owns this lane.
  const raw=String(t?.text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,' ').trim();
+ if(/^(?:早间简报|全球热点早间简报|新闻汇总|每日要闻汇总|股神情报站|财经早报|早间场|午间新闻汇总|今日要闻速览)/.test(raw.replace(/^[^\p{L}\d]+/u,'')))return 'roundup';
  if(!raw)return 'empty';
  const text=raw.replace(/\s+/g,' ').slice(0,1300);
  const title=(t.headline||raw.split('\n')[0]).trim().slice(0,95);
@@ -53,7 +54,7 @@ export function intakeReason(lane,t){
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
   if(!attributableUpdate&&!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&
-     !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:announces|passes|approves|introduces|rules|blocks|orders|wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire)\b/i.test(text))return 'no_action';
+     !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:overrode|overrides|demands|announces|passes|approves|introduces|rules|blocks|orders|wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire)\b/i.test(text))return 'no_action';
   if(!usSubject.test(text)&&!/^WhiteHouse$/i.test(t.user||'')&&!/^(?:ICEgov|DHSgov|CBP|ICEgovERO|ICEHouston)$/i.test(t.user||''))return 'off_desk';
   return '';
  }
@@ -117,6 +118,15 @@ export const xDeskQueries=Object.freeze({
  usLegislative:'(from:thehill OR from:RollCall OR from:politico OR from:Axios OR from:AP_Politics OR from:SenateGOP OR from:SenateDems) (Senate OR Congress OR Trump OR lawmakers OR bill OR White House OR speaker) (approves OR passes OR passed OR responds OR rejects OR criticizes OR veto OR signed OR announces OR calls OR agreement OR proposes OR introduces) has:links',
  usDecisions:'(from:Reuters OR from:AP OR from:ABCPolitics OR from:NBCPolitics OR from:CBSNews OR from:FoxNews OR from:CNNPolitics OR from:thehill) (judge OR administration OR Trump OR federal OR Senate OR Congress) (blocks OR rules OR signs OR appeals OR ordered OR order OR sues OR lawsuit OR court OR ruled OR ruling OR injunction) has:links',
  iceLocalNews:'(from:AP OR from:Reuters OR from:nytimes OR from:latimes OR from:NBCNews OR from:CBSNews OR from:ABC OR from:ACLU OR from:TexasTribune OR from:ProPublica) (ICE OR immigration OR deportation) (agents OR arrest OR detention OR detained OR arrests OR deported OR raids OR court OR ruling) has:links',
+ hotChinaLocal:'(from:zaobaosg OR from:caixin OR from:SixthTone OR from:SCMPNews OR from:FTChinese OR from:theinitium OR from:DW_Chinese OR from:BBCChinese OR from:RFI_Cn OR from:cnni) (上海 OR 北京 OR 广东 OR 深圳 OR 福建 OR 河南 OR 杭州 OR 江苏 OR 浙江 OR 四川 OR 辽宁 OR 山东 OR 重庆 OR 武汉 OR 陕西 OR 河北 OR 哈尔滨 OR 云南 OR 上海市 OR 上海站) has:links',
+ hotPublicSafety:'(from:whyyoutouzhele OR from:China_Dissent OR from:ChinaLaborWatch OR from:ChinaAid OR from:CDTChinese OR from:CHRDnet OR from:RFA_Chinese OR from:VOAChinese OR from:InMediaHK) (罢工 OR 欠薪 OR 讨薪 OR 拆迁 OR 维权 OR 学校 OR 警方 OR 被捕 OR 判刑 OR 劳工 OR 医院 OR 裁员 OR 业主 OR 逮捕 OR 通报 OR 调查 OR 法院 OR 救援 OR 事故 OR 工人 OR 抗议)',
+ hotCourts:'(公安通报 OR 警情通报 OR 警方通报 OR 纪委通报 OR 判处有期徒刑 OR 一审宣判 OR 二审宣判 OR 罚款 OR 责令整改 OR 已立案 OR 行政拘留 OR 刑事拘留) (中国 OR 市 OR 县 OR 区 OR 人民法院 OR 公安局 OR 检察院 OR 市场监管局) lang:zh -from:whyyoutouzhele',
+ hotHealth:'(医疗保障局 OR 卫生健康委 OR 药监局 OR 疾控中心 OR 卫健委 OR 市教育局 OR 交通运输局 OR 铁路局 OR 市应急管理局) (通报 OR 警示 OR 预警 OR 停课 OR 召回 OR 恢复 OR 停运 OR 事故 OR 发布 OR 调整 OR 最新) lang:zh -from:whyyoutouzhele',
+ hotWorker:'(from:ChinaLaborWatch OR from:China_Dissent OR from:CHRDnet OR from:hrw_chinese OR from:CECCgov OR from:SixthTone OR from:SCMPNews OR from:ReutersChina OR from:AP OR from:AFP) (workers OR detained OR sentenced OR strike OR wages OR school OR layoffs OR fire OR hospitals OR housing OR fraud OR unemployment) (China OR Chinese OR Beijing OR Shanghai OR Guangdong OR Sichuan)',
+ usPolicy:'(from:AP OR from:thehill OR from:CBSNews OR from:NPR OR from:axios OR from:politico OR from:politicoCongress OR from:ABCPolitics OR from:RollCall OR from:Reuters) (Trump OR House OR Senate OR Congress OR president) (veto OR override OR appoints OR responds OR demands OR vote OR funding OR deal OR bill OR announces OR blocks OR legislation) has:links',
+ usStatements:'(from:FLOTUS OR from:VP OR from:SpeakerJohnson OR from:SenSchumer OR from:SenJohnThune OR from:RepJeffries OR from:RepThomasMassie OR from:JudiciaryGOP OR from:SenateJudiciary OR from:WhiteHouse) (statement OR announced OR passed OR veto OR signed OR vote OR released OR enacted OR issued OR legislation OR responds OR bill)',
+ iceFederal:'(from:WhiteHouse OR from:StateDept OR from:SecMullinDHS OR from:SecRubio OR from:USCIS OR from:ICEgov OR from:DHSgov OR from:CBP OR from:HomelandGOP) (deport OR removal OR arrest OR detained OR detainer OR deported OR TPS OR refugees OR enforcement OR immigration OR aliens OR ICE OR asylum)',
+ icePress:'(from:CBSNews OR from:USATODAY OR from:Reuters OR from:AP OR from:NBCNews OR from:ABC OR from:NPR OR from:PBS OR from:FoxNews OR from:ProPublica OR from:nytimes OR from:thehill) (ICE OR immigration OR migrants OR refugees OR asylum) (arrest OR arrests OR court OR directive OR deportation OR deportations OR detained OR removal OR crackdown OR lawsuit OR operations)',
  hotPrimary:'from:whyyoutouzhele',
  hotExtra:'(from:caixin OR from:SixthTone OR from:PDChinese OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese OR from:RFA_Chinese OR from:Reuters OR from:AP) (中国 OR 大陆 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 哈尔滨 OR 香港 OR China OR Chinese OR 召回 OR 欠薪 OR 医保 OR 维权) -from:whyyoutouzhele',
  hotRegional:'(from:hkfp OR from:Focus_Taiwan OR from:zaobaosg OR from:bbcchinese OR from:VOAChinese OR from:RFA_Chinese) (中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR China OR Chinese) (警方 OR 通報 OR 通报 OR 調查 OR 调查 OR 欠薪 OR 罷工 OR 政策 OR arrested OR investigation OR recalled OR workers OR court)',
@@ -175,8 +185,8 @@ export function xPostEvidenceLinks(post){
 }
 
 // Distinct topical and publisher groups maintain supply without repeatedly buying one crowded query.
-export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics]);
-export const keywordGroups=new Set([xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood]);
+export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicSafety,xDeskQueries.hotChinaLocal,xDeskQueries.hotWorker,xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics]);
+export const keywordGroups=new Set([xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood]);
 export function freshQueryRotation(groups,attempted,now,maximum,refill=false){
  return leastRecentQueries(groups,attempted,groups.length).filter(q=>!refill||now-(Number(attempted[q])||0)>=30*60000).slice(0,maximum);
 }

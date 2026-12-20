@@ -124,3 +124,17 @@ test('near-complete draft can recover a missed dated detail without copying inve
  assert.equal(await addOmissions(body,t,[],async()=>reply),body+'\n\n'+p);
  assert.equal(await addOmissions(body+'足够',t,[],assert.fail),body+'足够');
 });
+test('dated X complaint can use the exact post when the event kind is omitted but never for an action or an older date',()=>{
+ const now=Date.parse('2026-12-20T04:10Z'),t={user:'sample',id:'101',url:'https://x.com/sample/status/101',created_at:'2026-12-19T23:29:00Z',topic:1,text:'我已正式向纽约州总检察长慈善局举报，并请查证这笔公益捐款的最终用途和账目情况是否符合捐赠者当初的意愿。只要求查证。'};
+ const a={pass:true,duplicate:false,inScope:true,new_development:true,event_index:0,statement_reporting:true,freshness_source_url:t.url,freshness_event_date:'2026-12-19'};
+ const bind=opts=>bindPassage({...a,...opts},passages(t,[]),t,[],now);
+ assert.equal(bind({}).freshness_event_date,t.created_at);
+ for(const override of [{event_kind:'action'},{freshness_event_date:'2026-12-17'},{statement_reporting:false},{duplicate:true}])assert.notEqual(bind(override).freshness_event_date,t.created_at);
+});
+test('prevents invented authorities and future reports without blocking a planned event',async()=>{
+ const {sourceGap}=await import('./rolling-standard.mjs');
+ const lapse=body=>sourceGap({body},{topic:6,text:'我本人曾被骗。'},[],Date.parse('2026-12-19T14:00Z'));
+ assert(lapse('2026年12月27日，最高人民检察院官方网站发布消息。'));
+ assert(lapse('相关负责人当日表示将加强监管。'));
+ assert(!lapse('2026年12月27日将发布公告。'));
+});

@@ -324,3 +324,9 @@ test('a rejected image is excluded and expressly curated licensed archival portr
  assert.equal(await findRollingCover(t,null,{...options,exclude:new Set([first,curated.url])}),undefined);
  assert.equal(await findRollingCover(t,null,{...options,exclude:new Set([first]),approvedCover:{...curated,license:'unknown'}}),undefined);
 });
+test('a quiet refill cannot erase real articles from the first wave of the same workflow',()=>{
+ const lanes=['hot','regular','us'];
+ const first=lanes.map(hb),second=first.map(r=>({...r,processed:0,published:0,details:{...r.details,refillPass:true}}));
+ const status=newsroomHealth([...second,...first,...first],lanes,clock);
+ assert.equal(status.cycle.published,3);assert.equal(status.cycle.processed,3);
+});

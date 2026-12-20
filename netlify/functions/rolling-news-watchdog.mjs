@@ -14,7 +14,7 @@ export function newsroomHealth(rows,lanes,now){
  const groups=new Map();
  for(const r of rows){
   if(!r.details?.run||!lanes.some(l=>r.pipeline==='rolling-'+l))continue;
-  const list=groups.get(r.details.run)||[];if(!list.some(x=>x.pipeline===r.pipeline))list.push(r);groups.set(r.details.run,list);
+  const list=groups.get(r.details.run)||[];if(!list.some(x=>x.pipeline===r.pipeline&&!!x.details.refillPass===!!r.details.refillPass))list.push(r);groups.set(r.details.run,list);
  }
  const complete=[...groups.entries()].find(([,list])=>lanes.every(l=>list.some(r=>r.pipeline==='rolling-'+l)));
  let cycle=null;
@@ -25,7 +25,8 @@ export function newsroomHealth(rows,lanes,now){
   const today=parts.year+'-'+parts.month+'-'+parts.day;
   if(newest.details.date===today){
    const total=Number(newest.details.combined||0);
-   const shortfall=lanes.length===3?Number(newest.details.dueShortfall||0):list.reduce((n,r)=>n+Math.max(0,Number(r.details.due||0)-Number(r.details[r.pipeline.slice(8)]||0)),0);
+   const latest=lanes.map(l=>list.find(r=>r.pipeline==='rolling-'+l));
+   const shortfall=lanes.length===3?Number(newest.details.dueShortfall||0):latest.reduce((n,r)=>n+Math.max(0,Number(r.details.due||0)-Number(r.details[r.pipeline.slice(8)]||0)),0);
    cycle={run,total,shortfall,processed:list.reduce((n,r)=>n+Number(r.processed||0),0),published:list.reduce((n,r)=>n+Number(r.published||0),0),failed:list.reduce((n,r)=>n+Number(r.failed||0),0),budgetDeferred:list.some(r=>r.details.budgetDeferred===true)};
   }
  }

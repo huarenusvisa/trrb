@@ -31,7 +31,8 @@ function reviewFreshness(review, {research, sources=[], now=Date.now()}={}) {
   if(pathDate && `${pathDate[1]}-${pathDate[2]}-${pathDate[3]}`!==String(review.freshness_event_date).slice(0,10) && !freshEventTime(`${pathDate[1]}-${pathDate[2]}-${pathDate[3]}`,now))return false;
   const day=String(review.freshness_event_date).slice(0,10),[year,month,date]=day.split('-');
   const english=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
-  const dated=quote.includes(day)||quote.includes(`${year}年${Number(month)}月${Number(date)}日`)||quote.includes(english);
+  const usByline=new RegExp('(?:^|[^\\d])0?'+Number(month)+'/0?'+Number(date)+'/(?:'+year+'|'+year.slice(2)+')\\s+\\d{1,2}:\\d{2}\\s*(?:AM|PM)\\s+(?:ET|EST|EDT)\\b','i').test(quote);
+  const dated=quote.includes(day)||quote.includes(`${year}年${Number(month)}月${Number(date)}日`)||quote.includes(english)||usByline;
   const shortEnglish=new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
   // Chinese eyewitness posts commonly give month/day only. Resolve the year
   // only against a recent original post; a new repost never supplies its date.

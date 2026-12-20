@@ -54,6 +54,8 @@ export function articleText(html,profile=false){
  const visible=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/\s+/g,' ');
  const published=visible.match(/(?:发布时间|发布日期|Published\s*(?:on|at)?)\s*[:：]?\s*(?:20\d{2}[-/]\d{1,2}[-/]\d{1,2}|20\d{2}年\d{1,2}月\d{1,2}日)\s+\d{1,2}:\d{2}(?::\d{2})?/i);
  if(published)result.push(published[0]);
+ const usByline=visible.match(/\b\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2})\s+\d{1,2}:\d{2}\s*(?:AM|PM)\s+(?:ET|EST|EDT)\b/i);
+ if(usByline)result.push(usByline[0]);
  for(const [,p] of paragraphs){
   const value=p.replace(/<[^>]*>/g,'').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
   if((value.length>=26||(profile&&/(?:19|20)\d\d年.{3,}(长|主任|书记|委员|主席)/.test(value)))&&!/免责声明|点击下载|版权所有|广告服务|cookie policy|subscribe now|Copyright ©/i.test(value))result.push(value);
@@ -122,6 +124,24 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
   const published=Date.parse(time);
   const localDate=new Date(published+(t.topic>=2?8:0)*3600000).toISOString().slice(0,10);
   if(localDate===date)reference=Math.max(Date.parse(date),published);
+ }
+ if(page&&t.topic<2&&/^\d{4}-\d{2}-\d{2}$/.test(date)){
+  // A US publisher explicitly gives an Eastern-Time byline and the article
+  // describes the event on that calendar day. Use the earliest local instant,
+  // not UTC midnight, and retain date-only precision. A 24-hour-old local day
+  // still fails even when the publisher posts a fresh article.
+  const stamp=page.text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\s+\d{1,2}:\d{2}\s*(?:AM|PM)\s+(?:ET|EST|EDT)\b/i);
+  if(stamp){
+   const [,m,d,y]=stamp,day=(y.length===2?'20'+y:y)+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0');
+   const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+   if(day===date){
+    const utc=Date.parse(date+'T00:00:00Z');
+    const sameDay=at=>fmt.format(at)===fmt.format(utc+12*3600000);
+    let lo=utc-3600000,hi=utc+8*3600000;
+    while(hi-lo>1000){const mid=Math.floor((lo+hi)/2);if(sameDay(mid))hi=mid;else lo=mid;}
+    if(now>=hi&&now-hi<86400000)reference=Math.max(utc,now-(hi-utc));
+   }
+  }
  }
  if(!freshness.reviewFreshness({...audit,freshness_source_url:key},{sources,now:reference}))return false;
  const day=new Date(date.slice(0,10)+'T00:00:00Z');

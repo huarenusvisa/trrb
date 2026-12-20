@@ -29,7 +29,8 @@ export function intakeReason(lane,t){
     !/涉嫌|投诉|诈骗|被罚|查处|举报|曝光|investigation|charged with/i.test(title))return 'promotion';
  if(lane==='us'){
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
-  if(!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&
+  const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
+  if(!attributableUpdate&&!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&
      !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire)\b/i.test(text))return 'no_action';
   if(!usSubject.test(text)&&!/^WhiteHouse$/i.test(t.user||'')&&!/^(?:ICEgov|DHSgov|CBP|ICEgovERO|ICEHouston)$/i.test(t.user||''))return 'off_desk';
   return '';
@@ -93,7 +94,7 @@ export const xDeskQueries=Object.freeze({
  hotTopics:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 通報 OR 医保 OR 警方 OR 调查 OR 破产 OR 裁员) lang:zh -from:whyyoutouzhele',
  regular:'(正部级 OR 正省级 OR 省委书记 OR 省长 OR 政治局 OR 部长 OR 习近平 OR 中纪委 OR 中央纪委 OR 中央委员) (被查 OR 审查调查 OR 纪律审查 OR 监察调查 OR 留置 OR 被捕 OR 被拘留 OR 逮捕 OR 被抓 OR 落马) -from:whyyoutouzhele',
  iceExtra:'(from:AP OR from:Reuters OR from:ACLU OR from:ICEgov OR from:DHSgov OR from:CBP) (ICE OR immigration OR deportation OR detention OR asylum OR HSI) (arrested OR detained OR deported OR ruling OR ordered OR released OR enforcement)',
- usExtra:'(from:AP OR from:Reuters OR from:AP_Politics OR from:NBCPolitics OR from:thehill) (Trump OR Congress OR Senate OR "White House" OR federal OR president) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked OR introduced OR confirmed)'
+ usExtra:'(from:AP OR from:Reuters OR from:AP_Politics OR from:NBCPolitics OR from:thehill) (Trump OR Congress OR Senate OR "White House" OR federal OR president OR Thune OR Schumer) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked OR introduced OR confirmed OR responds OR "fires back" OR "hit back")'
 });
 
 

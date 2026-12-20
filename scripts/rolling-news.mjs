@@ -159,7 +159,7 @@ export async function reviewCopy(d,hot,repair){
 // Only the original and retrieved pages can supply a verifiable date. This is
 // a cheap necessary condition, never a replacement for the datedAction audit.
 export function dateSources(t,pages){
- const marker=/\d{1,2}月\d{1,2}[日号]|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:,?\s+\d{4})?\b|今天|今日|昨天|昨日|\btoday\b/i;
+ const marker=/\d{1,2}月\d{1,2}[日号]|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\b\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}\s*(?:AM|PM)\s+(?:ET|EST|EDT)\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:,?\s+\d{4})?\b|今天|今日|昨天|昨日|\btoday\b/i;
  return [{url:t.url,text:t.text},...pages].flatMap(({url,text})=>{
   const clean=String(text||'').normalize('NFKC').replace(/\s+/g,' ');
   const start=clean.search(marker);
@@ -680,7 +680,7 @@ async function* prepareDesk(lane,mode,serialize){
    try{
     if(hot){
      const groups=[xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotTopics];
-      const rotation=leastRecentQueries(groups,recentAttempts);
+      const rotation=leastRecentQueries(groups,recentAttempts,3);
       for(const query of rotation){
        if(log.fetched+readyCount>=12)break;
        await collect(6,20,last,query);

@@ -297,3 +297,17 @@ test('explicit new publisher date is retained, update time is not; close but mat
  assert(!await verifyArticlePage(url,title,async()=>new Response('<title>唐人日报首页</title>',{headers:{'content-type':'text/html'}})));
  assert(!await verifyArticlePage('https://trrb.net.evil.test/hot-headlines/rolling-hot-123',title,assert.fail));
 });
+
+test('US Eastern byline date does not expire at UTC midnight',async()=>{
+ const {datedAction,articleText}=await import('./rolling-evidence.mjs');
+ const {dateSources}=await import('./rolling-news.mjs');
+ const {intakeReason}=await import('./rolling-intake.mjs');
+ const post={topic:1,user:'thehill',text:'Thune calls Heritage Foundation president ill-informed after criticism',url:'https://x.com/thehill/status/123',created_at:'2026-12-19T22:06:00Z'};
+ const page={url:'https://thehill.com/homenews/senate/story',text:articleText('<article><div>12/19/26 3:53 PM ET</div><p>Senate Majority Leader John Thune responded Saturday afternoon to criticism of his leadership.</p></article>')};
+ assert.equal(intakeReason('us',post),'');
+ assert.equal(dateSources(post,[page]).length,1);
+ const proof={new_development:true,pass:true,inScope:true,duplicate:false,freshness_event_date:'2026-12-19',freshness_source_url:page.url,freshness_quote:page.text.replace(/\s+/g,' ')};
+ assert(datedAction(proof,post,[page],Date.parse('2026-12-20T03:10:00Z')));
+ assert(!datedAction(proof,post,[page],Date.parse('2026-12-20T06:00:00Z')));
+ assert(!datedAction({...proof,freshness_quote:proof.freshness_quote+' fabricated'},post,[page],Date.parse('2026-12-20T03:10:00Z')));
+});

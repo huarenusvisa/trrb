@@ -15,7 +15,7 @@ test('one native scheduler, no paid runner waiting or recursive triggers',async(
  await assert.rejects(fixture({}).run('continue'), /Invalid/);
 });
 test('budget preflight fails closed; no provider call when either budget is unavailable',async()=>{
- const allowed={openai:{enabled:true,remaining_micros:25000},x:{enabled:true,remaining_micros:25000}};
- assert(collectionAllowed(allowed));assert(!collectionAllowed({...allowed,openai:{enabled:true,remaining_micros:0}}));assert(!collectionAllowed({}));
+ const allowed={openai:{enabled:true,remaining_micros:25000},x:{enabled:true,remaining_micros:150000}};
+ assert(collectionAllowed(allowed));assert(!collectionAllowed({...allowed,x:{enabled:true,remaining_micros:149999}}));assert(!collectionAllowed({...allowed,openai:{enabled:true,remaining_micros:0}}));assert(!collectionAllowed({}));
  for(const failBudget of [false,true]){const f=fixture({failBudget});assert.equal(await f.run('budget'),false);assert.equal(f.calls.length,0);}
 });

@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url';
 import {budgetDatabase} from './news-budget-preload.mjs';
 
 export function collectionAllowed(status){
- return ['openai','x'].every(provider=>status?.[provider]?.enabled===true&&Number(status[provider].remaining_micros)>=25000);
+ return ['openai','x'].every(provider=>status?.[provider]?.enabled===true&&Number(status[provider].remaining_micros)>=(provider==='x'?150000:25000));
 }
 export function createCycle({database,env=process.env,output=console.log}={}){
  return async function run(mode){

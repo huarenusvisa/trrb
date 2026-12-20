@@ -45,3 +45,20 @@ export function thinPool(rows){
  return rows.length>0&&rows.some(r=>r.details?.dueShortfall>0)&&
  rows.every(r=>Number.isFinite(r.details?.available))&&rows.reduce((n,r)=>n+r.details.available,0)<6;
 }
+
+// Optional X expansion has its own circuit breaker. It must not catch failures
+// from the editor or cause an authorization or budget denial to be retried.
+export async function optionalX(read,state){
+ if(state.xSupplementPaused)return null;
+ try{return await read();}
+ catch(e){
+  if(e?.code!=='NEWS_BUDGET_DEFERRED'&&!/^NEWS_BUDGET_DEFERRED|HTTP (?:401|403|429)\b/.test(e?.message||''))throw e;
+  state.xSupplementPaused=true;
+  state.xSupplementReason=e?.code==='NEWS_BUDGET_DEFERRED'?'budget':'provider';
+  return null;
+ }
+}
+export function scopeMismatch(a){
+ return a?.inScope===false&&a.pass===true&&a.duplicate===false&&a.new_development===true&&
+  /符合.{0,15}(?:范围|要求|栏目|标准)/.test(a.reason)&&!/(?:不|未|并非|难以)符合|超出|不属于|不在|排除|不适合|缺少/.test(a.reason);
+}

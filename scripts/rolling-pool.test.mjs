@@ -180,3 +180,18 @@ test('weekday date requires same-day original publication, matching X link, live
  for(const text of [p.text.replace('Saturday','last Saturday'),p.text.replace('Saturday','Friday'),p.text.replace('Published:','Updated:'),p.text.replace('12-20','12-13')])assert(!weekdayLead(t,{...p,text},now));
  assert(!weekdayLead({...t,linked_urls:[]},p,now));
 });
+test('a refused optional X expansion cannot stall six editors or trigger repeated reads',async()=>{
+ const {optionalX}=await import('./rolling-supply.mjs');
+ const state={},completed=[];
+ let calls=0;
+ const read=async()=>{calls++;throw Object.assign(Error('NEWS_BUDGET_DEFERRED'),{code:'NEWS_BUDGET_DEFERRED'})};
+ await runPool([queue('hot',18,{edit:async r=>{await optionalX(read,state);completed.push(r);}})],quiet);
+ assert(state.xSupplementPaused);assert(calls<=6);assert.equal(completed.length,18);
+ await assert.rejects(optionalX(async()=>{throw Error('unrelated')},{}),/unrelated/);
+});
+test('retry only an internally contradictory scope finding',async()=>{
+ const {scopeMismatch}=await import('./rolling-supply.mjs');
+ const review={inScope:false,pass:true,duplicate:false,new_development:true,reason:'符合时效和报道范围。'};
+ assert(scopeMismatch(review));
+ for(const change of [{reason:'不符合报道范围。'},{pass:false},{duplicate:true},{inScope:true}])assert(!scopeMismatch({...review,...change}));
+});

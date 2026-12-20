@@ -115,3 +115,12 @@ test('source-indexed editor only keeps grounded sections and sees full related a
  assert.equal(d.body.length,810);assert.equal(d.level,0);
  assert.equal(relatedCoverage(t,[{title:'四川安全检查',content:'正文'}])[0].body,'正文');
 });
+test('near-complete draft can recover a missed dated detail without copying invented references',async()=>{
+ const {addOmissions}=await import('./rolling-standard.mjs');
+ const t={url:'https://x.com/news/status/1',text:'日期和编号应当互相印证。\n检查人员发现登记号码与日期次序相反。\n企业无法提供相邻编号的文书。\n当地已完成隐患整改。'};
+ const p='检查人员要求企业出示编号相邻的两份文书，企业未能提供，登记日期也与排列次序不符。';
+ const body='甲'.repeat(798);
+ const reply={additions:[{refs:[12],after:0,text:'乙'.repeat(45)},{refs:[1,2],after:0,text:p}]};
+ assert.equal(await addOmissions(body,t,[],async()=>reply),body+'\n\n'+p);
+ assert.equal(await addOmissions(body+'足够',t,[],assert.fail),body+'足够');
+});

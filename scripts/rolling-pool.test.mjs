@@ -84,3 +84,34 @@ test('refill shortages in same cycle, but never bypass budget or deadline',()=>{
  assert(!refillRequired(first,[{details:{budgetDeferred:true}}],now,deadline));
  assert(!refillRequired([{pipeline:'rolling-hot',details:{available:12,assigned:4,dueShortfall:45}}],[],now,deadline));
 });
+import {recoverPublication} from './rolling-news.mjs';
+import {passages,composeStandard,repairable,bindPassage,relatedCoverage} from './rolling-standard.mjs';
+const empty=[{processed:6,published:0,details:{dueShortfall:3}}];
+test('zero actually alerts before replenishment and reports only live recovery',async()=>{
+ const events=[];
+ const result=await recoverPublication(empty,{warning:quiet,withinTime:()=>true,canCollect:async()=>true,notify:async(m,d)=>events.push(d.phase),collect:async()=>events.push('collect'),edit:async()=>{events.push('edit');return [{published:1,details:{liveVerifiedUrls:['https://example.org/story']}}]}});
+ assert.deepEqual(events,['first','collect','edit','recovered']);assert.equal(result.verified.length,1);
+});
+test('zero stops after one automatic re-edit and never buys intake on manual runs or budget pause',async()=>{
+ const events=[],options={warning:quiet,withinTime:()=>true,manual:true,canCollect:assert.fail,collect:assert.fail,notify:async(m,d)=>events.push(d.phase),edit:async()=>{events.push('edit');return empty;}};
+ await recoverPublication(empty,options);
+ await recoverPublication([{...empty[0],details:{dueShortfall:1,budgetDeferred:true}}],options);
+ await recoverPublication([{published:1,details:{}}],options);
+ await recoverPublication([{published:0,details:{dueShortfall:0}}],options);
+ assert.deepEqual(events,['first','edit','exhausted','first','verification']);
+});
+test('only attributable X statement can bind exact posting time; no override for duplicates or manual holds',()=>{
+ const now=Date.now(),t={user:'sample',id:'123',url:'https://x.com/sample/status/123',created_at:new Date(now-60000).toISOString(),topic:1,text:'我已向纽约州总检察长慈善局提交举报，要求查明慈善募捐的资金去向、账目情况与捐款人的意愿是否一致。这只是请求查证。'};
+ const row={raw_payload:t,decision:'retry',decision_reason:'标题修订未通过',ai_payload:{draft:{body:'稿件',level:0},evidence:{...t,source:t.text,pages:[]}}};
+ assert(repairable(row,now));for(const flag of ['manual_editor_lock','indexed_rework','editor_rejected'])assert(!repairable({...row,ai_payload:{...row.ai_payload,[flag]:true}},now));
+ const a={pass:true,duplicate:false,inScope:true,new_development:true,event_index:0,event_kind:'statement',statement_reporting:true};
+ const bind=b=>bindPassage({...a,...b},passages(t,[]),t,[],now);
+ assert.equal(bind({}).freshness_event_date,t.created_at);
+ for(const b of [{pass:false},{duplicate:true},{event_index:2},{event_kind:'action'}])assert(!bind(b).freshness_event_date);
+});
+test('source-indexed editor only keeps grounded sections and sees full related articles',async()=>{
+ const t={text:'四川安全检查通报情况'+ '甲'.repeat(900),url:'https://x.com/sample/status/1',topic:6};
+ const d=await composeStandard(t,[],async()=>({title:'新闻',summary:'摘要',en:'report',tags:[],sections:[{refs:[0],text:'甲'.repeat(810)},{refs:[9],text:'无效'}]}),'');
+ assert.equal(d.body.length,810);assert.equal(d.level,0);
+ assert.equal(relatedCoverage(t,[{title:'四川安全检查',content:'正文'}])[0].body,'正文');
+});

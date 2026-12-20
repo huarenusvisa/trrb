@@ -55,6 +55,10 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Prepare optional newspaper headline artwork
+        continue-on-error: true
+        run: |
+          /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)" || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil fonts-noto-cjk)
       - name: Collect, edit and verify
         # Technical failures remain visible on the step and in automation_logs.
         # The production monitor owns deduplicated incident notifications.

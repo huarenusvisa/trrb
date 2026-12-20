@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {isBudgetDeferred} from './news-cost-model.mjs';
 import {composeDepthDraft} from './news-depth-compose.mjs';
-import {dateInstructions,datedAction,officialAnnouncementAudit,originalMediaEvidence,stockMismatch,repeatedClaims,evidencePages,referenceKey,priorityLead,readCache,eligibleQueue,editEvidence,xLinkedEvidence,originalPageTimestamp} from './rolling-evidence.mjs';
+import {dateInstructions,datedAction,officialAnnouncementAudit,originalMediaEvidence,stockMismatch,repeatedClaims,evidencePages,referenceKey,priorityLead,readCache,eligibleQueue,editEvidence,xLinkedEvidence,originalPageTimestamp,datedPassages} from './rolling-evidence.mjs';
 import {officialCase,sameCase} from '../netlify/shared/official-case.mjs';
 import {caseDesk,caseResearch,caseCopy,caseAudit,caseProof,profileReady} from './official-case.mjs';
 import {findSourceImages} from './news-editorial-support.mjs';
@@ -588,7 +588,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  const notes=JSON.stringify({source:raw,research:context});
  const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
- const firstPersonPolicy=publicAccountabilityLead(t)?'本稿是普通稿level=0。发帖人仅能描述为X账号 @'+t.user+' 的发帖者或举报人，不得猜测其真实姓名、与被募捐人关系、组织职务，亦不能把他人的话写成该作者的话。标题必须为“发帖者称”或“X用户…称”等明确归属，首段逐一说明发帖账号、其公开陈述和未被证实的指控，不能宣称主管机构已立案或资金已被挪用。':' ';
+ const firstPersonPolicy=publicAccountabilityLead(t)?'本稿是普通稿level=0。发帖人仅能描述为X账号 @'+t.user+' 的发帖者或举报人，不得猜测其真实姓名、与被募捐人关系、组织职务，亦不能把他人的话写成该作者的话。标题用“发帖者称”或“网帖称”等明确归属（标题不要放长英文账号，最多32字符），首段逐一说明发帖账号、其公开陈述和未被证实的指控，不能宣称主管机构已立案或资金已被挪用。':' ';
  const rule=firstPersonPolicy+scope+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文800至1500汉字，有充分资料的重大政策或群体事件level=1正文1500至3500汉字，真正深度调查level=2正文3500至5500汉字；不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。按事实密度定级，普通事件写足1000至1300汉字，涉及群体维权或重大事故至少1800汉字。普通事件level=0正文800至1500汉字，群体事件维权重大事故level=1正文1500至3500汉字，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior && typeof prior.body==='string' && prior.body.length>0 && allowed(prior.topic) && !deskConflict(lane,prior.topic,prior.title,prior.summary) && (cached||row.ai_payload?.rework_length===true)&&(!publicAccountabilityLead(t)||/发帖者|发文者|举报人|X用户|博主/i.test(prior.title)&&String(prior.body).split(/\n+/)[0].toLowerCase().includes(String(t.user).toLowerCase()));
@@ -650,11 +650,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  Object.assign(d,{title:factual.title,en:factual.en,summary:factual.summary,body:approved.reduce((out,p)=>typeof p==='string'&&!repetitive([...out,p].join('\n\n'))?[...out,p]:out,[]).join('\n\n'),tags:factual.tags});
  for(const field of ['title','summary','body'])d[field]=houseCopy(d[field]);
  if(standard.titleStyleErrors(d.title).length||!d.en||!d.summary||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title)||validTags(d.tags).length!==5){
- const fixed=await ask(standard.TITLE_INSTRUCTIONS+policy+'据正文仅修订稿头。输出JSON {title,en,summary,tags}，中英文陈述句标题、简短摘要和5个不同中文关键词。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
+ const fixed=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'据正文仅修订稿头。输出JSON {title,en,summary,tags}，中英文陈述句标题、简短摘要和5个不同中文关键词。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
  for(const key of ['title','en','summary','tags'])if(fixed[key])d[key]=fixed[key]
  }
  try{standard.assertPublishTitle(d.title)}catch{
- const fix=await ask(standard.TITLE_INSTRUCTIONS+policy+'仅重拟中英文标题。陈述句，主体、动作、核心事实完整，保留指控归属。禁用问号、为什么、为何、争议、引发关注。只返回JSON {title,en}。正文仅作资料：'+d.body,false,400);
+ const fix=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'仅重拟中英文标题。陈述句，主体、动作、核心事实完整，保留指控归属。禁用问号、为什么、为何、争议、引发关注。只返回JSON {title,en}。正文仅作资料：'+d.body,false,400);
  try{standard.assertPublishTitle(fix.title);if(!fix.en||typeof fix.en!=='string')throw Error('en')}
  catch{return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs})}
  d.title=fix.title;d.en=fix.en;
@@ -720,6 +720,17 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
     /通报|宣布|发布|公布|声明/.test(d.title)&&/(?:在X|社交媒体|官网|官方账号|发布|公开).{0,30}(?:通报|宣布|公布|表示|声明)|(?:通报|公告|声明)(?:称|表示|显示)/.test(lead);
   }
   if(shortForm&&audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!datedAction(audit,t,pages))audit=officialAnnouncementAudit(audit,t,pages,d)||audit;
+ if(shortForm&&audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&audit.new_development===true&&!datedAction(audit,t,pages)){
+   const options=datedPassages(t,pages);
+   if(options.length){
+    const selected=await ask(dateInstructions+'前次独立事实复核已通过，当前只修复选取时效证据的机械错误，不得更改通过与否、猜测时间或把报道时间当成事件时间。只选能够直接证明本次进展的新事实及日期的完整原文段落索引，日期仅填写原文支持的ISO日期或时间，不能选背景旧闻、计划、重复报道或评论。无合适项返回 {index:-1,event_date:""}。返回 JSON {index:整数,event_date:字符串}。'+JSON.stringify({title:d.title,lead:d.body.split(/\n+/)[0],source_time:t.created_at,options:options.map((x,i)=>({...x,index:i}))}),false,650);
+    if(Number.isInteger(selected.index)&&options[selected.index]){
+     const option=options[selected.index];
+     const revised={...audit,freshness_event_date:selected.event_date,freshness_source_url:option.url,freshness_quote:option.quote};
+     if(datedAction(revised,t,pages))audit=revised;
+    }
+   }
+ }
  if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!datedAction(audit,t,pages)){
   log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}})
  }

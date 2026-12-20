@@ -146,6 +146,19 @@ export const dateInstructions=freshness.FRESHNESS_INSTRUCTIONS+
 // A traceable publisher's original publication timestamp can anchor a
 // month/day explicitly stated for the event, just as a timestamped X post
 // can. It never turns the byline into the underlying event's time.
+// Exact dated passages for a mechanical citation-selection retry. A byline
+// alone, a caption or a quoted/background post cannot prove the event.
+export function datedPassages(t,pages=[]){
+ const selected=[],seen=new Set();
+ const marker=/\d{1,2}月\d{1,2}日|20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}|今天|今日|\btoday\b/i;
+ for(const p of [{url:t.url,text:t.text},...pages.filter(p=>!p.context_only)]){
+  for(const block of String(p.text||'').split(/\n+/)){
+   const quote=block.trim();if(quote.length<16||quote.length>850||/^Published:|^(?:发布时间|发布日期)[:：]?\s*\d/.test(quote)||!marker.test(quote)||seen.has(quote))continue;
+   seen.add(quote);selected.push({url:p.url,quote});if(selected.length>=12)return selected;
+  }
+ }
+ return selected;
+}
 export function originalPageTimestamp(page){
  if(!page||page.context_only||!readable(page.url))return null;
  const m=String(page.text||'').match(/^Published: (20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))(?:\n|$)/);

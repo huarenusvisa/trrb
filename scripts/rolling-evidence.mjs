@@ -259,7 +259,7 @@ export function officialAnnouncementAudit(audit,t,pages,d,now=Date.now()){
 
 export function stockMismatch(url,caption){
  const label=String(caption||'')+' '+String(url||'');
- return /(?:地形图|地形地图|街道图|老地图|历史地图|[0-9]{4}年.{0,15}地图|(?:[_-]|\/)map[_.-]|US_Army_.+19[0-9]{2})/i.test(label);
+ return /(?:人物拼图|人物拼接|非现场合照|人物合成图|portrait collage|地形图|地形地图|街道图|老地图|历史地图|[0-9]{4}年.{0,15}地图|(?:[_-]|\/)map[_.-]|US_Army_.+19[0-9]{2})/i.test(label);
 }
 export function repeatedClaims(text){
  const parts=String(text).split(/\n+/).map(s=>s.replace(/[^\p{Script=Han}\d]/gu,'')).filter(s=>s.length>25);

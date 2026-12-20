@@ -763,7 +763,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(!proposed)for(const keyword of tags.slice(0,2)){
    const term=keyword.replace(/[^\p{L}\d]/gu,'');if(!term)continue;
    const [art]=await get('articles',{select:'cover_image,image_alt',image_alt:'ilike.*'+term+'*',status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',order:'published_at.desc',limit:1});
-   if(art?.cover_image&&!excluded.has(art.cover_image)&&!stockMismatch(art.cover_image,art.image_alt)&&/^https:\/\/(upload\.wikimedia\.org|pbs\.twimg\.com)\//.test(art.cover_image)){proposed=[art.cover_image,'资料图，'+art.image_alt];break;}
+   if(art?.cover_image&&!excluded.has(art.cover_image)&&!/原帖所附|原帖配图|原帖截图|引自原帖/.test(art.image_alt)&&!stockMismatch(art.cover_image,art.image_alt)&&/^https:\/\/(upload\.wikimedia\.org|pbs\.twimg\.com)\//.test(art.cover_image)){proposed=[art.cover_image,'资料图，'+art.image_alt];break;}
   }
   if(!proposed)break;
   excluded.add(proposed[0]);

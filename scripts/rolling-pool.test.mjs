@@ -261,3 +261,8 @@ test('attributed US cabinet policy briefing is eligible only with an official so
  assert(!officialStatementLead({...t,user:'other'}));
  assert(!officialStatementLead({...t,text:t.text+' Last year.'}));
 });
+test('avoid previously assembled stock portraits, keep a relevant chart',async()=>{
+ const {stockMismatch}=await import('./rolling-evidence.mjs');
+ assert(stockMismatch('https://pbs.twimg.com/media/old.jpg','资料图，人物拼图，非现场合照'));
+ assert(!stockMismatch('https://pbs.twimg.com/media/oil.jpg','中东原油日均出口量图'));
+});

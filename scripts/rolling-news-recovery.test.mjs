@@ -238,3 +238,23 @@ test('explicit recovery verification dispatches only a real idle workflow with p
   const no=fixture({heartbeats,verifyIdle:true,ready:[{id:1}],token:'fixture-token',...patch});await no.wake(null,{deploy:{context:'production'}});assert.equal(no.requests.filter(r=>r.method==='POST').length,0);
  }
 });
+
+test('official announcement timestamp resolves an otherwise valid source review without guessing event times',async()=>{
+ const {officialAnnouncementAudit,originalMediaEvidence}=await import('./rolling-evidence.mjs');
+ const now=Date.parse('2026-12-20T02:41:00Z');
+ const post={topic:6,user:'RFA_Chinese',text:'12月19日国务院食安办等四部门约谈哈尔滨市政府主要负责人，要求彻查濒死病猪非法屠宰销售事件。',url:'https://x.com/RFA_Chinese/status/1234567890123456789',created_at:'2026-12-19T16:46:50Z'};
+ const page={url:'https://www.samr.gov.cn/xw/zj/art/2026/story.html',text:'发布时间：2026-12-19 11:35 信息来源：市场监管总局\n12月19日，针对哈尔滨市濒死病猪非法屠宰销售事件，国务院食安办、公安部、农业农村部、市场监管总局约谈哈尔滨市政府主要负责人。'};
+ const draft={title:'四部门就濒死病猪非法屠宰销售事件约谈哈尔滨市政府主要负责人',body:'市场监管总局12月19日上午发布通报，国务院食安办等四部门约谈哈尔滨市政府主要负责人。'};
+ const audit={pass:true,inScope:true,duplicate:false,new_development:true};
+ const proof=officialAnnouncementAudit(audit,post,[page],draft,now);
+ assert.equal(proof?.freshness_event_date,'2026-12-19T11:35:00+08:00');
+ assert.equal(officialAnnouncementAudit(audit,post,[page],draft,now+2*3600000),null);
+ for(const patch of [{pass:false},{duplicate:true},{new_development:false}])assert.equal(officialAnnouncementAudit({...audit,...patch},post,[page],draft,now),null);
+ assert.equal(officialAnnouncementAudit(audit,post,[{...page,url:'https://www.rfa.org/story'}],draft,now),null);
+ assert.equal(officialAnnouncementAudit(audit,post,[{...page,text:page.text.replace('发布时间：','新闻报道：')}],draft,now),null);
+ assert.equal(officialAnnouncementAudit(audit,post,[page],{...draft,body:'昨天发生的案件仍在持续。'},now),null);
+ const original={url:'https://www.rfa.org/story',text:'12月19日的新闻报道'.repeat(120)};
+ assert.deepEqual(originalMediaEvidence(post,[original]),[original]);
+ assert.deepEqual(originalMediaEvidence(post,[{...original,url:'https://rfa.org.evil.test/story'}]),[]);
+ assert.deepEqual(originalMediaEvidence(post,[{...original,text:'一句话'}]),[]);
+});

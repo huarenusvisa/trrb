@@ -120,6 +120,46 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  if(/^(?:据报道|回顾|转发|网传|评论|近日|此前|日前|早前|上月|去年)/.test(lead))return false;
  return !/(?:没有|尚无|未有|未见)(?:任何)?(?:新进展|新回应|新消息)/.test(quote);
 }
+
+ // Directly linked reporting from its own established account is usable
+ // evidence, not another discovery feed. External searches are a fallback.
+export function originalMediaEvidence(t,pages){
+ const hosts={reuters:['reuters.com'],ap:['apnews.com'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],icegov:['ice.gov'],dhsgov:['dhs.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov']};
+ const allowed=hosts[String(t?.user||'').toLowerCase()]||[];
+ const own=(pages||[]).filter(p=>{try{const h=new URL(p.url).hostname;return allowed.some(d=>h===d||h.endsWith('.'+d));}catch{return false;}});
+ return own.some(p=>p.text.length>=1000)?own:[];
+}
+// A public agency's explicitly labeled publication timestamp is evidence of
+// the new published announcement, never a guessed time of the underlying act.
+// Only use this narrow repair after the independent audit passed and verified
+// a substantive new development; the article must actually report the release.
+export function officialAnnouncementAudit(audit,t,pages,d,now=Date.now()){
+ if(audit?.pass!==true||audit.inScope!==true||audit.duplicate!==false||audit.new_development!==true||!(t?.topic===6))return null;
+ const lead=(d?.body||'').split(/\n+/)[0];
+ if(!/(?:发布|公布)(?:了)?(?:通报|公告|声明|通知|消息)|(?:通报|公告|声明|通知)(?:称|指出|显示)/.test(lead))return null;
+ const title=String(d?.title||''),raw=String(t?.text||'');
+ const norm=s=>s.replace(/[^\p{Script=Han}\d]/gu,'');
+ const shared=(a,b)=>{const v=norm(a),w=norm(b);const grams=Array.from({length:Math.max(0,v.length-6)},(_,i)=>v.slice(i,i+7));return grams.some(g=>w.includes(g));};
+ const actions=/约谈|通报|召回|批准|暂停|宣布|解除|公布|发布|立案|启动|停止|撤销|调整|整改|查封|开通|恢复/;
+ const act=title.match(actions)?.[0];
+ if(!act)return null;
+ for(const p of pages||[]){
+  let u;try{u=new URL(p.url)}catch{continue;}
+  if(u.protocol!=='https:'||!editorialHosts.test(u.hostname)||!u.hostname.endsWith('.gov.cn'))continue;
+  const clean=String(p.text||'').normalize('NFKC').replace(/\s+/g,' ');
+  const m=clean.match(/(?:发布时间|发布日期)\s*[:：]?\s*(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(!m||m.index>180)continue;
+  const [,y,mo,da,h,mi,se='00']=m,pad=x=>x.padStart(2,'0');
+  const date=y+'-'+pad(mo)+'-'+pad(da)+'T'+pad(h)+':'+mi+':'+se+'+08:00';
+  if(!freshness.freshEventTime(date,now))continue;
+  const quote=clean.slice(m.index,m.index+380).trim();
+  if(!quote.includes(act)||!shared(title,quote)||!shared(raw,quote)||!shared(lead,quote))continue;
+  const proof={...audit,freshness_event_date:date,freshness_source_url:p.url,freshness_quote:quote};
+  if(datedAction(proof,t,pages,now))return proof;
+ }
+ return null;
+}
+
 export function stockMismatch(url,caption){
  const label=String(caption||'')+' '+String(url||'');
  return /(?:地形图|地形地图|街道图|老地图|历史地图|[0-9]{4}年.{0,15}地图|(?:[_-]|\/)map[_.-]|US_Army_.+19[0-9]{2})/i.test(label);

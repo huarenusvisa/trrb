@@ -143,14 +143,22 @@ export async function editEvidence({draft,source,research,ask,compose}){
 // A dateline or a fresh repost alone cannot establish the date of an action.
 export const dateInstructions=freshness.FRESHNESS_INSTRUCTIONS+
  '使用原文或原始网页段落中的日期及新进展短句，不能用检索摘要作证，只有转载、回顾、作者评论或无新事实的采访不算新进展。';
+// A traceable publisher's original publication timestamp can anchor a
+// month/day explicitly stated for the event, just as a timestamped X post
+// can. It never turns the byline into the underlying event's time.
+export function originalPageTimestamp(page){
+ if(!page||page.context_only||!readable(page.url))return null;
+ const m=String(page.text||'').match(/^Published: (20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))(?:\n|$)/);
+ return m&&Number.isFinite(Date.parse(m[1]))?m[1]:null;
+}
 export function datedAction(audit,t,pages=[],now=Date.now()){
  const key=referenceKey(audit?.freshness_source_url);
  if(!key||audit.new_development!==true)return false;
  const quote=String(audit.freshness_quote||'');
  const original=key===referenceKey(t.url);
  const page=pages.find(p=>referenceKey(p.url)===key);
- if(!original&&!page)return false;
- const time=original?t.created_at:page?.x_source_created_at;
+ if(!original&&(!page||page.context_only))return false;
+ const time=original?t.created_at:page?.x_source_created_at||originalPageTimestamp(page);
  const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
    .map(text=>({url:key,text,source_created_at:time}));
  const date=audit.freshness_event_date;
@@ -159,7 +167,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
  let reference=now;
- if((original||page?.x_source_created_at)&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
+ if((original||page?.x_source_created_at||originalPageTimestamp(page))&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
   const published=Date.parse(time);
   const localDate=new Date(published+(t.topic>=2?8:0)*3600000).toISOString().slice(0,10);
   if(localDate===date)reference=Math.max(Date.parse(date),published);

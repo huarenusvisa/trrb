@@ -228,7 +228,7 @@ assert(!datedAction(verified,timed,[],instant+86400000));
 }
 
 {
- const {corroborationQuery,officialStatementLead,publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
+ const {quotedEvidenceRows,corroborationQuery,officialStatementLead,publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
  const t={topic:1,user:'ProjectHekaton',text:'我已通过两个渠道正式举报：募捐平台、纽约州总检察长慈善局。在此也呼吁大家要求公开账目。不是指控谁犯罪，而是要求查证善款用途。'};
  assert(publicAccountabilityLead(t));assert.equal(intakeReason('us',t),'');
  assert.equal(intakeReason('us',{...t,discovery:'x-public-accountability',text:'Trump announced a policy today; the post is unrelated to formal accountability complaints.'}),'not_public_accountability');
@@ -238,9 +238,11 @@ assert(!datedAction(verified,timed,[],instant+86400000));
  const x={id:'123',user:'reporter',url:'https://x.com/reporter/status/123',text:'南京地铁 S1号线 禄口机场的列车发生故障。'};
  assert.equal(corroborationQuery(x,['南京地铁','S1号线']),'"南京地铁" "S1号线" -from:reporter -is:retweet -is:reply');
  assert.equal(corroborationQuery(x,['南京地铁','from:unknown']),null);
+ const fixture={data:{id:'123',author_id:'1',referenced_tweets:[{type:'quoted',id:'124'}]},includes:{users:[{id:'1',username:'reporter'},{id:'2',username:'witness'}],tweets:[{id:'124',author_id:'2',text:'Earlier post with attributable background',created_at:'2026-12-19T12:00:00Z'},{id:'125',author_id:'2',text:'Unrelated',created_at:'2026-12-19T12:00:00Z'}]}};
+ assert.equal(quotedEvidenceRows(x,fixture).length,1);assert.equal(quotedEvidenceRows(x,fixture)[0].context_only,true);
  assert(hotSupplementGroups.length>=8);assert(xDeskQueries.usChinesePublic.includes('ProjectHekaton'));
  const now=Date.now();assert.deepEqual(freshQueryRotation(['a','b','c'],{a:now-1000,b:now-31*60000},now,3,true),['c','b']);
- const {xLinkedEvidence,articleText,evidencePages}=await import('../scripts/rolling-evidence.mjs');
+ const {xLinkedEvidence,articleText,evidencePages,originalPageTimestamp,datedAction}=await import('../scripts/rolling-evidence.mjs');
  const json=JSON.stringify({'@type':'NewsArticle',datePublished:'2026-12-19T15:00:00-05:00',dateModified:'2026-12-20T15:00:00-05:00'});
  const html='<script type="application/ld+json">'+json+'</script><article><p>'+evidence+'</p></article>';
  assert(articleText(html).startsWith('Published: 2026-12-19T15:00:00-05:00'));
@@ -252,4 +254,11 @@ assert(!datedAction(verified,timed,[],instant+86400000));
  assert.deepEqual(await evidencePages(['https://thehill.com/a'],async()=>redirect('https://untrusted.example/a')),[]);
  const actual=await evidencePages(['https://thehill.com/a'],async(url)=>url.endsWith('/a')?redirect('https://thehill.com/b'):new Response(html,{headers:{'content-type':'text/html'}}));
  assert.equal(actual[0].url,'https://thehill.com/b');
+ const page={url:'https://www.dw.com/zh/example/a-100',text:'Published: 2026-12-19T13:46:47.053Z\n片方周六（12月19日）宣布取消原定下周的中国首映礼及相关观影活动。'};
+ const source={topic:6,url:'https://x.com/reporter/status/1',created_at:'2026-12-19T14:09:34Z',text:'片方周六宣布取消首映礼。'};
+ const review={new_development:true,freshness_source_url:page.url,freshness_event_date:'2026-12-19',freshness_quote:page.text.split('\n')[1]};
+ assert.equal(originalPageTimestamp(page),'2026-12-19T13:46:47.053Z');
+ assert(datedAction(review,source,[page],Date.parse('2026-12-20T03:36:00Z')));
+ assert(!datedAction(review,source,[{...page,context_only:true}],Date.parse('2026-12-20T03:36:00Z')));
+ assert(!datedAction(review,source,[page],Date.parse('2026-12-20T15:00:00Z')));
 }

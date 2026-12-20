@@ -1,6 +1,11 @@
 name: TRRB rolling news desk
 on:
   workflow_dispatch:
+    inputs:
+      verify_pending_only:
+        description: 'Verify publication using existing X candidates (no new intake wave)'
+        type: boolean
+        default: false
   schedule:
     - cron: '13,43 * * * *'
 permissions:
@@ -72,10 +77,14 @@ jobs:
           if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
           # Two bounded waves at most inside one scheduled production cycle.
           # If the paid collection budget is closed, edit queued material only.
-          if [ "${{ steps.budget.outputs.collect }}" = 'true' ]; then
+          if [ "${{ steps.budget.outputs.collect }}" = 'true' ] && [ "${{ inputs.verify_pending_only }}" != 'true' ]; then
             node --experimental-strip-types scripts/rolling-news.mjs shared cycle "${lanes[@]}"
           else
-            echo 'Paid collection paused by budget preflight; existing drafts remain available.'
-            export NEWS_COLLECTION_DEFERRED=1
+            if [ "${{ steps.budget.outputs.collect }}" != 'true' ]; then
+              echo 'Paid collection paused by budget preflight; existing drafts remain available.'
+              export NEWS_COLLECTION_DEFERRED=1
+            else
+              echo 'Manual acceptance: edit existing X leads only.'
+            fi
             node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}"
           fi

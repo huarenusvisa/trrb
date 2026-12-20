@@ -182,3 +182,17 @@ export function corroborationQuery(t,terms){
  if(selected.length<2||selected.every(x=>x.length<4))return null;
  return selected.map(x=>'"'+x+'"').join(' ')+' -from:'+t.user+' -is:retweet -is:reply';
 }
+
+// Quoted X originals are background evidence. Do not accept unrelated
+// expansion records, or relabel the quoted post as the current event.
+export function quotedEvidenceRows(t,p){
+ if(!xOriginLead(t)||String(p?.data?.id)!==String(t.id))return [];
+ const author=p.includes?.users?.find(a=>a.id===p.data.author_id)?.username;
+ if(String(author||'').toLowerCase()!==t.user.toLowerCase())return [];
+ const quoted=new Set((p.data.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>String(x.id)));
+ return (p.includes?.tweets||[]).flatMap(x=>{
+  const user=p.includes?.users?.find(a=>a.id===x.author_id)?.username;
+  const lead={id:String(x.id),user,url:'https://x.com/'+user+'/status/'+x.id,text:x.note_tweet?.text||x.text,created_at:x.created_at};
+  return quoted.has(lead.id)&&xOriginLead(lead)?[{url:lead.url,text:lead.text.slice(0,4000),x_source_created_at:lead.created_at,context_only:true}]:[];
+ }).slice(0,2);
+}

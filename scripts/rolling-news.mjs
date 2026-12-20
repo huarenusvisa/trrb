@@ -255,6 +255,17 @@ export async function visionImage(src,{fetcher=fetch,maxBytes=4000000}={}){
  if(!signature)throw fail('配图文件格式与声明不一致');
  return 'data:'+type+';base64,'+data.toString('base64');
 }
+// Only a mechanical length hold, with attributable evidence and an existing
+// near-complete draft, is eligible for ONE further audited attempt.
+export function recoverableLength(row,now=Date.now()){
+ const p=row?.ai_payload||{},t=row?.raw_payload,d=p.draft,c=p.evidence;
+ const match=String(row?.decision_reason||'').match(/^正文(\d+)字，要求(800|1500|3500)至(1500|3500|5500)字$/);
+ if(row?.decision!=='review_required'||row.article_id||p.manual_editor_lock||p.editor_rejected||p.backlog_review||p.rework_length||p.length_rework_used||!match||!xOriginLead(t)||!sourceWithinCollectionWindow(t.created_at,now))return false;
+ const lower=[800,1500,3500][d?.level],upper=[1500,3500,5500][d?.level];
+ if(!lower||lower!==Number(match[2])||upper!==Number(match[3])||Number(match[1])>=lower||typeof d.body!=='string'||han(d.body)<lower*.60||han(d.body)>=lower)return false;
+ if(!c||c.id!==t.id||c.url!==t.url||c.source!==t.text||!Array.isArray(c.refs)||!c.refs.length||!Array.isArray(c.pages)||!c.pages.some(x=>typeof x?.text==='string'&&x.text.length>=160)||!dateSources(t,c.pages).length)return false;
+ return true;
+}
 export function retryReady(row,now=Date.now()){
  if(row.decision!=='retry')return true;
  const at=Date.parse(row.processed_at);
@@ -473,6 +484,7 @@ async function* prepareDesk(lane,mode,serialize){
  }
  const lower=shortForm?[800,1500,3500][d.level]:3500,upper=shortForm?[1500,3500,5500][d.level]:5500;
  const ordinary=shortForm&&d.level===0;
+ if(ordinary&&row.ai_payload?.rework_length&&han(d.body)<lower)d.body=await completeOrdinary(d.body,t,pages,ask);
  if(!ordinary&&needsExpansion(d,lower,upper)&&(shortForm||han(d.body)<lower)){
  const extra=(!shortForm||cached||context.text.length>=5500)?{refs:[],text:''}:await ask('这是唐人日报原始新闻和初步报道。检索可支撑后续段落的原始材料，包括相关文件、人物此前行动、精确时间线、可比数据及当事各方的公开回应，不重复已有事实。严禁编造。只提供可引用的事实及链接，没有补充资料就明确说明。'+notes+' 初稿：'+d.body,true,5000);
  context.refs=[...new Set(context.refs.concat(extra.refs))];
@@ -630,6 +642,18 @@ async function* prepareDesk(lane,mode,serialize){
    }catch(e){err(e)}
  }
  if(mode==='collect')return;
+ // The prior quality gate is retained. Reopen only mechanical holds with
+ // independently traceable evidence, never manual or facts-based rejections.
+ if(shortForm&&!full()){
+  const rows=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',decision_reason:'like.正文*字，要求*',collected_at:since(day),order:'collected_at.desc',limit:100});
+  const candidates=rows.filter(r=>recoverableLength(r)&&readyLead(r.raw_payload)).slice(0,hot?4:2);
+  for(const row of candidates){
+   try{
+    await update(row,'pending','字数退稿自动返工一次，重新执行完整事实审核',{ai_payload:{...row.ai_payload,rework_length:true,length_rework_used:true,tries:Math.max(1,Number(row.ai_payload?.tries)||0)}});
+    log.details.lengthRework=(log.details.lengthRework||0)+1;
+   }catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+ }
  let pool=eligibleQueue(await queue(),readyLead,retryReady);
  if(full())return;
  if(!shortForm&&pool.length){

@@ -1,29 +1,98 @@
 import admin from './_shared/supabase-admin.js';
 
-export const config = { schedule: '8,38 * * * *' };
+export const config = { schedule: '8,18,28,38,48,58 * * * *' };
 const env=key=>globalThis.Netlify?.env?.get(key)||process.env[key]||'';
+const endpoint='https://api.github.com/repos/huarenusvisa/trrb/actions/workflows/rolling-news.yml';
+const active=new Set(['queued','in_progress','waiting','requested','pending']);
+const hour=3600000;
+const redact=e=>String(e?.message||e).replace(/Bearer\s+\S+|gh[pousr]_\S+|github_pat_\S+/gi,'[redacted]').slice(0,240);
 
-export function createWatchdog({rest=admin.rest,getEnv=env,now=Date.now,log=console.info}={}){
+// Only completed editorial heartbeats count; a collector alone cannot hide an idle editor.
+export function newsroomHealth(rows,lanes,now){
+ const cutoff=now-45*60000;
+ const missing=lanes.filter(l=>!rows.some(r=>r.pipeline==='rolling-'+l&&Number(r.failed||0)===0&&Date.parse(r.run_at)>=cutoff));
+ const groups=new Map();
+ for(const r of rows){
+  if(!r.details?.run||!lanes.some(l=>r.pipeline==='rolling-'+l))continue;
+  const list=groups.get(r.details.run)||[];if(!list.some(x=>x.pipeline===r.pipeline))list.push(r);groups.set(r.details.run,list);
+ }
+ const complete=[...groups.entries()].find(([,list])=>lanes.every(l=>list.some(r=>r.pipeline==='rolling-'+l)));
+ let cycle=null;
+ if(complete){
+  const [run,list]=complete, newest=list[0];
+  // Format ISO date independently of locale output punctuation.
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(p=>[p.type,p.value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  if(newest.details.date===today){
+   const total=Number(newest.details.combined||0);
+   const shortfall=lanes.length===3?Number(newest.details.dueShortfall||0):list.reduce((n,r)=>n+Math.max(0,Number(r.details.due||0)-Number(r.details[r.pipeline.slice(8)]||0)),0);
+   cycle={run,total,shortfall,processed:list.reduce((n,r)=>n+Number(r.processed||0),0),published:list.reduce((n,r)=>n+Number(r.published||0),0),failed:list.reduce((n,r)=>n+Number(r.failed||0),0),budgetDeferred:list.some(r=>r.details.budgetDeferred===true)};
+  }
+ }
+ return {missing,cycle};
+}
+
+export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info}={}){
  return async function wake(_request,context={}){
-  // CONTEXT is a build variable. Scheduled invocations provide deploy.context.
   if((context.deploy?.context||getEnv('CONTEXT'))!=='production')return new Response(null,{status:204});
   const record=async(failed,details)=>rest('automation_logs',{method:'POST',body:{pipeline:'rolling-watchdog',run_at:new Date(now()).toISOString(),fetched:0,processed:0,published:0,failed,details},prefer:'return=minimal',timeoutMs:2500});
+  const alert=async(title,severity,message,details)=>{
+   const recent=await rest('automation_notifications',{query:{select:'id',control_key:'eq.global',title:'eq.'+title,created_at:'gte.'+new Date(now()-hour).toISOString(),limit:1},timeoutMs:2500});
+   if(recent.length)return false;
+   await rest('automation_notifications',{method:'POST',body:{control_key:'global',severity,title,message,details},prefer:'return=minimal',timeoutMs:2500});
+   return true;
+  };
   try{
    const flags=await rest('automation_controls',{query:{select:'control_key,enabled',control_key:'in.(global,china_hot,us_news)'},timeoutMs:2500});
    const enabled=Object.fromEntries(flags.map(x=>[x.control_key,x.enabled]));
    if(!enabled.global)return new Response(null,{status:204});
    const lanes=[...(enabled.china_hot?['hot','regular']:[]),...(enabled.us_news?['us']:[])];
    if(!lanes.length)return new Response(null,{status:204});
-   const pipelines=lanes.flatMap(lane=>['rolling-'+lane+'-collect','rolling-'+lane]);
-   const recent=await rest('automation_logs',{query:{select:'pipeline',pipeline:'in.('+pipelines.join(',')+')',failed:'eq.0',run_at:'gte.'+new Date(now()-55*60000).toISOString()},timeoutMs:2500});
-   if(lanes.every(lane=>recent.some(x=>x.pipeline==='rolling-'+lane+'-collect'||x.pipeline==='rolling-'+lane))){log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes}));return new Response(null,{status:204});}
-   const recentIncident=await rest('automation_logs',{query:{select:'run_at',pipeline:'eq.rolling-watchdog',failed:'eq.1',run_at:'gte.'+new Date(now()-3600000).toISOString(),limit:1},timeoutMs:2500});
-   if(!recentIncident.length)await record(1,{outcome:'stale',lanes,source:'netlify-health-monitor'});
-   log(JSON.stringify({event:'rolling-watchdog',outcome:'stale',lanes}));
+   const pipelines=lanes.map(l=>'rolling-'+l);
+   const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,processed,published,failed,details',pipeline:'in.('+pipelines.join(',')+')',run_at:'gte.'+new Date(now()-3*hour).toISOString(),order:'run_at.desc',limit:60},timeoutMs:2500});
+   const health=newsroomHealth(rows,lanes,now()),cycle=health.cycle;
+   if(health.missing.length){
+    const details={outcome:'stale',lanes,missing:health.missing,cycle,source:'netlify-health-monitor'};
+    const sent=await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
+    if(sent)await record(1,details);
+    // No new secret or permissions are provisioned here. Only an existing
+    // dedicated dispatch credential may recover the same single workflow.
+    const cooldown=await rest('automation_logs',{query:{select:'run_at,details',pipeline:'eq.rolling-watchdog',run_at:'gte.'+new Date(now()-hour).toISOString(),order:'run_at.desc',limit:30},timeoutMs:2500});
+    if(cooldown.some(r=>['recovery_attempt','dispatched','recovery_blocked'].includes(r.details?.outcome)))return new Response(null,{status:204});
+    const token=getEnv('GITHUB_AUTOMATION_TOKEN')||getEnv('GH_AUTOMATION_TOKEN');
+    try{
+     if(!token)throw Error('缺少已授权的 GitHub 工作流恢复凭据');
+     const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};
+     const response=await fetcher(endpoint+'/runs?per_page=10',{headers,redirect:'error',signal:AbortSignal.timeout(4000)});
+     if(!response.ok)throw Error('GitHub 工作流状态查询 HTTP '+response.status);
+     const payload=await response.json();
+     if(!Array.isArray(payload.workflow_runs))throw Error('工作流状态响应无效');
+     if(payload.workflow_runs.some(r=>active.has(r.status)))return new Response(null,{status:204});
+     await record(0,{outcome:'recovery_attempt',lanes,source:'netlify-health-monitor'});
+     const dispatched=await fetcher(endpoint+'/dispatches',{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(4000),body:JSON.stringify({ref:'main'})});
+     if(dispatched.status!==204)throw Error('GitHub 工作流恢复 HTTP '+dispatched.status);
+     await record(0,{outcome:'dispatched',lanes,source:'netlify-health-monitor'});
+     log(JSON.stringify({event:'rolling-watchdog',outcome:'dispatched',lanes}));
+    }catch(error){
+     const message=redact(error);
+     await record(1,{outcome:'recovery_blocked',error:message,lanes});
+     await alert('新闻采编自动恢复受阻','error','自动恢复失败：'+message+'。未启动重复任务；请恢复 GitHub 专用工作流凭据或手动启动。',{outcome:'recovery_blocked',error:message,lanes});
+    }
+    return new Response(null,{status:204});
+   }
+   // Successful Actions status is not a publication success. Warn on zero
+   // output while behind target, including an empty eligible queue or budget hold.
+   if(cycle&&cycle.shortfall>0&&(cycle.published===0||cycle.failed||cycle.budgetDeferred)){
+    const title=cycle.budgetDeferred?'新闻采编预算暂停':cycle.failed?'新闻采编异常':'新闻采编零发布';
+    const message='最近一轮实际审核'+cycle.processed+'篇，发布'+cycle.published+'篇，今日累计'+cycle.total+'篇，距当前累计目标缺'+cycle.shortfall+'篇。'+(cycle.budgetDeferred?'预算保护已暂停请求，不自动提高预算。':'请检查候选队列和退稿原因。');
+    if(await alert(title,cycle.failed?'error':'warning',message,{...cycle,lanes,source:'netlify-health-monitor'}))await record(cycle.failed?1:0,{outcome:'publication_warning',...cycle,lanes});
+   }
+   log(JSON.stringify({event:'rolling-watchdog',outcome:'healthy',lanes,cycle}));
    return new Response(null,{status:204});
   }catch(error){
-   const message=String(error.message).replace(/Bearer\s+\S+|gh[pousr]_\S+|github_pat_\S+/gi,'[redacted]').slice(0,300);
+   const message=redact(error);
    await record(1,{outcome:'failed',error:message}).catch(()=>{});
+   await alert('新闻采编监控异常','error','监控执行失败：'+message,{outcome:'failed',error:message}).catch(()=>{});
    log(JSON.stringify({event:'rolling-watchdog',outcome:'failed',error:message}));
    throw new Error(message);
   }

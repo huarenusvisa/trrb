@@ -1,37 +1,65 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWatchdog} from '../netlify/functions/rolling-news-watchdog.mjs';
-import {needsExpansion,requireCompleted,optionalSection,checkedJson,visionImage,imageInputFailure} from './rolling-news.mjs';
+import {createWatchdog,newsroomHealth} from '../netlify/functions/rolling-news-watchdog.mjs';
+import {needsExpansion,requireCompleted,optionalSection,checkedJson,visionImage,imageInputFailure,recoverableLength} from './rolling-news.mjs';
 import budget from '../netlify/functions/_shared/paid-api-budget.cjs';
 
 const flagRows=[{control_key:'global',enabled:true},{control_key:'china_hot',enabled:true},{control_key:'us_news',enabled:true}];
-function fixture({flags=flagRows,heartbeats=[],cycle=[],incidents=[]}={}){
- const calls=[],records=[];
- const wake=createWatchdog({now:()=>Date.parse('2026-12-18T17:00:00Z'),log:()=>{},getEnv:()=>'',rest:async(table,options)=>{
+const clock=Date.parse('2026-12-18T17:00:00Z');
+const hb=lane=>({pipeline:'rolling-'+lane,run_at:new Date(clock-15*60000).toISOString(),failed:0,published:1,processed:1,details:{date:'2026-12-18',run:'42',combined:5,dueShortfall:8}});
+function fixture({flags=flagRows,heartbeats=[],cooldown=[],notifications=[],token='',runs=[],status=200}={}){
+ const calls=[],records=[],alerts=[],requests=[];
+ const wake=createWatchdog({now:()=>clock,log:()=>{},getEnv:key=>key==='GITHUB_AUTOMATION_TOKEN'?token:'',fetcher:async(url,options)=>{
+  requests.push({url,method:options.method||'GET'});
+  return options.method==='POST'?{status:204}:{ok:status===200,status,json:async()=>({workflow_runs:runs})};
+ },rest:async(table,options)=>{
   calls.push({table,options});
   if(table==='automation_controls')return flags;
-  if(options.method==='POST'){records.push(options.body);return;}
-  if(options.query.pipeline==='eq.rolling-cycle')return cycle;
-  if(options.query.pipeline==='eq.rolling-watchdog')return incidents;
+  if(options.method==='POST'){(table==='automation_notifications'?alerts:records).push(options.body);return;}
+  if(table==='automation_notifications')return notifications;
+  if(options.query.pipeline==='eq.rolling-watchdog')return cooldown;
   return heartbeats;
  }});
- return {wake,calls,records};
+ return {wake,calls,records,alerts,requests};
 }
-test('production monitor works with deploy context and no external credential',async()=>{
- const f=fixture({heartbeats:['hot','regular','us'].map(x=>({pipeline:'rolling-'+x}))});assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);assert.equal(f.records.length,0);
+test('production monitor works with fresh editing heartbeats and no external credential',async()=>{
+ const f=fixture({heartbeats:['hot','regular','us'].map(hb)});
+ assert.equal((await f.wake(null,{deploy:{context:'production'}})).status,204);assert.equal(f.records.length,0);assert.equal(f.alerts.length,0);assert.equal(f.requests.length,0);
 });
-test('healthy China lanes do not hide a stale US lane; one incident covers all lanes',async()=>{
- const f=fixture({heartbeats:[{pipeline:'rolling-hot-collect'},{pipeline:'rolling-regular-collect'}]});
- await f.wake(null,{deploy:{context:'production'}});assert.equal(f.records.length,1);assert.equal(f.records[0].failed,1);
- assert.deepEqual(f.records[0].details.lanes,['hot','regular','us']);
- const healthy=fixture({heartbeats:['hot','regular','us'].map(x=>({pipeline:'rolling-'+x+'-collect'}))});
- await healthy.wake(null,{deploy:{context:'production'}});assert.equal(healthy.records.length,0);
+test('collector heartbeat cannot disguise stopped editing; missing credentials are explicitly alerted',async()=>{
+ const f=fixture({heartbeats:[hb('hot'),hb('regular'),{...hb('us'),pipeline:'rolling-us-collect'}]});
+ await f.wake(null,{deploy:{context:'production'}});
+ assert.deepEqual(f.records[0].details.missing,['us']);
+ assert.equal(f.alerts[0].title,'新闻采编停摆');
+ assert.equal(f.alerts[1].title,'新闻采编自动恢复受阻');assert.equal(f.requests.length,0);
 });
-test('monitor deduplicates incidents and respects paused switches and previews',async()=>{
- for(const options of [{incidents:[{run_at:'now'}]},{flags:flagRows.map(x=>({...x,enabled:false}))}]){
-  const f=fixture(options);await f.wake(null,{deploy:{context:'production'}});assert.equal(f.records.length,0);
+test('monitor deduplicates notifications and resumes only the same idle workflow',async()=>{
+ const f=fixture({token:'fixture-token'});
+ await f.wake(null,{deploy:{context:'production'}});
+ assert.equal(f.requests.filter(r=>r.method==='POST').length,1);
+ assert.match(f.requests.at(-1).url,/rolling-news.yml\/dispatches$/);
+ assert.equal(f.records.at(-1).details.outcome,'dispatched');
+ const busy=fixture({token:'fixture-token',runs:[{status:'in_progress'}]});
+ await busy.wake(null,{deploy:{context:'production'}});
+ assert.equal(busy.requests.filter(r=>r.method==='POST').length,0);
+ const invalid=fixture({token:'fixture-token',status:401});
+ await invalid.wake(null,{deploy:{context:'production'}});
+ assert.equal(invalid.requests.filter(r=>r.method==='POST').length,0);
+ assert.match(invalid.alerts.at(-1).message,/401/);
+ const repeated=fixture({cooldown:[{details:{outcome:'recovery_blocked'}}],notifications:[{id:1}]});
+ await repeated.wake(null,{deploy:{context:'production'}});
+ assert.equal(repeated.records.length,0);assert.equal(repeated.alerts.length,0);
+ for(const options of [{flags:flagRows.map(x=>({...x,enabled:false}))}]){
+  const paused=fixture(options);await paused.wake(null,{deploy:{context:'production'}});assert.equal(paused.records.length,0);assert.equal(paused.alerts.length,0);
  }
- const f=fixture();await f.wake(null,{deploy:{context:'deploy-preview'}});assert.equal(f.calls.length,0);
+ const preview=fixture();await preview.wake(null,{deploy:{context:'deploy-preview'}});assert.equal(preview.calls.length,0);
+});
+test('zero published with quota deficit is a warning despite a successful runner',async()=>{
+ const heartbeats=['hot','regular','us'].map(l=>({...hb(l),processed:2,published:0}));
+ const health=newsroomHealth(heartbeats,['hot','regular','us'],clock);
+ assert.equal(health.cycle.processed,6);assert.equal(health.cycle.published,0);assert.deepEqual(health.missing,[]);
+ const f=fixture({heartbeats});await f.wake(null,{deploy:{context:'production'}});
+ assert.equal(f.alerts[0].title,'新闻采编零发布');assert.equal(f.requests.length,0);
 });
 test('nested OpenAI 400 errors preserve diagnostic code and parameter without leaking URLs or keys',async()=>{
  await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.openai.com/v1/responses',json:async()=>({error:{message:'Cannot download https://cdn.example/a?secret=x Bearer token-value sk-test-value',code:'invalid_image_url',param:'input[0].content[1].image_url'}})}),e=>e.providerCode==='invalid_image_url'&&imageInputFailure(e)&&!e.message.includes('token-value')&&!e.message.includes('cdn.example')&&!e.message.includes('sk-test-value'));
@@ -175,4 +203,16 @@ test('X post expanded URLs can only serve as bounded evidence pointers',async()=
  const {xPostEvidenceLinks}=await import('./rolling-intake.mjs');
  const post={entities:{urls:[{expanded_url:'https://www.reuters.com/world/story/#section'},{expanded_url:'https://x.com/a/status/5'},{expanded_url:'http://example.com'},{expanded_url:'https://t.co/token'},{expanded_url:'https://www.reuters.com/world/story/'}]},note_tweet:{entities:{urls:[{unwound_url:'https://www.zaobao.com.sg/news/story'}]}}};
  assert.deepEqual(xPostEvidenceLinks(post),['https://www.zaobao.com.sg/news/story','https://www.reuters.com/world/story/']);
+});
+
+
+test('only a fresh X length hold with traceable evidence and an almost complete draft may be reopened once',()=>{
+ const now=Date.parse('2026-12-19T15:00:00Z');
+ const post={user:'Reuters',id:'1234567890123456789',url:'https://x.com/Reuters/status/1234567890123456789',text:'12月19日，具体新进展',created_at:'2026-12-19T12:00:00Z'};
+ const row={decision:'review_required',decision_reason:'正文700字，要求800至1500字',raw_payload:post,ai_payload:{draft:{level:0,body:'中'.repeat(700)},evidence:{id:post.id,url:post.url,source:post.text,refs:['https://www.reuters.com/news/story'],pages:[{url:'https://www.reuters.com/news/story',text:'12月19日具体新进展。'.repeat(40)}]}}};
+ assert.equal(recoverableLength(row,now),true);
+ for(const patch of [{manual_editor_lock:true},{editor_rejected:true},{backlog_review:true},{length_rework_used:true},{rework_length:true},{evidence:null},{draft:{level:0,body:'中'.repeat(300)}}])assert.equal(recoverableLength({...row,ai_payload:{...row.ai_payload,...patch}},now),false);
+ assert.equal(recoverableLength({...row,decision_reason:'缺少可追溯的24小时新事实及原文日期'},now),false);
+ assert.equal(recoverableLength({...row,raw_payload:{...post,web:true}},now),false);
+ assert.equal(recoverableLength(row,now+86400000),false);
 });

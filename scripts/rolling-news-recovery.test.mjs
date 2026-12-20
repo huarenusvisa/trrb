@@ -163,7 +163,8 @@ test('empty queue refills after 15 minutes and diverse supplements stop at targe
  assert.equal(supplementNeeded(0,0,15),true);
  assert.equal(supplementNeeded(1,4,30),true);
  assert.equal(collectionDue(0,15),true);
- assert.equal(collectionDue(3,15),false);
+ assert.equal(collectionDue(3,15),true);
+ assert.equal(collectionDue(6,15),false);
  assert.deepEqual(leastRecentQueries(['a','b','c'],{a:50}),['b','c']);
 });
 

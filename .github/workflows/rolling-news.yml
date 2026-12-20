@@ -70,14 +70,12 @@ jobs:
           if [ "${{ needs.gate.outputs.hot }}" = 'true' ]; then lanes+=(hot); fi
           if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi
           if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
-          # Keep already collected stories eligible even if a collector failed.
-          collection_status=0
+          # Two bounded waves at most inside one scheduled production cycle.
+          # If the paid collection budget is closed, edit queued material only.
           if [ "${{ steps.budget.outputs.collect }}" = 'true' ]; then
-            node --experimental-strip-types scripts/rolling-news.mjs shared collect "${lanes[@]}" || collection_status=$?
+            node --experimental-strip-types scripts/rolling-news.mjs shared cycle "${lanes[@]}"
           else
             echo 'Paid collection paused by budget preflight; existing drafts remain available.'
             export NEWS_COLLECTION_DEFERRED=1
+            node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}"
           fi
-          editing_status=0
-          node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}" || editing_status=$?
-          test "$collection_status" = 0 && test "$editing_status" = 0

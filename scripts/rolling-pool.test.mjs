@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runPool,runDesks} from './rolling-pool.mjs';
-import {publicationQueue,runNewsroom} from './rolling-news.mjs';
+import {publicationQueue,runNewsroom,collectionWindow,collectionProgress,refillRequired} from './rolling-news.mjs';
 import {readFileSync} from 'node:fs';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const quiet=()=>{};
@@ -57,9 +57,30 @@ test('an empty, disabled or failed desk does not strand others or suppress repor
 });
 test('workflow has one shared editor that keeps the budget and freshness gates',()=>{
  const y=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
+ assert.equal(y.match(/rolling-news\.mjs shared cycle/g)?.length,1);
  assert.equal(y.match(/rolling-news\.mjs shared edit/g)?.length,1);
  assert.doesNotMatch(y,/matrix\.lane/);
  assert.match(y,/NEWS_BUDGET_ENFORCE: '1'/);
  assert.match(y,/NEWS_REQUIRE_FRESHNESS_EVIDENCE: '1'/);
  assert.match(y,/steps.budget.outputs.collect/);
+});
+
+test('truncated X results advance, then resume new posts without resetting the window',()=>{
+ const now=Date.parse('2026-12-19T22:00:00Z'),key='test';
+ const first=collectionWindow([],key,now);
+ const older=now-3600000;
+ const partial=collectionProgress(first,older,true,key);
+ const next=collectionWindow([{details:{feeds:{[key]:partial}}}],key,now+1800000);
+ assert.equal(next.end,older);assert.equal(next.feedAt,now);
+ const done=collectionProgress(next,Infinity,false,key);
+ const after=collectionWindow([{details:{feeds:{[key]:done}}}],key,now+3600000);
+ assert.equal(after.start,now-600000);assert.equal(after.end,now+3600000);
+});
+test('refill shortages in same cycle, but never bypass budget or deadline',()=>{
+ const now=Date.now(),deadline=now+15*60000;
+ const first=[{pipeline:'rolling-hot',details:{available:3,assigned:3,dueShortfall:45}}];
+ assert(refillRequired(first,[],now,deadline));
+ assert(!refillRequired(first,[],now,now+1000));
+ assert(!refillRequired(first,[{details:{budgetDeferred:true}}],now,deadline));
+ assert(!refillRequired([{pipeline:'rolling-hot',details:{available:12,assigned:4,dueShortfall:45}}],[],now,deadline));
 });

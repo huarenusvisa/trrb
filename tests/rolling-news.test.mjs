@@ -157,7 +157,7 @@ const evidence='李强监誓。'.repeat(45);
 assert.equal(articleText('<script><p>'+evidence+'</p></script><article><p>'+evidence+'</p></article>'),evidence);
 let gets=0;
 const pages=await evidencePages(['http://127.0.0.1','https://www.gov.cn.attacker.test','https://user@www.gov.cn/',lead.url,lead.url+'?utm_medium=news'],async(url,opts)=>{
- gets++;assert.equal(url,lead.url);assert.equal(opts.redirect,'error');
+ gets++;assert.equal(url,lead.url);assert.equal(opts.redirect,'manual');
  return new Response('<article><p>'+evidence+'</p></article>',{headers:{'Content-type':'text/html'}})
 });
 assert.equal(gets,1);assert.equal(pages[0].text,evidence);
@@ -225,4 +225,25 @@ assert(!datedAction(verified,timed,[],instant+86400000));
   assert.deepEqual(selectReviewed(parts,{...review,...invalid}),[]);
  }
  console.log('Paragraph selection preserves approved facts and fails closed on incomplete reviews');
+}
+
+{
+ const {publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
+ const t={topic:1,user:'ProjectHekaton',text:'我已通过两个渠道正式举报：募捐平台、纽约州总检察长慈善局。在此也呼吁大家要求公开账目。不是指控谁犯罪，而是要求查证善款用途。'};
+ assert(publicAccountabilityLead(t));assert.equal(intakeReason('us',t),'');
+ assert(!publicAccountabilityLead({...t,text:'大家以后应该去举报慈善机构，要求公开账目。'}));
+ assert(hotSupplementGroups.length>=8);assert(xDeskQueries.usChinesePublic.includes('ProjectHekaton'));
+ const now=Date.now();assert.deepEqual(freshQueryRotation(['a','b','c'],{a:now-1000,b:now-31*60000},now,3,true),['c','b']);
+ const {xLinkedEvidence,articleText,evidencePages}=await import('../scripts/rolling-evidence.mjs');
+ const json=JSON.stringify({'@type':'NewsArticle',datePublished:'2026-12-19T15:00:00-05:00',dateModified:'2026-12-20T15:00:00-05:00'});
+ const html='<script type="application/ld+json">'+json+'</script><article><p>'+evidence+'</p></article>';
+ assert(articleText(html).startsWith('Published: 2026-12-19T15:00:00-05:00'));
+ assert(!articleText(html).includes('2026-12-20T15:00:00-05:00'));
+ const fake={text:'Read https://t.co/abcd1234'};
+ const redirect=location=>new Response(null,{status:302,headers:{location}});
+ assert.deepEqual(await xLinkedEvidence(fake,async()=>redirect('https://thehill.com/story/')),['https://thehill.com/story/']);
+ assert.deepEqual(await xLinkedEvidence(fake,async()=>redirect('http://127.0.0.1/')),[]);
+ assert.deepEqual(await evidencePages(['https://thehill.com/a'],async()=>redirect('https://untrusted.example/a')),[]);
+ const actual=await evidencePages(['https://thehill.com/a'],async(url)=>url.endsWith('/a')?redirect('https://thehill.com/b'):new Response(html,{headers:{'content-type':'text/html'}}));
+ assert.equal(actual[0].url,'https://thehill.com/b');
 }

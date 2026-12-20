@@ -1,4 +1,5 @@
 import freshness from '../netlify/functions/_shared/news-freshness.js';
+import {publicAccountabilityLead} from './rolling-intake.mjs';
 import {allowedMediaPage} from './news-editorial-support.mjs';
 import {qualifiedLead,caseCopy} from './official-case.mjs';
 
@@ -28,7 +29,7 @@ export function readCache(row,now=Date.now()){
  const age=now-Date.parse(c.at);
  return age>=0&&age<90*60000?{text:c.text,refs:c.refs.slice(),at:c.at,pages:c.pages||[]}:null;
 }
-const editorialHosts=/^(?:www[0-3]?\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|xinhuanet\.com\.cn|samr\.gov\.cn|ccdi\.gov\.cn|spp\.gov\.cn|mps\.gov\.cn|people\.com\.cn|npc\.gov\.cn|csrc\.gov\.cn|ice\.gov|dhs\.gov|justice\.gov|whitehouse\.gov|senate\.gov)$/i;
+const editorialHosts=/^(?:www[0-3]?\.|english\.)?(?:mfa\.gov\.cn|fmprc\.gov\.cn|gov\.cn|news\.cn|xinhuanet\.com|xinhuanet\.com\.cn|samr\.gov\.cn|ccdi\.gov\.cn|nhc\.gov\.cn|mohrss\.gov\.cn|mem\.gov\.cn|mot\.gov\.cn|mohurd\.gov\.cn|spp\.gov\.cn|mps\.gov\.cn|people\.com\.cn|npc\.gov\.cn|csrc\.gov\.cn|ice\.gov|dhs\.gov|justice\.gov|whitehouse\.gov|senate\.gov)$/i;
 function readable(link){
  try{
   const u=new URL(link);
@@ -51,6 +52,19 @@ export function articleText(html,profile=false){
    result.push('Published: '+value);break;
   }
  }
+ // Article JSON-LD often carries the exact original publication time even
+ // when the visible byline omits a year. Only an Article object's datePublished
+ // is accepted; dateModified and unrelated structured data are not evidence.
+ if(!result.length){
+  const visit=x=>{
+   if(!x||typeof x!=='object'||result.length)return;
+   if(Array.isArray(x)){x.forEach(visit);return;}
+   if([].concat(x['@type']||[]).some(v=>/^(?:NewsArticle|Article|ReportageNewsArticle)$/i.test(v))&&
+      /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(x.datePublished||'')&&Number.isFinite(Date.parse(x.datePublished)))result.push('Published: '+x.datePublished);
+   if(x['@graph'])visit(x['@graph']);
+  };
+  for(const [,json] of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi))try{visit(JSON.parse(json));}catch{}
+ }
  const visible=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/\s+/g,' ');
  const published=visible.match(/(?:发布时间|发布日期|Published\s*(?:on|at)?)\s*[:：]?\s*(?:20\d{2}[-/]\d{1,2}[-/]\d{1,2}|20\d{2}年\d{1,2}月\d{1,2}日)\s+\d{1,2}:\d{2}(?::\d{2})?/i);
  if(published)result.push(published[0]);
@@ -60,14 +74,38 @@ export function articleText(html,profile=false){
   const value=p.replace(/<[^>]*>/g,'').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
   if((value.length>=26||(profile&&/(?:19|20)\d\d年.{3,}(长|主任|书记|委员|主席)/.test(value)))&&!/免责声明|点击下载|版权所有|广告服务|cookie policy|subscribe now|Copyright ©/i.test(value))result.push(value);
  }
- return [...new Set(result)].join('\n').slice(0,3600);
+ return [...new Set(result)].join('\n').slice(0,9000);
 }
 // Bounded public GETs. Never send credentials or follow an unknown redirect.
+// Recover missing expanded URL entities from the X post itself. Never use
+// other sites to discover a new lead; only a validated X t.co redirect is read.
+export async function xLinkedEvidence(t,fetcher=fetch){
+ const direct=(t?.linked_urls||[]).filter(readable);
+ if(direct.length)return [...new Set(direct)].slice(0,3);
+ const shorts=[...new Set(String(t?.text||'').match(/https:\/\/t\.co\/[A-Za-z0-9]{4,30}/g)||[])].slice(0,3);
+ const resolved=await Promise.all(shorts.map(async url=>{
+  try{
+   const r=await fetcher(url,{redirect:'manual',signal:AbortSignal.timeout(6000),headers:{'User-Agent':'TangrenDaily/1.0 (https://trrb.net)'}});
+   const location=r.headers.get('location');await r.body?.cancel();
+   if(r.status<300||r.status>=400||!location)return null;
+   const dest=new URL(location,url).href;return readable(dest)?dest:null;
+  }catch{return null;}
+ }));
+ return [...new Set(resolved.filter(Boolean))];
+}
 export async function evidencePages(links,fetcher=fetch,profile=false){
  const urls=[...new Set(links.map(referenceKey).filter(readable))].slice(0,profile?5:3);
  const pages=await Promise.all(urls.map(async url=>{
   try{
-   const r=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html'}});
+   let target=url,r;
+   // Follow only redirects to another allowlisted public publisher; no credentials.
+   for(let hop=0;hop<4;hop++){
+    r=await fetcher(target,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html','User-Agent':'Mozilla/5.0 (compatible; TangrenDaily/1.0; https://trrb.net)'}});
+    if(r.status<300||r.status>=400)break;
+    const location=r.headers.get('location');await r.body?.cancel();
+    if(!location)return null;
+    target=new URL(location,target).href;if(!readable(target))return null;
+   }
    if(!r.ok||!/^text\/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();return null;}
    const reader=r.body.getReader(),decoder=new TextDecoder();
    let size=0,html='';
@@ -77,7 +115,7 @@ export async function evidencePages(links,fetcher=fetch,profile=false){
     html+=decoder.decode(value,{stream:true});
    }
    const text=articleText(html,profile);
-   return text.length>(profile?60:160)&&!text.includes('\uFFFD')?{url,text}:null;
+   return text.length>(profile?60:160)&&!text.includes('\uFFFD')?{url:target,text}:null;
   }catch{return null;}
  }));
  return pages.filter(Boolean);
@@ -116,6 +154,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
    .map(text=>({url:key,text,source_created_at:time}));
  const date=audit.freshness_event_date;
+ if(original&&audit.statement_reporting===true&&t.topic===1&&publicAccountabilityLead(t)&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
  if(typeof date!=='string'||!date||!quote.trim())return false;
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
@@ -155,7 +194,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // Directly linked reporting from its own established account is usable
  // evidence, not another discovery feed. External searches are a fallback.
 export function originalMediaEvidence(t,pages){
- const hosts={reuters:['reuters.com'],ap:['apnews.com'],ap_politics:['apnews.com'],nbcpolitics:['nbcnews.com'],thehill:['thehill.com'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],caixin:['caixin.com'],pdchinese:['people.com.cn'],hkfp:['hongkongfp.com'],focus_taiwan:['focustaiwan.tw','cna.com.tw'],icegov:['ice.gov'],icegovero:['ice.gov'],dhsgov:['dhs.gov'],cbp:['cbp.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov'],ustreasury:['treasury.gov']};
+ const hosts={reuters:['reuters.com'],ap:['apnews.com'],ap_politics:['apnews.com'],nbcpolitics:['nbcnews.com'],thehill:['thehill.com'],politico:['politico.com'],axios:['axios.com'],rollcall:['rollcall.com'],abcpolitics:['abcnews.go.com'],cnnpolitics:['cnn.com'],foxnews:['foxnews.com'],scmpnews:['scmp.com'],chinadaily:['chinadaily.com.cn','chinadaily.com'],xhnews:['news.cn','xinhuanet.com'],pdchina:['people.com.cn'],cgtnofficial:['cgtn.com'],shanghaidaily:['shine.cn','shanghaidaily.com'],dw_chinese:['dw.com'],nytchinese:['cn.nytimes.com','nytimes.com'],ftchinese:['ftchinese.com'],rfi_cn:['rfi.fr'],theinitium:['theinitium.com'],chinanews:['chinanews.com','chinanews.com.cn'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],caixin:['caixin.com'],pdchinese:['people.com.cn'],hkfp:['hongkongfp.com'],focus_taiwan:['focustaiwan.tw','cna.com.tw'],icegov:['ice.gov'],icegovero:['ice.gov'],dhsgov:['dhs.gov'],cbp:['cbp.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov'],ustreasury:['treasury.gov']};
  const allowed=hosts[String(t?.user||'').toLowerCase()]||[];
  const own=(pages||[]).filter(p=>{try{const h=new URL(p.url).hostname;return allowed.some(d=>h===d||h.endsWith('.'+d));}catch{return false;}});
  // A substantial directly linked report is enough to commission an ordinary

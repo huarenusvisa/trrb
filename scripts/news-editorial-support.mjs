@@ -46,7 +46,7 @@ export async function verifyFreshDevelopment({source, sourceDate, research, prev
   return { ...result, fresh:result?.fresh===true && Boolean(result.evidence?.trim()) && Number.isFinite(day) && day <= now.getTime() && now.getTime()-day <= 24*3600000 };
 }
 
-const PUBLISHERS = /(^|\.)(?:justice\.gov|ice\.gov|dhs\.gov|cbp\.gov|uscis\.gov|whitehouse\.gov|uscourts\.gov|reuters\.com|apnews\.com|cna\.com\.tw|zaobao\.com\.sg|rfa\.org|voachinese\.com|bbc\.com|bbc\.co\.uk|npr\.org|cnn\.com|cnbc\.com|caixin\.com|sixthtone\.com|people\.com\.cn|hongkongfp\.com|focustaiwan\.tw|nbcnews\.com|thehill\.com|treasury\.gov|zaobao\.com|chinanews\.com(?:\.cn)?)$/i;
+const PUBLISHERS = /(^|\.)(?:justice\.gov|ice\.gov|dhs\.gov|cbp\.gov|uscis\.gov|whitehouse\.gov|uscourts\.gov|reuters\.com|apnews\.com|cna\.com\.tw|zaobao\.com\.sg|rfa\.org|voachinese\.com|bbc\.com|bbc\.co\.uk|npr\.org|cnn\.com|cnbc\.com|caixin\.com|sixthtone\.com|people\.com\.cn|hongkongfp\.com|focustaiwan\.tw|nbcnews\.com|thehill\.com|politico\.com|axios\.com|rollcall\.com|abcnews\.go\.com|foxnews\.com|scmp\.com|chinadaily\.com\.cn|chinadaily\.com|cgtn\.com|shanghaidaily\.com|shine\.cn|dw\.com|cn\.nytimes\.com|nytimes\.com|ftchinese\.com|rfi\.fr|theinitium\.com|treasury\.gov|zaobao\.com|chinanews\.com(?:\.cn)?)$/i;
 export function allowedMediaPage(value) {
   try {const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&PUBLISHERS.test(u.hostname);}catch{return false;}
 }

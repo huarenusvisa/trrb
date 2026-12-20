@@ -138,3 +138,19 @@ test('prevents invented authorities and future reports without blocking a planne
  assert(lapse('相关负责人当日表示将加强监管。'));
  assert(!lapse('2026年12月27日将发布公告。'));
 });
+test('ICE canonical routes require live title and body, and a retry verifies without republishing',async()=>{
+ const {verifyArticlePage,retryVerification,recoveryState}=await import('./rolling-news.mjs');
+ const url='https://trrb.net/ice/rolling-us-12345',title='移民执法部门公布调查结果',lead='周五，执法部门公布了最新的调查结果。';
+ const fetcher=async()=>new Response('<title>'+title+'</title><article>'+lead+'</article>',{headers:{'content-type':'text/html'}});
+ assert(await verifyArticlePage(url,title,fetcher,lead));
+ assert(!await verifyArticlePage(url,title,fetcher,'其他文章的首段'));
+ const rows=[{published:1,details:{recheck:[{url,title,lead}],liveVerificationPending:[url]}}];
+ assert(recoveryState(rows).unverified);
+ await retryVerification(rows,(u,t,_,b)=>verifyArticlePage(u,t,fetcher,b));
+ assert.deepEqual(recoveryState(rows).verified,[url]);assert.equal(recoveryState(rows).published,1);
+});
+test('rejects impossible weekdays and internal attribution markup',async()=>{
+ const {sourceGap}=await import('./rolling-standard.mjs');
+ const reason=body=>sourceGap({body},{topic:0,text:'原帖'},[],Date.parse('2026-12-20T04:00Z'));
+ assert(reason('2026年12月19日星期五'));assert(!reason('2026年12月19日星期六'));assert(reason('（来源：报纸，第8引文）'));
+});

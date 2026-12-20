@@ -111,6 +111,11 @@ export async function addOmissions(body,t,pages,ask){
 // supported by a date after the current local reporting day.
 export function sourceGap(d,t,pages,now=Date.now()){
  const prose=[d.title,d.summary,d.body].join('\n');
+ if(/[（(](?:资料|来源|引用)[：:]|第\d+引文|第\d+条材料/.test(prose))return '正文残留内部引文标号';
+ for(const m of prose.matchAll(/(20\d\d)年(\d{1,2})月(\d{1,2})日[（(，,\s]*(?:周|星期)([一二三四五六日天])/g)){
+  const weekday=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).getUTCDay();
+  if('日一二三四五六'[weekday]!==m[4].replace('天','日'))return '日期与星期不一致';
+ }
  const material=[t,...pages].map(x=>x.text||'').join('\n');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:t.topic>=2?'Asia/Shanghai':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  for(const m of prose.matchAll(/(20\d\d)年(\d{1,2})月(\d{1,2})日([^。！？\n]{0,85})/g)){

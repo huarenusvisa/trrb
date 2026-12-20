@@ -358,16 +358,18 @@ export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findS
  }
 // HTTP 200 alone can be a generic SPA fallback. Require the new page's
 // actual headline on the public production host, never a preview URL.
-export async function verifyArticlePage(url,title,fetcher=fetch){
+export async function verifyArticlePage(url,title,fetcher=fetch,body=""){
  try{
   const u=new URL(url);
-  if(u.protocol!=='https:'||u.hostname!=='trrb.net'||u.username||u.password||u.port||!u.pathname.match(/^\/(?:hot-headlines|china-politics|iceandpolice|us-politics)\/rolling-[a-z]+-\d+$/))return false;
+  if(u.protocol!=='https:'||u.hostname!=='trrb.net'||u.username||u.password||u.port||!u.pathname.match(/^\/(?:hot-headlines|china-politics|ice|iceandpolice|us-politics)\/rolling-[a-z]+-\d+$/))return false;
   const r=await fetcher(u,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html'}});
   if(!r.ok||!/^text\/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();return false}
   const reader=r.body.getReader(),decoder=new TextDecoder();let bytes=0,html='';
   while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>600000){await reader.cancel();break}html+=decoder.decode(value,{stream:true});}
   const clean=x=>String(x).normalize('NFKC').replace(/&(?:quot|#34);/g,'"').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/\s/g,'');
-  return clean(html).includes(clean(title))&&title.length>=8;
+  const page=clean(html.replace(/<[^>]*>/g,''));
+  const lead=clean(body).slice(0,28);
+  return title.length>=8&&page.includes(clean(title))&&(!lead||page.includes(lead));
  }catch{return false}
 }
 async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadline=Date.now()+1370000}={}){
@@ -778,11 +780,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body);
  if(!saved?.id)throw Error('not persisted');
- await update(row,'published','已入库',{article_id:saved.id,...(proof?{ai_payload:{...row.ai_payload,case_review:audit.case_review}}:{})});
+ await update(row,'published','已入库',{article_id:saved.id,ai_payload:{...row.ai_payload,...(proof?{case_review:audit.case_review}:{})}});
  const [v]=await get('articles',{select:'status,visibility,canonical_url,content,seo_keywords,cover_image,category_name,primary_section',id:'eq.'+saved.id});
  if(v?.status!=='published'||v.visibility!=='public'||!v.canonical_url||!v.cover_image||v.seo_keywords?.split(',').length!==5||!shortForm&&han(v.content)<3500||v.category_name!==cat.name||v.primary_section!==section)throw Error('publication readback');
  log.published++;log.details.urls.push(v.canonical_url);
- const publiclyVerified=await verifyArticlePage(v.canonical_url,d.title);
+ const publiclyVerified=await verifyArticlePage(v.canonical_url,d.title,fetch,d.body);
+ if(!publiclyVerified)(log.details.recheck??=[]).push({url:v.canonical_url,title:d.title,lead:d.body.slice(0,60)});
  (log.details[publiclyVerified?'liveVerifiedUrls':'liveVerificationPending']??=[]).push(v.canonical_url);
  console.log('Published',lane,saved.id,count,'live_page_verified',publiclyVerified);
  });
@@ -982,6 +985,17 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(log.failed)process.exitCode=1
  }
 }
+export async function retryVerification(rows,verify=verifyArticlePage){
+ const outstanding=rows.flatMap(r=>(r.details?.recheck||[]).map(item=>({item,r})));
+ if(!outstanding.length)return;
+ for(let i=0;i<outstanding.length;i+=6){
+  await Promise.all(outstanding.slice(i,i+6).map(async({r,item})=>{
+   if(!await verify(item.url,item.title,fetch,item.lead))return;
+   (r.details.liveVerifiedUrls??=[]).push(item.url);
+   r.details.liveVerificationPending=(r.details.liveVerificationPending||[]).filter(u=>u!==item.url);
+  }));
+ }
+}
 export function recoveryState(rows){
  const count=k=>rows.reduce((v,r)=>v+(Number(r[k])||0),0);
  const published=count('published'),processed=count('processed');
@@ -1003,7 +1017,13 @@ export async function recoverPublication(first,{collect,edit,notify,canCollect,w
   if(!manual&&await canCollect())await collect();
   if(withinTime())more=await edit();
  }
- const total=recoveryState([...first,...more]);
+ const results=[...first,...more];
+ if(results.some(r=>r.details?.recheck?.length)){
+   await new Promise(resolve=>setTimeout(resolve,4000));
+   await retryVerification(results);
+   console.log(JSON.stringify({event:'public-page-recheck',...recoveryState(results)}));
+ }
+ const total=recoveryState(results);
  if(total.unverified)await alert('已入库'+total.published+'篇，公开页验证通过'+total.verified.length+'篇，待复查。',{...total,phase:'verification'});
  else if(recovery&&total.zero)await alert('补救后累计处理'+total.processed+'条，仍为零发布，保留下一轮调度。',{...total,phase:'exhausted'});
  else if(state.zero&&total.verified.length)await notify('自动恢复后已核对公开页面'+total.verified.length+'篇。',{...total,phase:'recovered'});

@@ -42,7 +42,7 @@ export async function composeStandard(t,pages,ask,instructions,prior){
   const body=paragraphs.join('\n\n');
   if(!result.title||!result.summary||!result.en||!Array.isArray(result.tags)||!body)break;
   const draft={title:result.title,en:result.en,summary:result.summary,tags:result.tags,topic:t.topic,level:0,photo:result.photo||'',body};
-  if(han(body)>=800&&han(body)<=1500)return draft;
+  if(han(body)>=800&&han(body)<=1999)return draft;
   if(!best||han(body)>han(best.body))best=draft;
  }
  return best&&han(best.body)>han(prior?.body||'')?best:null;
@@ -50,7 +50,7 @@ export async function composeStandard(t,pages,ask,instructions,prior){
 export function repairable(row,now=Date.now()){
  const p=row?.ai_payload||{},t=row?.raw_payload;
  if(!xOriginLead(t)||!sourceWithinRollingWindow(t.created_at,now)||p.manual_editor_lock||p.editor_rejected||p.backlog_review||row.article_id||p.indexed_rework||!['review_required','retry'].includes(row.decision))return false;
- if(!/^(?:正文\d+字，要求(?:800至1500|1500至3500)字|标题修订未通过|配图独立核对未通过|未取得可用相关配图|缺少可追溯的24小时新事实及原文日期)$/.test(row.decision_reason))return false;
+ if(!/^(?:正文\d+字，要求(?:800至1500|800至1999|1500至3500)字|标题修订未通过|配图独立核对未通过|未取得可用相关配图|缺少可追溯的24小时新事实及原文日期)$/.test(row.decision_reason))return false;
  const c=p.evidence;
  if(!c||c.url!==t.url||c.id!==t.id||c.source!==t.text||!Array.isArray(c.pages)||!p.draft?.body||p.draft.level===2)return false;
  return publicAccountabilityLead(t)||c.pages.some(pg=>!pg.context_only&&sourceWithinRollingWindow(originalPageTimestamp(pg)||pg.x_source_created_at,now)&&pg.text?.length>=750);

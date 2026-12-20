@@ -247,3 +247,17 @@ test('read-only X balance is private, once per day and cannot grant collection c
  await reconcileReader({...opts,day:'2026-12-20',fetcher:async()=>new Response(null,{status:403})});
  assert.deepEqual(record.payload,{day:'2026-12-20',status:403});
 });
+
+test('do not mix city personnel news with a taxi story, but preserve related quotes',async()=>{
+ const {relatedQuote}=await import('./rolling-news.mjs');
+ const t={topic:6,text:'12月20日，上海市出租车和合规网约车统一管理。'};
+ assert(!relatedQuote(t,{text:'12月7日上海市委书记任职消息'}));
+ assert(relatedQuote(t,{text:'网约车司机反映客流量出现变化'}));
+});
+test('attributed US cabinet policy briefing is eligible only with an official source and concrete development',async()=>{
+ const {officialStatementLead,intakeReason}=await import('./rolling-intake.mjs');
+ const t={topic:1,user:'StateDept',text:'SECRETARY RUBIO on SHIPPING: The United States has secured an agreement for the restoration of navigation and the President negotiated this agreement.'};
+ assert(officialStatementLead(t));assert.equal(intakeReason('us',t),'');
+ assert(!officialStatementLead({...t,user:'other'}));
+ assert(!officialStatementLead({...t,text:t.text+' Last year.'}));
+});

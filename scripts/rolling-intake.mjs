@@ -38,7 +38,16 @@ export function stateAttorneyStatement(t){
   /\b(?:federal|Department of Justice|DOJ|U\.S\. Attorney General|administration|Congress|Transparency Act|White House)\b/i.test(t.text)&&
   /\b(?:I|we|our office)\b.{0,130}\b(?:sued|filed|announced|challenged|won|bring an action|obtained|joined|secured|are suing|am suing)\b/is.test(t.text);
 }
+export function cabinetBrief(t){
+ const text=String(t?.text||'').trim();
+ return /^StateDept$/i.test(t?.user||'')&&text.length>=125&&
+  /^SECRETARY [A-Z-]+ (?:on|regarding) [^:\n]{3,75}:/i.test(text)&&
+  /\b(?:U\.S\.|United States|President|administration|American)\b/i.test(text)&&
+  /\b(?:restored|announced|negotiated|reached|signed|secured|implemented|released|completed|agreed|imposed|lifted)\b/i.test(text)&&
+  !/\b(?:last (?:month|year)|throwback|anniversary|years ago|on this day)\b/i.test(text);
+}
 export function officialStatementLead(t){
+ if(cabinetBrief(t))return true;
  if(stateAttorneyStatement(t))return String(t.text).length>=100&&!/\b(?:throwback|years? ago|yesterday|last (?:year|week|month)|months ago|on this day|looking back|retrospective)\b/i.test(t.text);
  if(!/^(?:ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|DOJgov|WhiteHouse|StateDept|USTreasury|USDOL|USDOT|EPA|HHSGov|USDA)$/i.test(t?.user||''))return false;
  const text=String(t.text||'');
@@ -55,7 +64,7 @@ export function intakeReason(lane,t){
  if(/广告合作|付费推广|赞助内容|促销链接|扫码下单|立即购买|点击购买|领券下单|#(?:ad|sponsored)\b|paid partnership|shop now/i.test(text)&&
     !/涉嫌|投诉|诈骗|被罚|查处|举报|曝光|investigation|charged with/i.test(title))return 'promotion';
  if(lane==='us'){
-  if(publicAccountabilityLead(t)||stateAttorneyStatement(t)&&officialStatementLead(t))return '';
+  if(publicAccountabilityLead(t)||cabinetBrief(t)||stateAttorneyStatement(t)&&officialStatementLead(t))return '';
   if(t?.discovery==='x-public-accountability')return 'not_public_accountability';
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);

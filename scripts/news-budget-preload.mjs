@@ -34,6 +34,9 @@ export function createBudgetFetch({nativeFetch,rpc,pipeline,phase,runId,checkpoi
     if (req.method !== (provider==='openai'?'POST':'GET')) throw deferred('unpriced_method','request_contract',provider);
     let body={};
     if (req.method==='POST') { try { body=await req.clone().json(); } catch { throw deferred('invalid_paid_body','request_contract',provider); } }
+    // X billing metadata only. Exact GET with no redirects or query string.
+    // No posts, users, other methods or subpaths are exempt from metering.
+    if(req.method==='GET'&&original.href==='https://api.x.com/2/usage/credits'&&req.redirect==='error')return nativeFetch(req);
     const url=new URL(original);
     // Scope reuse to this credential and query. Never retain comments across processes.
     const params=url.searchParams, now=Date.now(), start=Date.parse(params.get('start_time'));

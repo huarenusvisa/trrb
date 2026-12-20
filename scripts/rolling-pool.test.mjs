@@ -228,3 +228,22 @@ test('X account reads are metered once for missing authors, never inferred or ch
  assert.equal(users.micros,20000);assert.equal(responseCost(users,{data:[{id:'2'}]}).micros,10000);
  await assert.rejects(collectAuthors([{author_id:'?'}],cache,state,lookup,now),/invalid X author/);
 });
+
+test('read-only X balance is private, once per day and cannot grant collection credit',async()=>{
+ const {reconcileReader}=await import('./rolling-supply.mjs');
+ const {createBudgetFetch}=await import('./news-budget-preload.mjs');
+ let record=null,charges=0,hits=0;
+ const db={checkpointRead:async()=>record,checkpointWrite:async(key,payload)=>{record={payload}}};
+ const fetcher=createBudgetFetch({rpc:async()=>{charges++;return {allowed:false,reason:'daily_cap'}},nativeFetch:async req=>{
+  hits++;assert.equal(req.url,'https://api.x.com/2/usage/credits');assert.equal(req.method,'GET');
+  assert.equal(req.redirect,'error');return Response.json({data:{total_balance:25,private_field:'ignored'}});
+ }});
+ const opts={db,token:'example',day:'2026-12-19',fetcher};
+ await reconcileReader(opts);await reconcileReader(opts);
+ assert.deepEqual(record.payload,{day:'2026-12-19',status:200,balance_usd:25});assert.equal(hits,1);
+ await assert.rejects(fetcher('https://api.x.com/2/tweets/search/recent?max_results=10'),/daily_cap/);
+ await assert.rejects(fetcher('https://api.x.com/2/usage/credits?fake=1',{redirect:'error'}),/unpriced_x_endpoint/);
+ assert.equal(charges,1);assert.equal(hits,1);
+ await reconcileReader({...opts,day:'2026-12-20',fetcher:async()=>new Response(null,{status:403})});
+ assert.deepEqual(record.payload,{day:'2026-12-20',status:403});
+});

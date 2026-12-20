@@ -99,3 +99,24 @@ export async function collectAuthors(posts,cache,details,lookup,now=Date.now()){
  }
  return result;
 }
+
+// Read-only provider accounting, never a substitute for the enforced spending
+// ledger. Keep only a numeric balance and status in a private checkpoint.
+export async function reconcileReader({db,token,day,fetcher=fetch}){
+ if(!token||!db||!/^\d{4}-\d{2}-\d{2}$/.test(day))return;
+ const key='rolling-reader-credits-v1';
+ try{
+  const prev=await db.checkpointRead(key);
+  if(prev?.payload?.day===day)return;
+  const info={day};
+  try{
+   const r=await fetcher('https://api.x.com/2/usage/credits',{method:'GET',redirect:'error',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)});
+   info.status=r.status;
+   if(r.ok){
+    const value=(await r.json())?.data?.total_balance;
+    if(typeof value==='number'&&Number.isFinite(value)&&value>=0)info.balance_usd=value;
+   }
+  }catch{info.status='unavailable'}
+  await db.checkpointWrite(key,info);
+ }catch{ /* A balance check cannot disable publishing or release reservations. */ }
+}

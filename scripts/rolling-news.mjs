@@ -1,4 +1,4 @@
-import {authorCache,collectAuthors,rotateFeeds,companionPosts,thinPool,optionalX,scopeMismatch} from './rolling-supply.mjs';
+import {reconcileReader,authorCache,collectAuthors,rotateFeeds,companionPosts,thinPool,optionalX,scopeMismatch} from './rolling-supply.mjs';
 import {passages,composeStandard,repairable,bindPassage,titleArt,relatedCoverage,addOmissions,sourceGap} from './rolling-standard.mjs';
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
@@ -856,7 +856,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(mode==='edit'&&shortForm){
    try{
     const {budgetDatabase}=await import('./news-budget-preload.mjs');
-    const status=await budgetDatabase().rpc('news_paid_budget_status');
+    const ledger=budgetDatabase();
+    const status=await ledger.rpc('news_paid_budget_status');
+    if(hot&&!refill&&status?.x?.enabled===true)await reconcileReader({db:ledger,token:process.env.X_BEARER_TOKEN,day:today});
     if(status?.x?.enabled!==true||!(Number(status.x.remaining_micros)>=150000)){
       log.details.xSupplementPaused=true;log.details.xSupplementReason='budget';
     }

@@ -195,3 +195,15 @@ test('retry only an internally contradictory scope finding',async()=>{
  assert(scopeMismatch(review));
  for(const change of [{reason:'不符合报道范围。'},{pass:false},{duplicate:true},{inScope:true}])assert(!scopeMismatch({...review,...change}));
 });
+
+test('state AG announcement of federal action can document a statement, not yesterday’s filing',async()=>{
+ const {officialStatementLead,intakeReason}=await import('./rolling-intake.mjs');
+ const {datedAction}=await import('./rolling-evidence.mjs');
+ const t={topic:1,id:'123',url:'https://x.com/Okla_OAG/status/123',user:'Okla_OAG',created_at:new Date(Date.now()-600000).toISOString(),text:'I am the first state Attorney General to bring an action under the Transparency Act II, but surely not the last. The people deserve transparency.'};
+ assert(officialStatementLead(t));assert.equal(intakeReason('us',t),'');
+ assert(!officialStatementLead({...t,user:'random'}));
+ assert(!officialStatementLead({...t,text:'Last year '+t.text}));
+ const a={new_development:true,statement_reporting:true,freshness_source_url:t.url,freshness_quote:t.text,freshness_event_date:t.created_at};
+ assert(datedAction(a,t));assert(!datedAction({...a,statement_reporting:false},t));
+ assert(!datedAction({...a,freshness_quote:'an invented first person announcement of a court ruling'},t));
+});

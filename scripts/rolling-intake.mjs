@@ -33,7 +33,13 @@ export function publicAccountabilityLead(t){
 // An official account's current, attributable release/statement is a news
 // event in itself. The posting time never establishes when underlying
 // enforcement, injuries or other events took place.
+export function stateAttorneyStatement(t){
+ return /^(?:Okla_OAG|AGRobBonta|NewYorkStateAG|MassAGO|WAStateAG|OregonAG|AGEllison|NJDeptofLaw|AZAGMayes)$/i.test(t?.user||'')&&
+  /\b(?:federal|Department of Justice|DOJ|U\.S\. Attorney General|administration|Congress|Transparency Act|White House)\b/i.test(t.text)&&
+  /\b(?:I|we|our office)\b.{0,130}\b(?:sued|filed|announced|challenged|won|bring an action|obtained|joined|secured|are suing|am suing)\b/is.test(t.text);
+}
 export function officialStatementLead(t){
+ if(stateAttorneyStatement(t))return String(t.text).length>=100&&!/\b(?:throwback|years? ago|yesterday|last (?:year|week|month)|months ago|on this day|looking back|retrospective)\b/i.test(t.text);
  if(!/^(?:ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|DOJgov|WhiteHouse|StateDept|USTreasury|USDOL|USDOT|EPA|HHSGov|USDA)$/i.test(t?.user||''))return false;
  const text=String(t.text||'');
  return text.length>=100&&!/\b(?:throwback|year in review|last year|years ago|on this day|retrospective|two years|months ago)\b/i.test(text)&&
@@ -49,7 +55,7 @@ export function intakeReason(lane,t){
  if(/广告合作|付费推广|赞助内容|促销链接|扫码下单|立即购买|点击购买|领券下单|#(?:ad|sponsored)\b|paid partnership|shop now/i.test(text)&&
     !/涉嫌|投诉|诈骗|被罚|查处|举报|曝光|investigation|charged with/i.test(title))return 'promotion';
  if(lane==='us'){
-  if(publicAccountabilityLead(t))return '';
+  if(publicAccountabilityLead(t)||stateAttorneyStatement(t)&&officialStatementLead(t))return '';
   if(t?.discovery==='x-public-accountability')return 'not_public_accountability';
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
@@ -115,6 +121,7 @@ export const xDeskQueries=Object.freeze({
  hotWire:'(from:SCMPNews OR from:ReutersWorld OR from:AFP OR from:BBCWorld OR from:CNN OR from:business OR from:AJEnglish OR from:NikkeiAsia OR from:guardian OR from:AP) (China OR Chinese OR Shanghai OR Beijing OR Guangdong) (police OR hospital OR workers OR safety OR court OR arrested OR disaster OR pollution OR shortage OR deaths OR strike OR investigation OR restrictions OR sentenced) has:links',
  hotCity:'(from:ShanghaiDaily OR from:SixthTone OR from:globaltimesnews OR from:XHNews OR from:ChinaDaily OR from:CGTNOfficial OR from:PDChina) (transport OR schools OR hospitals OR fire OR rescue OR safety OR flights OR patients OR workers OR court OR train OR investigation OR sentenced OR passengers OR snow OR warning) has:links',
  hotReports:'(from:BBCChinese OR from:dw_chinese OR from:RFA_Chinese OR from:RFI_Cn OR from:VOAChinese OR from:zaobaosg OR from:FTChinese OR from:caixin OR from:chinanews OR from:nytchinese OR from:theinitium) (判决 OR 判決 OR 家属 OR 家屬 OR 事故 OR 政策 OR 罢工 OR 停运 OR 维权 OR 維權 OR 安全 OR 调查 OR 調查 OR 通報 OR 通报 OR 官方 OR 警方 OR 制造 OR 监管) has:links',
+ usFederalCases:'(from:Okla_OAG OR from:AGRobBonta OR from:NewYorkStateAG OR from:MassAGO OR from:WAStateAG OR from:OregonAG OR from:AGEllison OR from:NJDeptofLaw OR from:AZAGMayes) (federal OR administration OR Congress OR DOJ OR WhiteHouse OR transparency) (filed OR lawsuit OR suing OR action OR sued OR court OR injunction OR won)',
  usLegislative:'(from:thehill OR from:RollCall OR from:politico OR from:Axios OR from:AP_Politics OR from:SenateGOP OR from:SenateDems) (Senate OR Congress OR Trump OR lawmakers OR bill OR White House OR speaker) (approves OR passes OR passed OR responds OR rejects OR criticizes OR veto OR signed OR announces OR calls OR agreement OR proposes OR introduces) has:links',
  usDecisions:'(from:Reuters OR from:AP OR from:ABCPolitics OR from:NBCPolitics OR from:CBSNews OR from:FoxNews OR from:CNNPolitics OR from:thehill) (judge OR administration OR Trump OR federal OR Senate OR Congress) (blocks OR rules OR signs OR appeals OR ordered OR order OR sues OR lawsuit OR court OR ruled OR ruling OR injunction) has:links',
  iceLocalNews:'(from:AP OR from:Reuters OR from:nytimes OR from:latimes OR from:NBCNews OR from:CBSNews OR from:ABC OR from:ACLU OR from:TexasTribune OR from:ProPublica) (ICE OR immigration OR deportation) (agents OR arrest OR detention OR detained OR arrests OR deported OR raids OR court OR ruling) has:links',

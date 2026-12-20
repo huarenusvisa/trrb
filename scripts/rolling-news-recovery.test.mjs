@@ -311,3 +311,15 @@ test('US Eastern byline date does not expire at UTC midnight',async()=>{
  assert(!datedAction(proof,post,[page],Date.parse('2026-12-20T06:00:00Z')));
  assert(!datedAction({...proof,freshness_quote:proof.freshness_quote+' fabricated'},post,[page],Date.parse('2026-12-20T03:10:00Z')));
 });
+
+test('a rejected image is excluded and expressly curated licensed archival portrait can be used',async()=>{
+ const {findRollingCover}=await import('./rolling-news.mjs');
+ const first='https://pbs.twimg.com/media/irrelevant.jpg';
+ const curated={url:'https://upload.wikimedia.org/wikipedia/commons/test.jpg',caption:'资料图，美国参议院官方肖像',source_page:'https://commons.wikimedia.org/wiki/File:Test.jpg',license:'Public domain'};
+ const t={img:[first],user:'test',url:'https://x.com/test/status/1'};
+ const options={fetcher:async()=>new Response('image',{headers:{'content-type':'image/jpeg'}}),sourceImages:async()=>[],approvedCover:curated};
+ assert.equal((await findRollingCover(t,null,options))[0],first);
+ assert.deepEqual(await findRollingCover(t,null,{...options,exclude:new Set([first])}),[curated.url,curated.caption]);
+ assert.equal(await findRollingCover(t,null,{...options,exclude:new Set([first,curated.url])}),undefined);
+ assert.equal(await findRollingCover(t,null,{...options,exclude:new Set([first]),approvedCover:{...curated,license:'unknown'}}),undefined);
+});

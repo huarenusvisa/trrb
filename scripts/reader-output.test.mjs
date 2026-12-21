@@ -63,7 +63,7 @@ test('reader APIs filter old text while retaining membership, IDs and translatio
   assert.ok(res.body.includes(id));
   if(name==='public-article-translation')assert.ok(res.body.includes(now));
  }
- for(const [name,params] of [['public-home-articles',{}],['public-home-bundle',{}],['public-home-focus',{}],['public-editorial-articles',{category:'美国执法与警情'}],['public-article-search',{q:id}]]){
+ for(const [name,params] of [['public-reading-articles',{}],['public-knowledge-archive',{}],['public-home-articles',{}],['public-home-bundle',{}],['public-home-focus',{}],['public-editorial-articles',{category:'美国执法与警情'}],['public-article-search',{q:id}]]){
   const {default:handler}=await import('../netlify/functions/'+name+'.ts');
   const res=await handler(new Request('https://trrb.net/.netlify/functions/'+name+'?'+new URLSearchParams(params)));
   assert.equal(res.status,200);

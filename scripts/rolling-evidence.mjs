@@ -17,7 +17,7 @@ export function eligibleQueue(rows,accept,ready){
  const urls=new Set(),seen=new Set();
  return rows.filter(r=>{
   const t=r.raw_payload,url=referenceKey(t?.url);
-  if(!url||!t?.id||!t.text||r.article_id||r.ai_payload?.manual_editor_lock||!ready(r)||!accept(t))return false;
+  if(!url||!t?.id||!t.text||r.article_id||r.ai_payload?.manual_editor_lock||r.ai_payload?.editor_rejected||r.ai_payload?.backlog_review||!ready(r)||!accept(t))return false;
   const text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
   if(urls.has(url)||seen.has(text))return false;
   urls.add(url);if(text.length>=14)seen.add(text);return true;
@@ -72,7 +72,8 @@ export function articleText(html,profile=false){
  if(usByline)result.push(usByline[0]);
  for(const [,p] of paragraphs){
   const value=p.replace(/<[^>]*>/g,'').replace(/&(?:nbsp|ensp|emsp);/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
-  if((value.length>=26||(profile&&/(?:19|20)\d\d年.{3,}(长|主任|书记|委员|主席)/.test(value)))&&!/免责声明|点击下载|版权所有|广告服务|cookie policy|subscribe now|Copyright ©/i.test(value))result.push(value);
+  const brief=value.length>=16&&/\d{1,2}月\d{1,2}[日号]|20\d\d[-/]\d{1,2}[-/]\d{1,2}/.test(value);
+  if((value.length>=26||brief||(profile&&/(?:19|20)\d\d年.{3,}(长|主任|书记|委员|主席)/.test(value)))&&!/免责声明|点击下载|版权所有|广告服务|cookie policy|subscribe now|Copyright ©/i.test(value))result.push(value);
  }
  return [...new Set(result)].join('\n').slice(0,9000);
 }
@@ -150,7 +151,7 @@ export const dateInstructions=freshness.FRESHNESS_INSTRUCTIONS+
 // alone, a caption or a quoted/background post cannot prove the event.
 export function datedPassages(t,pages=[]){
  const selected=[],seen=new Set();
- const marker=/\d{1,2}月\d{1,2}日|20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}|今天|今日|\btoday\b/i;
+ const marker=/\d{1,2}月\d{1,2}[日号]|20\d{2}[-/]\d{1,2}[-/]\d{1,2}|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}|今天|今日|\btoday\b/i;
  for(const p of [{url:t.url,text:t.text},...pages.filter(p=>!p.context_only)]){
   for(const block of String(p.text||'').split(/\n+/)){
    const quote=block.trim();if(quote.length<16||quote.length>850||/^Published:|^(?:发布时间|发布日期)[:：]?\s*\d/.test(quote)||!marker.test(quote)||seen.has(quote))continue;
@@ -164,6 +165,14 @@ export function originalPageTimestamp(page){
  const m=String(page.text||'').match(/^Published: (20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))(?:\n|$)/);
  return m&&Number.isFinite(Date.parse(m[1]))?m[1]:null;
 }
+// Compare date spellings only after matching the unmodified quote. The
+// original passage, not the normalized comparison string, stays in the audit.
+function dateComparison(text){
+ return text.normalize('NFKC')
+  .replace(/(?<!\d)(20\d{2})([-/])(\d{1,2})\2(\d{1,2})(?!\d)/g,(_,y,sep,m,d)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'))
+  .replace(/(?<!\d)0?(\d{1,2})月0?(\d{1,2})[日号]/g,'$1月$2日')
+  .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.\s+(\d{1,2}),\s+(20\d{2})\b/g,'$1 $2, $3');
+}
 export function datedAction(audit,t,pages=[],now=Date.now()){
  const key=referenceKey(audit?.freshness_source_url);
  if(!key||audit.new_development!==true)return false;
@@ -172,11 +181,20 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const page=pages.find(p=>referenceKey(p.url)===key);
  if(!original&&(!page||page.context_only))return false;
  const time=original?t.created_at:page?.x_source_created_at||originalPageTimestamp(page);
- const sources=[...(original?[t.text]:[]),page?.text].filter(Boolean)
+ const sources=(original?[t.text]:[page?.text]).filter(Boolean)
    .map(text=>({url:key,text,source_created_at:time}));
  const date=audit.freshness_event_date;
  if(original&&audit.statement_reporting===true&&(t.topic===1&&publicAccountabilityLead(t)||t.topic<2&&officialStatementLead(t))&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
  if(typeof date!=='string'||!date||!quote.trim())return false;
+ const literal=s=>s.normalize('NFKC').replace(/\s+/g,' ').trim();
+ if(!sources.some(s=>literal(s.text).includes(literal(quote)))||/^Published:\s*20\d\d-\d\d-\d\dT/i.test(quote.trim()))return false;
+ // An inferred clock must never extend the life of a date-only source.
+ if(date.includes('T')&&!literal(quote).includes(date)){
+  const clock=date.match(/T(\d\d):(\d\d)(?::(\d\d))?/);
+  if(!clock)return false;
+  const stamp=new RegExp('(?:^|[^0-9])0?'+Number(clock[1])+':'+clock[2]+(clock[3]&&clock[3]!=='00'?':'+clock[3]:'')+'(?![0-9])');
+  if(!stamp.test(literal(quote)))return false;
+ }
  if(!original&&audit.pass===true&&audit.inScope===true&&audit.duplicate===false){
   const marker=weekdayLead(t,page,now);
   if(marker&&date===marker.freshness_event_date&&quote===marker.freshness_quote)return true;
@@ -184,10 +202,14 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // For an explicitly dated original, use its actual publication time as the
  // reference for date-only precision. Avoid expiring Chinese dates at 00:00 UTC.
  let reference=now;
+ let localDay='';
  if((original||page?.x_source_created_at||originalPageTimestamp(page))&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&freshness.freshEventTime(time,now)){
   const published=Date.parse(time);
-  const localDate=new Date(published+(t.topic>=2?8:0)*3600000).toISOString().slice(0,10);
-  if(localDate===date)reference=Math.max(Date.parse(date),published);
+  localDay=new Intl.DateTimeFormat('en-CA',{timeZone:t.topic>=2?'Asia/Shanghai':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(published);
+  // Date-only comparison uses the source's local calendar day. After
+  // midnight UTC an Eastern evening still falls on the previous day.
+  // Real elapsed time has already been checked against the unmodified stamp.
+  if(localDay===date)reference=Math.min(Date.parse(date)+86400000-1,Math.max(Date.parse(date),published));
  }
  if(page&&t.topic<2&&/^\d{4}-\d{2}-\d{2}$/.test(date)){
   // A US publisher explicitly gives an Eastern-Time byline and the article
@@ -207,7 +229,12 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
    }
   }
  }
- if(!freshness.reviewFreshness({...audit,freshness_source_url:key},{sources,now:reference}))return false;
+ const compare=s=>dateComparison(s).replace(/\btoday\b|今天|今日/gi,word=>localDay===date?date:word);
+ // Disable the UTC-prefix shortcut for relative terms when the trusted
+ // source's local date differs. Explicit dates still stand on their own.
+ const comparable=s=>compare(s).replace(/\btoday\b|今天|今日/gi,' ');
+ const evidence=sources.map(s=>({...s,text:comparable(s.text)}));
+ if(!freshness.reviewFreshness({...audit,freshness_quote:comparable(quote),freshness_source_url:key},{sources:evidence,now:reference}))return false;
  const day=new Date(date.slice(0,10)+'T00:00:00Z');
  const m=day.getUTCMonth()+1,d=day.getUTCDate();
  const stamp=new RegExp('(?:^|[^0-9])'+m+'月'+d+'日(?:电|訊|讯)?[，,。 ]*');
@@ -242,9 +269,9 @@ export function officialAnnouncementAudit(audit,t,pages,d,now=Date.now()){
  if(!act)return null;
  for(const p of pages||[]){
   let u;try{u=new URL(p.url)}catch{continue;}
-  if(u.protocol!=='https:'||!editorialHosts.test(u.hostname)||!u.hostname.endsWith('.gov.cn'))continue;
+  if(p.context_only||u.protocol!=='https:'||!editorialHosts.test(u.hostname)||!u.hostname.endsWith('.gov.cn'))continue;
   const clean=String(p.text||'').normalize('NFKC').replace(/\s+/g,' ');
-  const m=clean.match(/(?:发布时间|发布日期)\s*[:：]?\s*(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const m=clean.match(/(?:发布时间|发布日期)\s*[:：]?\s*(20\d{2})[-/年](\d{1,2})[-/月](\d{1,2})日?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if(!m||m.index>180)continue;
   const [,y,mo,da,h,mi,se='00']=m,pad=x=>x.padStart(2,'0');
   const date=y+'-'+pad(mo)+'-'+pad(da)+'T'+pad(h)+':'+mi+':'+se+'+08:00';

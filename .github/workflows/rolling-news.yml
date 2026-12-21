@@ -12,8 +12,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # Re-registered 2026-12-21 after the half-hour clock stopped firing.
-    - cron: '13,43 * * * *'
+    # Minute changed on 2026-12-21 so GitHub registers the clock again.
+    - cron: '8,38 * * * *'
 permissions:
   contents: read
 concurrency:

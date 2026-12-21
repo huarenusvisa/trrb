@@ -93,7 +93,7 @@ export default async (event: Request) => {
     const seen = new Set();
     const articles = [globalRows, politicalRows, ...supplements].flat()
       .filter((row) => {
-        if (row.category_name === "中国政治" && !isChinaPolitical(row)) return false;
+        if (row.category_name === "中国政治" && !isChinaPolitical(row) && row.human_category_override !== "中国政治") return false;
         const id = String(row?.id || "").trim();
         if (!id || seen.has(id)) return false;
         seen.add(id);

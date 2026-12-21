@@ -41,7 +41,7 @@ export function houseCopy(t){
  const digits=s=>s.replace(/[零〇○ＯO一二三四五六七八九]/g,c=>String(Math.max(0,'〇一二三四五六七八九'.indexOf(c))));
  return t.replace(/(?<![\d零〇一二三四五六七八九])([一二][零〇○ＯO一二三四五六七八九]{3})(?:年?([至到—－-])([一二][零〇○ＯO一二三四五六七八九]{3}))?年/g,(_,a,b,c)=>digits(a)+'年'+(b?'至'+digits(c)+'年':''));
 }
-const style='引用背景须与主事件直接相关，同一城市出现过的人事消息不作为地方民生稿背景。不得根据前后时间推断因果。明确采访早于政策施行的时间，不把采访写成实施结果。本届任期内表述为美国总统特朗普，勿把现任写成前任。年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
+const style='个人陈述须明确归因，不得由单一受访者推及群体。流水、营业额和订单额不等于净收入，个案标题注明“一名司机称”等实际来源。引用背景须与主事件直接相关，同一城市出现过的人事消息不作为地方民生稿背景。不得根据前后时间推断因果。明确采访早于政策施行的时间，不把采访写成实施结果。本届任期内表述为美国总统特朗普，勿把现任写成前任。年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
  const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
  return Math.ceil((hourly.slice(0,h).reduce((s,x)=>s+x,0)+hourly[h]*(Math.floor(m/10)+1)/6)*daily/100)
@@ -88,6 +88,10 @@ export function deskConflict(lane,topic,title,summary=''){
  if(lane==='regular'&&!officialCase(title))return '不属于正省部级及以上官员本人被查、抓捕、拘留或留置';
  if(lane==='hot'&&(departmentCircular(title)||isChinaPolitical({title})||officialCase(title)))return '政治稿不得转入热门头条';
  const lead=String(title||'')+' '+String(summary||'').slice(0,200);
+ // Intake sometimes omits the jurisdiction ("the government"). Check it
+ // again when the actual subject has been identified in the completed copy.
+ if(lane==='hot'&&/^(?:据|当地时间|当地|在)?(?:新加坡|马来西亚|韩国|日本|加拿大|多伦多|温哥华|英国|澳大利亚|新西兰|法国|德国|乌克兰|俄罗斯|印度|意大利|美国|泰国|越南|菲律宾)/.test(title)
+    &&!domesticLocalStory(title)&&!/中国|中國|大陆|大陸|对华|對華|中美|中方|中企|在华|来华|访华|涉华|北京|上海|广州|深圳|贵州|杭州|成都|武汉|重庆|香港|澳门|台湾/.test(lead))return '境外事件缺少与中国直接相关的事实';
  const chinaLocal=domesticLocalStory(title)||/贵州行|城市推介|文旅宣传|商圈客流|城市更新项目/.test(title);
  const usIncident=/纽约|新泽西|旧金山|法拉盛|奥克兰|洛杉矶|美国|加州|佛州|德州|布鲁克林/.test(lead)
    && /遇袭|枪击|贩毒|可卡因|候审|袭击者|遭殴打|刑事起诉|抢劫|贩卖毒品|被控诈骗|购物商圈/.test(title);
@@ -780,11 +784,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   // rejected image no longer strands otherwise publishable copy.
   let proposed=await findRollingCover({...t,linked_urls:linked},null,{exclude:excluded,approvedCover}).catch(()=>null);
   if(!proposed)proposed=await findRollingCover({img:[],url:''},d.photo,{exclude:excluded}).catch(()=>null);
-  if(!proposed)for(const keyword of tags.slice(0,2)){
-   const term=keyword.replace(/[^\p{L}\d]/gu,'');if(!term)continue;
-   const [art]=await get('articles',{select:'cover_image,image_alt',image_alt:'ilike.*'+term+'*',status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',order:'published_at.desc',limit:1});
-   if(art?.cover_image&&!excluded.has(art.cover_image)&&!/原帖所附|原帖配图|原帖截图|引自原帖/.test(art.image_alt)&&!stockMismatch(art.cover_image,art.image_alt)&&/^https:\/\/(upload\.wikimedia\.org|pbs\.twimg\.com)\//.test(art.cover_image)){proposed=[art.cover_image,'资料图，'+art.image_alt];break;}
-  }
+  // Do not republish a different story’s photograph and caption just
+  // because its alt text contains one common tag. Use title art below.
   if(!proposed)break;
   excluded.add(proposed[0]);
   if(stockMismatch(...proposed))continue;

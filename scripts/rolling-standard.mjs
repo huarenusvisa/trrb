@@ -121,6 +121,16 @@ export function sourceGap(d,t,pages,now=Date.now()){
   const weekday=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).getUTCDay();
   if('日一二三四五六'[weekday]!==m[4].replace('天','日'))return '日期与星期不一致';
  }
+ // A personal account of gross receipts cannot establish a change in
+ // net pay or a citywide trend. The headline must retain that attribution.
+ const anecdote=/(?:一名|一位|一个|这名|该名|该位).{0,12}(?:司机|骑手|外卖员|店主|摊主|商户|经营者)/.test(t.text)&&/流水|营业额|订单额/.test(t.text);
+ if(anecdote){
+  const title=String(d.title||'');
+  const group=/(?:司机|骑手|外卖员|商户|行业|全市|全行业).{0,9}(?:收入|收益|流水|订单|营业额).{0,8}(?:上涨|增加|提高|增长|大增|上升|激增|翻倍|回升|下降|缩水|减少)/;
+  const independent=pages.some(p=>!p.context_only&&/(?:全市|行业|平台|调查|样本).{0,30}(?:人均收入|收入中位数|平均收入|平均流水|平均订单量)/.test(p.text||''));
+  if(!independent&&(group.test(title)||/行业整体回暖|行业普遍增收|司机普遍增收/.test(prose)))return '个人流水不足以证明行业收入变化';
+  if(/流水|营业额|订单额|日赚|日入|净收入|到手收入/.test(title)&&(!/(?:自述|自称|发文称|透露|表示|称|说)/.test(title)||/日赚|日入|净收入|到手收入/.test(title)&&!/(?:净收入|到手收入|扣除成本)/.test(t.text)))return '标题须注明个人陈述，营业流水不能当作净收入';
+ }
  const material=[t,...pages].map(x=>x.text||'').join('\n');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:t.topic>=2?'Asia/Shanghai':'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  for(const m of prose.matchAll(/(20\d\d)年(\d{1,2})月(\d{1,2})日([^。！？\n]{0,85})/g)){

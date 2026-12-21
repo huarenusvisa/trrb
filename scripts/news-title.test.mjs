@@ -19,8 +19,9 @@ test('统一拦截套话、无问号设问、反问、变体及缺少核心事�
     '重庆一处现场视频','重庆学校开学安排','纽约市新闻发布会','重庆学校宣布将','重庆学校是否停课','重庆学校如何调整入学时间','纽约市入学安排有何变化']) {
     assert.throws(() => standard.assertPublishTitle(title), /标题/, title);
   }
-  for (const title of [good,'重庆警方公布现场视频','法院裁定任何人不得擅自进入现场','特朗普宣布推迟会谈','纽约州公布调查结果，报告说明学校如何处理入学投诉'])
+  for (const title of [good,'重庆警方公布现场视频','法院裁定任何人不得擅自进入现场','特朗普宣布推迟会谈','纽约州公布调查结果，报告说明学校如何处理入学投诉','张灼华被开除公职，湖南省委已通报'])
     assert.equal(standard.assertPublishTitle(title), true);
+  assert.throws(() => standard.assertPublishTitle('湖南省委书记王志军主持会议，通报处分'), /被处分的人/);
 });
 
 test('ICE两条路径保留原始问号以供拦截', () => {

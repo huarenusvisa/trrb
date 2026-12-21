@@ -11,9 +11,22 @@ export function isPromotion(value,url='') {
   // large outlet shared it. Consumer harm, enforcement and material company
   // changes remain eligible for independent reporting.
   if (/监管|调查|調查|起诉|起訴|召回|质量问题|質量問題|安全隐患|安全隱患|数据泄露|數據洩露|侵权|侵權|停运|停運|裁员|裁員|破产|破產|罚款|罰款|处罚|處罰|欺诈|欺詐|投诉|投訴|禁令|禁止|罢工|罷工|事故/.test(text)) return false;
+  // Financing plans, project praise and achievement write-ups are not public-affairs news.
+  if (isSoftRelease(text)) return true;
   const item = /游戏|遊戲|手游|手遊|新品|新款|品牌|手机|手機|汽车|汽車|电动车|電動車|旅游套餐|旅遊套餐|楼盘|樓盤|餐厅|餐廳|(?:^|\W)app(?:$|\W)/i;
   const marketing = /发布新作|發佈新作|推出新作|新作《|出品|首发|首發|发售|發售|开售|開售|预售|預售|限时优惠|限時優惠|促销|促銷|折扣|欢迎购买|歡迎購買|立即下载|立即下載|全新体验|全新體驗|推出.{0,25}(?:游戏|遊戲|手游|手遊|产品|產品|新品|品牌|手机|手機|汽车|汽車)|发布.{0,25}(?:游戏|遊戲|手游|手遊|产品|產品|新品|品牌|手机|手機|汽车|汽車)/i;
   return item.test(text) && marketing.test(text);
+}
+
+// A listing plan, a project-praise item, or a drill that only claims a record
+// has no public-affairs event. Harm, enforcement and labor disputes are not soft.
+export function isSoftRelease(value) {
+  const text = String(value || '');
+  if (/被查|立案|起诉|召回|事故|死亡|伤亡|遇难|欠薪|罢工|维权|泄露|造假|欺诈|诈骗|暴雷|退市|罚没|处罚|制裁|冲突|开火|坠毁|失事|被击|军售|封锁|被拒|暂缓|叫停/.test(text)) return false;
+  if (/(?:计划|拟|准备|将).{0,16}(?:登陆港交所|赴港上市|申请上市|公开募股)|拟融资|计划融资|首次公开募股|\bIPO\b/.test(text)) return true;
+  if (/(?:吸纳|雇佣|雇用).{0,18}(?:当地|本地).{0,10}(?:工人|员工|劳动力)|提供培训提升技能|促进当地就业|技能培训和资格认证/.test(text)) return true;
+  if (/(?:辽宁舰|山东舰|福建舰|航母编队).{0,48}(?:远海训练|远海实战|海上部署).{0,24}(?:纪录|记录|返回)|创中国海军|海上部署时间最长/.test(text)) return true;
+  return false;
 }
 
 export function departmentCircular(value) {

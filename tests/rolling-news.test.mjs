@@ -123,6 +123,10 @@ for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉�
 }
 assert(!deskConflict('hot',6,'美国网红贵州行，省台制作宣传内容'));
 assert(deskConflict('us',1,'美国网红贵州行，省台制作宣传内容'));
+for (const title of ['四家中企计划登陆港交所，优艾智合拟融资超一亿美元','坦桑尼亚码头建设项目吸纳当地工人，中方提供培训提升技能','辽宁舰航母完成两月远海训练，创中国海军海上部署纪录']) {
+  assert.equal(deskConflict('hot',6,title), '拒绝广告及宣传稿');
+}
+assert(!deskConflict('hot',6,'上海市场监管局通报某品牌奶粉检出风险并召回'));
 assert.notEqual(bucket('POLICE NOTICE'),0);
 
 const {rejectLead}=await import('../scripts/rolling-news.mjs');
@@ -134,7 +138,8 @@ for(const text of ['吉林市企业研发造雪机和碳纤维滑雪板推动冰
  assert.equal(chinaLane({title:text,category_name:'中国政治'}),null);
 }
 assert(rejectLead('hot',{url:'https://www.chinanews.com.cn/sh/2026/12-18/10751224.shtml?a=1',text:'换了标题'}));
-for(const text of ['吉林企业宣布召回存在故障的造雪机','安吉生态警长巡护途中救出被困游客'])assert(!rejectLead('hot',{text}));
+for(const text of ['吉林企业宣布召回存在故障的造雪机','安吉生态警长巡护途中救出被困游客','上海市场监管局通报某品牌奶粉检出风险并召回'])assert(!rejectLead('hot',{text}));
+for(const text of ['四家中企计划登陆港交所，优艾智合拟融资超一亿美元','坦桑尼亚码头建设项目吸纳当地工人，中方提供培训提升技能','辽宁舰航母完成两月远海训练，创中国海军海上部署纪录'])assert(rejectLead('hot',{text}),text);
 for(const text of ['习近平会见美国总统','李强主持国务院常务会议','Xi Jinping meets visiting delegation','湖南省政协原副主席张灼华被开除公职'])assert(rejectLead('regular',{text}),text);
 for(const text of ['美国友人赛考斯称中美元首已播种合作种子','上海市委常委会传达学习习近平总书记重要讲话','中共中央发布人事政策','法官公开宣判五件涉黑案件'])assert(rejectLead('regular',{text}),text);
 

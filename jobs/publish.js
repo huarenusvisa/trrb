@@ -346,27 +346,90 @@
   async function reencodeImage(file) { if(!file)return null; if(file.size>15*1024*1024)throw new Error('原始图片不能超过15MB'); const bitmap=await createImageBitmap(file),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas'); canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale)); canvas.getContext('2d',{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close?.(); return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('图片处理失败')),'image/jpeg',.86)); }
   async function uploadPhoto(listingId) { if(!preparedPhoto)return; const path=`${currentUser.id}/${listingId}/${crypto.randomUUID()}.jpg`; let {error}=await client.storage.from('job-images').upload(path,preparedPhoto,{contentType:'image/jpeg',upsert:false}); if(error)throw error; ({error}=await client.from('job_listing_images').insert({listing_id:listingId,uploader_user_id:currentUser.id,storage_path:path,alt_text:'雇主上传的工作环境图片',sort_order:1})); if(error)throw error; }
 
+  const DRAFT_KEY = 'huarengongzuo-job-draft-v1';
+  let draftId = null, draftTimer = null, suspendDraft = false;
+  const draftFields = ['title','location','description','contact','salary','employment'];
+  function readStoredDraft() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; } }
+  function setDraftStatus(message) { const node = $('draft-status'); if (node) node.textContent = message || ''; }
+  function clock() { const now = new Date(); return `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`; }
+  function writeDraft() {
+    const data = {listingId:draftId, savedAt:new Date().toISOString()};
+    draftFields.forEach((id) => { data[id] = $(id).value; });
+    const meaningful = [data.title, data.location, data.description].some((value) => String(value || '').trim());
+    if (!meaningful) { if (!draftId) localStorage.removeItem(DRAFT_KEY); return false; }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    return true;
+  }
+  function clearDraft() { draftId = null; localStorage.removeItem(DRAFT_KEY); setDraftStatus(''); }
+  function restoreDraft() {
+    const data = readStoredDraft();
+    if (!data) return;
+    draftId = data.listingId || null;
+    draftFields.forEach((id) => { if (data[id] && !$(id).value) $(id).value = data[id]; });
+    setDraftStatus('已恢复上次草稿');
+    previewLocation();
+  }
+  function queueLocalDraft() {
+    if (suspendDraft) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => { if (writeDraft()) setDraftStatus(`已自动保存 ${clock()}`); }, 400);
+  }
+  function optionalContact(value) { const raw = String(value || '').trim(); if (!raw) return null; return parseContact(raw); }
+  function listingPayload(area, status) {
+    const combined = `${$('title').value} ${$('description').value}`;
+    const contact = status === 'open' ? parseContact($('contact').value) : (() => { try { return optionalContact($('contact').value); } catch { return null; } })();
+    return {employer_user_id:currentUser.id,category_slug:inferCategory(combined),title:$('title').value.trim(),description:$('description').value.trim(),employment_type:inferEmployment(combined),...parseSalary($('salary').value),country_code:'US',state_code:area.state_code,city:area.city,county:area.county||null,borough:area.borough||null,neighborhood:area.neighborhood||null,contact_method:contact ? contact.method : null,contact_value:contact ? contact.value : null,contact_public:Boolean(contact),status,published_at:status === 'open' ? new Date().toISOString() : null,updated_at:new Date().toISOString()};
+  }
+  async function storeListing(payload) {
+    if (draftId) {
+      const updated = await client.from('job_listings').update(payload).eq('id', draftId).eq('employer_user_id', currentUser.id).select('id').maybeSingle();
+      if (!updated.error && updated.data) return updated.data.id;
+    }
+    const inserted = await client.from('job_listings').insert(payload).select('id').single();
+    if (inserted.error) throw inserted.error;
+    return inserted.data.id;
+  }
+  async function saveAccountDraft() {
+    writeDraft();
+    if (!currentUser) { setDraftStatus(`已保存在这台手机 ${clock()}`); return; }
+    if ($('title').value.trim().length < 2) { setDraftStatus(`已保存在这台手机 ${clock()}。职位写满 2 个字后会同步到账号。`); return; }
+    let area;
+    try { area = resolveLocation($('location').value, `${$('title').value}\n${$('description').value}`); }
+    catch (error) { setDraftStatus(`已保存在这台手机 ${clock()}。${error.message}`); return; }
+    await ensureEmployerRole(currentUser.id);
+    draftId = await storeListing(listingPayload(area, 'draft'));
+    writeDraft();
+    setDraftStatus(`草稿已同步到账号 ${clock()}，可在“我的招聘”里继续。`);
+  }
+
   async function publish(event) {
     event.preventDefault(); if(!currentUser)return; const button=$('publish-btn'); button.disabled=true;
     try {
       setStatus('正在自动整理地区和岗位信息…');
-      const area=resolveLocation($('location').value, `${$('title').value}\n${$('description').value}`),contact=parseContact($('contact').value),combined=`${$('title').value} ${$('description').value}`,salary=parseSalary($('salary').value);
+      const area=resolveLocation($('location').value, `${$('title').value}\n${$('description').value}`);
       await ensureEmployerRole(currentUser.id);
-      const payload={employer_user_id:currentUser.id,category_slug:inferCategory(combined),title:$('title').value.trim(),description:$('description').value.trim(),employment_type:inferEmployment(combined),...salary,country_code:'US',state_code:area.state_code,city:area.city,county:area.county||null,borough:area.borough||null,neighborhood:area.neighborhood||null,contact_method:contact.method,contact_value:contact.value,contact_public:true,status:'open',published_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-      const {data,error}=await client.from('job_listings').insert(payload).select('id').single(); if(error)throw error; await uploadPhoto(data.id);
-      $('published-job').href = `/jobs/listing.html?id=${encodeURIComponent(data.id)}`;
+      const id = await storeListing(listingPayload(area, 'open'));
+      await uploadPhoto(id);
+      $('published-job').href = `/jobs/listing.html?id=${encodeURIComponent(id)}`;
       $('publish-result').classList.remove('hidden');
       $('publish-result').scrollIntoView({behavior:'smooth',block:'start'});
-      setStatus('发布成功。可查看岗位或管理我的招聘。'); $('publish-form').reset(); preparedPhoto=null; $('photo-preview').classList.add('hidden'); $('location-state').textContent='可填“奥斯汀，德克萨斯”或只填“OK州”。写进工作介绍也会自动读取。';
+      suspendDraft = true;
+      $('publish-form').reset(); preparedPhoto=null; $('photo-preview').classList.add('hidden'); clearDraft();
+      $('location-state').textContent='可写 OK州，或写在下面的介绍里。';
+      setStatus('发布成功。可查看岗位或管理我的招聘。');
       const label=window.TRUnifiedAccount.accountLabel(currentUser); if(/^\+\d{10,15}$/.test(label)||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(label))$('contact').value=label;
+      suspendDraft = false;
     } catch(error){setStatus(`无法发布：${error.message}`)} finally{button.disabled=false}
   }
 
   $('login-btn').addEventListener('click',login); $('login-password').addEventListener('keydown',(event)=>{if(event.key==='Enter')login()}); $('publish-form').addEventListener('submit',publish);
-  ['location','title','description'].forEach((id) => { $(id).addEventListener('input', previewLocation); });
+  $('draft-btn').addEventListener('click', async () => { const button=$('draft-btn'); button.disabled=true; try { await saveAccountDraft(); } catch (error) { setDraftStatus(`已保存在这台手机。账号草稿未写入：${error.message}`); } finally { button.disabled=false; } });
+  ['location','title','description'].forEach((id) => { $(id).addEventListener('input', () => { previewLocation(); queueLocalDraft(); }); });
+  ['contact','salary','employment'].forEach((id) => { $(id).addEventListener('input', queueLocalDraft); $(id).addEventListener('change', queueLocalDraft); });
   $('location').addEventListener('change', previewLocation);
+  window.addEventListener('pagehide', () => { if (!suspendDraft) writeDraft(); });
   $('photo').addEventListener('change',async()=>{try{preparedPhoto=await reencodeImage($('photo').files?.[0]);if(!preparedPhoto)return $('photo-preview').classList.add('hidden');$('photo-preview').src=URL.createObjectURL(preparedPhoto);$('photo-preview').classList.remove('hidden')}catch(error){preparedPhoto=null;setStatus(error.message)}});
-  document.addEventListener('DOMContentLoaded',async()=>{try{await loadReferenceData()}catch(error){setStatus(`地区和行业数据读取失败：${error.message}`)}const{data}=await client.auth.getSession();await toggleSignedIn(data.session?.user||null)});
+  document.addEventListener('DOMContentLoaded',async()=>{restoreDraft();try{await loadReferenceData()}catch(error){setStatus(`地区和行业数据读取失败：${error.message}`)}const{data}=await client.auth.getSession();await toggleSignedIn(data.session?.user||null)});
 })();
 
 window.addEventListener("storage", e => { if(e.key?.includes("auth-token") && !e.newValue) location.reload(); });

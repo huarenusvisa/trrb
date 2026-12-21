@@ -19,6 +19,13 @@ function withProof(row,extra={}){
 }
 const ordered=rows=>prioritizeQueue(rows,dates,now).map(r=>r.id);
 
+test('李老师不是你老师的最新帖排在其他线索前面',()=>{
+ const other=withProof(make(1));
+ const teacher=make('2134900000000000001','12月21日，上海一名网约车司机称新规实施后乘客打车变难。',2*hour);
+ teacher.raw_payload.user='whyyoutouzhele';
+ teacher.raw_payload.url='https://x.com/whyyoutouzhele/status/2134900000000000001';
+ assert.deepEqual(ordered([other,teacher]),[teacher.id,1]);
+});
 test('recent disclosure and dated sources beat bare links, weak repairs and old retries',()=>{
  const clip=make('2134861416741937301','12月19日，安徽安庆一名骑手拍下雪中送餐视频。画面显示地面已有明显积雪。',12*60000);
  Object.assign(clip.raw_payload,{discovery:'x-account',references:[],img:['https://pbs.twimg.com/media/abc.jpg']});

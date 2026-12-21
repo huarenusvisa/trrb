@@ -363,3 +363,9 @@ test('a corrected report can distinguish individual receipts, operating costs an
  assert.equal(sourceGap(d,t,[]),'');
  assert(sourceGap({...d,title:'上海司机收入显著增加'},t,[]));
 });
+test('a short US lane does not leave the daily count short',async()=>{
+ const {catchUpCeiling}=await import('./rolling-news.mjs');
+ assert.equal(catchUpCeiling('hot',{due:24,laneCount:9,combinedDue:33,published:9,daily:100,laneQuota:70}),39);
+ assert.equal(catchUpCeiling('us',{due:6,laneCount:0,combinedDue:33,published:9,daily:100,laneQuota:20}),8);
+ assert.equal(catchUpCeiling('regular',{due:3,laneCount:0,combinedDue:33,published:9,daily:100,laneQuota:10}),10);
+});

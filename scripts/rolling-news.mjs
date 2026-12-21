@@ -997,7 +997,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    log.details.collected=iso();
   }catch(e){err(e)}
  }
- const freshGroups=hot?hotSupplementGroups:[xDeskQueries.usStatements,xDeskQueries.usPolicy,xDeskQueries.iceFederal,xDeskQueries.icePress,xDeskQueries.usFederalCases,xDeskQueries.usLegislative,xDeskQueries.usDecisions,xDeskQueries.iceLocalNews];
+ const freshGroups=hot?hotSupplementGroups:[xDeskQueries.usStatements,xDeskQueries.usPolicy,xDeskQueries.iceFederal,xDeskQueries.icePress,xDeskQueries.usFederalCases,xDeskQueries.usLegislative,xDeskQueries.usDecisions,xDeskQueries.iceLocalNews,xDeskQueries.immigrationCourt];
  const untried=readyCount+log.fetched<6&&freshGroups.some(q=>!recentAttempts[q]);
  const teacherPending=hot&&(await queue()).some(r=>/^whyyoutouzhele$/i.test(r.raw_payload?.user)&&!r.article_id&&['pending','retry'].includes(r.decision));
  if(teacherPending)log.details.liTeacherFirst=true;
@@ -1021,7 +1021,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
         await collect(6,10,last,query);
        }
      }else{
-      const groups=[{topic:0,q:xDeskQueries.icePress},{topic:1,q:xDeskQueries.usPolicy},{topic:0,q:xDeskQueries.iceFederal},{topic:1,q:xDeskQueries.usStatements},{topic:1,q:xDeskQueries.usFederalCases},{topic:1,q:xDeskQueries.usLegislative},{topic:1,q:xDeskQueries.usDecisions},{topic:0,q:xDeskQueries.iceLocalNews},{topic:1,q:xDeskQueries.usChinesePublic},{topic:0,q:xDeskQueries.iceExtra},{topic:0,q:xDeskQueries.iceRegional},{topic:1,q:xDeskQueries.usExtra},{topic:1,q:xDeskQueries.usCongress},{topic:1,q:xDeskQueries.usAgency}].filter(x=>order.includes(x.topic));
+      const groups=[{topic:0,q:xDeskQueries.icePress},{topic:1,q:xDeskQueries.usPolicy},{topic:0,q:xDeskQueries.iceFederal},{topic:1,q:xDeskQueries.usStatements},{topic:1,q:xDeskQueries.usFederalCases},{topic:1,q:xDeskQueries.usLegislative},{topic:1,q:xDeskQueries.usDecisions},{topic:0,q:xDeskQueries.iceLocalNews},{topic:0,q:xDeskQueries.immigrationCourt},{topic:1,q:xDeskQueries.usChinesePublic},{topic:0,q:xDeskQueries.iceExtra},{topic:0,q:xDeskQueries.iceRegional},{topic:1,q:xDeskQueries.usExtra},{topic:1,q:xDeskQueries.usCongress},{topic:1,q:xDeskQueries.usAgency}].filter(x=>order.includes(x.topic));
       const rotation=rotateFeeds(groups.map(x=>x.q),last,started,refill?2:4,refill);
       for(const q of rotation){
        if(log.fetched+readyCount>=12||Date.now()>deadline-120000)break;

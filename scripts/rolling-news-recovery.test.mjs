@@ -132,9 +132,10 @@ test('rolling 24-hour discovery spans New York midnight and DST without acceptin
   const now=Date.parse(day+'T15:00:00Z');
   assert.equal(collectionStart(now-86400000,now),now-86400000);
   assert.equal(collectionStart(now-600000,now),now-600000);
-  assert.equal(screeningReason('hot',{created_at:new Date(now-86400000).toISOString(),text:'警方通报'},now),'outside_24h');
-  assert.equal(screeningReason('hot',{created_at:new Date(now-86399999).toISOString(),text:'警方通报'},now),'');
-  assert.equal(screeningReason('hot',{created_at:new Date(now+1).toISOString(),text:'警方通报'},now),'outside_24h');
+  assert.equal(screeningReason('hot',{created_at:new Date(now-86400000).toISOString(),text:'警方通报一名司机被处罚'},now),'outside_24h');
+  assert.equal(screeningReason('hot',{created_at:new Date(now-86399999).toISOString(),text:'警方通报一名司机被处罚'},now),'');
+  assert.equal(screeningReason('hot',{created_at:new Date(now-86399999).toISOString(),text:'警方通报'},now),'off_scope');
+  assert.equal(screeningReason('hot',{created_at:new Date(now+1).toISOString(),text:'警方通报一名司机被处罚'},now),'outside_24h');
  }
 });
 test('exclude syndicated lifestyle, promotion, overseas local stories and rhetoric',()=>{

@@ -17,7 +17,17 @@ const feature=/文旅活动|文旅持续|赛旅融合|灯会亮灯|游客打卡|
 const foreign=/^(?:又有一名|一名|在|来自|驻)?(?:英国|加拿大|美国|日本|新加坡|新西兰|澳大利亚|匈牙利|德国|法国|印度|韩国|孟加拉|意大利|马来西亚|泰国|越南|菲律宾|俄罗斯|以色列|乌克兰|伊朗|驻日|地中海)/;
 const chineseLink=/中国境内|中国大陆|在华|在中国|来华|中国公民|中国游客|中国留学生|中国警方|中国法院|中国市场|中国大使馆|中国驻|北京|上海|广州|深圳|杭州|成都|武汉|南京|天津|重庆/;
 const usChange=/\b(?:arrest(?:s|ed)?|detain(?:s|ed)?|custody|deport(?:s|ed|ation)?|remov(?:e[sd]?|al)|raid(?:s|ed)?|indict(?:s|ed|ment)?|sentenced|pleaded|charged|signed|vetoed|passed|blocked|issued|filed|vot(?:es?|ed)|approv(?:es?|ed)|order(?:s|ed)?|rul(?:es?|ed|ing)|terminat(?:ed|es)|suspended|lifted|announced|resigned|nominated|confirmed|appointed|sanction(?:ed|s)|imposed|banned|launched|rescinded|repealed|reversed|halted|released|seized|authorized|withdraws?|overturned|struck down|agreed|pardons?|proposed|introduced)\b/i;
-const usSubject=/\b(?:ICE|HSI|ERO|DHS|CBP|immigration|deportation|detainer|border|asylum|alien|migrant|refugees?|visa|congress|president|Trump|White House|senate|house|court|administration|cabinet|governor|secretary|tariff|treasury|lawmakers?|federal|bill|law|DOJ|election|executive order)\b|移民|执法|拘押|遣返|海关|关税|白宫|国会|法案|政府|总统|特朗普|川普|参议院|众议院|法官|联邦|州长|大选|选举|法院|行政令/i;
+const usSubject=/\b(?:ICE|HSI|ERO|DHS|CBP|immigration|deportation|detainer|border|asylum|alien|migrant|refugees?|visa|congress|president|Trump|White House|senate|house|court|administration|cabinet|governor|secretary|tariff|treasury|lawmakers?|federal|bill|law|DOJ|election|executive order|EOIR|BIA)\b|移民|执法|拘押|遣返|海关|关税|白宫|国会|法案|政府|总统|特朗普|川普|参议院|众议院|法官|联邦|州长|大选|选举|法院|行政令|移民法庭|庇护/i;
+
+// 通报 alone is an announcement, not the event. Keep the event words.
+function hotPublicEvent(text){
+ const notice=String(text||'').replace(/通报/g,'');
+ if(incident.test(notice))return true;
+ if(publicIssue.test(text)&&action.test(text))return true;
+ if(/刑事|刑拘|获刑|公诉|定罪|犯罪|贩毒|命案|杀人|行凶|走私|抓获|侦破|收网|罪名|处罚|拒载/.test(text))return true;
+ if(/(?:地铁|公交|票价|停水|停电|学费|房价|租金)/.test(text)&&/(?:上调|下调|调整|上涨|下降|涨价|降价|取消|恢复|停运)/.test(text))return true;
+ return /\b(?:killed|deaths?|injured|arrested|sentenced|detained|explosion|fire|strike|protest|recall|crash|collapsed|missing)\b/i.test(text);
+}
 
 // Public-interest accountability leads may be first-person reports of a
 // formal complaint to a named government regulator. Admission is NOT a
@@ -83,6 +93,7 @@ export function intakeReason(lane,t){
  if(/(?:晒出|晒了|回忆|一名[^，。]{0,12}称)/.test(start)&&!incident.test(text)&&!/警方|法院|通报|官方/.test(text))return 'not_news';
  if(/(?:网友发帖提问|网友分享.{0,60}弹幕|评论区.{0,20}(?:刷屏|围观)|发布AI短片|多年前的.{0,8}旧照|\d+年前.{0,15}标语)/.test(text)&&
     !/立案|受伤|获救|通报|被查|判决|举报|投诉|被捕|当事人回应|官方回应|欠薪|罢工现场|集体罢工/.test(text))return 'commentary';
+ if(lane==='hot')return hotPublicEvent(text)?'':'off_scope';
  if(incident.test(title))return '';
  if(feature.test(title)&&!incident.test(text))return 'feature';
  if(/(?:事件一览|历年盘点|年度回顾|往事回顾|评论区.{0,15}刷屏|网友发帖提问|博主发文讽刺|话题被屏蔽|发帖质疑|谣言合集)/.test(title)&&!incident.test(text))return 'commentary';
@@ -140,6 +151,7 @@ export const xDeskQueries=Object.freeze({
  usLegislative:'(from:thehill OR from:RollCall OR from:politico OR from:Axios OR from:AP_Politics OR from:SenateGOP OR from:SenateDems) (Senate OR Congress OR Trump OR lawmakers OR bill OR White House OR speaker) (approves OR passes OR passed OR responds OR rejects OR criticizes OR veto OR signed OR announces OR calls OR agreement OR proposes OR introduces) has:links',
  usDecisions:'(from:Reuters OR from:AP OR from:ABCPolitics OR from:NBCPolitics OR from:CBSNews OR from:FoxNews OR from:CNNPolitics OR from:thehill) (judge OR administration OR Trump OR federal OR Senate OR Congress) (blocks OR rules OR signs OR appeals OR ordered OR order OR sues OR lawsuit OR court OR ruled OR ruling OR injunction) has:links',
  iceLocalNews:'(from:AP OR from:Reuters OR from:nytimes OR from:latimes OR from:NBCNews OR from:CBSNews OR from:ABC OR from:ACLU OR from:TexasTribune OR from:ProPublica) (ICE OR immigration OR deportation) (agents OR arrest OR detention OR detained OR arrests OR deported OR raids OR court OR ruling) has:links',
+ immigrationCourt:'(from:AP OR from:Reuters OR from:CBSNews OR from:NBCNews OR from:ABC OR from:politico) ("immigration judge" OR "immigration court" OR EOIR OR "Board of Immigration Appeals") (ruled OR ruling OR decision OR ordered OR granted OR denied OR asylum OR deported) has:links',
  hotChinaLocal:'(from:zaobaosg OR from:caixin OR from:SixthTone OR from:SCMPNews OR from:FTChinese OR from:theinitium OR from:DW_Chinese OR from:BBCChinese OR from:RFI_Cn OR from:cnni) (上海 OR 北京 OR 广东 OR 深圳 OR 福建 OR 河南 OR 杭州 OR 江苏 OR 浙江 OR 四川 OR 辽宁 OR 山东 OR 重庆 OR 武汉 OR 陕西 OR 河北 OR 哈尔滨 OR 云南 OR 上海市 OR 上海站) has:links',
  hotPublicSafety:'(from:whyyoutouzhele OR from:China_Dissent OR from:ChinaLaborWatch OR from:ChinaAid OR from:CDTChinese OR from:CHRDnet OR from:RFA_Chinese OR from:VOAChinese OR from:InMediaHK) (罢工 OR 欠薪 OR 讨薪 OR 拆迁 OR 维权 OR 学校 OR 警方 OR 被捕 OR 判刑 OR 劳工 OR 医院 OR 裁员 OR 业主 OR 逮捕 OR 通报 OR 调查 OR 法院 OR 救援 OR 事故 OR 工人 OR 抗议)',
  hotCourts:'(公安通报 OR 警情通报 OR 警方通报 OR 纪委通报 OR 判处有期徒刑 OR 一审宣判 OR 二审宣判 OR 罚款 OR 责令整改 OR 已立案 OR 行政拘留 OR 刑事拘留) (中国 OR 市 OR 县 OR 区 OR 人民法院 OR 公安局 OR 检察院 OR 市场监管局) lang:zh -from:whyyoutouzhele',

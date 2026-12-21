@@ -1439,9 +1439,11 @@ export async function publishArticle(body, prior = null) {
   if (body.status === "published" && (isPromotion(body.title, body.source_url) || isPromotion(body.title+' '+(body.summary||'')) || (departmentCircular(body.title) && !isChinaPolitical(body)))) throw qualityError("宣传或部门例行通知不予发布");
   if (body.status === "published" && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
     const subject=officialCase(body.title), proof=body.metadata?.official_case;
-    if (!subject || proof?.policy!=='full-minister-case-v1' || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
-        !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<2 ||
-        !/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
+    const rumor=proof?.policy==='minister-rumor-v1';
+    if (!subject || !['full-minister-case-v1','minister-rumor-v1'].includes(proof?.policy) || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
+        !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<(rumor?1:2) ||
+        (!rumor&&!/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) ||
+        (rumor&&(!String(body.title).startsWith('有帖文称')||!String(body.content).includes('有帖文称')))) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
   }
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");

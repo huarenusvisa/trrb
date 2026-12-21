@@ -63,19 +63,29 @@ def cover(article):
     image = urljoin(SITE, article["cover_image"] or "")
     if not article["cover_image"] or urlparse(image).scheme != "https":
         raise ValueError("Missing cover")
-    with request("GET", SITE + "/.netlify/images",
-                 params={"url": image, "w": 1200, "fm": "jpg"}, stream=True) as response:
-        data = bytearray()
-        for chunk in response.iter_content(65536):
-            data.extend(chunk)
-            if len(data) > 10000000:
-                raise ValueError("Oversized cover")
-    with Image.open(io.BytesIO(data)) as im:
-        im = ImageOps.exif_transpose(im).convert("RGB")
-        im.thumbnail((1600, 1600))
-        output = io.BytesIO()
-        im.save(output, "JPEG", quality=87)
-        return output.getvalue()
+    headers = {"User-Agent": "TangrenDailyBot/1.0"}
+    attempts = (
+        (image, {"headers": headers}),
+        (SITE + "/.netlify/images", {"params": {"url": image, "w": 1200, "fm": "jpg"}, "headers": headers}),
+    )
+    last = ValueError("Missing cover")
+    for url, options in attempts:
+        try:
+            with request("GET", url, stream=True, **options) as response:
+                data = bytearray()
+                for chunk in response.iter_content(65536):
+                    data.extend(chunk)
+                    if len(data) > 10000000:
+                        raise ValueError("Oversized cover")
+            with Image.open(io.BytesIO(data)) as im:
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                im.thumbnail((1600, 1600))
+                output = io.BytesIO()
+                im.save(output, "JPEG", quality=87)
+                return output.getvalue()
+        except Exception as error:
+            last = error
+    raise last
 
 
 def weight(text):
@@ -225,7 +235,11 @@ def publish(platform):
             text = caption(article, platform)
             if platform == "facebook":
                 stage = "load cover"
-                photo = cover(article)
+                try:
+                    photo = cover(article)
+                except Exception as error:
+                    photo = None
+                    print(platform, article["id"], "cover unavailable", type(error).__name__)
             # Recheck visibility immediately before publication.
             stage = "verify article"
             current = db("GET", "articles", params={"id": filters["article_id"], "select": "id,title,cover_image,publication_path",
@@ -243,8 +257,12 @@ def publish(platform):
             else:
                 stage = "publish post"
                 submitting = True
-                response = request("POST", FB + "/" + page["id"] + "/photos", headers=headers,
-                                   files={"source": ("cover.jpg", photo, "image/jpeg")}, data={"caption": text})
+                if photo:
+                    response = request("POST", FB + "/" + page["id"] + "/photos", headers=headers,
+                                       files={"source": ("cover.jpg", photo, "image/jpeg")}, data={"caption": text})
+                else:
+                    response = request("POST", FB + "/" + page["id"] + "/feed", headers=headers,
+                                       data={"message": text})
                 result = response.json()
                 post_id = result.get("post_id") or result["id"]
             stage = "record delivery"

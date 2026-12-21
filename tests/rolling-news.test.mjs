@@ -1,7 +1,7 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
 import {lanePlan,chinaLane,newsLane,laneTopics,sectionFor} from '../scripts/rolling-news.mjs';
-for(const [h,n] of [[5,15],[8,33],[11,54],[17,90],[21,114],[23,120]])assert.equal(plan(h,59),n);
+for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[21,95],[23,100]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
  const h=Math.floor(j/60),m=j%60;
@@ -10,9 +10,9 @@ for(let j=0;j<1440;j++){
  assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false)+lanePlan(h,m,'us'));
  previous=n;
 }
-assert.equal(previous,120);
-assert.equal(lanePlan(23,59,true),85);
-assert.equal(lanePlan(23,59,false),15);
+assert.equal(previous,100);
+assert.equal(lanePlan(23,59,true),70);
+assert.equal(lanePlan(23,59,false),10);
 assert.equal(lanePlan(23,59,'us'),20);
 const {workerCount}=await import('../scripts/rolling-pool.mjs');
 assert.equal(workerCount,6);
@@ -42,7 +42,8 @@ assert.equal(bucket('习近平会见特朗普'),3);
 let a={title:'纽约法庭新增法官',en:'Court',summary:'移民法庭',body:'甲'.repeat(3500),tags:['法院','移民','纽约','法官','美国'],level:2};
 assert.equal(validate(a,false).count,3500);
 assert.throws(()=>validate({...a,title:'争议'},false));assert.throws(()=>validate({...a,tags:['法院']},false));
-for(const [level,n] of [[0,800],[1,1500],[2,3500]]){validate({...a,level,body:'甲'.repeat(n)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true))}
+for(const [level,n,max] of [[0,800,1500],[2,3500,5500]]){validate({...a,level,body:'甲'.repeat(n)},true);validate({...a,level,body:'甲'.repeat(max)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true));assert.throws(()=>validate({...a,level,body:'甲'.repeat(max+1)},true))}
+assert.throws(()=>validate({...a,level:1,body:'甲'.repeat(2000)},true))
 console.log('schedule, exclusions, deduplication and publishing limits passed')
 
 assert.deepEqual(await checkedJson({ok:true,json:async()=>({data:[1]})}),{data:[1]});
@@ -56,16 +57,15 @@ const short=()=>({...a,level:0,body:'甲'.repeat(765)});
 assert.equal((await reviewCopy(short(),true,async reason=>{assert.match(reason,/765.*800/);return '甲'.repeat(920)})).count,920);
 assert.match((await reviewCopy(short(),true,async()=>null)).reason,/765/);
 assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(799))).reason,/799/);
-assert.equal((await reviewCopy(short(),true,async()=>'甲'.repeat(1501))).count,1501);
-assert.equal((await reviewCopy(short(),true,async()=>'甲'.repeat(1999))).count,1999);
-assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(2000))).reason,/2000/);
+assert.equal((await reviewCopy(short(),true,async()=>'甲'.repeat(1500))).count,1500);
+assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(1501))).reason,/1501/);
 assert.match((await reviewCopy(short(),true,async()=>'https://example.org'+'甲'.repeat(805))).reason,/标记/);
 await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')}),/HTTP 429/);
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
 import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
-assert.deepEqual(quotas,{hot:85,regular:15,us:20,xiMax:5});
+assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
 for(let i=0;i<=5;i++){
  const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
  assert.equal(xiOpen(rows),i<5);
@@ -78,7 +78,7 @@ for(const hot of [true,false,'us']){
  let last=0;
  for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+2);last=due}
 }
-console.log('120 articles: 85 headlines, up to 15 verified full minister or higher cases, 20 US news; six workers passed');
+console.log('100 articles: 70 headlines, up to 10 verified full minister or higher cases, 20 US news; six workers passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);

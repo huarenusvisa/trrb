@@ -22,7 +22,7 @@ import {findSourceImages} from './news-editorial-support.mjs';
 const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
 const date=d=>{const x=ny(d);return [x.year,x.month,x.day].join('-')};
-export const quotas=Object.freeze({hot:85,regular:15,us:20,xiMax:5});
+export const quotas=Object.freeze({hot:70,regular:10,us:20,xiMax:5});
 import {runDesks} from './rolling-pool.mjs';
 import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
 const daily=quotas.hot+quotas.regular+quotas.us;
@@ -54,7 +54,7 @@ export function plan(h,m){
 export function lanePlan(h,m,hot){
  const lane=typeof hot==='boolean'?(hot?'hot':'regular'):hot;
  if(!['hot','regular','us'].includes(lane))throw Error('unknown lane');
- const total=plan(h,m),us=Math.floor(total/6),china=total-us,headlines=Math.round(china*quotas.hot/(quotas.hot+quotas.regular));
+ const total=plan(h,m),us=Math.floor(total*quotas.us/daily),china=total-us,headlines=Math.round(china*quotas.hot/(quotas.hot+quotas.regular));
  return lane==='us'?us:lane==='hot'?headlines:china-headlines;
 }
 export function newsLane(r){
@@ -145,8 +145,13 @@ export function repetitive(body){
  }
  return recycled>=3 && recycled>=total*.22
 }
+export function copyBounds(hot,level){
+ if(!hot||level===2)return [3500,5500];
+ if(level===0)return [800,1500];
+ return [0,0];
+}
 export function validate(d,hot){
- const min=hot?[800,1500,3500][d.level]:3500,max=hot?[1999,3500,5500][d.level]:5500;
+ const [min,max]=copyBounds(hot,d.level);
  if(!min||!d.title||!d.en||!d.summary||!d.body||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title))throw Error('title or format');
  standard.assertPublishTitle(d.title);
  if(repetitive(d.body)||repeatedClaims(d.body)||/此次事件揭示了|仍需进一步引起|预计在[0-9]{4}年至[0-9]{4}年间能够得到妥善解决|更令人关注的是/.test(d.body))throw Error("repetitive copy");
@@ -158,7 +163,7 @@ export const validTags=tags=>[...new Set((Array.isArray(tags)?tags:[]).filter(t=
 export const editorialFailure=e=>e?.code==='EDITORIAL_QUALITY_HOLD'||e?.statusCode===400&&!/^HTTP /.test(e.message)||/^no usable image$|^five distinct tags required$/.test(e?.message||'');
  const unsupported=/本报道综合|本稿综合|本报道由|本稿由|呼吁社会各界|共同维护清朗网络环境|社会各界呼吁|专家指出|有待进一步核实|公众普遍关注|引发广泛关注|社会各界期待|希望各方保持理性|\[.{1,70}\]|(?:\w+\.)+(?:net|com|org|gov)\b/i;
 export async function reviewCopy(d,hot,repair){
- const min=hot?[800,1500,3500][d.level]:3500,max=hot?[1999,3500,5500][d.level]:5500;
+ const [min,max]=copyBounds(hot,d.level);
  for(let pass=0;pass<2;pass++){
  let reason;
  if(typeof d.body!=='string'||!Array.isArray(d.tags)||!d.tags.every(x=>typeof x==='string'))throw Error('malformed editorial response');
@@ -663,7 +668,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const notes=JSON.stringify({source:raw,research:context});
  const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
- const rule=firstPersonPolicy+scope+disclosure+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文800至1500汉字，有充分资料的重大政策或群体事件level=1正文1500至3500汉字，真正深度调查level=2正文3500至5500汉字；不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文800至1500个汉字，重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。');
+ const rule=firstPersonPolicy+scope+disclosure+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文800至1500汉字，事实写完即停，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文800至1500个汉字，重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior&&typeof prior.body==='string'&&prior.body.length>0&&allowed(prior.topic)&&
   !deskConflict(lane,prior.topic,prior.title,prior.summary)&&(cached||row.ai_payload?.rework_length===true)&&
@@ -676,7 +681,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const d=indexed||(resume?structuredClone(prior):await withMedia(standard.TITLE_INSTRUCTIONS+style+rule+(shortForm?'普通稿按纯汉字计算，数字、标点和英文均不计。以约1000个纯汉字为目标，按事实自然分段，每段围绕一个新事实展开。区分计划和已经执行的行动，预报和实况不得混淆。':'')+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑、地标英文名或材料明确实名的公众人物英文全名加 official portrait（仅官方公共领域肖像，不能凭画面猜身份）。tags五个精确中文关键词数组。单一来源未获证实的指控，标题也必须用“当事人称”等中性归属。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500));
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
  normalizeDraft(d,t);
- if(shortForm&&d.level===1&&han(d.body)<2000)d.level=0;
+ if(shortForm&&d.level===1)d.level=0;
  if(us&&publicAccountabilityLead(t)){d.topic=1;d.level=0;}
  if(!shortForm&&!sameCase(t.text,d.title))return update(row,'review_required','标题与通报的职务、姓名或措施不一致');
  if(!shortForm&&d.topic===3&&!xiTitle(d.title)&&isChinaPolitical(d))d.topic=2;
@@ -693,11 +698,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  d.level=2;
  if(!Number.isInteger(d.topic)||d.topic<0||d.topic>6||!allowed(d.topic))return update(row,'review_required','选题不属于开放栏目')
  }
- const lower=shortForm?[800,1500,3500][d.level]:3500,upper=shortForm?[1999,3500,5500][d.level]:5500;
+ const [lower,upper]=copyBounds(shortForm,d.level);
  const ordinary=shortForm&&d.level===0;
  if(ordinary&&han(d.body)<720&&han(d.body)>=350){
   const expanded=await addOmissions(d.body,t,pages,ask);
-  if(!repetitive(expanded)&&!repeatedClaims(expanded)&&!unsupported.test(expanded)&&han(expanded)<=1999)d.body=expanded;
+  if(!repetitive(expanded)&&!repeatedClaims(expanded)&&!unsupported.test(expanded)&&han(expanded)<=1500)d.body=expanded;
  }
  // reviewCopy below performs one evidence-based length repair for ordinary stories.
  if(!ordinary&&needsExpansion(d,lower,upper)&&(shortForm||han(d.body)<lower)){

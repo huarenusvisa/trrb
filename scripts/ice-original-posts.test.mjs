@@ -61,7 +61,7 @@ test("untranslated or unchecked stories require Chinese editorial processing", (
 });
 
 test("reviewed Chinese articles pass their actual brief or standard band", () => {
-  for (const content of ['据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。', '据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:1500},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。']) {
+  for (const content of ['据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。', '据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:1400},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。']) {
     const story = reviewed({ ...shortStory, content });
     assert.equal(needsTranslation(story, 10, 0), false);
     assert.equal(needsTranslation({ ...story, ai_payload: { ...checkedPayload, translation_version: "zh-title-body-v7-300-600-800-context-image", target_min_chars: 500, target_max_chars: 800 } }, 900, 0), true);
@@ -146,11 +146,11 @@ test("translation persistence records pure Chinese count and automatic old-news 
   await assert.rejects(() => patchStory(shortStory, {title:title.repeat(30),content:"正文"},[{}]), /标题过长/);
   assert.equal(written,undefined,"rejected headline must not write to the database");
   const content = '据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
-  await patchStory(shortStory, { title, content, summary: "执法通报", sourceLength: 60, imageCount: 0,editorial_depth:"standard",editorial_review:passingReview,targetMin:800,targetMax:1999 }, [{}]);
+  await patchStory(shortStory, { title, content, summary: "执法通报", sourceLength: 60, imageCount: 0,editorial_depth:"standard",editorial_review:passingReview,targetMin:800,targetMax:1500 }, [{}]);
   assert.equal(written.title, title);
   assert.equal(written.content, content);
   assert.equal(written.ai_payload.target_min_chars, 800);
-  assert.equal(written.ai_payload.target_max_chars, 1999);
+  assert.equal(written.ai_payload.target_max_chars, 1500);
   assert.equal(written.ai_payload.body_chinese_character_count, chineseCharCount(content));
   assert.equal(written.ai_payload.old_news_checked, true);
   assert.equal(written.ai_payload.automatic_old_news_check_passed, true);

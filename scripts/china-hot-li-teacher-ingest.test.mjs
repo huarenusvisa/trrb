@@ -104,9 +104,9 @@ test("中国新闻及中国政治人物内容进入中国热门头条池", () =>
   assert.equal(candidate.ai_payload.processing_version, "unified-news-research-2000-3500-v2");
 });
 
-test("中国热门头条采用800至3500字目标且不截断事实", () => {
+test("中国热门头条采用800至1500字目标且不截断事实", () => {
   for (const source of ["短文", "中".repeat(300), "中".repeat(1200)]) {
-    assert.deepEqual(targetLength(source, 1), { min: 800, max: 3500, band: "正文800至3500个中文字符，依据同一事件素材，不凑字" });
+    assert.deepEqual(targetLength(source, 1), { min: 800, max: 1500, band: "正文800至1500个中文字符，事实写完即停，不凑字" });
   }
 });
 

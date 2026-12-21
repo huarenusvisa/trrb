@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runPool,runDesks} from './rolling-pool.mjs';
-import {publicationQueue,runNewsroom,collectionWindow,collectionProgress,refillRequired} from './rolling-news.mjs';
+import {publicationQueue,runNewsroom,collectionWindow,collectionProgress,refillRequired,teacherLatestWindow} from './rolling-news.mjs';
 import {readFileSync} from 'node:fs';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const quiet=()=>{};
@@ -65,6 +65,14 @@ test('workflow has one shared editor that keeps the budget and freshness gates',
  assert.match(y,/steps.budget.outputs.collect/);
 });
 
+test('李老师每半小时采集最近四十五分钟的新帖',()=>{
+ const now=Date.parse('2026-12-21T07:43:00Z');
+ const w=teacherLatestWindow(now);
+ assert.equal(w.end,now);
+ assert.equal(now-w.start,45*60000);
+ const y=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
+ assert.match(y,/cron: '13,43 \* \* \* \*'/);
+});
 test('truncated X results advance, then resume new posts without resetting the window',()=>{
  const now=Date.parse('2026-12-19T22:00:00Z'),key='test';
  const first=collectionWindow([],key,now);

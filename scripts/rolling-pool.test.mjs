@@ -266,3 +266,58 @@ test('avoid previously assembled stock portraits, keep a relevant chart',async()
  assert(stockMismatch('https://pbs.twimg.com/media/old.jpg','资料图，人物拼图，非现场合照'));
  assert(!stockMismatch('https://pbs.twimg.com/media/oil.jpg','中东原油日均出口量图'));
 });
+
+test('a high-volume X feed checks new posts before a stale page and retains both unread slices',()=>{
+ const now=Date.parse('2026-12-21T02:41:00Z'),hour=3600000,key='busy';
+ const old={feedAt:now-13*hour,fullAt:now-16*hour,backlogStart:now-25*hour,backlogEnd:now-19*hour};
+ const windowAt=(c,at)=>collectionWindow([{details:{feeds:{[key]:c}}}],key,at);
+ const head=windowAt(old,now);
+ assert.equal(head.end,now);
+ assert.equal(head.start,old.feedAt-600000);
+ for(const partial of [false,true]){
+  const done=collectionProgress(head,now-hour,partial,key);
+  assert.equal(done.feedAt,now);
+  let next=windowAt(done,now+60000);
+  if(partial){
+   assert.equal(next.end,now-hour);
+   next=windowAt(collectionProgress(next,Infinity,false,key),now+120000);
+  }
+  assert.equal(next.end,old.backlogEnd);
+  assert(next.start>=now-24*hour);
+  assert.equal(windowAt(done,now+7*hour).end,now+7*hour);
+ }
+});
+test('locked, rejected and backlog items neither occupy a seat nor hide an empty queue',async()=>{
+ const {eligibleQueue}=await import('./rolling-evidence.mjs');
+ const items=Array.from({length:7},(_,n)=>({raw_payload:{id:String(n+1),url:'https://x.com/news/status/'+(n+1),text:'source '+n},ai_payload:n===6?{}:{[['backlog_review','editor_rejected','manual_editor_lock'][n%3]]:true}}));
+ assert.deepEqual(eligibleQueue(items,()=>true,()=>true),[items[6]]);
+});
+test('a skip ends composition, US topics can change within the US desk only, oversized drafts shrink',async()=>{
+ const lead={topic:0,url:'https://x.com/news/status/1',text:'政策文件'.repeat(240)};
+ const draft=(n,topic)=>({title:'政策',en:'Policy',tags:[],topic,summary:'摘要',sections:[{text:'字'.repeat(n),refs:[0]}]});
+ let calls=0;
+ const stopped=await composeStandard(lead,[],async()=>{calls++;return {skip:true}},'');
+ assert.equal(calls,1);assert.equal(stopped.skip,true);
+ const edited=await composeStandard(lead,[],async prompt=>{
+  if(++calls===2)return draft(2045,0);
+  assert.match(prompt,/缩至/);return draft(1020,1);
+ },'');
+ assert.equal(edited.body.length,1020);assert.equal(edited.topic,1);
+ for(const [before,after] of [[6,1],[1,2],[0,'1']]){
+  const d=await composeStandard({...lead,topic:before},[],async()=>draft(950,after),'');
+  assert.equal(d.topic,before);
+ }
+});
+test('793 Han characters need one documented sentence, not repetition or a made-up number',async()=>{
+ const {completeOrdinary}=await import('./rolling-news.mjs');
+ const t={text:'铁路部门表示，因本次停运办理退票的旅客可免交退票费。',url:'https://x.com/rail/status/1'};
+ const body='字'.repeat(793)+' 2026 ABC。';
+ const good='铁路部门表示，受影响旅客退票可免手续费。';
+ const run=(quote,text)=>completeOrdinary(body,t,[],async(prompt,search,tokens)=>{
+  assert.match(prompt,/还差7个/);assert.equal(search,false);assert.equal(tokens,1400);
+  return {additions:[{source:0,quote,text,after:0},{source:0,quote,text,after:0}]};
+ });
+ assert.equal(await run(t.text,good),body+'\n\n'+good);
+ assert.equal(await run('虚构原文'.repeat(8),good),body);
+ assert.equal(await run(t.text,'铁路部门还将向旅客发放200元补贴。'),body);
+});

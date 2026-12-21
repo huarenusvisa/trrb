@@ -1,5 +1,10 @@
 name: TRRB rolling news desk
 on:
+  # Explicitly marked repairs of this workflow on main may wake an idle
+  # desk once. Ordinary deployments cannot start a production cycle.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rolling-news.yml']
   workflow_dispatch:
     inputs:
       verify_pending_only:
@@ -15,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[newsroom-recovery]')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -56,13 +62,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Prepare optional newspaper headline artwork
+        if: steps.budget.outputs.recent != 'true'
         continue-on-error: true
         run: |
           /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)" || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil fonts-noto-cjk)
       - name: Collect, edit and verify
-        # Technical failures remain visible on the step and in automation_logs.
-        # The production monitor owns deduplicated incident notifications.
-        continue-on-error: true
+        if: steps.budget.outputs.recent != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

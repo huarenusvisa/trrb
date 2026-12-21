@@ -330,3 +330,51 @@ test('a quiet refill cannot erase real articles from the first wave of the same 
  const status=newsroomHealth([...second,...first,...first],lanes,clock);
  assert.equal(status.cycle.published,3);assert.equal(status.cycle.processed,3);
 });
+
+test('site HTTP 401 backoff keeps operations recovery available, no dispatch when an editor is active',async()=>{
+ const cooldown=[{run_at:new Date(clock-2*3600000).toISOString(),details:{outcome:'recovery_blocked',source:'netlify-health-monitor',awaitingOperations:true,deploy:''}}];
+ for(const source of ['netlify-health-monitor','github-operations-recovery']){
+  const f=fixture({source,cooldown,token:'fixture-token'});
+  await f.wake(null,{deploy:{context:'production'}});
+  assert.equal(f.requests.length,source==='netlify-health-monitor'?0:2);
+  assert.equal(f.records.at(-1).details.outcome,source==='netlify-health-monitor'?'awaiting_operations':'dispatched');
+ }
+});
+test('operations can retry the read but never an ambiguous dispatch',async()=>{
+ const requests=[],records=[];
+ const wake=createWatchdog({source:'github-operations-recovery',now:()=>clock,log:()=>{},getEnv:()=> 'fixture-token',
+  rest:async(table,opts)=>{
+   if(table==='automation_controls')return flagRows;
+   if(table==='automation_logs'&&opts.method==='POST')records.push(opts.body);
+   return [];
+  },
+  fetcher:async(url,opts)=>{
+   requests.push(opts.method||'GET');
+   if(requests.length===1||opts.method==='POST')throw Error('fetch failed');
+   return {ok:true,json:async()=>({workflow_runs:[]})};
+  }});
+ await wake(null,{deploy:{context:'production'}});
+ assert.deepEqual(requests,['GET','GET','POST']);
+ assert.equal(records.at(-1).details.outcome,'recovery_blocked');
+});
+test('literal date spellings, local midnight, old years, unsupported times and publisher metadata',async()=>{
+ const {datedAction,datedPassages}=await import('./rolling-evidence.mjs');
+ const {dateSources}=await import('./rolling-news.mjs');
+ function check(text,created_at,topic,date,patch={}){
+  const source={text,created_at,topic,url:'https://x.com/report/status/123'};
+  return datedAction({new_development:true,freshness_source_url:source.url,freshness_event_date:date,freshness_quote:text,...patch},source,[],Date.parse(created_at)+60000);
+ }
+ const at='2026-12-20T06:00:00Z';
+ for(const day of ['2026/12/20','12月20号','2026年12月20日','Dec. 20, 2026']){
+  const text=day+'，民政部门宣布增加为困难居民发放的临时救助金。';
+  assert(check(text,at,6,'2026-12-20'),day);
+  assert.equal(datedPassages({text,url:'https://x.com/news/status/1'}).length,1);
+  assert(!check(text,at,6,'2026-12-20',{freshness_quote:text+'伪造'}));
+  assert(!check(text,at,6,'2026-12-20T02:13:00Z'));
+ }
+ assert(!check('2025年12月20号，民政部门宣布为困难居民发放临时救助金。',at,6,'2026-12-20'));
+ assert(check('今日，铁路部门宣布恢复因大雪临时停运的部分列车。','2026-12-20T17:30:00Z',6,'2026-12-21'));
+ assert(check('Today, the Senate passed the rail funding bill.','2026-12-21T01:10:00Z',1,'2026-12-20'));
+ assert(!check('Today, the Senate passed the rail funding bill.','2026-12-21T01:10:00Z',1,'2026-12-21'));
+ assert.equal(dateSources({text:'此前的活动'},[{text:'Published: '+at+'\n没有交代事情发生时间。'}]).length,0);
+});

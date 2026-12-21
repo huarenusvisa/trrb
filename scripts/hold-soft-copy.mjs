@@ -1,9 +1,9 @@
-// Withdraw today's soft releases and meeting echoes that have no new fact.
+// Withdraw copy that is off the desk or repeats the same event.
 const titles = [
-  '四家中企计划登陆港交所，优艾智合拟融资超100,000,000美元',
-  '坦桑尼亚码头建设项目吸纳400多当地工人，中方提供培训提升技能',
-  '辽宁舰航母完成两月远海训练，创中国海军海上部署纪录',
-  '湖南省委书记王志军主持会议，通报处分',
+  '有帖文称中国若再爆新冠疫情，应提前备足物资并科学防护',
+  '美国众议院全票通过芯片出口管制法案，等待总统签署生效',
+  '美国众议院全票通过限制向中国出口最先进AI芯片法案，送总统签字',
+  '黎巴嫩逮捕九名前官员调查贝鲁特港爆炸案',
 ];
 const base = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

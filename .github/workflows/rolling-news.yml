@@ -51,6 +51,9 @@ jobs:
     if: needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 29
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -100,3 +103,13 @@ jobs:
             fi
             node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}"
           fi
+
+      - name: Sync published China headlines to China Human Rights Tracker
+        if: always() && needs.gate.outputs.hot == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          CHRT_SYNC_LOOKBACK_HOURS: '72'
+        run: node --experimental-strip-types scripts/china-hot-li-teacher-ingest.mjs --sync-only

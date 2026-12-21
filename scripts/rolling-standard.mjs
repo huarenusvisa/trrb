@@ -115,7 +115,7 @@ export async function addOmissions(body,t,pages,ask){
 // A real local story under 800 characters is not discarded. The editor must
 // use the post, visible frames, replies and the named place or agency.
 export function shortExpandInstruction(count){
- return '这篇普通稿目前'+count+'个纯汉字，不足800。不得退稿，也不得用空话、重复句或无关评论凑字。请认真补到800至1200个纯汉字，最多1500。只能使用这些材料：原帖已经写明的事实、配图或视频截帧里看得见的内容、跟帖里的具体说法、同一事件已有报道里的事发地和机构背景。当地部门和官员只写材料里能够核对、且与这件事直接相关的职责和动作，不要编造履历、动机或内部决定。跟帖一律写成“有跟帖称”，不能写成已经证实。截帧不能代替当事人说了什么，也不能用来推断日期、身份或声音。事实写完就停。材料确实不够800字时返回{"short":true,"body":"补过的正文"}，否则只返回{"body":"完整正文"}。';
+ return '这篇普通稿目前'+count+'个纯汉字，不足800。不得退稿，也不得用空话、重复句或无关评论凑字。请认真补到800至1200个纯汉字，最多1500。只能使用这些材料：原帖已经写明的事实、配图或视频截帧里看得见的内容、跟帖里的具体说法、同一事件已有报道里的事发地和机构背景。当地部门和官员只写材料里能够核对、且与这件事直接相关的职责和动作，不要编造履历、动机或内部决定。跟帖一律写成“有跟帖称”，不能写成已经证实。截帧不能代替当事人说了什么，也不能用来推断日期、身份或声音。事实写完就停。材料确实不够800字时返回JSON {"short":true,"body":"补过的正文"}，否则只返回JSON {"body":"完整正文"}。';
 }
 // A story can describe future plans. A completed official action cannot be
 // supported by a date after the current local reporting day.

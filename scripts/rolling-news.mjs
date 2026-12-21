@@ -928,6 +928,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    catch(e){console.warn('::warning::新闻题图生成失败',row.id,String(e.message).slice(0,100));return deferCopy(row,'未取得可用相关配图',{draft:d,research_urls:context.refs});}
    if(!fresh(t)||date()!==today)return;
  }
+ if(!/^唐人日报\d{1,2}月\d{1,2}日(?:报道|讯)[:：]/.test(d.body)){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric'}).formatToParts(new Date());
+  d.body='唐人日报'+parts.find(p=>p.type==='month').value+'月'+parts.find(p=>p.type==='day').value+'日讯：'+d.body.replace(/^\s+/,'');
+ }
  const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:[d.en,'图为'+cover[1],d.body].join('\n\n'),image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:shortForm&&d.level!==2?'standard':'deep',body_han:count,...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body);

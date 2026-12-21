@@ -282,7 +282,7 @@ export default function ArticleDetailScreen() {
     <Text accessibilityRole="header" style={[styles.title, stackedLayout && styles.titleNarrow]}>{displayedTitle}</Text>
     <Text style={styles.meta}>{article.author || t('article.authorFallback')} · {article.published_at ? new Date(article.published_at).toLocaleString(localeDateTag(locale)) : ''}</Text>
     {article.cover_image ? <NewsImage testID="article-cover-image" uri={article.cover_image} style={[styles.image, stackedLayout && styles.imageNarrow]} /> : null}
-    {displayedSummary ? <Text style={[styles.summary,{fontSize:18*readingScale,lineHeight:29*readingScale}]}>{displayedSummary}</Text> : null}
+    {displayedSummary && !String(displayedContent||'').replace(/\s+/g,'').startsWith(displayedSummary.replace(/\s+/g,'').replace(/…$/,'')) ? <Text style={[styles.summary,{fontSize:18*readingScale,lineHeight:29*readingScale}]}>{displayedSummary}</Text> : null}
     <Text style={[styles.body,{fontSize:18*readingScale,lineHeight:32*readingScale}]}>{displayedContent || t('article.contentUnavailable')}</Text>
     {translation && showTranslation ? <View style={styles.translationControls}>
       <Text testID="article-reviewed-translation-note" style={styles.translationNote}>{t('article.reviewedTranslation')}</Text>

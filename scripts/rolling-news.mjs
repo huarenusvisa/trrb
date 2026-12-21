@@ -324,6 +324,9 @@ export function searchStart(history,key,now,windowMs){
 }
 // Keep unread slices separately from the high-water mark. A popular feed
 // must not spend successive hours paging backwards while new stories arrive.
+export function teacherLatestWindow(now){
+ return {start:now-45*60000,end:now,feedAt:now};
+}
 export function collectionWindow(history,key,now,windowMs=day){
  const prev=history.map(r=>r.details?.feeds?.[key]||(r.details?.feedKey===key?r.details:null)).find(Boolean);
  const base=searchStart(history,key,now,windowMs);
@@ -469,7 +472,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  // The US official-statement desk always gets fresh identity from X.
  if(hot)url.searchParams.set('expansions','attachments.media_keys');
  const feedKey=hash(url.searchParams.get('query'));
- const window=collectionWindow(history,feedKey,started,day);
+ let window=collectionWindow(history,feedKey,started,day);
+ if(hot&&!extra)window={...teacherLatestWindow(started),fullAt:window.fullAt??started};
   const from=collectionStart(window.start,started);
   if(window.end-from<30000)return;
   url.searchParams.set('start_time',new Date(from).toISOString());
@@ -931,7 +935,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
  }
  // X is the sole intake channel. External evidence may only verify an already collected X post.
- if(mode!=='edit'&&!refill&&collectionDue(readyCount,elapsed('collected'))){
+ if(mode!=='edit'&&!refill&&(hot||collectionDue(readyCount,elapsed('collected')))){
   const order=openTopics();
   try{
    if(us){for(const topic of order)await collect(topic,10,last,feeds[topic])}

@@ -321,3 +321,24 @@ test('793 Han characters need one documented sentence, not repetition or a made-
  assert.equal(await run('虚构原文'.repeat(8),good),body);
  assert.equal(await run(t.text,'铁路部门还将向旅客发放200元补贴。'),body);
 });
+
+test('the final headline must establish the China connection for a foreign event',async()=>{
+ const {deskConflict}=await import('./rolling-news.mjs');
+ for(const headline of ['新加坡政府委派调查官彻查云服务商超速国际事务','韩国公布12月芯片出口数据','多伦多警方逮捕涉案少年']){
+  assert(deskConflict('hot',6,headline));
+ }
+ assert.equal(deskConflict('hot',6,'韩国公布对华芯片出口数据'),'');
+ assert.equal(deskConflict('hot',6,'新加坡公布航班调整方案','中国赴新旅客可改签上海始发航班'),'');
+});
+test('one worker’s turnover is not group income, and tags cannot import another article’s caption',async()=>{
+ const {sourceGap}=await import('./rolling-standard.mjs');
+ const t={text:'一名“双证”合规司机发布视频称，自己近三天的日均流水达到1100元。',topic:6};
+ const reason=(title,body='一名司机称近三天日均流水达到1100元。')=>sourceGap({title,body},t,[]);
+ assert(reason('上海新版出租汽车条例实施司机收入显著增加'));
+ assert(reason('上海一名司机称日赚1100元'));
+ assert(reason('上海一名司机称日均流水1100元','司机们都感到高兴，行业整体回暖。'));
+ assert.equal(reason('上海一名司机称近三天日均流水1100元'),'');
+ const publisher=readFileSync(new URL('./rolling-news.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(publisher,/image_alt:'ilike/);
+ assert.match(publisher,/await titleArt\(d.title/);
+});

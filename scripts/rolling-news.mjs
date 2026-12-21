@@ -793,19 +793,20 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  return rewrite.skip?null:rewrite.body
  });
  let publication=checked;
- if(ordinary&&publication.reason&&/^正文\d+字，要求800至1500字$/.test(publication.reason)&&!row.ai_payload?.context_expand_used&&han(d.body)>=200&&han(d.body)<800){
+ if(ordinary&&publication.reason&&/^正文\d+字，要求800至1500字$/.test(publication.reason)&&!row.ai_payload?.context_expand_used&&han(d.body)>=200&&han(d.body)<800&&(row.ai_payload?.context_expand_tries||0)<2){
+  row.ai_payload={...row.ai_payload,context_expand_tries:(row.ai_payload?.context_expand_tries||0)+1,draft:d};
   try{
    const replies=await conversationNotes(t);
    let frames=visuals;
    if(!frames.length&&Array.isArray(t.img))frames=(await Promise.all(t.img.filter(src=>/^https:\/\/pbs\.twimg\.com\//.test(src)).slice(0,2).map(src=>visionImage(src,{maxBytes:1500000}).catch(()=>null)))).filter(Boolean);
    const expanded=await ask((frames.length?visualPolicy:'')+shortExpandInstruction(han(d.body))+JSON.stringify({body:d.body,post:t.text,replies,related:coverage,pages:(pages||[]).slice(0,3).map(p=>({url:p.url,text:String(p.text||'').slice(0,1200)}))}),false,4200,[],frames);
    const next=typeof expanded?.body==='string'?houseCopy(expanded.body):'';
-   row.ai_payload={...row.ai_payload,context_expand_used:true,draft:d};
    if(han(next)>=800&&han(next)<=1500&&!repetitive(next)&&!repeatedClaims(next)&&!unsupported.test(next)){
     d.body=next;normalizeDraft(d,t);
+    row.ai_payload={...row.ai_payload,context_expand_used:true,draft:d};
     publication=await reviewCopy(d,shortForm,async()=>null);
    }
-  }catch(e){if(isBudgetDeferred(e))throw e;err(e);row.ai_payload={...row.ai_payload,context_expand_used:true,draft:d}}
+  }catch(e){if(isBudgetDeferred(e))throw e}
  }
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<lower))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
@@ -1126,7 +1127,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(shortForm&&!full()){
   const shorts=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',decision_reason:'like.正文*字，要求800至1500字',collected_at:since(day),order:'collected_at.desc',limit:40});
   const named=new Set(['2134926848144400594','2134911748415045664','2134876519617245531','2134927332569764165']);
-  for(const row of shorts.filter(r=>named.has(String(r.raw_payload?.id))&&!r.ai_payload?.context_expand_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock)){
+  for(const row of shorts.filter(r=>named.has(String(r.raw_payload?.id))&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(r.ai_payload?.context_expand_tries||0)<2&&(!r.ai_payload?.context_expand_used||/^正文\d+字，要求800至1500字$/.test(r.decision_reason)))){
    try{await update(row,'pending','不足800字，结合画面、跟帖和事发地背景补写',{ai_payload:{...row.ai_payload,context_expand:true}});log.details.contextExpand=(log.details.contextExpand||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }

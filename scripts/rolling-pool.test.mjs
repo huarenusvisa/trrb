@@ -342,3 +342,10 @@ test('one worker’s turnover is not group income, and tags cannot import anothe
  assert.doesNotMatch(publisher,/image_alt:'ilike/);
  assert.match(publisher,/await titleArt\(d.title/);
 });
+test('a corrected report can distinguish individual receipts, operating costs and the city data',async()=>{
+ const {sourceGap}=await import('./rolling-standard.mjs');
+ const t={text:'一名“双证”合规司机发视频称，近3天日均流水达到1100元。',topic:6};
+ const d={title:'上海一名司机称近3天日均流水达1100元',summary:'原帖没有列出司机的营运成本。',body:'交通部门介绍了日均订单和营收情况，没有给出全市司机的平均净收入。'};
+ assert.equal(sourceGap(d,t,[]),'');
+ assert(sourceGap({...d,title:'上海司机收入显著增加'},t,[]));
+});

@@ -1,3 +1,4 @@
+import { readerArticle } from "../shared/reader-copy.mjs";
 import {readPoliticalPage} from '../shared/political-page.mjs';
 import {loadChinaPeople,CHINA_PEOPLE_QUERY} from '../shared/china-person-registry.mjs';
 import { rest } from './_shared/supabase-admin.js';
@@ -29,6 +30,6 @@ export default async (request: Request) => {
     const rows = page ? page.rows : await rest('articles',{query});
     const rawRows = Array.isArray(rows) ? rows : [];
     const articles = rawRows.filter(row => category !== '中国政治' || isChinaPolitical(row)).map(({content,...row}) => ({...row, editorial_topics:editorialTopics(row),body_character_count:policy.bodyCharacterCount(content),editorial_policy_version:policy.VERSION}));
-    return json(200,{articles,category,q:q || null,offset,limit,has_more:page ? page.has_more : rawRows.length === limit,next_offset:page ? page.next_offset : rawRows.length === limit ? offset+limit : null,generated_at:new Date().toISOString()});
+    return json(200,{articles:articles.map(readerArticle),category,q:q || null,offset,limit,has_more:page ? page.has_more : rawRows.length === limit,next_offset:page ? page.next_offset : rawRows.length === limit ? offset+limit : null,generated_at:new Date().toISOString()});
   } catch(error) { console.error('Editorial articles API failed',error); return json(503,{error:'新闻暂时无法加载，请稍后重试'}); }
 };

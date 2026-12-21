@@ -1,3 +1,4 @@
+import { readerArticle } from "../shared/reader-copy.mjs";
 import {loadChinaPeople,CHINA_PEOPLE_QUERY} from '../shared/china-person-registry.mjs';
 import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
@@ -66,7 +67,7 @@ export default async (event: Request) => {
       freshness_hours: 96,
       generated_at: new Date().toISOString(),
       count: articles.length,
-      articles: articles.map(({human_category_override,section_review,review_title,...row}) => ({...row, body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row)}))
+      articles: articles.map(({human_category_override,section_review,review_title,...row}) => ({...row, body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row)})).map(readerArticle)
     });
   } catch (error) {
     console.error("Public home articles error:", error);

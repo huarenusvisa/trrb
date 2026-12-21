@@ -35,6 +35,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') return json(405, { error: 'Method not allowed' });
 
   try {
+    const { readerArticle } = await import('../shared/reader-copy.mjs');
     const id = String(event.queryStringParameters?.id || '').trim().slice(0, 120);
     const ids = normalizeIds(event.queryStringParameters?.ids);
     const locale = normalizeLocale(event.queryStringParameters?.locale);
@@ -68,7 +69,7 @@ exports.handler = async (event) => {
       const translations = (Array.isArray(rows) ? rows : []).filter((row) => (
         revisions.get(String(row.article_id)) === String(row.source_article_updated_at)
       ));
-      return json(200, { translations });
+      return json(200, { translations: translations.map(readerArticle) });
     }
 
     const articles = await rest('articles', {
@@ -94,7 +95,7 @@ exports.handler = async (event) => {
       }
     });
 
-    return json(200, { translation: Array.isArray(rows) && rows[0] ? rows[0] : null });
+    return json(200, { translation: Array.isArray(rows) && rows[0] ? readerArticle(rows[0]) : null });
   } catch (error) {
     console.error('Public article translation error:', error);
     return json(error.statusCode || 500, { error: error.message || String(error) });

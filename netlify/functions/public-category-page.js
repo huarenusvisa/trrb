@@ -82,6 +82,7 @@ exports.handler = async (event) => {
   const offset = (page - 1) * pageSize;
 
   try {
+    const { readerArticle } = await import('../shared/reader-copy.mjs');
     const url = new URL(`${SUPABASE_URL}/rest/v1/articles`);
     const includeContent = ["ice", "china-hot"].includes(definition.mode);
     const select = "id,title,slug,publication_path,summary,category_id,category_name,related_sections,topic_key,cover_image,author,status,visibility,published_at,created_at"
@@ -138,7 +139,7 @@ exports.handler = async (event) => {
       has_more: filtered
         ? rawArticles.length === pageSize
         : (Number.isFinite(total) ? page * pageSize < total : articles.length === pageSize),
-      articles
+      articles: articles.map(readerArticle)
     });
   } catch (error) {
     console.error("Public category page error", error);

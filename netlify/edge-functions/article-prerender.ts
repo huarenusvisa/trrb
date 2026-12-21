@@ -1,3 +1,4 @@
+import { readerArticle } from "../shared/reader-copy.mjs";
 import { publicationUrl, publicArticleData } from "../shared/publication.mjs";
 import articleTemplate from "../shared/article-template.mjs";
 import { articleIndexability, visibleArticleText, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
@@ -601,9 +602,12 @@ export default async (request: Request, context: any) => {
     // client already supplies bounded related-reading links after render, so
     // do not duplicate that database read in the edge prerender path.
     const stories: any[] = [];
-    let html = articleTemplate;
-    html = injectHead(html, article, canonical, true);
-    html = injectBody(html, article, canonical, stories);
+    // Resolve canonical routes and editorial eligibility against the stored row.
+    // Use the same reader-facing copy for markup, schema and page hydration.
+    const display = readerArticle(article);
+    let html = articleTemplate.replace(/article-live-neighbors\.js\?v=[\w.-]+/g,'article-live-neighbors.js?v=20261220-reader');
+    html = injectHead(html, display, canonical, true);
+    html = injectBody(html, display, canonical, stories.map(readerArticle));
     html = disableLegacyClientLoaders(html);
 
     const headers = new Headers();

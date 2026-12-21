@@ -1,4 +1,3 @@
-const publicSource = row => /https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/whyyoutouzhele(?:\/|$)/i.test(row?.source_url || '') ? {...row,source_url:''} : row;
 const { rest } = require("./_shared/supabase-admin");
 const { isIceEnforcementText } = require("./_shared/ice-enforcement");
 const { REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT, isChinaHotCategory, isChinaHotEligibleRow } = require("./_shared/china-hot-headlines");
@@ -28,6 +27,25 @@ exports.handler = async (event) => {
   if (event.httpMethod !== "GET") return json(405, { error: "Method not allowed" });
 
   try {
+    const { readerArticle } = await import('../shared/reader-copy.mjs');
+    // Keep the same related-reading pool and ranking inputs as the old
+    // browser query. Project only published cards, never the source row.
+    if (event.queryStringParameters?.view === 'neighbors') {
+      const {id='',term='',limit='180',offset='0'} = event.queryStringParameters;
+      if ((id && !/^[\da-f]{8}-[\da-f]{4}-[1-5][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(id)) ||
+          (term && !/^[\p{L}\p{N}-]{1,64}$/u.test(term)) ||
+          !/^(60|180)$/.test(limit) || !/^(0|180|360|540)$/.test(offset)) return json(400,{error:'Invalid related article query'});
+      const query = {
+        select:'id,title,slug,summary,category_id,category_name,topic_key,cover_image,published_at,created_at',
+        status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',
+        published_at:'lte.'+new Date().toISOString(),order:'published_at.desc.nullslast,created_at.desc',
+        offset,limit:id?'1':term?'60':limit
+      };
+      if(id)query.id='eq.'+id;
+      if(term)query.or='(title.ilike.*'+term+'*,summary.ilike.*'+term+'*)';
+      const cards = await rest('articles',{query,timeoutMs:9500});
+      return json(200,{articles:cards.map(readerArticle)});
+    }
     const requestedLimit = Number(event.queryStringParameters?.limit || 30);
     const requestedOffset = Number(event.queryStringParameters?.offset || 0);
     const limit = Math.min(Math.max(Number.isFinite(requestedLimit) ? requestedLimit : 30, 1), 60);
@@ -46,7 +64,7 @@ exports.handler = async (event) => {
         query.and='('+[query.and?.slice(1,-1),'or'+crime].filter(Boolean).join(',')+')';
         return rest(table,{...options,query});
       } : rest);
-      return json(200,{...result,articles:result.articles.map(publicSource),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
+      return json(200,{...result,articles:result.articles.map(readerArticle),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
     }
     const query = {
       select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform"
@@ -73,7 +91,7 @@ exports.handler = async (event) => {
       .filter(row=>!political || political(row))
       .filter((row) => !isIceCategory || isIceEnforcementText(row.title, row.summary))
       .filter((row) => !isChinaHotCategory(category) || isChinaHotEligibleRow(row))
-      .map(({ content: _content, section_review: _review, review_title: _title, human_category_override: _override, metadata: _metadata, ...row }) => publicSource(row));
+      .map(({ content: _content, section_review: _review, review_title: _title, human_category_override: _override, metadata: _metadata, ...row }) => readerArticle(row));
     return json(200, {
       generated_at: new Date().toISOString(),
       count: articles.length,

@@ -1,8 +1,6 @@
 (() => {
   "use strict";
 
-  const SUPABASE_URL = "https://fwiznbpsqkfgkvyznebz.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_hSmKJghvQoJKg0m5loDQ2g_f1gu8qak";
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const SECTIONS = {
     "重要新闻": "important-news",
@@ -70,31 +68,22 @@
     return `<a class="related-item${image ? "" : " has-no-image"}" href="${esc(articleHref(article))}">${image ? `<img src="${esc(image)}" width="500" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback="${esc(fallback)}" onerror="if(!this.dataset.fallbackTried&&this.dataset.fallback){this.dataset.fallbackTried='1';this.src=this.dataset.fallback;}else{this.remove()}" alt="" />` : ""}<span>${esc(category)}</span><strong>${esc(article.title || "")}</strong></a>`;
   }
 
-  async function api(path) {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/articles?${path}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        Accept: "application/json"
-      }
+  async function api(params) {
+    const query = new URLSearchParams({view:"neighbors", ...params});
+    const response = await fetch('/.netlify/functions/public-articles?' + query, {
+      cache: "no-store", signal: AbortSignal.timeout(12000), headers: {Accept:"application/json"}
     });
-    if (!response.ok) throw new Error(`recommendations ${response.status}`);
-    const rows = await response.json();
-    return Array.isArray(rows) ? rows.filter((row) => row?.id && row?.title) : [];
+    if (!response.ok) throw new Error('recommendations ' + response.status);
+    const {articles} = await response.json();
+    return Array.isArray(articles) ? articles.filter(row => row?.id && row?.title) : [];
   }
 
   async function fetchCurrent(id) {
-    const fields = "id,title,slug,summary,category_id,category_name,topic_key,cover_image,published_at,created_at";
-    const rows = await api(`select=${encodeURIComponent(fields)}&id=eq.${encodeURIComponent(id)}&${PUBLIC_FILTER}&limit=1`);
-    return rows[0] || null;
+    return (await api({id}))[0] || null;
   }
 
-  const PUBLIC_FILTER = "status=eq.published&visibility=eq.public&hidden_at=is.null&archived_at=is.null";
-  const FIELDS = "id,title,slug,summary,category_id,category_name,topic_key,cover_image,published_at,created_at";
-  async function fetchPublished(limit = 180, extra = "") {
-    return api(`select=${encodeURIComponent(FIELDS)}&${PUBLIC_FILTER}&order=published_at.desc.nullslast,created_at.desc&limit=${limit}${extra}`);
+  async function fetchPublished(limit = 180, extra = {}) {
+    return api({limit,...extra});
   }
 
   function timestamp(article) {
@@ -212,7 +201,7 @@
     // Search the archive as well as recent headlines so older event coverage is discoverable.
     const searches = await Promise.allSettled(engine.searchTerms(current).map(term => {
       const safe = term.replace(/[^\p{L}\p{N}-]/gu, "");
-      return fetchPublished(60, `&or=${encodeURIComponent(`(title.ilike.*${safe}*,summary.ilike.*${safe}*)`)}`);
+      return safe ? fetchPublished(60, {term:safe}) : [];
     }));
     let pool = latest.concat(searches.flatMap(result => result.status === "fulfilled" ? result.value : []));
     const seen = new Set([String(current.id)]), displayedTitles = new Set([engine.plain(current.title)]);
@@ -238,7 +227,7 @@
     links();
     async function extendPool() {
       if (exhausted || archivePages >= 3) return;
-      const rows = await fetchPublished(180, `&offset=${offset}`);
+      const rows = await fetchPublished(180, {offset});
       offset += 180; archivePages++; exhausted = rows.length < 180; pool = pool.concat(rows);
     }
     async function loadNext() {

@@ -935,14 +935,16 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const order=openTopics();
   try{
    if(us){for(const topic of order)await collect(topic,10,last,feeds[topic])}
-   else if(hot)await collect(6,10,last);
+   else if(hot)await collect(6,100,last);
    else if(order.length)await collect(2,10,last,xDeskQueries.regular);
    log.details.collected=iso();
   }catch(e){err(e)}
  }
  const freshGroups=hot?hotSupplementGroups:[xDeskQueries.usStatements,xDeskQueries.usPolicy,xDeskQueries.iceFederal,xDeskQueries.icePress,xDeskQueries.usFederalCases,xDeskQueries.usLegislative,xDeskQueries.usDecisions,xDeskQueries.iceLocalNews];
  const untried=readyCount+log.fetched<6&&freshGroups.some(q=>!recentAttempts[q]);
- if(mode!=='edit'&&shortForm&&openTopics().length&&((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12))){
+ const teacherPending=hot&&(await queue()).some(r=>/^whyyoutouzhele$/i.test(r.raw_payload?.user)&&!r.article_id&&['pending','retry'].includes(r.decision));
+ if(teacherPending)log.details.liTeacherFirst=true;
+ if(mode!=='edit'&&shortForm&&openTopics().length&&!teacherPending&&((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12))){
    const order=openTopics();
    try{
     if(hot){

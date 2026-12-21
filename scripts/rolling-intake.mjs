@@ -172,7 +172,7 @@ export function xKeywordReason(t,now=Date.now()){
  if(t?.discovery!=='x-keyword')return '';
  const text=String(t.text||'').replace(/https?:\/\/\S+/g,' ').trim();
  if(!/\p{Script=Han}{2}/u.test(text))return 'keyword_not_chinese';
- if(/评论员|个人频道|直播预告|宣传片|奖池|抽奖|锐评|岁月回顾|我原以为|我对你下一步的建议|很多人以为|\bUSDT\b/.test(text))return 'keyword_commentary';
+ if(/评论员|个人频道|直播预告|宣传片|奖池|抽奖|锐评|岁月回顾|我原以为|我对你下一步的建议|很多人以为|帖子发布|条清单|负向排除|\bUSDT\b/.test(text))return 'keyword_commentary';
  if(!incident.test(text)&&!(publicIssue.test(text)&&action.test(text)))return 'keyword_no_event';
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'}).formatToParts(now);
  const month=parts.find(p=>p.type==='month').value,day=parts.find(p=>p.type==='day').value;

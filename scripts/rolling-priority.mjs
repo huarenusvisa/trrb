@@ -50,7 +50,7 @@ function priority(row,dateSources,now){
 export function prioritizeQueue(pool,dateSources,now=Date.now()){
  return pool.filter(row=>['pending','retry'].includes(row?.decision)&&unlocked(row,now))
   .map(row=>({row,score:priority(row,dateSources,now),posted:Date.parse(row.raw_payload.created_at)}))
-  .sort((a,b)=>b.score-a.score||b.posted-a.posted)
+  .sort((a,b)=>(/^whyyoutouzhele$/i.test(b.row.raw_payload?.user)?1:0)-( /^whyyoutouzhele$/i.test(a.row.raw_payload?.user)?1:0)||b.score-a.score||b.posted-a.posted)
   .map(item=>item.row);
 }
 

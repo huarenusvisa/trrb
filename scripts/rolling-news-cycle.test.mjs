@@ -9,7 +9,7 @@ function fixture({failBudget}){
 }
 test('one native scheduler, no paid runner waiting or recursive triggers',async()=>{
  const file=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
- assert.match(file,/cron: '13,43 [*] [*] [*] [*]'/);
+ assert.match(file,/cron: '8,38 [*] [*] [*] [*]'/);
  assert.doesNotMatch(file,/actions: write|continue-cycle/);
  assert.match(file,/push:\n    branches: \[main\]\n    paths: \['\.github\/workflows\/rolling-news\.yml'\]\n  workflow_dispatch:/);
  assert.match(file,/gate:\n    if: github.event_name != 'push' \|\| contains\(github.event.head_commit.message, '\[newsroom-recovery\]'\)/);

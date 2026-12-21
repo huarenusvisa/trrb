@@ -4,9 +4,9 @@ import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
 import { isIceEnforcementText } from "./_shared/ice-enforcement.js";
 import { CRIME_FILTER } from "../shared/editorial-topics.mjs";
-import { isChinaHotCategory, isChinaHotEligibleRow, REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT } from "./_shared/china-hot-headlines.js";
+import { nyEditionStartIso } from "./_shared/ny-edition.js";
 
-const HOME_MAX_AGE_MS = 4 * 24 * 60 * 60 * 1000;
+import { isChinaHotCategory, isChinaHotEligibleRow, REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT } from "./_shared/china-hot-headlines.js";
 
 function json(statusCode, body) {
   return new Response(statusCode === 204 ? null : JSON.stringify(body), {
@@ -36,7 +36,7 @@ export default async (event: Request) => {
     const requested = Number(new URL(event.url).searchParams.get("limit") || 120);
     const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 120, 1), 200);
     const category = String(new URL(event.url).searchParams.get("category") || "").trim().slice(0, 80);
-    const cutoffMs = Date.now() - HOME_MAX_AGE_MS;
+    const cutoffMs = Date.parse(nyEditionStartIso());
     const query = {
       select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
       status: "eq.published",
@@ -64,7 +64,7 @@ export default async (event: Request) => {
       return true;
     });
     return json(200, {
-      freshness_hours: 96,
+      freshness_hours: Math.max(1, Math.round((Date.now() - cutoffMs) / 3600000)),
       generated_at: new Date().toISOString(),
       count: articles.length,
       articles: articles.map(({human_category_override,section_review,review_title,...row}) => ({...row, body_character_count: policy.bodyCharacterCount(row.content), editorial_policy_version: policy.VERSION, editorial_topics: editorialTopics(row)})).map(readerArticle)

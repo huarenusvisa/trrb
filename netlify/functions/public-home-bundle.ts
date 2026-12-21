@@ -5,11 +5,11 @@ import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
 import { isChinaHotCategory, isChinaHotEligibleRow, HUMAN_CATEGORY_OVERRIDE_SELECT, REVIEW_SELECT } from "./_shared/china-hot-headlines.js";
 import { CRIME_FILTER, ENFORCEMENT_FILTER } from "../shared/editorial-topics.mjs";
+import { nyEditionStartIso } from "./_shared/ny-edition.js";
 
 const CORE_CATEGORIES = ["中国热门头条", "美国时政", "美国警情", "ICE执法与警情"];
 const ENFORCEMENT_CATEGORIES = new Set(["美国执法与警情", "ICE与警情", "ICE执法与警情", "美国警情", "ICE", "ICE执法动态", "ICE执法", "ICE执法追踪", "ICE新闻", "驱逐快报"]);
 const RETIRED_HOME_CATEGORIES = new Set(["重要新闻", "中国官场", "庇护百科", "移民美国"]);
-const HOME_MAX_AGE_MS = 4 * 24 * 60 * 60 * 1000;
 
 function response(statusCode, body) {
   return new Response(statusCode === 204 ? null : JSON.stringify(body), {
@@ -29,7 +29,7 @@ function timeOf(row) {
 }
 
 function homeCutoffIso() {
-  return new Date(Date.now() - HOME_MAX_AGE_MS).toISOString();
+  return nyEditionStartIso();
 }
 
 async function fetchArticles(limit, category = "") {
@@ -46,7 +46,7 @@ async function fetchArticles(limit, category = "") {
   else if (category) query.category_name = `eq.${category}`;
   const rows = await rest("articles", { query, timeoutMs: 8000 });
   return (Array.isArray(rows) ? rows : [])
-    .filter((row) => timeOf(row) >= Date.now() - HOME_MAX_AGE_MS)
+    .filter((row) => timeOf(row) >= Date.parse(homeCutoffIso()))
     .filter((row) => !isChinaHotCategory(row?.category_name) || isChinaHotEligibleRow(row))
     .filter((row) => !RETIRED_HOME_CATEGORIES.has(String(row?.category_name || "").trim()));
 }
@@ -110,7 +110,7 @@ export default async (event: Request) => {
 
     return response(200, {
       mode: "homepage",
-      freshness_hours: 96,
+      freshness_hours: Math.max(1, Math.round((Date.now() - Date.parse(homeCutoffIso())) / 3600000)),
       generated_at: new Date().toISOString(),
       count: articles.length,
       database_queries: 2 + sparseCategories.length,

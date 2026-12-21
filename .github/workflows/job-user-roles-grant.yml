@@ -1,0 +1,47 @@
+name: 招聘角色表授权
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: '输入 APPLY 才会给正式库的 job_user_roles 补授权'
+        required: true
+        default: 'DRY_RUN'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trrb-job-user-roles-grant
+  cancel-in-progress: false
+
+jobs:
+  grant:
+    if: ${{ inputs.confirmation == 'APPLY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_POOLER_URL: ${{ secrets.SUPABASE_POOLER_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL || secrets.SUPABASE_DATABASE_URL || secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve database connection
+        id: db
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="${SUPABASE_POOLER_URL:-}"
+          if [[ -z "$url" ]]; then url="${SUPABASE_DB_URL:-}"; fi
+          if [[ -z "$url" ]]; then echo "Missing Supabase database connection" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Grant job role writes to signed-in users
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221035000_job_user_roles_publish_grant.sql
+      - name: Verify the grant
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc \
+            "select privilege_type from information_schema.role_table_grants where table_schema='public' and table_name='job_user_roles' and grantee='authenticated' order by 1;" \
+            | grep -qx insert

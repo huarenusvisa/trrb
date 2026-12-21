@@ -131,6 +131,12 @@ test('near-complete draft can recover a missed dated detail without copying inve
  const reply={additions:[{refs:[12],after:0,text:'乙'.repeat(45)},{refs:[1,2],after:0,text:p}]};
  assert.equal(await addOmissions(body,t,[],async()=>reply),body+'\n\n'+p);
  assert.equal(await addOmissions(body+'足够',t,[],assert.fail),body+'足够');
+ const {shortExpandInstruction}=await import('./rolling-standard.mjs');
+ const note=shortExpandInstruction(673);
+ assert.match(note,/不得退稿/);
+ assert.match(note,/跟帖/);
+ assert.match(note,/截帧/);
+ assert.match(note,/当地部门/);
 });
 test('dated X complaint can use the exact post when the event kind is omitted but never for an action or an older date',()=>{
  const now=Date.parse('2026-12-20T04:10Z'),t={user:'sample',id:'101',url:'https://x.com/sample/status/101',created_at:'2026-12-19T23:29:00Z',topic:1,text:'我已正式向纽约州总检察长慈善局举报，并请查证这笔公益捐款的最终用途和账目情况是否符合捐赠者当初的意愿。只要求查证。'};

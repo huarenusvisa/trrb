@@ -57,6 +57,14 @@ export function lanePlan(h,m,hot){
  const total=plan(h,m),us=Math.floor(total*quotas.us/daily),china=total-us,headlines=Math.round(china*quotas.hot/(quotas.hot+quotas.regular));
  return lane==='us'?us:lane==='hot'?headlines:china-headlines;
 }
+// The day is complete only at 100. A lane with no qualified story does not
+// leave a hole: China headlines absorb the shortfall. Government stays capped.
+export function catchUpCeiling(lane,{due,laneCount,combinedDue,published,daily:dayTotal,laneQuota}){
+ const others=Math.max(0,published-laneCount);
+ if(lane==='hot')return Math.min(dayTotal-others,Math.max(due,combinedDue-others)+6);
+ if(lane==='us')return Math.min(laneQuota,due+2);
+ return laneQuota;
+}
 export function newsLane(r){
  if(r.primary_section==='us-crime'&&r.category_name==='ICE执法与警情')return 'us';
  if(r.automation_source==='rolling-us'&&['iceandpolice','us-politics'].includes(r.primary_section)&&[0,1].includes(Number(r.desk_topic??r.metadata?.desk_topic)))return 'us';
@@ -424,7 +432,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  // A rare eligible case can run immediately. The daily limit still applies.
  // Allow two normal cycles of headroom so idle workers can prepare/publish
  // qualified stories without suppressing later daily quota checks.
- const ceiling=shortForm?Math.min(quotas[lane],due+(hot?6:2)):quotas.regular;
+ const ceiling=catchUpCeiling(lane,{due,laneCount:totals().length,combinedDue:plan(h,m),published:todayRows().length,daily,laneQuota:quotas[lane]});
  const full=()=>totals().length>=ceiling||todayRows().length>=daily;
  const allowed=i=>laneTopics(lane,todayRows()).includes(i);
  const openTopics=()=>laneTopics(lane,todayRows());

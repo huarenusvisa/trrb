@@ -1,0 +1,37 @@
+name: 查看未发候选
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Print today's unpublished source links
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 << 'PY'
+          import json, os, urllib.request
+          base=os.environ["SUPABASE_URL"].rstrip("/")
+          key=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+          q=(base+"/rest/v1/news_candidates?select=id,source_url,source_account,decision,decision_reason,pipeline,collected_at,raw_text"
+             "&pipeline=like.rolling-*&article_id=is.null&collected_at=gte.2026-12-21T05:00:00Z"
+             "&order=collected_at.desc&limit=40")
+          req=urllib.request.Request(q, headers={"apikey":key,"Authorization":"Bearer "+key})
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              rows=json.loads(resp.read().decode())
+          for row in rows:
+              text=" ".join(str(row.get("raw_text") or "").split())[:80]
+              print("\t".join([
+                  str(row.get("id")),
+                  str(row.get("decision") or ""),
+                  str(row.get("pipeline") or ""),
+                  str(row.get("decision_reason") or ""),
+                  str(row.get("source_url") or ""),
+                  text,
+              ]))
+          print("count", len(rows))
+          PY

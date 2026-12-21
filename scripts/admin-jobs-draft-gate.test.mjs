@@ -18,5 +18,8 @@ assert.match(source, /moderation_hold:false,status_reason:null,published_at:now/
 assert.match(adminIndex, /jobs-manager\.js\?v=20260821-core-access/);
 assert.match(grants, /grant select on table public\.job_seeker_posts\s+to anon, authenticated, service_role/);
 assert.match(grants, /grant insert, update on table public\.job_listings\s+to authenticated, service_role/);
+const roleGrant = fs.readFileSync(new URL("../supabase/migrations/20261221035000_job_user_roles_publish_grant.sql", import.meta.url), "utf8");
+assert.match(roleGrant, /grant select, insert, update on table public\.job_user_roles/);
+assert.match(roleGrant, /to authenticated, service_role/);
 
 console.log("admin jobs draft gate regression: PASS");

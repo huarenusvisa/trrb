@@ -58,6 +58,9 @@ export function intakeReason(lane,t){
  if(lane==='regular')return ''; // The official-case classifier owns this lane.
  const raw=String(t?.text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,' ').trim();
  if(/^(?:早间简报|全球热点早间简报|新闻汇总|每日要闻汇总|股神情报站|财经早报|早间场|午间新闻汇总|今日要闻速览)/.test(raw.replace(/^[^\p{L}\d]+/u,'')))return 'roundup';
+ // Reject a labelled general roundup, never a dated report of a single event.
+ const heading=raw.replace(/^[^\p{L}\d]+/u,'').split('\n',1)[0].slice(0,90);
+ if(/^(?:20\d{2}年)?\d{1,2}月\d{1,2}[日号]\s*(?:\((?:星期|周)[一二三四五六日天]\)\s*)?(?:新聞情報簡報|新闻情报简报|红叶简讯|紅葉簡訊|每日要闻汇总|今日要闻速览)(?:$|[\s|丨:·])/u.test(heading))return 'roundup';
  if(!raw)return 'empty';
  const text=raw.replace(/\s+/g,' ').slice(0,1300);
  const title=(t.headline||raw.split('\n')[0]).trim().slice(0,95);

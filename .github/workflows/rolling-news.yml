@@ -38,6 +38,8 @@ jobs:
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
           node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs
+          node --test scripts/rolling-disclosure.test.mjs scripts/rolling-priority.test.mjs scripts/rolling-seo.test.mjs scripts/reader-copy.test.mjs scripts/rolling-pool-stream.test.mjs
+          node --experimental-strip-types --test scripts/reader-output.test.mjs
       - id: switch
         run: node scripts/automation-gate.mjs
         env:

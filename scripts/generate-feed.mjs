@@ -1,3 +1,4 @@
+import { readerArticle } from "../netlify/shared/reader-copy.mjs";
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -69,8 +70,9 @@ const newestFeedDate=new Date(articles[0]?.published_at||articles[0]?.created_at
 const buildDate=Number.isNaN(newestFeedDate.getTime())?'Thu, 01 Jan 1970 00:00:00 GMT':newestFeedDate.toUTCString();
 const items=articles.map(article=>{
   const link=articleUrl(article);
-  const title=clean(article.title||'唐人日报新闻');
-  const description=clean(article.summary||article.content||'').slice(0,500);
+  const display=readerArticle(article);
+  const title=clean(display.title||'唐人日报新闻');
+  const description=clean(display.summary||display.content||'').slice(0,500);
   const published=new Date(article.published_at||article.created_at||0);
   const pubDate=Number.isNaN(published.getTime())?buildDate:published.toUTCString();
   const category=clean(article.category_name||'新闻');

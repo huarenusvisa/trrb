@@ -36,7 +36,8 @@ function createHandler(dependencies = {}) {
         }
       });
       const digest = selectDigestArticles(rows, { nowMs });
-      const email = buildDigestEmail(digest.selected, {
+      const {readerArticle} = await import('../shared/reader-copy.mjs');
+      const email = buildDigestEmail(digest.selected.map(readerArticle), {
         issueDate: new Date(nowMs).toISOString().slice(0, 10)
       });
       return response(200, {

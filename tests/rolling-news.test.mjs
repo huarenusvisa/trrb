@@ -91,7 +91,7 @@ assert.equal(editorialFailure(new Error('publication readback')),false);
 const {findRollingCover}=await import('../scripts/rolling-news.mjs');
 let imageRequests=[];
 const fakeFetch=async url=>{imageRequests.push(String(url));return new Response('image',{headers:{'Content-Type':'image/jpeg'}})};
-assert.deepEqual(await findRollingCover({img:['https://pbs.twimg.com/media/example.jpg'],user:'source'},null,{fetcher:fakeFetch,sourceImages:async()=>assert.fail('original photo must win')}),['https://pbs.twimg.com/media/example.jpg','原帖配图或视频画面，来源 @source']);
+assert.deepEqual(await findRollingCover({img:['https://pbs.twimg.com/media/example.jpg'],user:'source'},null,{fetcher:fakeFetch,sourceImages:async()=>assert.fail('original photo must win')}),['https://pbs.twimg.com/media/example.jpg','相关影像']);
 imageRequests=[];
 assert.equal(await findRollingCover({img:['http://127.0.0.1/private'],url:''},null,{fetcher:fakeFetch,sourceImages:async()=>[]}),undefined);
 assert.equal(imageRequests.length,0);

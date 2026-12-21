@@ -1,3 +1,4 @@
+import { readerText } from "../shared/reader-copy.mjs";
 import { publicationUrl } from "../shared/publication.mjs";
 import { articleIndexability, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
 const SITE = "https://trrb.net";
@@ -78,7 +79,7 @@ export default async(request:Request,context:any)=>{
       selected.push({a,ts,loc});
     }
 
-    const blocks=selected.slice(0,1000).map(({a,ts,loc})=>`  <url>\n    <loc>${esc(loc)}</loc>\n    <news:news>\n      <news:publication><news:name>唐人日报</news:name><news:language>zh-cn</news:language></news:publication>\n      <news:publication_date>${new Date(ts).toISOString()}</news:publication_date>\n      <news:title>${esc(a.title)}</news:title>\n    </news:news>\n  </url>`);
+    const blocks=selected.slice(0,1000).map(({a,ts,loc})=>`  <url>\n    <loc>${esc(loc)}</loc>\n    <news:news>\n      <news:publication><news:name>唐人日报</news:name><news:language>zh-cn</news:language></news:publication>\n      <news:publication_date>${new Date(ts).toISOString()}</news:publication_date>\n      <news:title>${esc(readerText(a.title))}</news:title>\n    </news:news>\n  </url>`);
 
     const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${blocks.join("\n")}\n</urlset>\n`;
     return new Response(request.method==="HEAD"?null:xml,{status:200,headers:{

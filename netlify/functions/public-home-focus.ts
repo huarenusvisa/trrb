@@ -1,3 +1,5 @@
+import { readerArticle } from "../shared/reader-copy.mjs";
+import { publicArticleData } from "../shared/publication.mjs";
 import policy from "../../article-editorial-policy.js";
 import pins from "../../article-pin-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
@@ -157,7 +159,7 @@ export default async (event: Request) => {
       .sort((a, b) => b.homepage_focus_score - a.homepage_focus_score || timeOf(b) - timeOf(a));
     const activePins = eligible.filter((row) => pins.isPinned(row, now));
     const selected = activePins.length ? activePins.sort((a, b) => Date.parse(pins.pinState(b, now).pinned_at) - Date.parse(pins.pinState(a, now).pinned_at) || String(a.id).localeCompare(String(b.id))) : eligible;
-    const articles = selected.slice(0, 5).map(publicArticle);
+    const articles = selected.slice(0, 5).map(publicArticle).map(row => readerArticle(publicArticleData(row)));
 
     return response(200, {
       mode: "homepage-focus",

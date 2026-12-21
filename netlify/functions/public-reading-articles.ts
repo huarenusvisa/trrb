@@ -1,3 +1,4 @@
+import {readerArticle} from '../shared/reader-copy.mjs';
 import {rest} from './_shared/supabase-admin.js';
 const PATHS=new Set(['study','work','employment','family','humanitarian','change-status','citizenship']);
 function json(status,data){return Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});}
@@ -15,6 +16,6 @@ export default async function readingCollection(request){
  try{
   const rows=await rest('articles',{query,timeoutMs:6000});
   const articles=(Array.isArray(rows)?rows:[]).map(row=>({id:row.id,title:row.title,summary:row.summary,category_name:row.category_name,published_at:row.published_at,url:`/a/${encodeURIComponent(row.id)}`}));
-  return json(200,{kind,articles});
+  return json(200,{kind,articles:articles.map(readerArticle)});
  }catch{return json(503,{error:'Articles temporarily unavailable'});}
 }

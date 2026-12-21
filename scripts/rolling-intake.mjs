@@ -78,6 +78,9 @@ export function intakeReason(lane,t){
  }
  const start=title.replace(/^(?:\d{4}年)?\d{1,2}月\d{1,2}日(?:上午|下午|晚)?[ ,，]*/,'').replace(/^[【「“]/,'');
  if(foreign.test(start)&&!chineseLink.test(text)&&!/(?:在|赴|抵达|来到)[\u4e00-\u9fff]{2,6}(?:省|市|县|区)|中美|中方|中企|对华|中国(?:政府|外交部|海关|商务部|企业|留学|学生)|在华|来华/.test(text))return 'off_desk';
+ if(/^(?:韩国|马来西亚|日本|印度|新加坡|越南|泰国|菲律宾|德国|法国|英国|加拿大|澳大利亚|俄罗斯)/.test(start)&&!/中国|美国|华人|在华|对华|中方/.test(text))return 'off_desk';
+ if(/券商|投资策略|A股|购买力|股价|集采报价|同比增/.test(text)&&!/被查|立案|事故|死亡|欠薪|罢工|通报/.test(text))return 'not_news';
+ if(/(?:晒出|晒了|回忆|一名[^，。]{0,12}称)/.test(start)&&!incident.test(text)&&!/警方|法院|通报|官方/.test(text))return 'not_news';
  if(/(?:网友发帖提问|网友分享.{0,60}弹幕|评论区.{0,20}(?:刷屏|围观)|发布AI短片|多年前的.{0,8}旧照|\d+年前.{0,15}标语)/.test(text)&&
     !/立案|受伤|获救|通报|被查|判决|举报|投诉|被捕|当事人回应|官方回应|欠薪|罢工现场|集体罢工/.test(text))return 'commentary';
  if(incident.test(title))return '';

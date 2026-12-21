@@ -53,6 +53,12 @@ test('skip dated daily digests before editing and retain reports about the event
  for(const text of ['12月21日（星期一）新聞情報簡報\n1.多个地区','12月20日 红叶简讯'])assert.equal(intakeReason('hot',{text}),'roundup');
  assert.notEqual(intakeReason('hot',{text:t.text}),'roundup');
 });
+test('外国国内、行情预测和一个人的帖子不进中国热门',()=>{
+ assert.equal(intakeReason('hot',{text:'韩国12月前20天芯片出口同比增237.3%。'}),'off_desk');
+ assert.equal(intakeReason('hot',{text:'马来西亚政府将网络安全威胁级别提升至警戒水平。'}),'off_desk');
+ assert.equal(intakeReason('hot',{text:'一名司机称近3天日均流水达1100元。'}),'not_news');
+ assert.equal(intakeReason('hot',{text:'12月21日，上海警方通报一名司机因拒载被处罚。'}),'');
+});
 test('suppress source names and handles in captions, news leads and accessible text',()=>{
  for(const s of ['据账号“SampleDesk”称','X account SampleDesk posted','<img src="/image" alt="雪地，来源 @SampleDesk">','社交媒体账号称ICE拘押期间52人死亡','推特用户号召民众提供线索'])assert.doesNotMatch(readerText(s),/SampleDesk|账号|推特|Twitter/);
  assert.equal(readerText('<img src="/image" alt="雪地，来源 @SampleDesk">'),'<img src="/image" alt="雪地">');

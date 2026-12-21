@@ -42,6 +42,6 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.db.outputs.url }}
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc \
-            "select privilege_type from information_schema.role_table_grants where table_schema='public' and table_name='job_user_roles' and grantee='authenticated' order by 1;" \
-            | grep -qx insert
+          priv="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select has_table_privilege('authenticated','public.job_user_roles','insert')")"
+          echo "authenticated_insert=$priv"
+          test "$priv" = "t"

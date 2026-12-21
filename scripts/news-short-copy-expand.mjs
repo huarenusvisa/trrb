@@ -1,6 +1,6 @@
 // Expand the measured shortfall rather than repeatedly regenerating the article.
 // The assembled copy still passes the collector's independent factual review.
-export async function expandShortCopy({draft, source, research, images = [], imageEvidence = [], invoke, model, countBody, minimum = 800, maximum = 1999, maxRounds = 3}) {
+export async function expandShortCopy({draft, source, research, images = [], imageEvidence = [], invoke, model, countBody, minimum = 800, maximum = 1500, maxRounds = 3}) {
   if (draft.source_sufficient !== true || countBody(draft.content) >= minimum) return draft;
   let content = String(draft.content || '').trim();
   const target = Math.min(maximum, minimum + 200);

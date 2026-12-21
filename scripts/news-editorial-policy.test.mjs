@@ -18,7 +18,7 @@ function story(chars=3500) {const title='联邦法院公布移民政策裁决',c
 test('deep limits apply at both ICE publication gates, including topic_only',()=>{
  for(const n of [1999,2000,3499,3500,3501,5500,5501]) {const s=story(n);s.ai_payload.publication_scope='topic_only';assert.equal(publishReady(s,official),n>=3500&&n<=5500);assert.equal(promoteReady(s,[official]),n>=3500&&n<=5500);}
  assert.throws(()=>assertBodyQuality({editorial_depth:'deep',publication_scope:'topic_only',content:'文'.repeat(650)}),/3500/);
- assert.throws(()=>assertBodyQuality({editorial_depth:'standard',content:'文'.repeat(2000)}),/超过1999/);
+ assert.throws(()=>assertBodyQuality({editorial_depth:'standard',content:'文'.repeat(2000)}),/超过1500/);
 });
 test('two links from one publisher, social comments and unexecuted searches cannot qualify depth',()=>{
  assert.equal(independentSourceCount({sources:research.sources}),0);
@@ -82,7 +82,7 @@ test('ICE standard writer downgrades an unsupported deep model proposal',async(t
   writes++;return Response.json({output_text:JSON.stringify({title:'联邦法院裁定新政策暂缓执行',content:'文'.repeat(writes===1?4000:900),summary:'法院发布裁定',editorial_depth:writes===1?'deep':'standard',source_sufficient:true,depth_reason:'材料决定稿型',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
  });
  const result=await translate({},[{source_text:'A federal court issued an injunction on new immigration rules today.',x_url:'https://www.justice.gov/opa/primary'}]);
- assert.equal(searches,1);assert.equal(writes,2);assert.equal(reviews,2);assert.equal(result.editorial_depth,'standard');assert.equal(result.targetMax,1999);
+ assert.equal(searches,1);assert.equal(writes,2);assert.equal(reviews,2);assert.equal(result.editorial_depth,'standard');assert.equal(result.targetMax,1500);
 });
 test('undersized drafts are reviewed under their actual lower tier and still require grounded facts',async(t)=>{
  let length=500,requested='standard',grounded=true,writes=0,reviewedDepth='';
@@ -97,7 +97,7 @@ test('undersized drafts are reviewed under their actual lower tier and still req
  });
  const posts=[{source_text:'A federal court issued an injunction on new immigration rules today.',x_url:'https://www.justice.gov/opa/primary'}];
  await assert.rejects(()=>translate({},posts),/不足800/);assert.equal(writes,1);writes=0;
- length=1700;requested='deep';const standard=await translate({},posts);assert.equal(standard.editorial_depth,'standard');assert.equal(reviewedDepth,'standard');assert.equal(writes,1);
+ length=1400;requested='deep';const standard=await translate({},posts);assert.equal(standard.editorial_depth,'standard');assert.equal(reviewedDepth,'standard');assert.equal(writes,1);
  length=900;grounded=false;await assert.rejects(()=>translate({},posts),/独立复核未通过/);
 });
 

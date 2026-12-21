@@ -35,7 +35,7 @@ function priority(row,dateSources,now){
  const release=disclosureLead(t,now)||(t.topic<2&&(officialStatementLead(t)||publicAccountabilityLead(t)));
  const dated=original||release||dateSources(t,pages).length>0;
  const length=(String(p.draft?.body||'').match(/\p{Script=Han}/gu)||[]).length;
- const nearReady=p.draft?.level===0&&length>=720&&length<=1999;
+ const nearReady=p.draft?.level===0&&length>=720&&length<=1500;
  // An indexed rework is not automatically valuable. Keep viable short
  // repairs in contention, but don't let repeated attempts consume new slots.
  const repeated=Number(p.tries)>=2||p.omission_repair||p.indexed_rework&&p.rework_length;

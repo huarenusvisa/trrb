@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prioritizeQueue,dateProbeDue,dateProbePayload} from './rolling-priority.mjs';
+import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 
 const now=Date.parse('2026-12-21T04:12:00Z'),hour=3600000;
 const dates=(t,pages)=>[t,...pages].filter(x=>/\d+月\d+日/.test(x.text));
@@ -25,6 +25,17 @@ test('李老师不是你老师的最新帖排在其他线索前面',()=>{
  teacher.raw_payload.user='whyyoutouzhele';
  teacher.raw_payload.url='https://x.com/whyyoutouzhele/status/2134900000000000001';
  assert.deepEqual(ordered([other,teacher]),[teacher.id,1]);
+});
+test('其他来源和李老师交替编辑，不能被一个账号占满',()=>{
+ const teacher=make('2134900000000000001','12月21日，上海一名网约车司机称新规实施后乘客打车变难。',2*hour);
+ teacher.raw_payload.user='whyyoutouzhele';
+ teacher.raw_payload.url='https://x.com/whyyoutouzhele/status/2134900000000000001';
+ const second=make('2134900000000000002','12月21日，北京地铁因设备故障延误。',hour);
+ second.raw_payload.user='whyyoutouzhele';
+ second.raw_payload.url='https://x.com/whyyoutouzhele/status/2134900000000000002';
+ const other=withProof(make(1)),extra=make(9,'12月21日，广东一工厂拖欠工资，工人停工。',hour);
+ assert.deepEqual(mixParallelSources([teacher,second,other,extra]).map(r=>r.id),[teacher.id,1,second.id,9]);
+ assert.deepEqual(mixParallelSources([other,extra]).map(r=>r.id),[1,9]);
 });
 test('recent disclosure and dated sources beat bare links, weak repairs and old retries',()=>{
  const clip=make('2134861416741937301','12月19日，安徽安庆一名骑手拍下雪中送餐视频。画面显示地面已有明显积雪。',12*60000);

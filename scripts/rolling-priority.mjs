@@ -53,6 +53,18 @@ export function prioritizeQueue(pool,dateSources,now=Date.now()){
   .sort((a,b)=>(/^whyyoutouzhele$/i.test(b.row.raw_payload?.user)?1:0)-( /^whyyoutouzhele$/i.test(a.row.raw_payload?.user)?1:0)||b.score-a.score||b.posted-a.posted)
   .map(item=>item.row);
 }
+// Li teacher leads, then other sources take the next slot. One account cannot fill the cycle.
+export function mixParallelSources(pool){
+ const teacher=[],other=[];
+ for(const row of pool)(/^whyyoutouzhele$/i.test(row?.raw_payload?.user)?teacher:other).push(row);
+ if(!teacher.length||!other.length)return pool;
+ const mixed=[];
+ while(teacher.length||other.length){
+  if(teacher.length)mixed.push(teacher.shift());
+  if(other.length)mixed.push(other.shift());
+ }
+ return mixed;
+}
 
 // Additional guard after recoverableDateHold and readyLead. Do not spend
 // workers' startup time on network probes when fresh copy is waiting.

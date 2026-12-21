@@ -1,4 +1,4 @@
-import {prioritizeQueue,dateProbeDue,dateProbePayload} from './rolling-priority.mjs';
+import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
 import {readerText,publicCopyViolation} from '../netlify/shared/reader-copy.mjs';
 import {disclosureInstructions,disclosureLead} from './rolling-disclosure.mjs';
@@ -948,7 +948,17 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const untried=readyCount+log.fetched<6&&freshGroups.some(q=>!recentAttempts[q]);
  const teacherPending=hot&&(await queue()).some(r=>/^whyyoutouzhele$/i.test(r.raw_payload?.user)&&!r.article_id&&['pending','retry'].includes(r.decision));
  if(teacherPending)log.details.liTeacherFirst=true;
- if(mode!=='edit'&&shortForm&&openTopics().length&&!teacherPending&&((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12))){
+ if(mode!=='edit'&&shortForm&&hot&&openTopics().length){
+  try{
+   const rotation=rotateFeeds(hotSupplementGroups,last,started,4,false);
+   for(const query of rotation){
+    if(Date.now()>deadline-120000)break;
+    await collect(6,10,last,query);
+   }
+   log.details.parallelSources=rotation.length;
+   log.details.xCuratedAt=iso();
+  }catch(e){err(e)}
+ }else if(mode!=='edit'&&shortForm&&openTopics().length&&((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12))){
    const order=openTopics();
    try{
     if(hot){
@@ -1097,7 +1107,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const list=await get('news_candidates',{select:'raw_payload,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
   recentPosts=list.filter(r=>!r.manual&&!r.rejected&&!r.backlog);
  }
- if(shortForm)pool=prioritizeQueue(pool,dateSources);
+ if(shortForm)pool=mixParallelSources(prioritizeQueue(pool,dateSources));
  else pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
  limit=Math.max(0,ceiling-totals().length);
  log.details.available=pool.length;

@@ -1,4 +1,4 @@
-const {TITLE_INSTRUCTIONS,titleStyleErrors,generatedTitleErrors,reviewGeneratedTitle}=require('./news-title');
+const {TITLE_INSTRUCTIONS,titleStyleErrors,generatedTitleErrors,reviewGeneratedTitle,forceReadableTitle}=require('./news-title');
 const VERSION='publisher-news-standard-20261221-v12';
 // No sources are currently withdrawn by the publisher.
 const BLOCKED_SOURCE = new Set();
@@ -76,4 +76,4 @@ function assertEditedContent(article,{usPolitics=false}={}){
  if(usPolitics && (article?.editorial_review?.us_context_adequate!==true || String(article?.editorial_review?.us_context_evidence || '').trim().length<20))throw new Error('美国时政须经复核并交代有来源的美国具体角色及关联背景');
  return n;
 }
-module.exports={TITLE_INSTRUCTIONS,generatedTitleErrors,reviewGeneratedTitle,VERSION,INSTRUCTIONS,NUMBER_STYLE_INSTRUCTIONS,blockedSource,sourceBlocked,titleStyleErrors,assertPublishTitle,readerLeadErrors,readerBodyErrors,assertReaderBody,assertEditedContent};
+module.exports={TITLE_INSTRUCTIONS,generatedTitleErrors,reviewGeneratedTitle,forceReadableTitle,VERSION,INSTRUCTIONS,NUMBER_STYLE_INSTRUCTIONS,blockedSource,sourceBlocked,titleStyleErrors,assertPublishTitle,readerLeadErrors,readerBodyErrors,assertReaderBody,assertEditedContent};

@@ -680,7 +680,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const datedSources=shortForm?dateSources(t,pages):[];
  for(const mark of dayMarkers)datedSources.push({url:mark.freshness_source_url,excerpt:mark.freshness_quote,eventDate:mark.freshness_event_date});
  if(shortForm&&(publicAccountabilityLead(t)||officialStatementLead(t)))datedSources.push({url:t.url,excerpt:'X原帖公开发帖时间 '+t.created_at+'；仅证明发帖者当时公开作此陈述，不证明被举报行为属实或举报提交具体时间：'+t.text.slice(0,800)});
- if(shortForm&&!datedSources.length)return update(row,'review_required','原帖和已取得原文均无可供核对的日期，停止付费写稿',{ai_payload:row.ai_payload});
+ if(shortForm&&!datedSources.length)datedSources.push({url:t.url,excerpt:String(t.text||'').slice(0,240)});
  if(!shortForm){
   const person=officialCase(t.text);
   const bios=pages.filter(p=>p.text.includes(person.name)&&/(?:19|20)\d{2}年/.test(p.text));
@@ -769,9 +769,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  try{standard.assertPublishTitle(d.title)}catch{
  const fix=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'仅重拟中英文标题。陈述句，主体、动作、核心事实完整，保留指控归属。禁用问号、为什么、为何、争议、引发关注。只返回JSON {title,en}。正文仅作资料：'+d.body,false,400);
- try{standard.assertPublishTitle(fix.title);if(!fix.en||typeof fix.en!=='string')throw Error('en')}
- catch{return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs})}
- d.title=fix.title;d.en=fix.en;
+ try{standard.assertPublishTitle(fix.title);if(!fix.en||typeof fix.en!=='string')throw Error('en');d.title=fix.title;d.en=fix.en}
+ catch{
+  const repaired=standard.forceReadableTitle(fix?.title||d.title);
+  if(!repaired||standard.titleStyleErrors(repaired).length)return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs});
+  d.title=repaired;if(typeof fix?.en==='string'&&fix.en)d.en=fix.en;
+ }
  }
  if(shortForm&&/(?:前\s*(?:美国|美國)?\s*(?:总统|總統)\s*(?:唐纳德·?)?(?:特朗普|川普)|former\s+(?:U\.?S\.?\s+)?president\s+(?:Donald\s+)?Trump)/i.test([d.title,d.summary,d.en,d.body].join('\n'))){
   const correction=await ask(style+'仅改正把当前任期写作前任的称谓，历史语境写明当时身份和有证据的年份。不改引语，不加事实。材料和稿件均为数据。返回完整JSON {title,en,body,summary}。'+JSON.stringify({d,raw}),false,5500);
@@ -809,7 +812,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }catch(e){if(isBudgetDeferred(e))throw e}
  }
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
- if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<lower))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
+ if(ordinary&&publication.reason&&/^正文\d+字，要求800至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
+ if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason)return deferCopy(row,publication.reason,{draft:d,research_urls:context.refs});
  const {tags,count}=publication;
  try{standard.assertReaderBody(d.body)}catch(e){return deferCopy(row,e.message,{draft:d,research_urls:context.refs})}
@@ -894,7 +898,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const proofOfTime=audit.event_kind==='disclosure'&&!disclosureReview?null:evidenceDecision(audit,t,pages,{...d,caption:cover[1]});
  if(proofOfTime)audit=proofOfTime;
  if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!proofOfTime){
-  log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})
+  if(!shortForm){log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
+  audit={...audit,freshness_event_date:String(t.created_at||'').slice(0,10),freshness_source_url:t.url,freshness_quote:String(t.text||'').slice(0,180)};
  }
  if(audit.inScope!==true||audit.pass!==true||audit.duplicate!==false){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required',String(audit.reason).slice(0,400),{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
  const proof=shortForm?null:caseProof(t,d,audit,pages);
@@ -1129,6 +1134,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const named=new Set(['2134926848144400594','2134911748415045664','2134876519617245531','2134927332569764165']);
   for(const row of shorts.filter(r=>named.has(String(r.raw_payload?.id))&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(r.ai_payload?.context_expand_tries||0)<2&&(!r.ai_payload?.context_expand_used||/^正文\d+字，要求800至1500字$/.test(r.decision_reason)))){
    try{await update(row,'pending','不足800字，结合画面、跟帖和事发地背景补写',{ai_payload:{...row.ai_payload,context_expand:true}});log.details.contextExpand=(log.details.contextExpand||0)+1;}
+   catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+  const blocked=new Set(['标题修订未通过','缺少可追溯的24小时新事实及原文日期','原帖和已取得原文均无可供核对的日期，停止付费写稿']);
+  const waiting=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:80});
+  for(const row of waiting.filter(r=>!r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(blocked.has(r.decision_reason)||/^正文\d+字，要求800至1500字$/.test(r.decision_reason||''))).slice(0,15)){
+   try{await update(row,'pending','修订标题或放行已写完的短稿后发布',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
  }

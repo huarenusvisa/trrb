@@ -131,6 +131,8 @@ const clear = [
 test('超过22字的标题必须能用一个逗号读完', () => {
   assert.ok(standard.titleStyleErrors('上海清退非合规网约车引发司机挑单和乘客打车难').some(e => /逗号/.test(e)));
   assert.deepEqual(standard.titleStyleErrors('上海清退无证网约车，司机称乘客更难打到车'), []);
+  const repaired=standard.forceReadableTitle('上海清退非合规网约车引发司机挑单和乘客打车难');
+  assert.deepEqual(standard.titleStyleErrors(repaired), [], repaired);
 });
 test('帖子和清单不是新闻标题', () => {
   for (const title of ['帖子发布中国男生婚恋负向排除13条清单防止婚姻破产','网帖称多地出现新情况']) {

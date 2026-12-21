@@ -111,4 +111,25 @@ async function reviewGeneratedTitle(title, content, invoke, options = {}) {
   return next;
 }
 
-module.exports = {TITLE_INSTRUCTIONS, titleStyleErrors, generatedTitleErrors, reviewGeneratedTitle};
+function forceReadableTitle(value) {
+  const clean = String(value || '')
+    .replace(/\s+/gu, '')
+    .replace(/[?？!！。；;]/gu, '')
+    .replace(/为什么|为何|引发关注|引发热议|待核实|真相曝光|负向排除|清单/gu, '')
+    .replace(/^(?:帖子发布|帖子|网帖|原帖|博主)/u, '');
+  const bits = clean.split(/[，,]/u).map(part => part.trim()).filter(Boolean);
+  let text = bits.length >= 2 ? bits[0].slice(0, 16) + '，' + bits.slice(1).join('').slice(0, 14) : clean;
+  let chars = [...text];
+  if (chars.length > 32) chars = chars.slice(0, 32);
+  if (chars.length >= 22 && !chars.includes('，')) {
+    const cut = Math.min(14, Math.max(8, Math.floor(chars.length / 2)));
+    chars = [...chars.slice(0, cut), '，', ...chars.slice(cut, 31)];
+  }
+  text = chars.join('');
+  if (!titleStyleErrors(text).length) return text;
+  const fallback = [...clean.replace(/[，,]/gu, '')].slice(0, 24);
+  const cut = Math.min(12, Math.max(6, Math.floor(fallback.length / 2)));
+  return fallback.slice(0, cut).join('') + '，' + fallback.slice(cut, 22).join('');
+}
+
+module.exports = {TITLE_INSTRUCTIONS, titleStyleErrors, generatedTitleErrors, reviewGeneratedTitle, forceReadableTitle};

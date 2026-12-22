@@ -68,12 +68,17 @@ await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')})
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
-import {quotas,xiOpen,topicsFor,supplementOrder,biaLead} from '../scripts/rolling-news.mjs';
+import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote} from '../scripts/rolling-news.mjs';
 assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
 assert.equal(supplementOrder({}),null);
 assert.equal(supplementOrder({NEWS_SUPPLEMENT_HOT:'0',NEWS_SUPPLEMENT_ICE:'',NEWS_SUPPLEMENT_TRUMP:'no',NEWS_SUPPLEMENT_BIA:'0'}),null);
 assert.deepEqual(supplementOrder({NEWS_SUPPLEMENT_HOT:'20',NEWS_SUPPLEMENT_ICE:'5',NEWS_SUPPLEMENT_TRUMP:'5',NEWS_SUPPLEMENT_BIA:'5'}),{hot:20,ice:5,trump:5,bia:5});
 assert.equal(supplementOrder({NEWS_SUPPLEMENT_BIA:'99'}).bia,40);
+assert.equal(supplementOrder({NEWS_SUPPLEMENT_URL:'https://example.com/nope'}),null);
+assert.equal(commissionedStatus({NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490?s=46'}),'2135245595191427490');
+assert.deepEqual(supplementOrder({NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),{hot:0,ice:0,trump:0,bia:0});
+assert.match(commissionedNote({id:'2135245595191427490'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),/12月14日/);
+assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),'');
 assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
 assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
 const {intakeReason}=await import('../scripts/rolling-intake.mjs');
@@ -139,7 +144,8 @@ for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉�
  assert(deskConflict('us',1,title));
  assert(deskConflict('hot',6,title));
 }
-assert(!deskConflict('hot',6,'美国网红贵州行，省台制作宣传内容'));
+assert(!deskConflict('hot',6,'美国警方刑事起诉焚烧五星红旗的两名男子','棕榈滩县看守所12月14日入所记录'));
+assert.equal(deskConflict('hot',6,'美国网红贵州行，省台制作宣传内容'),'');
 assert(deskConflict('us',1,'美国网红贵州行，省台制作宣传内容'));
 for (const title of ['四家中企计划登陆港交所，优艾智合拟融资超一亿美元','坦桑尼亚码头建设项目吸纳当地工人，中方提供培训提升技能','辽宁舰航母完成两月远海训练，创中国海军海上部署纪录','巴斯夫广东湛江一体化基地全面投产，打造绿色低碳石化产业']) {
   assert.equal(deskConflict('hot',6,title), '拒绝广告及宣传稿');
@@ -277,6 +283,16 @@ assert(!datedAction(verified,timed,[],instant+86400000));
  assert.deepEqual(await xLinkedEvidence(fake,async()=>redirect('https://thehill.com/story/')),['https://thehill.com/story/']);
  assert.deepEqual(await xLinkedEvidence(fake,async()=>redirect('http://127.0.0.1/')),[]);
  assert.deepEqual(await evidencePages(['https://thehill.com/a'],async()=>redirect('https://untrusted.example/a')),[]);
+ let pdfAccept='';
+ const decision='移民上诉委员会于2026年12月15日公布Matter of测试一号裁决，不承认该特定社会群体。'.repeat(5);
+ const linkedPdf=await evidencePages(['https://www.justice.gov/eoir/media/1/dl?inline'],async(url,opts)=>{
+  pdfAccept=opts.headers.Accept;
+  assert.match(url,/justice\.gov\/eoir\/media\/1\/dl/);
+  return new Response('<article><p>'+decision+'</p></article>',{headers:{'content-type':'text/html; charset=utf-8'}});
+ });
+ assert.match(pdfAccept,/application\/pdf/);
+ assert.match(linkedPdf[0].text,/Matter of测试一号/);
+ assert.deepEqual(await evidencePages(['https://www.justice.gov/eoir/file.pdf'],async()=>new Response('not-a-pdf',{headers:{'content-type':'application/pdf'}})),[]);
  const actual=await evidencePages(['https://thehill.com/a'],async(url)=>url.endsWith('/a')?redirect('https://thehill.com/b'):new Response(html,{headers:{'content-type':'text/html'}}));
  assert.equal(actual[0].url,'https://thehill.com/b');
  const page={url:'https://www.dw.com/zh/example/a-100',text:'Published: 2026-12-19T13:46:47.053Z\n片方周六（12月19日）宣布取消原定下周的中国首映礼及相关观影活动。'};

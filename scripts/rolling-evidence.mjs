@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
 import {publicAccountabilityLead,officialStatementLead,xOriginLead,sourceWithinRollingWindow} from './rolling-intake.mjs';
 import {allowedMediaPage} from './news-editorial-support.mjs';
@@ -77,6 +78,11 @@ export function articleText(html,profile=false){
  }
  return [...new Set(result)].join('\n').slice(0,9000);
 }
+function pdfPlain(bytes){
+ try{
+  return execFileSync('pdftotext',['-f','1','-l','8','-layout','-','-'],{input:bytes,encoding:'utf8',timeout:8000,maxBuffer:900000}).replace(/\n{3,}/g,'\n\n').trim().slice(0,9000);
+ }catch{return '';}
+}
 // Bounded public GETs. Never send credentials or follow an unknown redirect.
 // Recover missing expanded URL entities from the X post itself. Never use
 // other sites to discover a new lead; only a validated X t.co redirect is read.
@@ -101,13 +107,22 @@ export async function evidencePages(links,fetcher=fetch,profile=false){
    let target=url,r;
    // Follow only redirects to another allowlisted public publisher; no credentials.
    for(let hop=0;hop<4;hop++){
-    r=await fetcher(target,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html','User-Agent':'Mozilla/5.0 (compatible; TangrenDaily/1.0; https://trrb.net)'}});
+    r=await fetcher(target,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{Accept:/\.pdf(?:$|\?)|\/(?:dl|download)(?:$|\?)/i.test(target)?'application/pdf,text/html;q=0.8,*/*;q=0.5':'text/html,application/pdf;q=0.8','User-Agent':'Mozilla/5.0 (compatible; TangrenDaily/1.0; https://trrb.net)'}});
     if(r.status<300||r.status>=400)break;
     const location=r.headers.get('location');await r.body?.cancel();
     if(!location)return null;
     target=new URL(location,target).href;if(!readable(target))return null;
    }
-   if(!r.ok||!/^text\/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();return null;}
+   if(!r.ok){await r.body?.cancel();return null;}
+   const type=r.headers.get('content-type')||'';
+   const pdf=/application\/pdf|application\/octet-stream/i.test(type)||(/\.pdf(?:$|\?)/i.test(target)&&!/^text\/html/i.test(type));
+   if(pdf){
+    const reader=r.body.getReader();const chunks=[];let size=0;
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8000000){await reader.cancel();break;}chunks.push(value);}
+    const text=pdfPlain(Buffer.concat(chunks));
+    return text.length>160&&!text.includes('\uFFFD')?{url:target,text}:null;
+   }
+   if(!/^text\/html/i.test(type)){await r.body?.cancel();return null;}
    const reader=r.body.getReader(),decoder=new TextDecoder();
    let size=0,html='';
    while(true){
@@ -187,6 +202,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  if(original&&audit.statement_reporting===true&&(t.topic===1&&publicAccountabilityLead(t)||t.topic<2&&officialStatementLead(t))&&date===t.created_at&&freshness.freshEventTime(time,now)&&quote.trim().length>=28&&t.text.replace(/\s+/g,' ').includes(quote.trim().replace(/\s+/g,' ')))return true;
  if(typeof date!=='string'||!date||!quote.trim())return false;
  const literal=s=>s.normalize('NFKC').replace(/\s+/g,' ').trim();
+ if(original&&audit.commissioned_record===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
  if(!sources.some(s=>literal(s.text).includes(literal(quote)))||/^Published:\s*20\d\d-\d\d-\d\dT/i.test(quote.trim()))return false;
  // An inferred clock must never extend the life of a date-only source.
  if(date.includes('T')&&!literal(quote).includes(date)){

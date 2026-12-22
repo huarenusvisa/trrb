@@ -139,6 +139,7 @@ export function deskConflict(lane,topic,title,summary=''){
  if(lane==='regular'&&chinaLocal)return '地方民生、商业或城市宣传不属于中国政治';
  if(lane==='hot'&&usIncident&&!/中国境内|中国警方|中国法院|中国国旗|五星红旗|中国籍/.test(lead))return '美国本地案件或消费动态不属于中国热门头条';
  if(lane==='us'){
+   if(/^(?:尼日利亚|尼日尔|法国|德国|英国|日本|韩国|印度|巴西|墨西哥|加拿大|澳大利亚|俄罗斯|乌克兰|以色列|伊朗)/.test(title)&&!/美国|特朗普|川普|白宫|国会|ICE|移民海关|关税/.test(lead))return '外国国内新闻不属于美国执法或美国政治';
    if(/哈尔滨|南昌|长沙|贵州行|黄河以[南北]/.test(title)&&chinaLocal)return '事件主体在中国境内';
    if(topic===0&&(!/\b(?:ICE|ERO|HSI)\b|移民[与及和]?海关执法局|美国移民执法|移民拘留|移民拘押|移民监狱/i.test(lead)
      ||!/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱/.test(lead)))return '缺少明确的美国移民执法主体或行动';
@@ -801,6 +802,20 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(rewritten&&typeof rewritten.body==='string'&&han(rewritten.body)>=400){
    Object.assign(d,rewritten);d.skip=false;d.level=2;d.topic=1;
   }
+  if(d&&!d.skip&&han(String(d.body||''))<3500){
+   const parts=['案件事实和当事人背景','程序经过','委员会援引的移民法标准','裁判理由','对后续案件的直接效力'];
+   const blocks=String(d.body||'').trim()?[String(d.body).trim()]:[];
+   for(const part of parts){
+    const section=await ask(biaDeepCopy+'只写这一部分：'+part+'。必须使用材料里已经出现、前文还没写过的事实、程序或法律标准，目标700至1100个纯汉字。材料不够就少写，不得编造姓名、情节或结果，不得把同一句换说法重复。返回JSON {paragraphs:[字符串]}。材料：'+notes+'。已写：'+blocks.join('\n').slice(0,2500),false,4500);
+    for(const p of section?.paragraphs||[]){
+     if(typeof p!=='string'||han(p)<80)continue;
+     const next=[...blocks,p.trim()].join('\n\n');
+     if(repetitive(next)||repeatedClaims(next)||han(next)>5500)continue;
+     blocks.push(p.trim());
+    }
+   }
+   if(blocks.length)d.body=blocks.join('\n\n');
+  }
  }
  if(d.skip)return update(row,'review_required','资料或新闻价值不足、重复待分辨');
  normalizeDraft(d,t);
@@ -1367,11 +1382,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const sourceHold=reason===lookupMiss||/^正文\d+字，要求3500至5500字$/.test(reason)||reason==='缺少可追溯的24小时新事实及原文日期';
    if(!titleHold&&!biaLead(row.raw_payload))continue;
    if(!titleHold&&!sourceHold)continue;
-   if(!titleHold&&row.ai_payload?.bia_depth_rewrite)continue;
+   if(!titleHold&&row.ai_payload?.bia_section_expand)continue;
    const n=Number(row.ai_payload?.supplement_reopen)||0;
-   if(n>=2||(titleHold&&row.ai_payload?.bia_title_reopen))continue;
+   if(n>=3||(titleHold&&row.ai_payload?.bia_title_reopen))continue;
    const short=han(String(row.ai_payload?.draft?.body||''))<3500;
-   try{await update(row,'pending','BIA指定深度稿按裁决链接和原文重写',{ai_payload:{...row.ai_payload,supplement_reopen:n+1,bia_title_reopen:titleHold?1:row.ai_payload?.bia_title_reopen||0,bia_depth_rewrite:short?1:row.ai_payload?.bia_depth_rewrite||0,draft:short?null:row.ai_payload?.draft}});reopened++;}
+   try{await update(row,'pending','BIA指定深度稿按裁决链接和原文重写',{ai_payload:{...row.ai_payload,supplement_reopen:n+1,bia_title_reopen:titleHold?1:row.ai_payload?.bia_title_reopen||0,bia_section_expand:short?1:row.ai_payload?.bia_section_expand||0,draft:short?null:row.ai_payload?.draft}});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   const titled=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.retry',article_id:'is.null',decision_reason:'like.标题*',collected_at:since(day),order:'collected_at.desc',limit:20});
@@ -1385,12 +1400,17 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(reopened){log.details.biaReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}
  }
  if(us&&(burst?.ice||burst?.trump)&&!full()){
-  const held=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:40});
+  const fields='id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id';
+  const named=await get('news_candidates',{select:fields,pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',source_account:'in.(@AP,@Reuters,@thehill,@NBCNews,@ICEgov,@CBSNews,@ABC,@WhiteHouse,@politico)',collected_at:since(day),order:'collected_at.desc',limit:20});
+  const held=await get('news_candidates',{select:fields,pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:40});
+  const seen=new Set();
   let reopened=0;
-  for(const row of held){
-   if(reopened>=8||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock||row.ai_payload?.us_publish_reopen)continue;
+  for(const row of [...named,...held]){
+   if(seen.has(row.id))continue;seen.add(row.id);
+   if(reopened>=10||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock||row.ai_payload?.us_publish_reopen)continue;
    if(biaLead(row.raw_payload)||!sourceWithinRollingWindow(row.raw_payload?.created_at))continue;
-   if(!/正文\d+字|两次检索未取得|缺少可追溯|缺少明确的美国移民执法|时效|标题/.test(String(row.decision_reason||'')))continue;
+   const wire=/^(?:AP|Reuters|thehill|NBCNews|ICEgov|CBSNews|ABC|WhiteHouse|politico)$/i.test(String(row.raw_payload?.user||''));
+   if(!wire&&!/正文\d+字|两次检索未取得|缺少可追溯|缺少明确的美国移民执法|时效|标题/.test(String(row.decision_reason||'')))continue;
    try{await update(row,'pending','今天公开的执法或政策按公布日重写，旧逮捕只作背景',{ai_payload:{...row.ai_payload,us_publish_reopen:1,draft:null}});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }

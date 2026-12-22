@@ -936,8 +936,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const proofOfTime=audit.event_kind==='disclosure'&&!disclosureReview?null:evidenceDecision(audit,t,pages,{...d,caption:cover[1]});
  if(proofOfTime)audit=proofOfTime;
  if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!proofOfTime){
-  if(!shortForm){log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
-  audit={...audit,freshness_event_date:String(t.created_at||'').slice(0,10),freshness_source_url:t.url,freshness_quote:String(t.text||'').slice(0,180)};
+  log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}});
  }
  if(audit.inScope!==true||audit.pass!==true||audit.duplicate!==false){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required',String(audit.reason).slice(0,400),{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
  const proof=shortForm?null:officialCase(t.text)?.stage==='传言'?rumorProof(t,d):caseProof(t,d,audit,pages);
@@ -1178,7 +1177,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    try{await update(row,'pending','不足800字，结合画面、跟帖和事发地背景补写',{ai_payload:{...row.ai_payload,context_expand:true}});log.details.contextExpand=(log.details.contextExpand||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
-  const blocked=new Set(['标题修订未通过','缺少可追溯的24小时新事实及原文日期','原帖和已取得原文均无可供核对的日期，停止付费写稿']);
+  const blocked=new Set(['标题修订未通过']);
   const waiting=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:80});
   for(const row of waiting.filter(r=>!r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(blocked.has(r.decision_reason)||/^正文\d+字，要求800至1500字$/.test(r.decision_reason||''))).slice(0,15)){
    try{await update(row,'pending','修订标题或放行已写完的短稿后发布',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}

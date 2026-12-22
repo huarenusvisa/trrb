@@ -1,7 +1,8 @@
 // No network or model calls here. Publication still requires the independent
 // date, evidence, image and editorial checks in rolling-news.
-// Publication quotas remain New York calendar-day totals, but discovery and
-// eligibility use the preceding 24 hours across midnight and DST transitions.
+// Quotas are New York calendar-day totals. A post may be discovered across
+// midnight inside 24 hours, but an older notice, weekend roundup or closed
+// case is not today's story and must not be published to fill a column.
 export function sourceWithinRollingWindow(value,now=Date.now()){
  const time=Date.parse(value||'');
  return Number.isFinite(time)&&time<=now&&now-time<86400000;

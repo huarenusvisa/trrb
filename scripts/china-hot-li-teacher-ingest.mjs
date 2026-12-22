@@ -1449,6 +1449,10 @@ export async function publishArticle(body, prior = null) {
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
   if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,
     body.external_id && body.external_id===body.metadata?.commissioned_candidate?.external_id ? body.metadata.commissioned_candidate : null)) throw qualityError("原始来源已超过24小时，停止自动发布");
+  if (body.status === "published" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.event_date || ''))) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (body.event_date !== today) throw qualityError("旧闻不能发布");
+  }
   if (body.status === "published" && body.metadata?.publication_scope === "topic_only") {
     const duplicate = duplicateArticle(body, await recentChinaArticles());
     if (duplicate && duplicate.id !== prior?.id) throw qualityError(`短讯去重未通过：同一事件已发布 ${duplicate.id}`);

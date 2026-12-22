@@ -23,6 +23,12 @@ for (const article of articles) {
     console.log('skip', article.title);
     continue;
   }
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  if (article.event_date !== today) {
+    console.log('旧闻不发', article.title, article.event_date, 'today', today);
+    failed += 1;
+    continue;
+  }
   const body = {
     title: article.title,
     slug: article.slug,

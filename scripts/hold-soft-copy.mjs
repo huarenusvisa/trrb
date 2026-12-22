@@ -1,7 +1,7 @@
 // Withdraw copy that is off the desk or repeats the same event.
 import crypto from 'node:crypto';
 const titles = [
-  '巴斯夫广东湛江一体化基地全面投产，打造绿色低碳石化产业',
+  '移民上诉委员会推翻下级判决，确认欧盟甲烷减排法规延期合法性',
 ];
 const base = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

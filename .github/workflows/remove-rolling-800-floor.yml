@@ -1,0 +1,58 @@
+name: 删除滚动采编800字入库闸
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: '输入 APPLY 才会删除正式库的800字滚动入库闸'
+        required: true
+        default: 'DRY_RUN'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trrb-remove-rolling-800-floor
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: ${{ inputs.confirmation == 'APPLY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_POOLER_URL: ${{ secrets.SUPABASE_POOLER_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL || secrets.SUPABASE_DATABASE_URL || secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve database connection
+        id: db
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="${SUPABASE_POOLER_URL:-}"
+          if [[ -z "$url" ]]; then url="${SUPABASE_DB_URL:-}"; fi
+          if [[ -z "$url" ]]; then echo "Missing Supabase database connection" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Remove the 800-character rolling gate
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222151000_remove_rolling_800_floor.sql
+      - name: Verify 800 is gone
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: |
+          set -euo pipefail
+          gate="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.trrb_rolling_copy_gate()'::regprocedure)")"
+          floor="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.enforce_news_body_minimum()'::regprocedure)")"
+          printf '%s\n' "$gate" | grep -q 'else 400'
+          printf '%s\n' "$floor" | grep -q 'if chinese_count < 400 then'
+          if printf '%s\n' "$gate" | grep -q '800'; then
+            echo "rolling copy gate still mentions 800" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$floor" | grep -q 'if chinese_count < 800 then'; then
+            echo "800-character floor is still installed" >&2
+            exit 1
+          fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select id, decision, left(decision_reason, 80) from public.news_candidates where decision_reason = '800字入库闸已删除，已写完的稿重新发布' and article_id is null order by id;"

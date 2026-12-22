@@ -1,0 +1,91 @@
+import {readFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const articles = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'china-bia-precedents.json'), 'utf8'));
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+if (!key || !base) throw new Error('缺少 SUPABASE_URL 或 SUPABASE_SERVICE_ROLE_KEY');
+const COVER = 'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/manual/2026/12/1796316247823-ef90c69c-a461-49df-91f8-8a8c8d9c10e7.webp';
+
+async function rest(table, {method = 'GET', query = {}, body, prefer} = {}) {
+  const url = new URL(`${base}/rest/v1/${table}`);
+  for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+  const response = await fetch(url, {
+    method,
+    headers: {apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(prefer ? {Prefer: prefer} : {})},
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${method} ${table} ${response.status} ${text.slice(0, 600)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const categories = await rest('categories', {query: {select: 'id,name,slug', slug: 'eq.us-politics', limit: '1'}});
+const category = categories?.[0];
+if (!category?.id) throw new Error('找不到 us-politics 栏目');
+
+const published = [];
+const skipped = [];
+for (const article of articles) {
+  const queries = [
+    {source_post_id: `eq.${article.post}`},
+    {title: `eq.${article.title}`},
+    {source_url: `eq.${article.pdf}`},
+  ];
+  let dup = [];
+  for (const query of queries) {
+    const rows = await rest('articles', {query: {select: 'id,title,source_post_id,canonical_url', ...query, limit: '1'}});
+    if (Array.isArray(rows) && rows.length) { dup = rows; break; }
+  }
+  if (Array.isArray(dup) && dup.length) {
+    skipped.push({title: article.title, id: dup[0].id, url: dup[0].canonical_url || ''});
+    console.log('skip', article.title, dup[0].id);
+    continue;
+  }
+  const row = {
+    title: article.title,
+    summary: article.summary,
+    slug: article.post,
+    author: '唐人日报编辑部',
+    status: 'published',
+    visibility: 'public',
+    published_at: new Date().toISOString(),
+    category_id: category.id,
+    category_name: category.name,
+    primary_section: 'us-politics',
+    content: article.content,
+    image_alt: article.title,
+    cover_image: COVER,
+    seo_title: `${article.title}｜唐人日报`,
+    seo_description: article.summary,
+    seo_keywords: article.keywords,
+    keywords: article.keywords.split(','),
+    automation_source: 'rolling-us',
+    source_platform: 'doj_eoir',
+    source_account: 'DOJ_EOIR',
+    source_name: '美国司法部移民审查执行办公室',
+    source_url: article.pdf,
+    source_created_at: `${article.decision}T16:00:00.000Z`,
+    source_post_id: article.post,
+    external_id: article.post,
+    count_in_ice_stats: false,
+    metadata: {
+      official_bia_notice: true,
+      editorial_depth: 'deep',
+      body_han: article.han,
+      cite: article.cite,
+      decision_date: article.decision,
+      nationality: 'China',
+      desk: 'china-bia-precedent',
+      copy_gate: 'pdf-precedent-v1',
+    },
+  };
+  const saved = await rest('articles', {method: 'POST', body: row, prefer: 'return=representation'});
+  const live = Array.isArray(saved) ? saved[0] : saved;
+  if (!live?.id) throw new Error(`未写入 ${article.title}`);
+  published.push({title: article.title, id: live.id, url: live.canonical_url || live.publication_path || ''});
+  console.log('published', article.title, live.id, live.canonical_url || live.publication_path || '');
+}
+console.log(JSON.stringify({published, skipped}, null, 2));
+if (!published.length && skipped.length !== articles.length) throw new Error('没有新稿，也没有全部识别为已发布');

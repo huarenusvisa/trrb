@@ -774,7 +774,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
 
  async function edit(row){
  const t=row.raw_payload;
- const biaDeep=us&&!!burst?.bia&&biaLead(t);
+ const biaDeep=us&&!!burst?.bia&&(biaLead(t)||officialBiaPost(t));
  if(!xOriginLead(t)||!fresh(t)||row.article_id||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected||row.ai_payload?.backlog_review)return;
  const [active]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
  if(!active||active.updated_at!==row.updated_at||active.article_id||active.ai_payload?.manual_editor_lock||active.ai_payload?.editor_rejected||active.ai_payload?.backlog_review||!['pending','retry'].includes(active.decision))return;
@@ -1547,7 +1547,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(us&&burst&&(burst.ice||burst.trump||burst.bia)){
   const buckets=[[],[],[]];
   for(const row of pool){
-   const slot=biaLead(row.raw_payload)?2:Number(row.raw_payload.topic)===0?0:1;
+   const slot=officialBiaPost(row.raw_payload)||biaLead(row.raw_payload)?2:Number(row.raw_payload.topic)===0?0:1;
    if((slot===0&&burst.ice)||(slot===1&&burst.trump)||(slot===2&&burst.bia))buckets[slot].push(row);
   }
   for(const bucket of buckets)bucket.sort((a,b)=>Number(officialBiaPost(b.raw_payload))-Number(officialBiaPost(a.raw_payload)));

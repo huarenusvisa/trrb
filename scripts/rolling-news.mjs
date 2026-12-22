@@ -141,6 +141,29 @@ export function sameRollingHeadline(a,b){
  const x=grams(n),y=grams(m);
  return [...x].filter(g=>y.has(g)).length>=0.82*Math.max(1,x.size,y.size);
 }
+// One named event gets one article. A later verb on the same object
+// (通过、签署、再写一遍逮捕) is a retell, not a new story.
+const STORY_SOFT=new Set('美国 中国 上海 北京 广州 深圳 杭州 南京 武汉 成都 重庆 天津 西安 香港 加州 纽约 哈尔滨 苏州 青岛 厦门 福州 合肥 郑州 长沙 昆明 沈阳 大连 济南 警方 法院 法案 议员 参议员 众议员 总统 政府 公司 部门 逮捕 通报 调查 判决 取消 清退 入侵 黑客 发布 宣布 通过 签署 首映 今日 昨天 一名 人员 案件 工作 情况 问题 进行 已经 相关 出口 控制 管制 芯片 进一步 中国人 美国人'.split(' '));
+export function storyAnchors(title){
+ const out=new Set();
+ for(const run of String(title||'').match(/[\u4e00-\u9fff]{2,}/g)||[]){
+  for(let n=3;n<=Math.min(8,run.length);n++)for(let i=0;i+n<=run.length;i++){
+   const w=run.slice(i,i+n);
+   if(!STORY_SOFT.has(w))out.add(w);
+  }
+ }
+ for(const w of String(title||'').match(/[A-Za-z][A-Za-z0-9]{2,}/g)||[])out.add(w.toLowerCase());
+ return out;
+}
+export function sameDayRetell(a,b){
+ if(!a||!b)return false;
+ if(sameRollingHeadline(a,b))return true;
+ const shared=[...storyAnchors(a)].filter(w=>storyAnchors(b).has(w));
+ const kept=shared.filter(w=>!shared.some(o=>o!==w&&o.includes(w)));
+ if(kept.some(w=>w.length>=4))return true;
+ const named=kept.filter(w=>w.length>=3);
+ return named.length>=2||named.length===1;
+}
 export function repetitive(body){
  const seen=new Set();let recycled=0,total=0;
  for(const p of body.split(/\n+/)){
@@ -163,6 +186,10 @@ export function validate(d,hot){
  if(!min||!d.title||!d.en||!d.summary||!d.body||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title))throw Error('title or format');
  standard.assertPublishTitle(d.title);
  if(repetitive(d.body)||repeatedClaims(d.body)||/此次事件揭示了|仍需进一步引起|预计在[0-9]{4}年至[0-9]{4}年间能够得到妥善解决|更令人关注的是/.test(d.body))throw Error("repetitive copy");
+ const lead=String(d.body).trim().split(/\n+/)[0]||'';
+ if(/编辑部制作的新闻题图|非现场照片|（编号\d|（来源\d/.test(d.body)||(/^[A-Za-z]/.test(lead)&&(lead.match(/[\u4e00-\u9fff]/g)||[]).length<8))throw Error('正文不得以英文开头，不得写非现场照片，不得留下编号');
+ const spoken=String(d.body).split(/[。！？]/u).map(s=>s.replace(/[^\u4e00-\u9fff]/g,'')).filter(s=>s.length);
+ if(spoken.length>=8&&spoken.filter(s=>s.length<18).length/spoken.length>0.45)throw Error('一段里能接上的事实用逗号写完，不要一个事实一个句号');
  const count=han(d.body);if(count<min||count>max||/\*\*|https?:|【来源|推特来源|turn\d+search/.test(d.body))throw Error('copy '+count);
  const tags=validTags(d.tags);
  if(tags.length!==5) throw Error('five distinct tags required');return {tags,count}
@@ -178,7 +205,7 @@ export async function reviewCopy(d,hot,repair){
  if(typeof d.body!=='string'||!Array.isArray(d.tags)||!d.tags.every(x=>typeof x==='string'))throw Error('malformed editorial response');
  if(unsupported.test(d.body)||/https?:|[<>]/.test([d.en,d.title,d.summary,d.body].join(' ')))reason='正文含套话或引用标记';
  else try{return validate(d,hot)}catch(e){
- if(!/^(copy [0-9]+|repetitive copy|title or format|five distinct tags required)$/.test(e.message))throw e;
+ if(!/^(copy [0-9]+|repetitive copy|正文不得以英文开头，不得写非现场照片，不得留下编号|一段里能接上的事实用逗号写完，不要一个事实一个句号|title or format|five distinct tags required)$/.test(e.message))throw e;
  const n=han(d.body);
  reason=e.message.startsWith('copy ')?(n<min||n>max?'正文'+n+'字，要求'+min+'至'+max+'字':'正文含引用标记'):e.message;
  }
@@ -589,7 +616,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0])
  }
- const same=(t,a)=>live.some(r=>(!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id))||(a&&(!shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title))));
+ const same=(t,a)=>live.some(r=>(!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id))||(a&&sameDayRetell(a,r.title))||(a&&(!shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title))));
  async function deferCopy(row,reason,extra={}){
  const tries=(row.ai_payload?.tries||0)+1;
  const decision=!shortForm||tries>=3?'review_required':'retry';

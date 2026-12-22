@@ -290,6 +290,12 @@ test('explicit new publisher date is retained, update time is not; close but mat
  assert.equal(dateSources({url:'https://x.com/test/status/1',text:'Dec. 19 new ruling'},[]).length,1);
  assert.equal(sameRollingHeadline('四部门挂牌督办哈尔滨屠宰事件','四部门约谈哈尔滨屠宰事件'),false);
  assert.equal(sameRollingHeadline('四部门就哈尔滨屠宰事件约谈市政府','四部门就哈尔滨屠宰事件约谈市政府。'),true);
+ const {sameDayRetell}=await import('./rolling-news.mjs');
+ assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','美国参议院全票通过芯片出口管制法案，众议院21日晚待表决'),true);
+ assert.equal(sameDayRetell('宜信创始人唐宁夫妇被批准逮捕，北京警方全力追赃挽损','北京警方批准逮捕宜信实控人唐宁及妻子，追赃挽损工作持续推进'),true);
+ assert.equal(sameDayRetell('上海清退非合规网约车引发司机挑单和乘客打车难','上海虹桥站多区域网约车难打，部分乘客等待超一小时后情绪崩溃'),true);
+ assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','移民局就南加州芯片失窃案发出扣留'),false);
+ assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','英伟达总裁承认部分芯片非法流入中国，美国加强出口管控'),false);
  const raw_payload={url:'https://x.com/Reuters/status/123',id:'123',user:'Reuters',text:'Direct report',created_at:'2026-12-19T13:00:00Z',linked_urls:['https://www.reuters.com/story']};
  const held={raw_payload,decision:'review_required',decision_reason:'原帖和已取得原文均无可供核对的日期，停止付费写稿'};
  assert(recoverableDateHold(held,Date.parse('2026-12-19T14:00:00Z')));

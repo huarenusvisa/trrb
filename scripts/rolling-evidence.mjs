@@ -203,6 +203,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  if(typeof date!=='string'||!date||!quote.trim())return false;
  const literal=s=>s.normalize('NFKC').replace(/\s+/g,' ').trim();
  if(original&&audit.commissioned_record===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
+ if(original&&audit.recent_dateline===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
  if(!sources.some(s=>literal(s.text).includes(literal(quote)))||/^Published:\s*20\d\d-\d\d-\d\dT/i.test(quote.trim()))return false;
  // An inferred clock must never extend the life of a date-only source.
  if(date.includes('T')&&!literal(quote).includes(date)){

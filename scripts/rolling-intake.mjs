@@ -7,11 +7,32 @@ export function sourceWithinRollingWindow(value,now=Date.now()){
  const time=Date.parse(value||'');
  return Number.isFinite(time)&&time<=now&&now-time<86400000;
 }
+// A post from the last 24 hours whose first explicit month-day is today or
+// yesterday in Shanghai or New York is a current hot item. Shanghai midnight
+// is 11:00 New York, so a China date that is still "yesterday" for readers
+// must not fall out an hour later. Older lead dates stay old news.
+export function recentChinaDateline(text,now=Date.now()){
+ const dates=[...String(text||'').matchAll(/(?:(20\d{2})年)?(\d{1,2})月(\d{1,2})[日号]/g)];
+ if(!dates.length)return null;
+ const yearGiven=dates[0][1]?Number(dates[0][1]):null;
+ const month=Number(dates[0][2]),day=Number(dates[0][3]);
+ const part=(ms,timeZone)=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(ms).map(x=>[x.type,Number(x.value)]));
+ let matched=null;
+ for(const zone of ['Asia/Shanghai','America/New_York']){
+  const today=part(now,zone),yday=part(now-86400000,zone);
+  const year=yearGiven||today.year;
+  const isToday=year===today.year&&month===today.month&&day===today.day;
+  const isYesterday=(yearGiven||yday.year)===yday.year&&month===yday.month&&day===yday.day&&(!yearGiven||yearGiven===yday.year);
+  if(!isToday&&!isYesterday)continue;
+  matched={month,day,year:isToday?today.year:yday.year,isToday:Boolean(matched?.isToday||isToday)};
+ }
+ return matched;
+}
 export function collectionStart(start,now){
  return Math.max(now-86400000,Math.min(start,now));
 }
 
-const incident=/召回|被查|查处|立案|起诉|宣判|判决|改判|拘留|逮捕|被捕|刑拘|获刑|伤亡|死亡|遇难|失踪|被困|坠楼|坠亡|爆炸|火灾|事故|撤离|疏散|预警|救出|被救|封路|限行|停运|停水|停电|停课|欠薪|罢工|维权|投诉|抗议|提现困难|爆雷|裁员|破产|泄露|被罚|罚款|网暴|诈骗|通报|被曝|举报|问责|被控|停产|停工|中断|倒塌|受灾|地震|确诊|伤者|受伤|被害|失联/;
+const incident=/召回|被查|查处|立案|起诉|宣判|判决|改判|拘留|逮捕|被捕|刑拘|获刑|伤亡|死亡|遇难|失踪|被困|坠楼|坠亡|爆炸|火灾|事故|撤离|疏散|预警|救出|被救|封路|限行|停运|停水|停电|停课|欠薪|讨薪|上访|罢工|维权|投诉|抗议|提现困难|爆雷|裁员|破产|冻结|拖欠|泄露|被罚|罚款|网暴|诈骗|通报|被曝|举报|问责|被控|停产|停工|中断|倒塌|受灾|地震|确诊|伤者|受伤|被害|失联/;
 const publicIssue=/养老|医保|养老金|社会保障|低保|补贴|劳动|就业|工资|医疗|看病|教育|中小学|学费|房贷|住房|租金|收费|税费|消费者|交通|高速|铁路|航班|公共安全|公共服务|气象|降雪|暴雨|防汛|灾害|疫情|药品|食品安全|司法|环境污染|数据安全|个人信息|公共卫生|污染|网约车|油价|电价|物价|食安|社保|公积金|托育|生育|迁移|救灾|救援|救助/;
 const action=/通过|颁布|施行|执行|生效|落地|投用|开通|启动|新增|下调|上调|调整|暂停|取消|恢复|关闭|修订|立法|审议|公示|征求意见|实施|出台|公布|扩围|提价|降价|调拨|安置|管控|中止|中断|结算|发生|批准|开设|受限|涨价|降雪|迎来.{0,8}(雪|雨)|发布.{0,12}(结果|报告|数据|名单|清单|方案|新规)|(?:调查|研究|调研|监测)(?:发现|显示|指出)|(?:学者|专家).{0,24}(?:指出|发现|共探)|(?:研讨会|听证会).{0,15}(?:举行|召开)/;
 const feature=/文旅活动|文旅持续|赛旅融合|灯会亮灯|游客打卡|网红打卡|解锁.{0,10}体验|文旅消费|城市名片|文化中国行|乡村行.{0,5}看振兴|走好.{0,15}发展之路|揽才|创新生态|助力.{0,10}创业|(?:网红|外国|海外|外籍).{0,8}博主|年味|乡愁|幸福图景|兴边富民|(?:展现|彰显).{0,15}风貌|技能竞赛|订单翻番|知识科普|小贴士|专家支招|消防提示|律师解答|如何.{0,12}(?:预防|养生|建立)|你知道吗|[?？]$/;
@@ -46,6 +67,7 @@ function hotPublicEvent(text){
  if(publicIssue.test(text)&&action.test(text))return true;
  if(/刑事|刑拘|获刑|公诉|定罪|犯罪|贩毒|命案|杀人|行凶|走私|抓获|侦破|收网|罪名|处罚|拒载/.test(text))return true;
  if(/(?:地铁|公交|票价|停水|停电|学费|房价|租金)/.test(text)&&/(?:上调|下调|调整|上涨|下降|涨价|降价|取消|恢复|停运)/.test(text))return true;
+ if(/(?:对华|涉华)/.test(text)&&/(?:法案|签署|管制|制裁|出口|芯片)/.test(text))return true;
  return /\b(?:killed|deaths?|injured|arrested|sentenced|detained|explosion|fire|strike|protest|recall|crash|collapsed|missing)\b/i.test(text);
 }
 
@@ -213,15 +235,11 @@ export function xKeywordReason(t,now=Date.now()){
  if(!/\p{Script=Han}{2}/u.test(text))return 'keyword_not_chinese';
  if(/评论员|个人频道|直播预告|宣传片|奖池|抽奖|锐评|岁月回顾|我原以为|我对你下一步的建议|很多人以为|帖子发布|条清单|负向排除|\bUSDT\b/.test(text))return 'keyword_commentary';
  if(!incident.test(text)&&!(publicIssue.test(text)&&action.test(text)))return 'keyword_no_event';
- const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'}).formatToParts(now);
- const month=parts.find(p=>p.type==='month').value,day=parts.find(p=>p.type==='day').value;
- const prior=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'}).formatToParts(now-86400000);
- const pm=prior.find(p=>p.type==='month').value,pd=prior.find(p=>p.type==='day').value;
  const years=[...text.matchAll(/\b(19\d{2}|20\d{2})年\d{1,2}月\d{1,2}日/g)].map(m=>Number(m[1]));
  if(years.length&&years.every(y=>y<new Date(now-86400000).getUTCFullYear()))return 'keyword_old_date';
- const explicit=new RegExp('(?:'+month+'月0?'+day+'|'+pm+'月0?'+pd+')[日号]|今天|今日|当日|今晨|昨天|昨日');
+ const explicit=/今天|今日|当日|今晨|昨天|昨日/.test(text)||!!recentChinaDateline(text,now);
  const attributed=/(?:警方|公安|消防|市场监管|应急管理|卫健委|人社|法院|检察院|教育局|政府|官方).{0,12}(?:通报|发布|公布|宣布|证实|回应|立案|裁定|判处)/;
- if(!explicit.test(text)&&!attributed.test(text))return 'keyword_no_dated_evidence';
+ if(!explicit&&!attributed.test(text))return 'keyword_no_dated_evidence';
  return '';
 }
 

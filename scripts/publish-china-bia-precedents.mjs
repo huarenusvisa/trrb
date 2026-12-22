@@ -44,8 +44,11 @@ for (const article of articles) {
       query: {id: `eq.${dup[0].id}`},
       body: {
         title: article.title,
+        summary: article.summary,
+        content: article.content,
         image_alt: article.title,
         seo_title: `${article.title}｜唐人日报`,
+        seo_description: article.summary,
       },
       prefer: 'return=representation',
     });

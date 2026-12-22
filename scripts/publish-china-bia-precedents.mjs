@@ -78,7 +78,7 @@ for (const article of articles) {
       decision_date: article.decision,
       nationality: 'China',
       desk: 'china-bia-precedent',
-      copy_gate: 'pdf-precedent-v1',
+      copy_gate: 'source-review-v2',
     },
   };
   const saved = await rest('articles', {method: 'POST', body: row, prefer: 'return=representation'});

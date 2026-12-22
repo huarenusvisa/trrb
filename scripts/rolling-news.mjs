@@ -237,8 +237,8 @@ export async function writeBiaDeep(ask,notes,seed=''){
  for(let i=0;i<biaParts.length;i++){
   const part=biaParts[i];
   let text='';
-  for(let attempt=0;attempt<2&&han(text)<700;attempt++){
-   const nudge=attempt?'上一稿这一段不到700个纯汉字。深度稿不允许把判例缩成摘要。只根据材料里已有的事实、标准和裁判结果，把这一层的理由和适用写开，880至1350个纯汉字。不新增材料没有的姓名、日期、案号和结果，不重复已写句子。':'这一段必须写满880至1350个纯汉字。禁止返回摘要，禁止写材料不足。用裁决和原帖里已经出现的事实、标准和裁判结果把这一层写开。前文写过的句子不要再写。';
+  for(let attempt=0;attempt<3&&han(text)<880;attempt++){
+   const nudge=attempt?'上一稿这一段不到880个纯汉字。深度稿不允许把判例缩成摘要。只根据材料里已有的事实、标准和裁判结果，把这一层的理由和适用写开，880至1350个纯汉字。不新增材料没有的姓名、日期、案号和结果，不重复已写句子。':'这一段必须写满880至1350个纯汉字。禁止返回摘要，禁止写材料不足。用裁决和原帖里已经出现的事实、标准和裁判结果把这一层写开。前文写过的句子不要再写。';
    const section=await ask(biaDeepCopy+'现在只写第'+(i+1)+'段：'+part+'。'+nudge+'返回JSON {paragraphs:[字符串]}。材料：'+notes+'。已写：'+blocks.join('\n\n').slice(-1800),false,5000);
    const next=biaSectionText(section);
    if(han(next)>han(text))text=next;
@@ -252,7 +252,7 @@ export async function writeBiaDeep(ask,notes,seed=''){
   blocks.push(piece);
  }
  let body=blocks.join('\n\n');
- if(han(body)<3500){
+ if(han(body)<2400){
   const full=await ask(biaDeepCopy+'把四段一次写完。每段至少880个纯汉字，合计3500至5500个纯汉字。不要返回skip。不要把同一句反复写。只使用材料里已有的事实和法律标准。返回JSON {body:字符串}。材料：'+notes+'。已有短稿仅供核对，不够长就按四段重写：'+String(seed||body).slice(0,1500),false,12500);
   const next=typeof full?.body==='string'?full.body.trim():'';
   if(han(next)>=3500&&han(next)<=5500&&!repetitive(next)&&!repeatedClaims(next))body=next;
@@ -267,6 +267,15 @@ export async function writeBiaDeep(ask,notes,seed=''){
    const trimmed=paras.join('\n\n');
    if(han(trimmed)>=3500&&han(trimmed)<=5500)body=trimmed;
   }
+ }
+ for(let pad=0;pad<2&&han(body)>=2400&&han(body)<3500;pad++){
+  const need=3500-han(body)+80;
+  const extra=await ask(biaDeepCopy+'全文现在只有'+han(body)+'个纯汉字，还差至少'+need+'个。不要重写，只追加一段，把移民法庭为什么这样判、以及对后期同类案件的影响写开。这一段写'+need+'至'+(need+500)+'个纯汉字。用裁决里已经写明的标准和适用步骤，不编造姓名、日期和结果，不重复已有句子。返回JSON {paragraphs:[字符串]}。已有正文：'+body.slice(-4000),false,5000);
+  const add=biaSectionText(extra);
+  if(han(add)<need-40)continue;
+  const joined=body+'\n\n'+add;
+  if(repetitive(joined)||repeatedClaims(joined)||han(joined)>5500)continue;
+  body=joined;
  }
  return body;
 }
@@ -1422,11 +1431,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const sourceHold=reason===lookupMiss||/^正文\d+字，要求3500至5500字$/.test(reason)||reason==='缺少可追溯的24小时新事实及原文日期'||reason==='资料或新闻价值不足、重复待分辨';
    if(!titleHold&&!biaLead(row.raw_payload))continue;
    if(!titleHold&&!sourceHold)continue;
-   if(!titleHold&&row.ai_payload?.bia_four_part)continue;
+   if(!titleHold&&(Number(row.ai_payload?.bia_four_tries)||0)>=3)continue;
    const n=Number(row.ai_payload?.supplement_reopen)||0;
-   if(n>=4||(titleHold&&row.ai_payload?.bia_title_reopen))continue;
+   if(n>=8||(titleHold&&row.ai_payload?.bia_title_reopen))continue;
    const short=han(String(row.ai_payload?.draft?.body||''))<3500||!!row.ai_payload?.bia_section_expand;
-   try{await update(row,'pending','BIA先例按案由、委员会判决、法庭理由和后续影响重写到3500字',{ai_payload:{...row.ai_payload,supplement_reopen:n+1,bia_title_reopen:titleHold?1:row.ai_payload?.bia_title_reopen||0,bia_four_part:1,bia_section_expand:0,draft:short?null:row.ai_payload?.draft}});reopened++;}
+   try{await update(row,'pending','BIA先例按案由、委员会判决、法庭理由和后续影响补写到3500字',{ai_payload:{...row.ai_payload,supplement_reopen:n+1,bia_title_reopen:titleHold?1:row.ai_payload?.bia_title_reopen||0,bia_four_tries:(Number(row.ai_payload?.bia_four_tries)||0)+1,bia_four_part:0,bia_section_expand:0,draft:short?null:row.ai_payload?.draft}});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   const titled=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.retry',article_id:'is.null',decision_reason:'like.标题*',collected_at:since(day),order:'collected_at.desc',limit:20});

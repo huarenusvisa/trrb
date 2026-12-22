@@ -104,7 +104,7 @@ assert.equal(biaSectionText({paragraphs:['甲'.repeat(79),'乙'.repeat(80)]}),'�
   assert.ok(m,prompt.slice(0,60));
   const i=Number(m[1]);
   const n=(seen.get(i)||0)+1; seen.set(i,n);
-  if(n===2)assert.match(prompt,/不到700/);
+  if(n===2)assert.match(prompt,/不到880/);
   return {paragraphs:[block(i-1,n===1?120:960)]};
  },'裁决材料');
  const han=s=>(s.match(/\p{Script=Han}/gu)||[]).length;
@@ -121,6 +121,20 @@ assert.equal(biaSectionText({paragraphs:['甲'.repeat(79),'乙'.repeat(80)]}),'�
  },'裁决材料');
  const han=s=>(s.match(/\p{Script=Han}/gu)||[]).length;
  assert.ok(han(body)<=5500&&han(body)>=3500,String(han(body)));
+}
+{
+ const block=(i,n)=>Array.from({length:n},(_,k)=>String.fromCharCode(0x5400+i*40+(k%40))).join('');
+ let pads=0;
+ const body=await writeBiaDeep(async prompt=>{
+  const m=prompt.match(/现在只写第(\d)段/);
+  if(m)return {paragraphs:[block(Number(m[1])-1,800)]};
+  assert.match(prompt,/还差至少/);
+  pads++;
+  return {paragraphs:[block(8,420)]};
+ },'裁决材料');
+ const han=s=>(s.match(/\p{Script=Han}/gu)||[]).length;
+ assert.equal(pads,1);
+ assert.ok(han(body)>=3500&&han(body)<=5500,String(han(body)));
 }
 const {intakeReason}=await import('../scripts/rolling-intake.mjs');
 const biaPost={text:'The Board designated Matter of Chen as a BIA precedent on asylum.',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/1',id:'1',created_at:new Date().toISOString()};

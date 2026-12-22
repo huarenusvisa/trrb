@@ -324,6 +324,14 @@ test('US Eastern byline date does not expire at UTC midnight',async()=>{
  assert(!datedAction({...proof,freshness_quote:proof.freshness_quote+' fabricated'},post,[page],Date.parse('2026-12-20T03:10:00Z')));
 });
 
+test('an old arrest poster does not take the slot a same-night wire story needs',async()=>{
+ const {intakeReason}=await import('./rolling-intake.mjs');
+ const now=Date.parse('2026-12-22T05:50:00Z');
+ assert.equal(intakeReason('us',{user:'EROLosAngeles',text:'ICE Los Angeles arrested criminal illegal alien Iurii Medvedev, 31, of the Russia, Dec. 18. He is in ICE custody pending removal.'},now),'stale_arrest');
+ assert.equal(intakeReason('us',{user:'Reuters',text:'Democratic lawmakers questioned the legal basis for the reported sale of the Red Cross headquarters by the Trump administration.'},now),'');
+ assert.equal(intakeReason('us',{user:'ICEgov',text:'He was arrested Dec. 18 and a judge sentenced him Dec. 22.'},now),'');
+});
+
 test('a rejected image is excluded and expressly curated licensed archival portrait can be used',async()=>{
  const {findRollingCover}=await import('./rolling-news.mjs');
  const first='https://pbs.twimg.com/media/irrelevant.jpg';

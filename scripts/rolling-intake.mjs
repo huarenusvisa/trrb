@@ -19,6 +19,25 @@ const foreign=/^(?:又有一名|一名|在|来自|驻)?(?:英国|加拿大|美�
 const chineseLink=/中国境内|中国大陆|在华|在中国|来华|中国公民|中国游客|中国留学生|中国警方|中国法院|中国市场|中国大使馆|中国驻|北京|上海|广州|深圳|杭州|成都|武汉|南京|天津|重庆/;
 const usChange=/\b(?:arrest(?:s|ed)?|detain(?:s|ed)?|custody|deport(?:s|ed|ation)?|remov(?:e[sd]?|al)|raid(?:s|ed)?|indict(?:s|ed|ment)?|sentenced|pleaded|charged|signed|vetoed|passed|blocked|issued|filed|vot(?:es?|ed)|approv(?:es?|ed)|order(?:s|ed)?|rul(?:es?|ed|ing)|terminat(?:ed|es)|suspended|lifted|announced|resigned|nominated|confirmed|appointed|sanction(?:ed|s)|imposed|banned|launched|rescinded|repealed|reversed|halted|released|seized|authorized|withdraws?|overturned|struck down|agreed|pardons?|proposed|introduced)\b/i;
 const usSubject=/\b(?:ICE|HSI|ERO|DHS|CBP|immigration|deportation|detainer|border|asylum|alien|migrant|refugees?|visa|congress|president|Trump|White House|senate|house|court|administration|cabinet|governor|secretary|tariff|treasury|lawmakers?|federal|bill|law|DOJ|election|executive order|EOIR|BIA)\b|移民|执法|拘押|遣返|海关|关税|白宫|国会|法案|政府|总统|特朗普|川普|参议院|众议院|法官|联邦|州长|大选|选举|法院|行政令|移民法庭|庇护/i;
+const monthIndex={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+// An arrest poster that names only an old calendar day is not tonight's story.
+// A newer date in the same post (sentenced today, charged today) keeps it.
+export function staleArrestPoster(text,now=Date.now()){
+ const raw=String(text||'');
+ if(!/\b(?:arrested|detained)\b/i.test(raw))return false;
+ const year=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric'}).format(now));
+ const re=/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
+ let fresh=false,stale=false;
+ for(const m of raw.matchAll(re)){
+  const month=monthIndex[m[1].slice(0,3).toLowerCase()];
+  const day=Number(m[2]);
+  if(!month||day<1||day>31)continue;
+  const age=now-Date.UTC(year,month-1,day,17,0,0);
+  if(age<=36*3600000&&age>=-24*3600000)fresh=true;
+  else if(age>36*3600000)stale=true;
+ }
+ return stale&&!fresh;
+}
 
 // 通报 alone is an announcement, not the event. Keep the event words.
 function hotPublicEvent(text){
@@ -65,7 +84,7 @@ export function officialStatementLead(t){
  return text.length>=100&&!/\b(?:throwback|year in review|last year|years ago|on this day|retrospective|two years|months ago)\b/i.test(text)&&
  /\b(?:announc(?:e[sd]?|ing|ement)|issued|released|signed|filed|charged|arrested|detained|reported|ordered|published|statement|press release|today)\b/i.test(text);
 }
-export function intakeReason(lane,t){
+export function intakeReason(lane,t,now=Date.now()){
  if(lane==='regular')return ''; // The official-case classifier owns this lane.
  const raw=String(t?.text||'').normalize('NFKC').replace(/https?:\/\/\S+/g,' ').trim();
  if(/^(?:早间简报|全球热点早间简报|新闻汇总|每日要闻汇总|股神情报站|财经早报|早间场|午间新闻汇总|今日要闻速览)/.test(raw.replace(/^[^\p{L}\d]+/u,'')))return 'roundup';
@@ -83,8 +102,9 @@ export function intakeReason(lane,t){
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
   if(!attributableUpdate&&!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&
-     !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:overrode|overrides|demands|announces|passes|approves|introduces|rules|blocks|orders|wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire)\b/i.test(text))return 'no_action';
+     !/拘押|递解|驱逐|扣押|抓捕|遣返|获释|否决|签署|提名|裁定|裁决|罢免|表决|投票|撤销|辞职|宣布|同意|制裁|提案|当选|败选|会晤|会谈|\b(?:overrode|overrides|demands|announces|passes|approves|introduces|rules|blocks|orders|wins?|loses?|meets?|met|negotiates?|vetoes|proposes|signs|resigns|appeals?|sues?|settles?|rejects?|takes effect|ceasefire|sale|sold|selling|acquisition|reunited|protesters?)\b/i.test(text))return 'no_action';
   if(!usSubject.test(text)&&!/^WhiteHouse$/i.test(t.user||'')&&!/^(?:ICEgov|DHSgov|CBP|ICEgovERO|ICEHouston)$/i.test(t.user||''))return 'off_desk';
+  if(staleArrestPoster(text,now))return 'stale_arrest';
   return '';
  }
  const start=title.replace(/^(?:\d{4}年)?\d{1,2}月\d{1,2}日(?:上午|下午|晚)?[ ,，]*/,'').replace(/^[【「“]/,'');
@@ -177,6 +197,7 @@ export const xDeskQueries=Object.freeze({
  usCongress:'(from:politico OR from:axios OR from:RollCall OR from:ABCPolitics OR from:CNNPolitics OR from:FoxNews OR from:Reuters OR from:AP) (Congress OR Senate OR House OR Trump OR president OR administration) (passed OR voted OR announced OR ordered OR introduced OR confirmed OR signed OR vetoed OR blocked OR responds OR appointed)',
  usAgency:'(from:WhiteHouse OR from:DOJgov OR from:StateDept OR from:Interior OR from:HHSGov OR from:USDA OR from:USDOT OR from:USTreasury OR from:EPA OR from:SecDuffy) (announced OR issued OR signed OR approved OR released OR rule OR order OR enforcement OR action OR agreement)',
  iceRegional:'(from:ICEgov OR from:ICEgovERO OR from:ICEHouston OR from:HSI_HQ OR from:HSINewYork OR from:CBP OR from:DHSgov OR from:AP OR from:Reuters OR from:ACLU OR from:ABC) (ICE OR HSI OR immigration OR deportation OR migrant OR detention) (arrested OR detained OR released OR deported OR order OR raids OR enforcement OR custody)',
+ usWireLead:'(from:Reuters OR from:AP OR from:ABC) (Trump OR administration OR ICE OR immigration OR Congress OR tariff) (agreed OR agrees OR sale OR sell OR announced OR tariff OR reunited OR protest OR attorney OR detained OR questioned) has:links',
  usExtra:'(from:AP OR from:Reuters OR from:AP_Politics OR from:NBCPolitics OR from:thehill) (Trump OR Congress OR Senate OR "White House" OR federal OR president OR Thune OR Schumer) (signed OR passed OR voted OR announced OR ruling OR appointed OR issued OR blocked OR introduced OR confirmed OR responds OR "fires back" OR "hit back")'
 });
 

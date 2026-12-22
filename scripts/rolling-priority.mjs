@@ -1,13 +1,13 @@
 // Ordering is a scheduling hint only. It grants no freshness or publication
 // approval. The caller applies its lane, duplicate, retry and eligibility gates.
-import {sourceWithinRollingWindow,xOriginLead,officialStatementLead,publicAccountabilityLead} from './rolling-intake.mjs';
+import {sourceWithinRollingWindow,xOriginLead,officialStatementLead,publicAccountabilityLead,officialBiaPost} from './rolling-intake.mjs';
 import {disclosureLead} from './rolling-disclosure.mjs';
 import {readCache} from './rolling-evidence.mjs';
 
 function unlocked(row,now){
  const p=row?.ai_payload||{},t=row?.raw_payload;
  return !row?.article_id&&!p.manual_editor_lock&&!p.editor_rejected&&!p.backlog_review&&
-  xOriginLead(t)&&sourceWithinRollingWindow(t.created_at,now);
+  xOriginLead(t)&&(sourceWithinRollingWindow(t.created_at,now)||officialBiaPost(t,now));
 }
 
 // Only count substantive cached source passages bound to this particular

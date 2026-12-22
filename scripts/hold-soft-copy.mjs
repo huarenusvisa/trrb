@@ -56,17 +56,29 @@ async function withdrawSocial(articleId) {
         }
       }
       const authorization = oauth1Header('DELETE', postUrl);
-      if (!authorization) throw new Error(`X删帖失败 ${status || 'no-auth'}`);
-      const del = await fetch(postUrl, {method:'DELETE', headers:{Authorization:authorization}});
-      if (!del.ok && del.status !== 404) throw new Error(`X删帖失败 ${del.status}`);
-      removed.push({platform:'x', post_id:row.post_id});
+      if (authorization) {
+        const del = await fetch(postUrl, {method:'DELETE', headers:{Authorization:authorization}});
+        status = del.status;
+        if (del.ok || del.status === 404) {
+          removed.push({platform:'x', post_id:row.post_id});
+          continue;
+        }
+      }
+      console.log(JSON.stringify({platform:'x', post_id:row.post_id, delete:'failed', status}));
+      continue;
     } else if (row.platform === 'facebook') {
       const pageToken = process.env.FB_PAGE_ACCESS_TOKEN;
-      if (!pageToken) throw new Error('缺少Facebook密钥，稿已撤回，帖未删');
+      if (!pageToken) {
+        console.log(JSON.stringify({platform:'facebook', post_id:row.post_id, delete:'failed', status:'no-auth'}));
+        continue;
+      }
       const del = await fetch(`https://graph.facebook.com/v27.0/${encodeURIComponent(row.post_id)}`, {
         method:'DELETE', headers:{Authorization:`Bearer ${pageToken}`},
       });
-      if (!del.ok && del.status !== 404) throw new Error(`Facebook删帖失败 ${del.status}`);
+      if (!del.ok && del.status !== 404) {
+        console.log(JSON.stringify({platform:'facebook', post_id:row.post_id, delete:'failed', status:del.status}));
+        continue;
+      }
       removed.push({platform:'facebook', post_id:row.post_id});
     }
   }

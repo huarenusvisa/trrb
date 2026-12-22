@@ -11,6 +11,22 @@ on:
         description: 'Verify publication using existing X candidates (no new intake wave)'
         type: boolean
         default: false
+      supplement_hot:
+        description: 'One-shot extra China hot headlines to collect and publish (0 keeps the normal desk)'
+        type: string
+        default: '0'
+      supplement_ice:
+        description: 'One-shot extra ICE enforcement stories (0 keeps the normal desk)'
+        type: string
+        default: '0'
+      supplement_trump:
+        description: 'One-shot extra Trump policy stories (0 keeps the normal desk)'
+        type: string
+        default: '0'
+      supplement_bia:
+        description: 'One-shot extra BIA precedent deep reports (0 keeps the normal desk)'
+        type: string
+        default: '0'
   schedule:
     # Re-registered at 21:20 UTC on 2026-12-21. The 8,38 clock set at 14:40 UTC
     # never fired, so the desk stayed idle from 13:07 through 16:19 ET.
@@ -49,9 +65,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
-    if: needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true'
+    if: needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0'))
     runs-on: ubuntu-latest
-    timeout-minutes: 29
+    timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
@@ -86,11 +102,26 @@ jobs:
           NEWS_BUDGET_PIPELINE: china-hot
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
+          NEWS_SUPPLEMENT_HOT: ${{ github.event.inputs.supplement_hot }}
+          NEWS_SUPPLEMENT_ICE: ${{ github.event.inputs.supplement_ice }}
+          NEWS_SUPPLEMENT_TRUMP: ${{ github.event.inputs.supplement_trump }}
+          NEWS_SUPPLEMENT_BIA: ${{ github.event.inputs.supplement_bia }}
         run: |
           lanes=()
-          if [ "${{ needs.gate.outputs.hot }}" = 'true' ]; then lanes+=(hot); fi
-          if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi
-          if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
+          count() { case "$1" in ''|*[!0-9]*) echo 0;; *) echo "$1";; esac; }
+          HOT=$(count "$NEWS_SUPPLEMENT_HOT")
+          ICE=$(count "$NEWS_SUPPLEMENT_ICE")
+          TRUMP=$(count "$NEWS_SUPPLEMENT_TRUMP")
+          BIA=$(count "$NEWS_SUPPLEMENT_BIA")
+          if [ "$HOT" -gt 0 ] || [ "$ICE" -gt 0 ] || [ "$TRUMP" -gt 0 ] || [ "$BIA" -gt 0 ]; then
+            if [ "$HOT" -gt 0 ]; then lanes+=(hot); fi
+            if [ "$ICE" -gt 0 ] || [ "$TRUMP" -gt 0 ] || [ "$BIA" -gt 0 ]; then lanes+=(us); fi
+            echo "Supplement lanes: ${lanes[*]} hot=$HOT ice=$ICE trump=$TRUMP bia=$BIA"
+          else
+            if [ "${{ needs.gate.outputs.hot }}" = 'true' ]; then lanes+=(hot); fi
+            if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi
+            if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
+          fi
           # Two bounded waves at most inside one scheduled production cycle.
           # If the paid collection budget is closed, edit queued material only.
           if [ "${{ steps.budget.outputs.collect }}" = 'true' ] && [ "${{ inputs.verify_pending_only }}" != 'true' ]; then

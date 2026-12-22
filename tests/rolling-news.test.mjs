@@ -68,8 +68,22 @@ await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')})
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
-import {quotas,xiOpen,topicsFor} from '../scripts/rolling-news.mjs';
+import {quotas,xiOpen,topicsFor,supplementOrder,biaLead} from '../scripts/rolling-news.mjs';
 assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
+assert.equal(supplementOrder({}),null);
+assert.equal(supplementOrder({NEWS_SUPPLEMENT_HOT:'0',NEWS_SUPPLEMENT_ICE:'',NEWS_SUPPLEMENT_TRUMP:'no',NEWS_SUPPLEMENT_BIA:'0'}),null);
+assert.deepEqual(supplementOrder({NEWS_SUPPLEMENT_HOT:'20',NEWS_SUPPLEMENT_ICE:'5',NEWS_SUPPLEMENT_TRUMP:'5',NEWS_SUPPLEMENT_BIA:'5'}),{hot:20,ice:5,trump:5,bia:5});
+assert.equal(supplementOrder({NEWS_SUPPLEMENT_BIA:'99'}).bia,40);
+assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
+assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
+const {intakeReason}=await import('../scripts/rolling-intake.mjs');
+const biaPost={text:'The Board designated Matter of Chen as a BIA precedent on asylum.',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/1',id:'1',created_at:new Date().toISOString()};
+const previousBia=process.env.NEWS_SUPPLEMENT_BIA;
+delete process.env.NEWS_SUPPLEMENT_BIA;
+assert.equal(intakeReason('us',biaPost),'no_action');
+process.env.NEWS_SUPPLEMENT_BIA='5';
+assert.equal(intakeReason('us',biaPost),'');
+if(previousBia===undefined)delete process.env.NEWS_SUPPLEMENT_BIA;else process.env.NEWS_SUPPLEMENT_BIA=previousBia;
 for(let i=0;i<=5;i++){
  const rows=Array.from({length:15},(_,j)=>({primary_section:'china-politics',desk_topic:j<i?'3':'2'}));
  assert.equal(xiOpen(rows),i<5);

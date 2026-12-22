@@ -136,6 +136,25 @@ for (const pattern of ['*移民上诉委员会*', '*BIA*']) {
     if (rows.length < 100) break;
   }
 }
+for (const id of [
+  '208ec695-569d-4daf-9da4-394987cc04f0',
+  '51878d86-691d-413d-af2a-7a3ae803eb96',
+  '0d71f37e-df8a-412e-ad76-289b57c7b2e5',
+  '1067ab2e-3670-4052-8f70-5cacf6952695',
+  '4d5d02dc-972e-4d87-b4b7-44f2f7bfd09a',
+]) {
+  try {
+    await rest('articles', {
+      method: 'PATCH',
+      query: {id: `eq.${id}`},
+      body: {category_id: category.id, category_name: category.name},
+      prefer: 'return=minimal',
+    });
+    moved.push(id);
+  } catch (error) {
+    moveFailed.push({title: id, error: error.message});
+  }
+}
 console.log(JSON.stringify({moved: moved.length, moveFailed}, null, 2));
 if (!published.length && skipped.length !== articles.length) throw new Error('没有新稿，也没有全部识别为已发布');
 if (moveFailed.length) process.exitCode = 1;

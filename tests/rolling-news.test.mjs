@@ -68,7 +68,7 @@ await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')})
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
-import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote} from '../scripts/rolling-news.mjs';
+import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote,rejectLead} from '../scripts/rolling-news.mjs';
 assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
 assert.equal(supplementOrder({}),null);
 assert.equal(supplementOrder({NEWS_SUPPLEMENT_HOT:'0',NEWS_SUPPLEMENT_ICE:'',NEWS_SUPPLEMENT_TRUMP:'no',NEWS_SUPPLEMENT_BIA:'0'}),null);
@@ -79,6 +79,17 @@ assert.equal(commissionedStatus({NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/s
 assert.deepEqual(supplementOrder({NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),{hot:0,ice:0,trump:0,bia:0});
 assert.match(commissionedNote({id:'2135245595191427490'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),/12月14日/);
 assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),'');
+{
+ const env={NEWS_SUPPLEMENT_URL:'https://x.com/fomoooomi/status/2135358442017521762'};
+ const lead={id:'2135358442017521762',text:'网传上海副市长张小宏与一名账号存在私下交往，尚无权威证实。'};
+ const previous=process.env.NEWS_SUPPLEMENT_URL;
+ process.env.NEWS_SUPPLEMENT_URL=env.NEWS_SUPPLEMENT_URL;
+ try{
+  assert.match(commissionedNote(lead,env),/我爹和市长/);
+  assert.equal(rejectLead('hot',lead),false);
+ }finally{if(previous===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=previous;}
+ assert.equal(rejectLead('hot',lead),true);
+}
 assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
 assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
 const {biaHeadline,biaParts,biaDeepCopy,writeBiaDeep,biaSectionText,sameBiaStory}=await import('../scripts/rolling-news.mjs');
@@ -213,7 +224,6 @@ for (const title of ['四家中企计划登陆港交所，优艾智合拟融资�
 assert(!deskConflict('hot',6,'上海市场监管局通报某品牌奶粉检出风险并召回'));
 assert.notEqual(bucket('POLICE NOTICE'),0);
 
-const {rejectLead}=await import('../scripts/rolling-news.mjs');
 for(const text of ['吉林市企业研发造雪机和碳纤维滑雪板推动冰雪装备全链发展','从造雪机到雪板关键部件 吉林冰雪装备全链崛起','浙江安吉，如何“人与青山两不负”？','安吉生态警长张忠心每日巡护山林详细记录环境隐患','品牌新品限时优惠','13部门部署核技术产业发展，拟设基金并推进核医疗医保准入','七部门基层卫生规划设2030年儿科覆盖目标，医保支付向基层倾斜']){
  for(const lane of ['regular','hot']){
   assert(rejectLead(lane,{text}),text);

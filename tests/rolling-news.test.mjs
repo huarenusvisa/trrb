@@ -81,12 +81,46 @@ assert.match(commissionedNote({id:'2135245595191427490'},{NEWS_SUPPLEMENT_URL:'h
 assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),'');
 assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
 assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
-const {biaHeadline}=await import('../scripts/rolling-news.mjs');
+const {biaHeadline,biaParts,biaDeepCopy,writeBiaDeep,biaSectionText}=await import('../scripts/rolling-news.mjs');
 const titleStandard=(await import('../netlify/functions/_shared/news-writing-standard.js')).default;
 for(const title of [biaHeadline('很长的判例标题，还带第二个逗号和问号？'),biaHeadline('')]){
  assert.equal(titleStandard.titleStyleErrors(title).length,0,title);
  assert.ok([...title.replace(/\s/g,'')].length<=32,title);
  assert.match(title,/移民上诉委员会/);
+}
+assert.equal(biaParts.length,4);
+assert.match(biaDeepCopy,/事情的原因/);
+assert.match(biaDeepCopy,/移民上诉委员会的判决/);
+assert.match(biaDeepCopy,/移民法庭为什么这样判/);
+assert.match(biaDeepCopy,/对后期移民案件的影响/);
+assert.match(biaDeepCopy,/不得以材料不够为由改成短讯/);
+assert.doesNotMatch(biaDeepCopy,/材料不够就少写/);
+assert.equal(biaSectionText({paragraphs:['甲'.repeat(79),'乙'.repeat(80)]}),'乙'.repeat(80));
+{
+ const block=(i,n)=>Array.from({length:n},(_,k)=>String.fromCharCode(0x4e00+i*40+(k%40))).join('');
+ const seen=new Map();
+ const body=await writeBiaDeep(async prompt=>{
+  const m=prompt.match(/现在只写第(\d)段/);
+  assert.ok(m,prompt.slice(0,60));
+  const i=Number(m[1]);
+  const n=(seen.get(i)||0)+1; seen.set(i,n);
+  if(n===2)assert.match(prompt,/不到700/);
+  return {paragraphs:[block(i-1,n===1?120:960)]};
+ },'裁决材料');
+ const han=s=>(s.match(/\p{Script=Han}/gu)||[]).length;
+ assert.equal([...seen.values()].reduce((a,b)=>a+b,0),8);
+ assert.ok(han(body)>=3500&&han(body)<=5500,String(han(body)));
+ assert.equal((body.match(/\n\n/g)||[]).length,3);
+}
+{
+ const block=(i,n)=>Array.from({length:n},(_,k)=>String.fromCharCode(0x5000+i*40+(k%40))).join('');
+ const body=await writeBiaDeep(async prompt=>{
+  const m=prompt.match(/现在只写第(\d)段/);
+  assert.ok(m);
+  return {paragraphs:[block(Number(m[1])-1,2000)]};
+ },'裁决材料');
+ const han=s=>(s.match(/\p{Script=Han}/gu)||[]).length;
+ assert.ok(han(body)<=5500&&han(body)>=3500,String(han(body)));
 }
 const {intakeReason}=await import('../scripts/rolling-intake.mjs');
 const biaPost={text:'The Board designated Matter of Chen as a BIA precedent on asylum.',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/1',id:'1',created_at:new Date().toISOString()};

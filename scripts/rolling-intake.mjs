@@ -8,9 +8,9 @@ export function sourceWithinRollingWindow(value,now=Date.now()){
  return Number.isFinite(time)&&time<=now&&now-time<86400000;
 }
 export const biaOfficialPosts=Object.freeze([
- {id:'2134011424720789844',pdf:'https://www.justice.gov/eoir/media/1478466/dl?inline'},
- {id:'2133288323284348996',pdf:'https://www.justice.gov/eoir/media/1477926/dl?inline'},
- {id:'2131094874753728598',pdf:'https://www.justice.gov/eoir/media/1476771/dl?inline'},
+ {id:'2134011424720789844',pdf:'https://www.justice.gov/eoir/media/1478466/dl?inline',created_at:'2026-12-18T19:42:26.000Z',text:'BIA Publishes Decision – Matter of S-D-F-, et al., 30 I&N Dec. 353 (BIA 2026)\nhttps://www.justice.gov/eoir/virtual-law-library'},
+ {id:'2133288323284348996',pdf:'https://www.justice.gov/eoir/media/1477926/dl?inline',created_at:'2026-12-16T19:49:05.000Z',text:'BIA Publishes Decision – Matter of MBA NSI, 30 I&N Dec. 350 (BIA 2026)\nhttps://www.justice.gov/eoir/virtual-law-library'},
+ {id:'2131094874753728598',pdf:'https://www.justice.gov/eoir/media/1476771/dl?inline',created_at:'2026-12-10T18:33:06.000Z',text:'BIA Publishes Decision – Matter of K-A-V-M- & J-J-V-M-, 30 I&N Dec. 296 (BIA 2026)\nhttps://www.justice.gov/eoir/virtual-law-library'},
 ]);
 const biaOfficialIds=new Set(biaOfficialPosts.map(x=>x.id));
 export function officialBiaPost(t,now=Date.now()){

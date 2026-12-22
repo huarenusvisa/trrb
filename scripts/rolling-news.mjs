@@ -196,10 +196,10 @@ export function sameDayRetell(a,b){
 export function sameBiaStory(a,b){
  const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
  const left=strip(a),right=strip(b);
- if(left.length<6||right.length<6)return false;
+ if(left.length<8||right.length<8)return false;
  const generic=/行政关闭|移民法庭|申请人|庇护申请|特别社会|社会群体|法律标准|后续案件|递解程序|驱逐出境/;
- for(let i=0;i+6<=left.length;i++){
-  const w=left.slice(i,i+6);
+ for(let i=0;i+8<=left.length;i++){
+  const w=left.slice(i,i+8);
   if(generic.test(w))continue;
   if(right.includes(w))return true;
  }
@@ -1440,10 +1440,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   for(const seed of biaOfficialPosts){
    const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+seed.id,article_id:'is.null',limit:1}).catch(()=>[]);
    if(!row?.raw_payload)continue;
-   const t={...row.raw_payload,id:seed.id,topic:1,official_bia:true,linked_urls:[seed.pdf,...(row.raw_payload.linked_urls||[])].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)};
-   if(row.decision!=='pending'||row.raw_payload.official_bia!==true){
-    const keep=han(String(row.ai_payload?.draft?.body||''))>=3500?row.ai_payload.draft:null;
-    try{await update(row,'pending','按EOIR公布的裁决原文写这宗先例',{raw_payload:t,ai_payload:{...row.ai_payload,draft:keep,official_bia:1}});}catch(e){if(e.message!=='candidate changed')err(e);continue}
+   const t={...row.raw_payload,id:seed.id,user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/'+seed.id,text:seed.text,created_at:seed.created_at,topic:1,official_bia:true,linked_urls:[seed.pdf]};
+   const published=live.some(r=>String(r.source_post_id)===seed.id);
+   if(published)continue;
+   if(row.decision!=='pending'||row.raw_payload.official_bia!==true||row.raw_payload.text!==seed.text){
+    try{await update(row,'pending','按EOIR公布的裁决原文写这宗先例',{raw_payload:t,ai_payload:{...row.ai_payload,draft:null,official_bia:1}});}catch(e){if(e.message!=='candidate changed')err(e);continue}
    }
    forced.push({...row,decision:'pending',raw_payload:t});
   }

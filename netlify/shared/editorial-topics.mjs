@@ -24,6 +24,9 @@ export function isChinaPolitical(row) {
   if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
   if(/(?:县委|镇长|乡长|派驻纪检组组长|副厅长|街道办主任|村主任|公司经理|民警)李强/.test(title)&&!/国务院总理李强/.test(title))return false;
   if(officialCase(title))return true;
+  if (/中央纪委|中共中央纪委|国家监委|國家監委/.test(title) && /处分|處分|警告|问责|問責|双开|雙開|开除|開除|被查|落马|落馬|审查起诉|審查起訴/.test(title)) return true;
+  const brief = `${title} ${String(row?.summary || '').slice(0, 240)}`;
+  if (/副部级|副部級|副省长|副省長|自治区党委副书记|自治區黨委副書記|省委副书记|省委副書記|中管干部|中管幹部/.test(brief) && /处分|處分|警告|被查|落马|落馬|双开|雙開|开除|開除|审查起诉|審查起訴|取消待遇|取消享受|移送检察|移送檢察/.test(title)) return true;
   const names=findChinaPeople(title).flatMap(p=>p.aliases).filter(n=>title.includes(n));
   const targets=names.map(name=>[title.indexOf(name),name.length]);
   // Foreign ministers and organizations alone cannot identify a Chinese official.

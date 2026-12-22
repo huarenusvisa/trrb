@@ -21,9 +21,9 @@ async function rest(table, {method = 'GET', query = {}, body, prefer} = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-const categories = await rest('categories', {query: {select: 'id,name,slug', slug: 'eq.us-politics', limit: '1'}});
+const categories = await rest('categories', {query: {select: 'id,name,slug', slug: 'eq.iceandpolice', limit: '1'}});
 const category = categories?.[0];
-if (!category?.id) throw new Error('找不到 us-politics 栏目');
+if (!category?.id) throw new Error('找不到 iceandpolice 栏目');
 
 const published = [];
 const skipped = [];
@@ -49,6 +49,8 @@ for (const article of articles) {
         image_alt: article.title,
         seo_title: `${article.title}｜唐人日报`,
         seo_description: article.summary,
+        category_id: category.id,
+        category_name: category.name,
       },
       prefer: 'return=representation',
     });
@@ -67,7 +69,7 @@ for (const article of articles) {
     published_at: new Date().toISOString(),
     category_id: category.id,
     category_name: category.name,
-    primary_section: 'us-politics',
+    primary_section: 'iceandpolice',
     content: article.content,
     image_alt: article.title,
     cover_image: COVER,
@@ -102,4 +104,30 @@ for (const article of articles) {
   console.log('published', article.title, live.id, live.canonical_url || live.publication_path || '');
 }
 console.log(JSON.stringify({published, skipped}, null, 2));
+const misplaced = await rest('articles', {
+  query: {
+    select: 'id,title',
+    status: 'eq.published',
+    category_name: 'eq.美国时政',
+    or: '(title.ilike.*BIA*,title.ilike.*移民上诉委员会*,summary.ilike.*移民上诉委员会*)',
+    limit: '80',
+  },
+});
+const moved = [];
+const moveFailed = [];
+for (const row of Array.isArray(misplaced) ? misplaced : []) {
+  try {
+    await rest('articles', {
+      method: 'PATCH',
+      query: {id: `eq.${row.id}`},
+      body: {category_id: category.id, category_name: category.name},
+      prefer: 'return=minimal',
+    });
+    moved.push(row.title);
+  } catch (error) {
+    moveFailed.push({title: row.title, error: error.message});
+  }
+}
+console.log(JSON.stringify({moved: moved.length, moveFailed}, null, 2));
 if (!published.length && skipped.length !== articles.length) throw new Error('没有新稿，也没有全部识别为已发布');
+if (moveFailed.length) process.exitCode = 1;

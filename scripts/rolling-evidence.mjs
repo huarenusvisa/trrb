@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
-import {publicAccountabilityLead,officialStatementLead,xOriginLead,sourceWithinRollingWindow} from './rolling-intake.mjs';
+import {publicAccountabilityLead,officialStatementLead,xOriginLead,sourceWithinRollingWindow,officialBiaPost} from './rolling-intake.mjs';
 import {allowedMediaPage} from './news-editorial-support.mjs';
 import {qualifiedLead,caseCopy} from './official-case.mjs';
 
@@ -204,7 +204,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  const literal=s=>s.normalize('NFKC').replace(/\s+/g,' ').trim();
  if(original&&audit.commissioned_record===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
  if(original&&audit.wire_disclosure===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
- if(original&&audit.bia_precedent===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
+ if(original&&audit.bia_precedent===true&&date===t.created_at&&(freshness.freshEventTime(time,now)||officialBiaPost(t,now))&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
  if(original&&audit.recent_dateline===true&&date===t.created_at&&freshness.freshEventTime(time,now)&&literal(quote).length>=16&&literal(t.text).includes(literal(quote)))return true;
  if(!sources.some(s=>literal(s.text).includes(literal(quote)))||/^Published:\s*20\d\d-\d\d-\d\dT/i.test(quote.trim()))return false;
  // An inferred clock must never extend the life of a date-only source.
@@ -265,7 +265,7 @@ export function datedAction(audit,t,pages=[],now=Date.now()){
  // Directly linked reporting from its own established account is usable
  // evidence, not another discovery feed. External searches are a fallback.
 export function originalMediaEvidence(t,pages){
- const hosts={cbsnews:['cbsnews.com'],propublica:['propublica.org'],texastribune:['texastribune.org'],latimes:['latimes.com'],abc:['abcnews.go.com'],nbcnews:['nbcnews.com'],reuters:['reuters.com'],ap:['apnews.com'],ap_politics:['apnews.com'],nbcpolitics:['nbcnews.com'],thehill:['thehill.com'],politico:['politico.com'],axios:['axios.com'],rollcall:['rollcall.com'],abcpolitics:['abcnews.go.com'],cnnpolitics:['cnn.com'],foxnews:['foxnews.com'],scmpnews:['scmp.com'],chinadaily:['chinadaily.com.cn','chinadaily.com'],xhnews:['news.cn','xinhuanet.com'],pdchina:['people.com.cn'],cgtnofficial:['cgtn.com'],shanghaidaily:['shine.cn','shanghaidaily.com'],dw_chinese:['dw.com'],nytchinese:['cn.nytimes.com','nytimes.com'],ftchinese:['ftchinese.com'],rfi_cn:['rfi.fr'],theinitium:['theinitium.com'],chinanews:['chinanews.com','chinanews.com.cn'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],caixin:['caixin.com'],pdchinese:['people.com.cn'],hkfp:['hongkongfp.com'],focus_taiwan:['focustaiwan.tw','cna.com.tw'],icegov:['ice.gov'],icegovero:['ice.gov'],dhsgov:['dhs.gov'],cbp:['cbp.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov'],ustreasury:['treasury.gov']};
+ const hosts={cbsnews:['cbsnews.com'],propublica:['propublica.org'],texastribune:['texastribune.org'],latimes:['latimes.com'],abc:['abcnews.go.com'],nbcnews:['nbcnews.com'],reuters:['reuters.com'],ap:['apnews.com'],ap_politics:['apnews.com'],nbcpolitics:['nbcnews.com'],thehill:['thehill.com'],politico:['politico.com'],axios:['axios.com'],rollcall:['rollcall.com'],abcpolitics:['abcnews.go.com'],cnnpolitics:['cnn.com'],foxnews:['foxnews.com'],scmpnews:['scmp.com'],chinadaily:['chinadaily.com.cn','chinadaily.com'],xhnews:['news.cn','xinhuanet.com'],pdchina:['people.com.cn'],cgtnofficial:['cgtn.com'],shanghaidaily:['shine.cn','shanghaidaily.com'],dw_chinese:['dw.com'],nytchinese:['cn.nytimes.com','nytimes.com'],ftchinese:['ftchinese.com'],rfi_cn:['rfi.fr'],theinitium:['theinitium.com'],chinanews:['chinanews.com','chinanews.com.cn'],voachinese:['voachinese.com'],rfa_chinese:['rfa.org'],zaobaosg:['zaobao.com.sg','zaobao.com'],bbcchinese:['bbc.com','bbc.co.uk'],sixthtone:['sixthtone.com'],caixin:['caixin.com'],pdchinese:['people.com.cn'],hkfp:['hongkongfp.com'],focus_taiwan:['focustaiwan.tw','cna.com.tw'],icegov:['ice.gov'],icegovero:['ice.gov'],dhsgov:['dhs.gov'],cbp:['cbp.gov'],whitehouse:['whitehouse.gov'],dojgov:['justice.gov'],doj_eoir:['justice.gov'],ustreasury:['treasury.gov']};
  const allowed=hosts[String(t?.user||'').toLowerCase()]||[];
  const own=(pages||[]).filter(p=>{try{const h=new URL(p.url).hostname;return allowed.some(d=>h===d||h.endsWith('.'+d));}catch{return false;}});
  // A substantial directly linked report is enough to commission an ordinary

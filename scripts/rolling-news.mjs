@@ -7,7 +7,7 @@ import {reconcileReader,authorCache,collectAuthors,rotateFeeds,companionPosts,th
 import {passages,composeStandard,repairable,bindPassage,titleArt,relatedCoverage,addOmissions,sourceGap,shortExpandInstruction} from './rolling-standard.mjs';
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
-import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks,hotSupplementGroups,keywordGroups,freshQueryRotation,publicAccountabilityLead,officialStatementLead,corroborationQuery,quotedEvidenceRows,recentChinaDateline} from './rolling-intake.mjs';
+import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks,hotSupplementGroups,keywordGroups,freshQueryRotation,publicAccountabilityLead,officialStatementLead,corroborationQuery,quotedEvidenceRows,recentChinaDateline,officialBiaPost,biaOfficialPosts} from './rolling-intake.mjs';
 import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
@@ -196,8 +196,14 @@ export function sameDayRetell(a,b){
 export function sameBiaStory(a,b){
  const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
  const left=strip(a),right=strip(b);
- if(left.length<4||right.length<4)return false;
- return sameDayRetell(left,right);
+ if(left.length<6||right.length<6)return false;
+ const generic=/行政关闭|移民法庭|申请人|庇护申请|特别社会|社会群体|法律标准|后续案件|递解程序|驱逐出境/;
+ for(let i=0;i+6<=left.length;i++){
+  const w=left.slice(i,i+6);
+  if(generic.test(w))continue;
+  if(right.includes(w))return true;
+ }
+ return false;
 }
 export function repetitive(body){
  const seen=new Set();let recycled=0,total=0;
@@ -586,7 +592,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(!search)return JSON.parse(txt);
  return {text:txt,refs:[...new Set(parts.flatMap(x=>x.annotations||[]).map(x=>x.url).filter(u=>/^https:\/\//.test(u)))]}
  }
- const fresh=r=>sourceWithinRollingWindow(r?.created_at);
+ const fresh=r=>sourceWithinRollingWindow(r?.created_at)||officialBiaPost(r);
  // Candidate age is rolling; publication totals alone use the NY date.
  const readyLead=t=>xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t);
  const queuedUrls=new Set(),queuedText=new Set(),knownIds=new Set(live.map(r=>String(r.source_post_id||'')).filter(Boolean));
@@ -597,7 +603,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const skip=reason=>{skipped[reason]=(skipped[reason]||0)+1;return false};
  const rows=items.filter(t=>{
   if(!xOriginLead(t))return skip('non_x_origin');
-   const reason=xKeywordReason(t)||screeningReason(lane,t);
+   const reason=officialBiaPost(t)?'':(xKeywordReason(t)||screeningReason(lane,t));
   if(reason)return skip(reason);
   if(!fresh(t)||rejectByPolicy(lane,t))return skip('policy');
   const url=referenceKey(t.url),text=copyKey(t.text);
@@ -675,6 +681,18 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img,linked_urls:xPostEvidenceLinks(post),references:[],topic:6,discovery:'x-account'};
   await enqueue([item]);
   log.details.commissionedUrl=item.url;
+ }
+ async function collectOfficialBia(){
+  for(const seed of biaOfficialPosts){
+   const u=new URL('https://api.x.com/2/tweets/'+seed.id);
+   u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities','user.fields':'username',expansions:'author_id'});
+   const p=await check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(20000)}));
+   const post=p?.data;if(!post?.id)continue;
+   const user=p.includes?.users?.find(a=>a.id===post.author_id)?.username;if(!user)continue;
+   const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img:[],linked_urls:[seed.pdf,...xPostEvidenceLinks(post)].slice(0,3),references:[],topic:1,discovery:'x-account'};
+   await enqueue([item]);
+  }
+  log.details.biaOfficialSeeds=biaOfficialPosts.map(x=>x.id);
  }
  // Secondary X reads are evidence for this same event, never new intake.
  // Bound per-lane research to avoid wasting paid reads on noisy leads.
@@ -857,7 +875,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const notes=JSON.stringify({source:raw,research:context});
  const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
- const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题必须以有帖文称开头，导语写有帖文称，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(us&&burst?.bia?biaDeepCopy:'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
+ const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题必须以有帖文称开头，导语写有帖文称，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(us&&burst?.bia?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior&&typeof prior.body==='string'&&prior.body.length>0&&allowed(prior.topic)&&
   !deskConflict(lane,prior.topic,prior.title,prior.summary)&&(cached||row.ai_payload?.rework_length===true||(biaDeep&&han(prior.body)>=3500))&&
@@ -1152,7 +1170,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,wire_disclosure:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote};
   }
  }
- if(biaDeep&&sourceWithinRollingWindow(t.created_at)&&han(d.body)>=3500&&/移民上诉委员会/.test(d.title+d.body)){
+ if(biaDeep&&(sourceWithinRollingWindow(t.created_at)||officialBiaPost(t))&&han(d.body)>=3500&&/移民上诉委员会/.test(d.title+d.body)){
   const disguised=/今天(?:[^。\n]{0,8})?(?:裁决|裁定|判决)|今日(?:裁决|裁定)/.test([d.title,d.body].join('\n'))&&!/\btoday\b|今日|今天/.test(String(t.text||''));
   const blocked=/编造|虚构|张冠李戴|不实|隐私|凑字/.test(String(audit.reason||''));
   const quote=String(t.text||'').replace(/\s+/g,' ').trim().slice(0,180);
@@ -1229,6 +1247,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const ready=eligibleQueue(await queue(),readyLead,retryReady);
   readyCount=ready.length;
   log.details.readyBefore=readyCount;
+  if(us&&burst?.bia){try{await collectOfficialBia();}catch(e){err(e)}}
   if(us&&(burst?.ice||burst?.trump)&&ready.length>=(burst?Math.min(60,Math.max(24,3*Math.max(1,ceiling-totals().length))):24)){
    try{await collect(burst.ice?0:1,10,last,xDeskQueries.usWireToday);}catch(e){err(e)}
   }
@@ -1438,6 +1457,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   for(const row of held){
    if(reopened>=8||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)continue;
    const reason=String(row.decision_reason||'');
+   if(reason===lookupMiss)continue;
    const titleHold=reason==='BIA深度稿标题未写明移民上诉委员会';
    const sourceHold=reason===lookupMiss||/^正文\d+字，要求3500至5500字$/.test(reason)||reason==='缺少可追溯的24小时新事实及原文日期'||reason==='资料或新闻价值不足、重复待分辨';
    if(!titleHold&&!biaLead(row.raw_payload))continue;
@@ -1516,6 +1536,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const slot=biaLead(row.raw_payload)?2:Number(row.raw_payload.topic)===0?0:1;
    if((slot===0&&burst.ice)||(slot===1&&burst.trump)||(slot===2&&burst.bia))buckets[slot].push(row);
   }
+  for(const bucket of buckets)bucket.sort((a,b)=>Number(officialBiaPost(b.raw_payload))-Number(officialBiaPost(a.raw_payload)));
   const mixed=[];
   while(buckets.some(bucket=>bucket.length))for(const bucket of buckets)if(bucket.length)mixed.push(bucket.shift());
   pool=mixed;

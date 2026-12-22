@@ -310,6 +310,10 @@ const precedentPost={id:'9',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/9
 const precedentAudit={new_development:true,bia_precedent:true,freshness_event_date:precedentPost.created_at,freshness_source_url:precedentPost.url,freshness_quote:precedentPost.text.slice(0,180)};
 assert(datedAction(precedentAudit,precedentPost,[],wireNow));
 assert(!datedAction({...precedentAudit,bia_precedent:false},precedentPost,[],wireNow));
+const officialPost={id:'2134011424720789844',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/2134011424720789844',created_at:'2026-12-18T19:42:26.000Z',text:'BIA Publishes Decision – Matter of S-D-F-, et al., 30 I&N Dec. 353 (BIA 2026)'};
+const officialAudit={new_development:true,bia_precedent:true,freshness_event_date:officialPost.created_at,freshness_source_url:officialPost.url,freshness_quote:officialPost.text.slice(0,180)};
+assert(datedAction(officialAudit,officialPost,[],wireNow));
+assert(!datedAction(officialAudit,{...officialPost,id:'1'},[],wireNow));
 
 {
  const {dateSources,completeOrdinary}=await import('../scripts/rolling-news.mjs');

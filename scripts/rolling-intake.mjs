@@ -7,6 +7,16 @@ export function sourceWithinRollingWindow(value,now=Date.now()){
  const time=Date.parse(value||'');
  return Number.isFinite(time)&&time<=now&&now-time<86400000;
 }
+export const biaOfficialPosts=Object.freeze([
+ {id:'2134011424720789844',pdf:'https://www.justice.gov/eoir/media/1478466/dl?inline'},
+ {id:'2133288323284348996',pdf:'https://www.justice.gov/eoir/media/1477926/dl?inline'},
+ {id:'2131094874753728598',pdf:'https://www.justice.gov/eoir/media/1476771/dl?inline'},
+]);
+const biaOfficialIds=new Set(biaOfficialPosts.map(x=>x.id));
+export function officialBiaPost(t,now=Date.now()){
+ const time=Date.parse(t?.created_at||'');
+ return biaOfficialIds.has(String(t?.id||''))&&Number.isFinite(time)&&time<=now&&now-time<14*86400000;
+}
 // A post from the last 24 hours whose first explicit month-day is today or
 // yesterday in Shanghai or New York is a current hot item. Shanghai midnight
 // is 11:00 New York, so a China date that is still "yesterday" for readers

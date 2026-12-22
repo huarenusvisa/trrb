@@ -81,6 +81,13 @@ assert.match(commissionedNote({id:'2135245595191427490'},{NEWS_SUPPLEMENT_URL:'h
 assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),'');
 assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
 assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
+const {biaHeadline}=await import('../scripts/rolling-news.mjs');
+const titleStandard=(await import('../netlify/functions/_shared/news-writing-standard.js')).default;
+for(const title of [biaHeadline('很长的判例标题，还带第二个逗号和问号？'),biaHeadline('')]){
+ assert.equal(titleStandard.titleStyleErrors(title).length,0,title);
+ assert.ok([...title.replace(/\s/g,'')].length<=32,title);
+ assert.match(title,/移民上诉委员会/);
+}
 const {intakeReason}=await import('../scripts/rolling-intake.mjs');
 const biaPost={text:'The Board designated Matter of Chen as a BIA precedent on asylum.',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/1',id:'1',created_at:new Date().toISOString()};
 const previousBia=process.env.NEWS_SUPPLEMENT_BIA;
@@ -241,6 +248,15 @@ assert(!datedAction({...verified,freshness_event_date:'2026-12-15'},timed,[],ins
 assert(!datedAction({...verified,freshness_quote:timed.text+'假内容'},timed,[],instant));
 assert(!datedAction({...verified,freshness_source_url:'https://example.com/other'},timed,[],instant));
 assert(!datedAction(verified,timed,[],instant+86400000));
+const wireNow=Date.parse('2026-12-22T18:10:00Z');
+const wirePost={id:'2135188149542306300',user:'AP',url:'https://x.com/AP/status/2135188149542306300',created_at:'2026-12-22T01:38:19.000Z',text:'A federal judge has ordered the release of a woman held in immigration detention since agents arrested her one month ago.'};
+const wireAudit={new_development:true,wire_disclosure:true,freshness_event_date:wirePost.created_at,freshness_source_url:wirePost.url,freshness_quote:wirePost.text.slice(0,180)};
+assert(datedAction(wireAudit,wirePost,[],wireNow));
+assert(!datedAction({...wireAudit,wire_disclosure:false},wirePost,[],wireNow));
+const precedentPost={id:'9',user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/9',created_at:'2026-12-22T12:00:00.000Z',text:'The Board of Immigration Appeals designated Matter of Chen as a precedent decision on asylum.'};
+const precedentAudit={new_development:true,bia_precedent:true,freshness_event_date:precedentPost.created_at,freshness_source_url:precedentPost.url,freshness_quote:precedentPost.text.slice(0,180)};
+assert(datedAction(precedentAudit,precedentPost,[],wireNow));
+assert(!datedAction({...precedentAudit,bia_precedent:false},precedentPost,[],wireNow));
 
 {
  const {dateSources,completeOrdinary}=await import('../scripts/rolling-news.mjs');

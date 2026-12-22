@@ -68,7 +68,7 @@ await assert.rejects(reviewCopy(short(),true,async()=>{throw Error('HTTP 429')})
 assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
-import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote,rejectLead} from '../scripts/rolling-news.mjs';
+import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote,rejectLead,clearSourceMarkers} from '../scripts/rolling-news.mjs';
 assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
 assert.equal(supplementOrder({}),null);
 assert.equal(supplementOrder({NEWS_SUPPLEMENT_HOT:'0',NEWS_SUPPLEMENT_ICE:'',NEWS_SUPPLEMENT_TRUMP:'no',NEWS_SUPPLEMENT_BIA:'0'}),null);
@@ -86,7 +86,15 @@ assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige
  process.env.NEWS_SUPPLEMENT_URL=env.NEWS_SUPPLEMENT_URL;
  try{
   assert.match(commissionedNote(lead,env),/我爹和市长/);
+  assert.match(commissionedNote(lead,env),/标题必须含网传/);
   assert.equal(rejectLead('hot',lead),false);
+  const dirty='网传原帖X账号@Fomoooomi称，网名翠五最美业主写道我爹和市长关系好。来源：https://x.com/fomoooomi/status/1 据帖文 anna167167167';
+  const clean=clearSourceMarkers(dirty,'Fomoooomi');
+  const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');
+  assert.equal(publicCopyViolation({title:'网传上海副市长打牌照片',summary:'有帖文称关系未经证实',body:clean},{user:'Fomoooomi'}),false);
+  assert.match(clean,/翠五最美业主/);
+  assert.match(clean,/我爹和市长/);
+  assert.doesNotMatch(clean,/Fomoooomi|原帖|X账号|来源/i);
  }finally{if(previous===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=previous;}
  assert.equal(rejectLead('hot',lead),true);
 }

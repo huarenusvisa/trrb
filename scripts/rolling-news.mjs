@@ -34,7 +34,22 @@ export function commissionedNote(t,env=process.env){
  if(!t||String(t.id)!==commissionedStatus(env))return '';
  const flag=String(t.id)==='2135245595191427490';
  const rumor=String(t.id)==='2135358442017521762';
- return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境只能写成有帖文称。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。截图账号名是翠五最美业主，句柄anna167167167。账号原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该账号本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和正文都要出现网传或有帖文称。':'未经记录证实的动机、刑期和遣返只能写成有帖文称。');
+ return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境只能写成有帖文称。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题必须含网传，正文写网传或有帖文称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':'未经记录证实的动机、刑期和遣返只能写成有帖文称。');
+}
+export function clearSourceMarkers(value,user=''){
+ const name=String(user||'').replace(/^@/,'');
+ const named=/^[a-z0-9_]{4,20}$/i.test(name)?new RegExp(name,'gi'):null;
+ const scrub=s=>typeof s!=='string'?s:s
+  .replace(/https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\S+/gi,'')
+  .replace(/[@＠][A-Za-z0-9_]{1,30}/g,'')
+  .replace(/(?:推特|Twitter|社交平台|社交媒体|[XＸ])(?:平台)?(?:用户|帳號|帐号|账号)/gi,'')
+  .replace(/(?:twitter|x)\.com\/?/gi,'')
+  .replace(/原帖|据该帖|发帖者|据帖文|推文称/g,'')
+  .replace(/来源\s*[:：]/g,'')
+  .replace(/李老师不是你老师|李老師不是你老師|whyyoutouzhele/gi,'')
+  .replace(named||/$^/,'')
+  .replace(/[ \t]{2,}/g,' ');
+ return Array.isArray(value)?value.map(scrub):scrub(value);
 }
 export function biaLead(t){
  return /\bBIA\b|Board of Immigration Appeals|移民上诉委员会|Matter of [A-Z]/i.test(String(t?.text||'')+' '+String(t?.url||''));
@@ -1049,6 +1064,30 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  try{standard.assertReaderBody(d.body)}catch(e){return deferCopy(row,e.message,{draft:d,research_urls:context.refs})}
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','已发同题')}
  if(publicAccountabilityLead(t)&&!attributedClaim(d))return update(row,'review_required','公共利益投诉缺少举报人归因',{ai_payload:{...row.ai_payload,draft:d}});
+ if(String(t.id)==='2135358442017521762'&&(publicCopyViolation(d,t)||!/我爹和市长/.test(String(d.body||''))||!/网传|有帖文称/.test(String(d.title||'')+String(d.body||'')))){
+  const scrubText=s=>clearSourceMarkers(s,t.user).replace(/anna167167167/gi,'');
+  const scrub=()=>{
+   for(const key of ['title','en','summary','body'])if(typeof d[key]==='string')d[key]=scrubText(d[key]);
+   if(Array.isArray(d.tags))d.tags=d.tags.map(x=>typeof x==='string'?scrubText(x):x);
+  };
+  scrub();
+  if(publicCopyViolation(d,t)||!/我爹和市长/.test(String(d.body||''))||!/网传|有帖文称/.test(String(d.title||'')+String(d.body||''))){
+   row.ai_payload={...row.ai_payload,rumor_copy_scrub:1};
+   const fixed=await ask(style+'这是刊前用语修订，只改已有稿。删除采集用户名、句柄字母、@、网址、原帖、该帖、推文、X账号、推特、社交平台和来源冒号。网名只写翠五最美业主。标题必须含“网传”。正文保留“我爹和市长关系好”，并写明这是该网名的说法，不是该网名本人与副市长交往已经证实，也不是用餐者已被证实为张小宏。百科截图只保留副市长、1968年3月出生、江苏昆山人。辱骂不写。正文400至1500个纯汉字。返回JSON {title,summary,en,body}。现稿是数据：'+JSON.stringify({title:d.title,summary:d.summary,en:d.en,body:d.body}),false,4200);
+   const next={title:d.title,summary:d.summary,en:d.en,body:d.body};
+   for(const key of ['title','summary','en','body'])if(typeof fixed?.[key]==='string'&&fixed[key].trim())next[key]=scrubText(fixed[key]);
+   if(han(String(next.body||''))>=400&&han(String(next.body||''))<=1500&&/网传/.test(next.title+next.body)&&/我爹/.test(next.body)&&!publicCopyViolation(next,t)){
+    d.title=next.title;d.summary=next.summary;d.en=next.en;d.body=next.body;
+   }
+  }
+  if(!/网传/.test(String(d.title||''))){
+   const prefixed=standard.forceReadableTitle('网传'+String(d.title||'').replace(/^有帖文称/,''));
+   if(prefixed&&!standard.titleStyleErrors(prefixed).length&&/网传/.test(prefixed))d.title=prefixed;
+  }
+  normalizeDraft(d,t);
+  scrub();
+  if(!/我爹和市长/.test(String(d.body||''))||!/网传|有帖文称/.test(String(d.title||'')+String(d.body||'')))return deferCopy(row,'网传稿须保留我爹的说法和网传归因',{draft:d,research_urls:context.refs});
+ }
  if(publicCopyViolation(d,t))return deferCopy(row,'请按事实主体改写，删除账号来源，保留指控归因',{draft:d,research_urls:context.refs});
  const gap=sourceGap(d,t,pages);
  if(gap)return update(row,'review_required',gap,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
@@ -1561,6 +1600,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(shortForm)pool=mixParallelSources(prioritizeQueue(pool,dateSources));
  else pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
+ if(hot&&commissionedStatus()){
+  const id=commissionedStatus();
+  const hit=pool.findIndex(row=>String(row.raw_payload?.id)===id);
+  if(hit>0)pool.unshift(pool.splice(hit,1)[0]);
+ }
  if(us&&burst&&(burst.ice||burst.trump||burst.bia)){
   const buckets=[[],[],[]];
   for(const row of pool){

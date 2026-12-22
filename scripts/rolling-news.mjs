@@ -842,12 +842,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   for(const key of ['title','en','summary','body'])if(typeof correction[key]==='string'&&correction[key])d[key]=correction[key];
  }
  if(biaDeep&&!/\bBIA\b|移民上诉委员会|Board of Immigration Appeals/.test(d.title+' '+d.summary)){
-  const named=await ask(style+'只修订标题和摘要，必须写明BIA或移民上诉委员会以及这条先例裁决的核心要点。不新增事实。返回JSON {title,summary,en}。正文是资料：'+d.body,false,500);
+  const named=await ask(style+'只修订标题和摘要，必须写明BIA或移民上诉委员会以及这条先例裁决的核心要点。标题仍须是一句可读的陈述句。不新增事实。返回JSON {title,summary,en}。正文是资料：'+d.body,false,500);
   if(named?.title)d.title=named.title;
   if(named?.summary)d.summary=named.summary;
   if(named?.en)d.en=named.en;
-  try{standard.assertPublishTitle(d.title)}catch{return update(row,'review_required','BIA深度稿标题未写明移民上诉委员会',{ai_payload:{...row.ai_payload,draft:d}})}
-  if(!/\bBIA\b|移民上诉委员会|Board of Immigration Appeals/.test(d.title+' '+d.summary))return update(row,'review_required','BIA深度稿标题未写明移民上诉委员会',{ai_payload:{...row.ai_payload,draft:d}});
  }
  normalizeDraft(d,t);
  const checked=await reviewCopy(d,shortForm,async reason=>{
@@ -884,6 +882,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason)return deferCopy(row,publication.reason,{draft:d,research_urls:context.refs});
+ if(biaDeep&&!/\bBIA\b|移民上诉委员会/.test(d.summary))d.summary='移民上诉委员会裁决：'+String(d.summary||'').replace(/^移民上诉委员会裁决：/,'');
+ if(biaDeep&&!/\bBIA\b|移民上诉委员会|Board of Immigration Appeals/.test(d.title)){
+  const next=standard.forceReadableTitle('移民上诉委员会裁定，'+String(d.title||'').replace(/^移民上诉委员会裁定，/,''));
+  if(next&&!standard.titleStyleErrors(next).length)d.title=next;
+ }
+ if(biaDeep&&!/\bBIA\b|移民上诉委员会|Board of Immigration Appeals/.test(d.title+' '+d.summary))return update(row,'review_required','BIA深度稿标题未写明移民上诉委员会',{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  const {tags,count}=publication;
  try{standard.assertReaderBody(d.body)}catch(e){return deferCopy(row,e.message,{draft:d,research_urls:context.refs})}
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','已发同题')}
@@ -1220,8 +1224,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const held=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:40});
   let reopened=0;
   for(const row of held){
-   if(reopened>=8||!biaLead(row.raw_payload)||row.ai_payload?.supplement_reopen||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)continue;
-   try{await update(row,'pending','BIA指定深度稿按裁决原文重写',{ai_payload:{...row.ai_payload,supplement_reopen:1,draft:null}});reopened++;}
+   if(reopened>=8||!biaLead(row.raw_payload)||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)continue;
+   const titleHold=row.decision_reason==='BIA深度稿标题未写明移民上诉委员会';
+   if(row.ai_payload?.supplement_reopen&&!titleHold)continue;
+   if(titleHold&&row.ai_payload?.bia_title_reopen)continue;
+   try{await update(row,'pending','BIA指定深度稿按裁决原文重写',{ai_payload:{...row.ai_payload,supplement_reopen:1,bia_title_reopen:titleHold?1:row.ai_payload?.bia_title_reopen||0,draft:null}});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   if(reopened){log.details.biaReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}

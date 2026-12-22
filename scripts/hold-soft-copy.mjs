@@ -42,14 +42,16 @@ async function withdrawSocial(articleId) {
   for (const row of deliveries) {
     if (row.state !== 'sent' || !row.post_id) continue;
     if (row.platform === 'x') {
-      const tokenRes = await fetch(new URL('/rest/v1/rpc/social_x_read_tokens', base), {method:'POST', headers, body:'{}'});
-      if (!tokenRes.ok) throw new Error(`读取X授权失败 ${tokenRes.status}`);
-      const token = await tokenRes.json();
-      const access = token && token.access_token;
-      if (!access) throw new Error('X授权不可用，稿已撤回，帖未删');
-      const del = await fetch(`https://api.x.com/2/tweets/${encodeURIComponent(row.post_id)}`, {
+      const access = await xAccessToken();
+      let del = await fetch(`https://api.x.com/2/tweets/${encodeURIComponent(row.post_id)}`, {
         method:'DELETE', headers:{Authorization:`Bearer ${access}`},
       });
+      if (del.status === 401) {
+        const refreshed = await xAccessToken(true);
+        del = await fetch(`https://api.x.com/2/tweets/${encodeURIComponent(row.post_id)}`, {
+          method:'DELETE', headers:{Authorization:`Bearer ${refreshed}`},
+        });
+      }
       if (!del.ok && del.status !== 404) throw new Error(`X删帖失败 ${del.status}`);
       removed.push({platform:'x', post_id:row.post_id});
     } else if (row.platform === 'facebook') {
@@ -63,4 +65,38 @@ async function withdrawSocial(articleId) {
     }
   }
   return removed;
+}
+
+async function xAccessToken(force=false) {
+  const tokenRes = await fetch(new URL('/rest/v1/rpc/social_x_read_tokens', base), {method:'POST', headers, body:'{}'});
+  if (!tokenRes.ok) throw new Error(`读取X授权失败 ${tokenRes.status}`);
+  const token = await tokenRes.json();
+  const access = token && token.access_token;
+  if (!access) throw new Error('X授权不可用，稿已撤回，帖未删');
+  const due = Number(token.expires_at || 0) < Date.now() / 1000 + 300;
+  if (!force && !due) return access;
+  const client = process.env.X_CLIENT_ID;
+  const secret = process.env.X_CLIENT_SECRET;
+  if (!client || !secret || !token.refresh_token) throw new Error('X授权已过期，稿已撤回，帖未删');
+  const refreshed = await fetch('https://api.x.com/2/oauth2/token', {
+    method:'POST',
+    headers:{
+      Authorization:`Basic ${Buffer.from(`${client}:${secret}`).toString('base64')}`,
+      'Content-Type':'application/x-www-form-urlencoded',
+    },
+    body:new URLSearchParams({grant_type:'refresh_token', refresh_token:token.refresh_token}),
+  });
+  if (!refreshed.ok) throw new Error(`X刷新授权失败 ${refreshed.status}`);
+  const result = await refreshed.json();
+  const saved = {
+    identity:token.identity,
+    access_token:result.access_token,
+    refresh_token:result.refresh_token || token.refresh_token,
+    expires_at:Date.now() / 1000 + Number(result.expires_in || 7200),
+  };
+  const save = await fetch(new URL('/rest/v1/rpc/social_x_save_tokens', base), {
+    method:'POST', headers, body:JSON.stringify({payload:saved}),
+  });
+  if (!save.ok) throw new Error(`保存X授权失败 ${save.status}`);
+  return saved.access_token;
 }

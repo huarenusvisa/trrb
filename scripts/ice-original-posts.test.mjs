@@ -26,7 +26,7 @@ import { clampBulletin, clampTitle, hasSavedChineseEditorial, looksNormalized } 
 
 import {EDITORIAL_POLICY_VERSION,ICE_TRANSLATION_VERSION,DEEP_REVIEW_FIELDS,contentDigest} from './news-editorial-policy.mjs';
 const passingReview=Object.fromEntries(['single_event','grounded','sufficient','source_chain_complete','analysis_grounded','depth_appropriate','court_status_correct','fresh_event','image_grounded',...DEEP_REVIEW_FIELDS].map(k=>[k,true]));
-function reviewed(story) { const n=chineseCharCount(story.content); return {...story,ai_payload:{...story.ai_payload,translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:n<800?'brief':'standard',editorial_review:passingReview,reviewed_content_sha256:contentDigest(story.title,story.content)}}; }
+function reviewed(story) { const n=chineseCharCount(story.content); return {...story,ai_payload:{...story.ai_payload,translation_version:ICE_TRANSLATION_VERSION,editorial_policy_version:EDITORIAL_POLICY_VERSION,editorial_depth:n<400?'brief':'standard',editorial_review:passingReview,reviewed_content_sha256:contentDigest(story.title,story.content)}}; }
 const checkedPayload = { translation_version: "zh-title-body-v10-official-context-flex-300-1500", translated_to_chinese: true, old_news_checked: true, manual_old_news_confirmation: true, appears_old_news: false };
 const shortStory = { title: "ICE通报", content: "ICE通报在纽约拘捕一人。", ai_payload: checkedPayload };
 
@@ -91,8 +91,8 @@ test("empty, English, old-news and unreviewed-image stories remain blocked", () 
     assert.throws(() => manualApprove.assertEditorialReady(story, story));
   }
   const unrelated = { ...shortStory, title: "天气预报", content: "纽约明天有雨。" };
-  assert.throws(() => manualPublish.assertEditorialReady(unrelated, unrelated.title, unrelated.content), /不是明确的ICE|800/);
-  assert.throws(() => manualApprove.assertEditorialReady(unrelated, unrelated), /不是明确的ICE|800/);
+  assert.throws(() => manualPublish.assertEditorialReady(unrelated, unrelated.title, unrelated.content), /不是明确的ICE|400/);
+  assert.throws(() => manualApprove.assertEditorialReady(unrelated, unrelated), /不是明确的ICE|400/);
 });
 
 test("translation writes a factual brief and separately reviews it without padding", async (t) => {
@@ -102,7 +102,7 @@ test("translation writes a factual brief and separately reviews it without paddi
     requests++;
     const body=JSON.parse(options.body);
     if(body.text?.format?.name==='unified_news_review')return Response.json({output_text:JSON.stringify(passingReview)});
-    if(body.tools)return Response.json({output:[]});assert.match(body.instructions,/800/);
+    if(body.tools)return Response.json({output:[]});assert.match(body.instructions,/400至1500/);
     return Response.json({output_text:JSON.stringify({title:shortStory.title,content,summary:content,source_sufficient:true,editorial_depth:'standard',depth_reason:'单一官方事件，资料只支持短讯',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
   });
   const article=await translate(shortStory,[{source_text:'ICE arrested one person in New York.'}]);
@@ -110,7 +110,7 @@ test("translation writes a factual brief and separately reviews it without paddi
 });
 
 test('a measured addition uses retrieved event facts once and still requires independent review',async t=>{
- const content='据ICE通报，纽约本次执法行动的时间和程序已公布。'+Array.from({length:510},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
+ const content='据ICE通报，纽约本次执法行动的时间和程序已公布。'+Array.from({length:180},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
  const addition=Array.from({length:420},(_,i)=>String.fromCharCode(0x6500+i)).join('')+'。';
  const context={force_standard:true,research_attempted:true,research:{web_search_completed:true,text:'同一事件的官方程序和时间线。'.repeat(70),sources:[{url:'https://agency.test/order',kind:'web_evidence',tool_cited:true}]}};
  let expansions=0,reviews=0,grounded=true;
@@ -127,7 +127,7 @@ test('a measured addition uses retrieved event facts once and still requires ind
   return Response.json({output_text:JSON.stringify({title:'ICE公布纽约行动程序',summary:'官方公布行动程序。',content,source_sufficient:true,editorial_depth:'standard',depth_reason:'普通报道',appears_old_news:false})});
  });
  const article=await translate(shortStory,[{source_text:'ICE published the timeline of its New York enforcement operation.'}],0,context);
- assert.equal(expansions,1);assert.ok(reviews>=1);assert.ok(chineseCharCount(article.content)>=800);
+ assert.equal(expansions,1);assert.ok(reviews>=1);assert.ok(chineseCharCount(article.content)>=400);
  grounded=false;expansions=0;
  await assert.rejects(translate(shortStory,[{source_text:'ICE published the timeline of its New York enforcement operation.'}],0,context),/独立复核未通过/);
  assert.equal(expansions,1);
@@ -146,10 +146,10 @@ test("translation persistence records pure Chinese count and automatic old-news 
   await assert.rejects(() => patchStory(shortStory, {title:title.repeat(30),content:"正文"},[{}]), /标题过长/);
   assert.equal(written,undefined,"rejected headline must not write to the database");
   const content = '据ICE通报，执法人员在纽约拘捕一名等待递解人员并说明行动安排。'+Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';
-  await patchStory(shortStory, { title, content, summary: "执法通报", sourceLength: 60, imageCount: 0,editorial_depth:"standard",editorial_review:passingReview,targetMin:800,targetMax:1500 }, [{}]);
+  await patchStory(shortStory, { title, content, summary: "执法通报", sourceLength: 60, imageCount: 0,editorial_depth:"standard",editorial_review:passingReview,targetMin:400,targetMax:1500 }, [{}]);
   assert.equal(written.title, title);
   assert.equal(written.content, content);
-  assert.equal(written.ai_payload.target_min_chars, 800);
+  assert.equal(written.ai_payload.target_min_chars, 400);
   assert.equal(written.ai_payload.target_max_chars, 1500);
   assert.equal(written.ai_payload.body_chinese_character_count, chineseCharCount(content));
   assert.equal(written.ai_payload.old_news_checked, true);

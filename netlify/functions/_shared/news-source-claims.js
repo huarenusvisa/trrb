@@ -20,13 +20,13 @@ function sourceClaimErrors(article, {source = '', research = '', imageText = ''}
   ];
   for (const [claim, support, label] of attributionFamilies) if (claim.test(content) && !support.test(evidence)) errors.push(`输入材料未提供${label}，不得补造`);
   // Compare substantial paragraphs, rather than punctuation counts. A repeated
-  // quotation plus a new fact is allowed; wholesale restatement cannot fill 800.
+  // quotation plus a new fact is allowed; wholesale restatement cannot pad length.
   const paragraphs=content.split(/\n\s*\n/).map(x=>x.replace(/[^\p{Script=Han}0-9A-Za-z]/gu,'')).filter(x=>x.length>=80);
   const grams=x=>new Set(Array.from({length:Math.max(0,x.length-4)},(_,i)=>x.slice(i,i+5)));
   for(let i=0;i<paragraphs.length;i++)for(let j=0;j<i;j++){
     const a=grams(paragraphs[i]),b=grams(paragraphs[j]);
     const common=[...a].filter(x=>b.has(x)).length;
-    if(common>=45 && common/Math.min(a.size,b.size)>=0.58){errors.push('正文两段大幅重复同一文字，须合并并补充有据新信息，不能重复凑800字');i=paragraphs.length;break;}
+    if(common>=45 && common/Math.min(a.size,b.size)>=0.58){errors.push('正文两段大幅重复同一文字，须合并并补充有据新信息，不能重复凑字');i=paragraphs.length;break;}
   }
   return errors;
 }

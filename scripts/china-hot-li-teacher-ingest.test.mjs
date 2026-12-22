@@ -11,8 +11,10 @@ import { applyUnsupportedClaimReview, articleFreshnessContext, chinaArticleFresh
 // Distinct characters isolate length/transport tests from the repetition gate.
 const qualityBody = "重庆学校公布开学时间与后续教学安排。" + Array.from({ length: 9 }, (_, j) => Array.from({length:92},(_,i)=>String.fromCharCode(0x4e00+j*92+i)).join("")+"。").join("\n\n");
 
-test('不足800字按实际差额补写，合稿后交给独立质检再发布', async t => {
-  const short = qualityBody.slice(0, 500);
+test('不足400字只补有据差额，写完即停，不再凑到800字', async t => {
+  const short = qualityBody.slice(0, 250);
+  const count = bodyCharacterCount(short);
+  assert.ok(count < 400);
   const addition = Array.from({length: 400}, (_, i) => String.fromCharCode(0x6500 + i)).join('') + '。';
   const source = {url:'https://example.com/school-notice',title:'同一学校的完整公告'};
   const tweet = {...chinaTweet, context_research_attempted:true, short_copy_research_attempted:true,
@@ -26,8 +28,8 @@ test('不足800字按实际差额补写，合稿后交给独立质检再发布',
       const evidence=JSON.parse(input.input[0].content[0].text);
       assert.equal(input.input[0].content[1].type,'input_image');
       assert.equal(input.input[0].content[1].image_url,chinaTweet.media[0].url);
-      assert.equal(evidence.body_chinese_characters,bodyCharacterCount(short));
-      assert.equal(evidence.requested_additional_chinese_characters,1000-bodyCharacterCount(short));
+      assert.equal(evidence.body_chinese_characters,count);
+      assert.equal(evidence.requested_additional_chinese_characters,Math.max(250,600-count));
       assert.match(JSON.stringify(input.input),/school-notice/);
       return Response.json({output_text:JSON.stringify({content:addition,sufficient:true,missing_evidence:''})});
     }
@@ -41,7 +43,7 @@ test('不足800字按实际差额补写，合稿后交给独立质检再发布',
   });
   const article=await generateArticle(qualifyTweet(tweet),tweet);
   assert.equal(writes,1);assert.equal(expansions,1);assert.equal(reviews,1);
-  assert.ok(bodyCharacterCount(article.content)>=800);
+  assert.ok(bodyCharacterCount(article.content)>=400);
   const published=buildPublishedArticle(tweet,qualifyTweet(tweet),article);
   assert.equal(published.status,'published');
   assert.equal(published.metadata.body_character_count,bodyCharacterCount(article.content));
@@ -49,16 +51,16 @@ test('不足800字按实际差额补写，合稿后交给独立质检再发布',
 });
 
 test('补写不足可以继续补齐，不能靠重复段落或素材不足标志绕过质量检查',async()=>{
-  const draft={title:'学校安排',content:'甲'.repeat(500),source_sufficient:true};
+  const draft={title:'学校安排',content:'甲'.repeat(200),source_sufficient:true};
   let calls=0;
   const expanded=await expandShortCopy({draft,source:'公告',invoke:async()=>({content:(++calls===1?'乙':'丙').repeat(160),sufficient:true}),countBody:bodyCharacterCount});
-  assert.equal(calls,2);assert.equal(bodyCharacterCount(expanded.content),820);
+  assert.equal(calls,2);assert.equal(bodyCharacterCount(expanded.content),520);
   calls=0;
   const repeated=await expandShortCopy({draft,source:'公告',invoke:async()=>{calls++;return {content:draft.content,sufficient:true};},countBody:bodyCharacterCount});
   assert.equal(repeated.content,draft.content);assert.equal(calls,1);
   const unsupported=await expandShortCopy({draft,source:'公告',invoke:async()=>({content:'乙'.repeat(500),sufficient:false,missing_evidence:'没有材料支持'}),countBody:bodyCharacterCount});
   assert.equal(unsupported.content,draft.content);
-  assert.throws(()=>assertPublicationQuality(chinaTweet,{...unsupported,editorial_review}),/800/);
+  assert.throws(()=>assertPublicationQuality(chinaTweet,{...unsupported,editorial_review}),/400/);
   const ungrounded={...draft,content:qualityBody,editorial_review:{...editorial_review,grounded:false}};
   assert.throws(()=>assertPublicationQuality(chinaTweet,ungrounded),/采编质量拦截/);
 });
@@ -104,9 +106,9 @@ test("中国新闻及中国政治人物内容进入中国热门头条池", () =>
   assert.equal(candidate.ai_payload.processing_version, "unified-news-research-2000-3500-v2");
 });
 
-test("中国热门头条采用800至1500字目标且不截断事实", () => {
+test("中国热门头条采用400至1500字目标，事实写完即停", () => {
   for (const source of ["短文", "中".repeat(300), "中".repeat(1200)]) {
-    assert.deepEqual(targetLength(source, 1), { min: 800, max: 1500, band: "正文800至1500个中文字符，事实写完即停，不凑字" });
+    assert.deepEqual(targetLength(source, 1), { min: 400, max: 1500, band: "正文400至1500个中文字符，事实写完即停，不凑字" });
   }
 });
 
@@ -207,12 +209,12 @@ test("视频原帖使用预览缩略图作为发布封面", () => {
 
 test("已发布的X中国热门头条生成CHRT原生入站记录", () => {
   const qualified = qualifyTweet(chinaTweet);
-  const article = buildPublishedArticle(chinaTweet, qualified, { title: "网帖称重庆维权人士被拘留，地点尚不清楚", summary: "重庆一名维权人士被拘留，公开材料暂未提供更多细节。", content: qualityBody, editorial_review, seo_keywords: "重庆,维权,拘留", target: targetLength(qualified.text) }, "2026-08-23T09:00:00.000Z");
+  const article = buildPublishedArticle(chinaTweet, qualified, { title: "重庆维权人士被拘留，公开材料未说明地点", summary: "重庆一名维权人士被拘留，公开材料暂未提供更多细节。", content: qualityBody, editorial_review, seo_keywords: "重庆,维权,拘留", target: targetLength(qualified.text) }, "2026-08-23T09:00:00.000Z");
   const record = buildChrtRecord(article);
   assert.equal(record.sourcePlatform, "x");
   assert.equal(record.sourcePostId, "123");
   assert.equal(record.section, "中国热门头条");
-  assert.equal(record.title, "网帖称重庆维权人士被拘留,地点尚不清楚");
+  assert.equal(record.title, "重庆维权人士被拘留,公开材料未说明地点");
   assert.equal(record.originalText, qualified.text);
 });
 
@@ -262,7 +264,7 @@ test("缺图可发布文字稿，短讯仍须独立事实复核，跨纽约日�
   assert.equal(published.metadata.homepage_focus_override,"exclude");
   assert.equal(published.metadata.text_only_verified,true);
   generated={...generated,content:"重庆学校公布开学安排，具体时间已向在校学生及家长发出通知。原文说明调整是因持续高温，教育部门还将根据天气情况继续评估安排。"};
-  await assert.rejects(()=>generateArticle(qualified,{...tweet}),/不足800/);
+  await assert.rejects(()=>generateArticle(qualified,{...tweet}),/不足400/);
   generated={...generated,source_sufficient:false,rejection_reason:"只有标题，缺少报道事实"};
   await assert.rejects(generateArticle(qualified,{...tweet}),/缺少报道事实/);
   generated={...generated,source_sufficient:true,content:qualityBody};
@@ -288,7 +290,7 @@ test("发布边界不能绕过长度、质检及选图要求", () => {
   const chars = Array.from({ length: 800 }, (_, i) => String.fromCharCode(0x4e00 + i)).join("");
   assert.equal(bodyCharacterCount(`<p>${chars}</p>`), 800);
   assert.equal(bodyCharacterCount(`正文<img alt="${chars}" src="https://example.com/cover.jpg">`), 2);
-  assert.throws(() => assertPublicationQuality(chinaTweet, { ...article, content: chars.slice(0,299) }), /至少800|至少需要800/);
+  assert.throws(() => assertPublicationQuality(chinaTweet, { ...article, content: chars.slice(0,299) }), /至少400|至少需要400/);
   assert.equal(assertPublicationQuality(chinaTweet, { ...article, content: chars.slice(0,400)+"。\n\n"+chars.slice(400)+"。" }), chinaTweet.media[0].url);
   assert.throws(() => assertPublicationQuality(chinaTweet, { ...article, content: "重庆地铁恢复正常运行，现场乘客陆续进站。".repeat(80) }), /重复/);
   assert.throws(() => assertPublicationQuality(chinaTweet, { ...article, editorial_review: undefined }), /缺少单一主题/);
@@ -524,8 +526,8 @@ test('short source reports cannot downgrade into a published brief after bounded
  let writes=0;
  const tweet={...chinaTweet,created_at:new Date().toISOString(),context_research_attempted:true,image_lookup_attempted:true};
  t.mock.method(globalThis,'fetch',async(_url,options)=>{const input=JSON.parse(options.body);assert.notEqual(input.text?.format?.name,'china_hot_editorial_review','short drafts never reach publication review');writes++;return Response.json({output_text:JSON.stringify({title:'重庆学校调整开学安排',content:chinaTweet.text,summary:'安排更新',source_sufficient:true,appears_old_news:false,editorial_depth:'standard'})});});
- await assert.rejects(()=>generateArticle(qualifyTweet(tweet),tweet),/不足800/);assert.equal(writes,5,'bounded research and deficit expansion still cannot publish an unexpanded short draft');
- assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),{title:'重庆学校调整开学安排',content:chinaTweet.text,editorial_depth:'brief',publication_scope:'topic_only',editorial_review}),/800/);
+ await assert.rejects(()=>generateArticle(qualifyTweet(tweet),tweet),/不足400/);assert.equal(writes,5,'bounded research and deficit expansion still cannot publish an unexpanded short draft');
+ assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),{title:'重庆学校调整开学安排',content:chinaTweet.text,editorial_depth:'brief',publication_scope:'topic_only',editorial_review}),/400/);
 });
 
 test('同一新闻不能用短讯版本绕过长稿去重', async()=>{
@@ -569,8 +571,8 @@ test('审核合格的非突发普通稿直接发布，保留时效结论并排�
   assert.throws(()=>buildPublishedArticle(chinaTweet,qualifyTweet(chinaTweet),{...article,appears_old_news:true}),/旧闻/);
   const brief={...article,content:'学校公布的教学安排及适用范围已经在原始通知中明确，本文介绍相关背景。通知同时列明负责部门与执行细则，家长可以按照文件中的联系方式了解适用情况。',editorial_depth:'brief',publication_scope:'topic_only'};
   const tweet={...chinaTweet,context_research_attempted:true};
-  assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),brief),/800/);
-  assert.throws(()=>buildPublishedArticle({...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()},qualifyTweet(tweet),brief),/800/);
+  assert.throws(()=>buildPublishedArticle(tweet,qualifyTweet(tweet),brief),/400/);
+  assert.throws(()=>buildPublishedArticle({...tweet,created_at:new Date(Date.now()-25*3600000).toISOString()},qualifyTweet(tweet),brief),/400/);
 });
 
 
@@ -793,7 +795,7 @@ test('新的原帖材料可成为有归属的普通报道，不需要第二个�
     assert.equal(reviewNewChinaPostMaterial({...article,editorial_review:{...article.editorial_review,...change}},tweet,qualified,now),false);
   }
   assert.equal(reviewNewChinaPostMaterial({...article,title:"重庆学校今天已经改了教室",content:qualityBody},tweet,qualified,now),false);
-  assert.throws(()=>buildPublishedArticle(tweet,qualified,{...article,content:"照片里可见教学楼安排。"}),/800/);
+  assert.throws(()=>buildPublishedArticle(tweet,qualified,{...article,content:"照片里可见教学楼安排。"}),/400/);
 });
 
 test('非时间戳替代路径也阻止无可靠材料支撑的严重个人指控',()=>{

@@ -7,7 +7,7 @@ import {publicAttributionText} from './news-attributed-report-policy.mjs';
 
 test('publication rejects raw heading markers and instructs connected news paragraphs',()=>{
  const article={title:'新闻正文排版',content:'已核实的新闻事实'.repeat(120)+'。'};
- assert.ok(standard.assertEditedContent(article)>=800);
+ assert.ok(standard.assertEditedContent(article)>=400);
  assert.throws(()=>standard.assertEditedContent({...article,content:article.content+'\n\n## 小标题\n补充事实。'}),/Markdown标题标记/);
  assert.match(standard.INSTRUCTIONS,/避免频繁用句号/);
 });
@@ -43,7 +43,7 @@ test('restored collector queries the account within twenty-four hours and retain
 });
 
 test('normal publication still rejects truncated US briefs',()=>{
- assert.throws(()=>assertPublicationQuality({media:[]},{title:'台湾首批美制战机交付',content:'美国对台军购66架F-16V(Block',editorial_depth:'brief',publication_scope:'topic_only'}),/800/);
+ assert.throws(()=>assertPublicationQuality({media:[]},{title:'台湾首批美制战机交付',content:'美国对台军购66架F-16V(Block',editorial_depth:'brief',publication_scope:'topic_only'}),/400/);
 });
 
 test('共享语言检查拦截双重归因和病句，但不机械数逗号',()=>{

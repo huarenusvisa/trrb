@@ -51,8 +51,8 @@ async function republishArticle(input, actor, rest, { validateExternalCover, ass
   if (article.automation_source === 'china-hot-li-teacher-v2') {
     if (!HTTPS.test(article.source_url || '')) throw problem('这篇采编稿缺少有效来源，请先补齐来源再发布。', 422);
     const bodyText = content.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^(?:图|图片|图注)[：:][^\n]*(?:\n|$)/gm, '').replace(/<[^>]*>/g, '').replace(/https?:\/\/\S+/g, '');
-    if ((bodyText.match(/[㐀-鿿]/g) || []).length < 800) {
-      throw problem('采编稿修改后的正文至少需要800个中文字符，不计标题、图注和链接。', 422);
+    if ((bodyText.match(/[㐀-鿿]/g) || []).length < 400) {
+      throw problem('采编稿修改后的正文至少需要400个中文字符，不计标题、图注和链接。', 422);
     }
     metadata.publisher_authorized_release = {
       version: '1',

@@ -235,8 +235,8 @@ begin
  body_text := regexp_replace(body_text,'<[^>]*>','','g');
  body_text := regexp_replace(body_text,'https?://[^[:space:]]+','','g');
  chinese_count := char_length(regexp_replace(body_text,'[^㐀-鿿]','','g'));
- if chinese_count < 800 then
-  raise exception using errcode='23514',message='news_body_minimum_800: 新闻正文至少800个汉字，须补采后发布；短讯、人工确认和待核实均不能绕过',detail='actual_chinese_chars='||chinese_count;
+ if chinese_count < 400 then
+  raise exception using errcode='23514',message='news_body_minimum_400: 新闻正文至少400个汉字。事实写完即可发布，不得用空话凑字；不足400字不能发布',detail='actual_chinese_chars='||chinese_count;
  end if;
  return new;
 end $function$;

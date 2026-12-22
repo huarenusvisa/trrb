@@ -29,11 +29,11 @@ test('two links from one publisher, social comments and unexecuted searches cann
 test('each missing deep research dimension blocks publication and edits invalidate prior verdict',()=>{
  for(const key of DEEP_REVIEW_FIELDS){const s=story();s.ai_payload.editorial_review={...review,[key]:false};assert.equal(reviewedStoryReady(s),false,key);}
  const s=story();assert.equal(reviewedStoryReady(s),true);assert.equal(reviewedStoryReady({...s,content:s.content+'改'}),false);
- assert.throws(()=>manualEditorialMetadata(s,s.title,'短讯'),/800/);
+ assert.throws(()=>manualEditorialMetadata(s,s.title,'短讯'),/400/);
  const complete=Array.from({length:3500},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';s.content=complete;s.ai_payload.reviewed_content_sha256=contentDigest(s.title,complete);assert.equal(manualEditorialMetadata(s,s.title,complete).editorial_depth,'deep');
 });
 test('old unchecked official translations cannot bypass the new review but legacy human approval survives',()=>{
- const s=story(500);s.ai_payload.translation_version='zh-title-body-v10-official-context-flex-300-1500';s.ai_payload.manual_old_news_confirmation=true;
+ const s=story(300);s.ai_payload.translation_version='zh-title-body-v10-official-context-flex-300-1500';s.ai_payload.manual_old_news_confirmation=true;
  assert.equal(publishReady(s,official),false);assert.equal(promoteReady(s,[official]),false);
  s.human_review_status='approved';s.reviewed_by='editor';assert.equal(publishReady(s,official),false);s.content='文'.repeat(900);assert.equal(publishReady(s,official),true);
 });
@@ -85,7 +85,7 @@ test('ICE standard writer downgrades an unsupported deep model proposal',async(t
  assert.equal(searches,1);assert.equal(writes,2);assert.equal(reviews,2);assert.equal(result.editorial_depth,'standard');assert.equal(result.targetMax,1500);
 });
 test('undersized drafts are reviewed under their actual lower tier and still require grounded facts',async(t)=>{
- let length=500,requested='standard',grounded=true,writes=0,reviewedDepth='';
+ let length=200,requested='standard',grounded=true,writes=0,reviewedDepth='';
  t.mock.method(globalThis,'fetch',async(_url,options)=>{
   const body=JSON.parse(options.body);
   if(body.tools)return Response.json({output:[{type:'web_search_call',status:'completed'},{content:[{type:'output_text',text:'Retrieved documents',annotations:research.sources.map(s=>({type:'url_citation',url:s.url}))}]}]});
@@ -96,7 +96,7 @@ test('undersized drafts are reviewed under their actual lower tier and still req
   writes++;return Response.json({output_text:JSON.stringify({title:'联邦法院裁定新政策暂缓执行',content:'文'.repeat(length),summary:'法院发布裁定',editorial_depth:requested,source_sufficient:true,depth_reason:'仅有已核实事实',source_language:'en',image_observations:'',appears_old_news:false,old_news_reason:''})});
  });
  const posts=[{source_text:'A federal court issued an injunction on new immigration rules today.',x_url:'https://www.justice.gov/opa/primary'}];
- await assert.rejects(()=>translate({},posts),/不足800/);assert.equal(writes,1);writes=0;
+ await assert.rejects(()=>translate({},posts),/不足400/);assert.equal(writes,1);writes=0;
  length=1400;requested='deep';const standard=await translate({},posts);assert.equal(standard.editorial_depth,'standard');assert.equal(reviewedDepth,'standard');assert.equal(writes,1);
  length=900;grounded=false;await assert.rejects(()=>translate({},posts),/独立复核未通过/);
 });
@@ -114,7 +114,7 @@ test('published articles cannot be rewritten by any automated news pipeline',asy
 });
 test('human approval of an edited policy story remains publishable but loses unchecked depth label',()=>{
  const s=story();s.human_review_status='approved';s.reviewed_by='editor';s.ai_payload.manual_old_news_confirmation=true;s.content='编辑核验后的短讯';
- assert.equal(publishReady(s,official),false);assert.throws(()=>manualEditorialMetadata(s,s.title,s.content),/800/);s.content=Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';assert.equal(publishReady(s,official),true);assert.equal(manualEditorialMetadata(s,s.title,s.content).editorial_depth,'standard');
+ assert.equal(publishReady(s,official),false);assert.throws(()=>manualEditorialMetadata(s,s.title,s.content),/400/);s.content=Array.from({length:900},(_,i)=>String.fromCharCode(0x4e00+i)).join('')+'。';assert.equal(publishReady(s,official),true);assert.equal(manualEditorialMetadata(s,s.title,s.content).editorial_depth,'standard');
 });
 
 import {isOlderThanCutoff} from './ice-drop-stale-posts.mjs';

@@ -26,7 +26,7 @@ test('US politics needs verified concrete US role/background even for pending pu
  assert.throws(()=>policy.evidencePendingArticle({...draft,category_name:'美国时政'},raw,'资料不足',undefined,edited),/美国时政/);
  const body=policy.evidencePendingArticle({...draft,category_name:'美国时政'},raw,'资料不足',undefined,{...edited,editorial_review:{...edited.editorial_review,us_context_adequate:true,us_context_evidence:'美方通报列明采购数量及软件与训练支持，正文分别归因原始文件。'}});
  assert.equal(body.status,'draft');
- assert.throws(()=>standard.assertEditedContent({...edited,editorial_depth:'brief',content:'美国提供的首批战机抵达台湾，后续交付仍须协调。',editorial_review:{us_context_adequate:true,us_context_evidence:'这段简单文本不能满足完整采写的最低字数要求。'}},{usPolitics:true}),/800/);
+ assert.throws(()=>standard.assertEditedContent({...edited,editorial_depth:'brief',content:'美国提供的首批战机抵达台湾，后续交付仍须协调。',editorial_review:{us_context_adequate:true,us_context_evidence:'这段简单文本不能满足完整采写的最低字数要求。'}},{usPolitics:true}),/400/);
 });
 test('restored source is enabled in live collection and legacy queue identities',()=>{
  for(const row of [{source_username:'whyyoutouzhele'},{source_account:'@WhyYouTouZheLe'},{source_name:'李老师不是你老师'},{source_url:'https://x.com/whyyoutouzhele/status/123'}])assert.equal(standard.sourceBlocked(row),false);

@@ -26,7 +26,7 @@ export function dailyAcceptance(rows,{now=Date.now()}={}){
     if(row.category_name==='中国政治')chinaEvents.add(event);
     if(events.has(event))duplicateEvents++;
     const r=m.editorial_review||{};
-    const verified=countChinese(row.content)>=800 && m.reviewed_content_sha256===contentDigest(row.title,row.content)
+    const verified=countChinese(row.content)>=400 && m.reviewed_content_sha256===contentDigest(row.title,row.content)
       && ['single_event','grounded','sufficient','analysis_grounded','court_status_correct'].every(k=>r[k]===true)
       && freshness.reviewFreshness(r,{research:m.context_research,sources:[...(m.freshness_source?[m.freshness_source]:[]),{url:m.lead_source_url,text:m.lead_source_text_original,date:m.lead_source_created_at}],now:at});
     events.set(event,events.get(event)===true||verified);

@@ -219,8 +219,9 @@ test('X post expanded URLs can only serve as bounded evidence pointers',async()=
 test('only a fresh X length hold with traceable evidence and an almost complete draft may be reopened once',()=>{
  const now=Date.parse('2026-12-19T15:00:00Z');
  const post={user:'Reuters',id:'1234567890123456789',url:'https://x.com/Reuters/status/1234567890123456789',text:'12月19日，具体新进展',created_at:'2026-12-19T12:00:00Z'};
- const row={decision:'review_required',decision_reason:'正文700字，要求800至1500字',raw_payload:post,ai_payload:{draft:{level:0,body:'中'.repeat(700)},evidence:{id:post.id,url:post.url,source:post.text,refs:['https://www.reuters.com/news/story'],pages:[{url:'https://www.reuters.com/news/story',text:'12月19日具体新进展。'.repeat(40)}]}}};
+ const row={decision:'review_required',decision_reason:'正文360字，要求400至1500字',raw_payload:post,ai_payload:{draft:{level:0,body:'中'.repeat(360)},evidence:{id:post.id,url:post.url,source:post.text,refs:['https://www.reuters.com/news/story'],pages:[{url:'https://www.reuters.com/news/story',text:'12月19日具体新进展。'.repeat(40)}]}}};
  assert.equal(recoverableLength(row,now),true);
+ assert.equal(recoverableLength({...row,decision_reason:'正文700字，要求800至1500字',ai_payload:{...row.ai_payload,draft:{level:0,body:'中'.repeat(700)}}},now),false);
  for(const patch of [{manual_editor_lock:true},{editor_rejected:true},{backlog_review:true},{length_rework_used:true},{rework_length:true},{evidence:null},{draft:{level:0,body:'中'.repeat(300)}}])assert.equal(recoverableLength({...row,ai_payload:{...row.ai_payload,...patch}},now),false);
  assert.equal(recoverableLength({...row,decision_reason:'缺少可追溯的24小时新事实及原文日期'},now),false);
  assert.equal(recoverableLength({...row,raw_payload:{...post,web:true}},now),false);

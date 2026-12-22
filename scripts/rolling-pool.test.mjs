@@ -127,10 +127,10 @@ test('near-complete draft can recover a missed dated detail without copying inve
  const {addOmissions}=await import('./rolling-standard.mjs');
  const t={url:'https://x.com/news/status/1',text:'日期和编号应当互相印证。\n检查人员发现登记号码与日期次序相反。\n企业无法提供相邻编号的文书。\n当地已完成隐患整改。'};
  const p='检查人员要求企业出示编号相邻的两份文书，企业未能提供，登记日期也与排列次序不符。';
- const body='甲'.repeat(798);
+ const body='甲'.repeat(360);
  const reply={additions:[{refs:[12],after:0,text:'乙'.repeat(45)},{refs:[1,2],after:0,text:p}]};
  assert.equal(await addOmissions(body,t,[],async()=>reply),body+'\n\n'+p);
- assert.equal(await addOmissions(body+'足够',t,[],assert.fail),body+'足够');
+ assert.equal(await addOmissions('甲'.repeat(450),t,[],assert.fail),'甲'.repeat(450));
  const {shortExpandInstruction}=await import('./rolling-standard.mjs');
  const note=shortExpandInstruction(673);
  assert.match(note,/不得退稿/);
@@ -322,13 +322,15 @@ test('a skip ends composition, US topics can change within the US desk only, ove
   assert.equal(d.topic,before);
  }
 });
-test('793 Han characters need one documented sentence, not repetition or a made-up number',async()=>{
+test('a finished draft is not padded, and a draft under 400 takes one documented sentence only',async()=>{
  const {completeOrdinary}=await import('./rolling-news.mjs');
  const t={text:'铁路部门表示，因本次停运办理退票的旅客可免交退票费。',url:'https://x.com/rail/status/1'};
- const body='字'.repeat(793)+' 2026 ABC。';
+ const done='字'.repeat(450)+'。';
+ assert.equal(await completeOrdinary(done,t,[],async()=>{throw new Error('finished copy must not be padded')}),done);
+ const body='字'.repeat(365)+'。';
  const good='铁路部门表示，受影响旅客退票可免手续费。';
  const run=(quote,text)=>completeOrdinary(body,t,[],async(prompt,search,tokens)=>{
-  assert.match(prompt,/还差7个/);assert.equal(search,false);assert.equal(tokens,1400);
+  assert.match(prompt,/还差35个/);assert.equal(search,false);assert.equal(tokens,1400);
   return {additions:[{source:0,quote,text,after:0},{source:0,quote,text,after:0}]};
  });
  assert.equal(await run(t.text,good),body+'\n\n'+good);

@@ -26,7 +26,7 @@ export function assignedChinaBatchRetryEligible(row, now = Date.now()) {
   // Fixable copy defects re-enter the writer with the actual review feedback.
   // Unsubstantiated claims and unresolved age evidence cannot spin indefinitely.
   const fixableCopy = row.decision === 'review_required'
-    && /正文不足800|未达到800|归因|标题不得|可读性|栏目不一致|新闻主体无法分类/.test(row.decision_reason || '');
+    && /正文不足(?:400|800)|未达到(?:400|800)|归因|标题不得|可读性|栏目不一致|新闻主体无法分类/.test(row.decision_reason || '');
   return (fixableCopy || (row.decision === 'failed' && p.status === 'technical_retry_scheduled'))
     && Number(p.assigned_china_batch_attempts || 0) < 3
     && now - Date.parse(row.updated_at) >= 65 * 60_000;

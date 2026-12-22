@@ -116,8 +116,8 @@ test('the common writing instruction specifies numeric fidelity without weakenin
   assert.match(standard.NUMBER_STYLE_INSTRUCTIONS, /阿拉伯数字/);
   assert.match(standard.NUMBER_STYLE_INSTRUCTIONS, /原值、单位、精度和约数/);
   assert.match(standard.NUMBER_STYLE_INSTRUCTIONS, /原文引语、专名、成语、法律条文与案件编号、网址及代码/);
-  assert.match(standard.INSTRUCTIONS, /至少800个汉字/);
-  assert.throws(() => standard.assertEditedContent({ title: '已核新闻', content: '文'.repeat(798) + '564天。' }), /800/);
+  assert.match(standard.INSTRUCTIONS, /至少400个汉字/);
+  assert.throws(() => standard.assertEditedContent({ title: '已核新闻', content: '文'.repeat(398) + '564天。' }), /400/);
 });
 
 test('article number formatting preserves publication and review gates in real offline Postgres', async t => {
@@ -267,23 +267,23 @@ test('article number formatting preserves publication and review gates in real o
     assert.equal(after.status, 'published');
   }));
 
-  await t.test('new short public copy still fails the 800-Han-character gate', async () => transaction(db, async () => {
-    await assert.rejects(insert(db, article()), error => error.code === '23514' && /news_body_minimum_800/.test(error.message));
+  await t.test('new short public copy still fails the 400-Han-character gate', async () => transaction(db, async () => {
+    await assert.rejects(insert(db, article()), error => error.code === '23514' && /news_body_minimum_400/.test(error.message));
   }));
 
-  await t.test('new copy cannot reach 800 by spelling statistical digits as Chinese words', async () => transaction(db, async () => {
-    const content = '文'.repeat(792) + '统计了九千五百九十次。';
-    assert.ok(hanCount(content) >= 800);
+  await t.test('new copy cannot reach 400 by spelling statistical digits as Chinese words', async () => transaction(db, async () => {
+    const content = '文'.repeat(393) + '统计了九千五百九十次。';
+    assert.ok(hanCount(content) >= 400);
     const { rows } = await db.query('select public.trrb_article_editorial_digits($1) as content', [content]);
-    assert.ok(hanCount(rows[0].content) < 800);
-    await assert.rejects(insert(db, article({ content })), error => error.code === '23514' && /news_body_minimum_800/.test(error.message));
+    assert.ok(hanCount(rows[0].content) < 400);
+    await assert.rejects(insert(db, article({ content })), error => error.code === '23514' && /news_body_minimum_400/.test(error.message));
   }));
 
   for (const oldState of [{ status: 'draft', visibility: 'private' }, { status: 'published', visibility: 'private' }]) {
-    await t.test(`${oldState.status}/private to public still requires 800 Chinese characters`, async () => transaction(db, async () => {
+    await t.test(`${oldState.status}/private to public still requires 400 Chinese characters`, async () => transaction(db, async () => {
       const before = await seed(db, article(oldState));
       await assert.rejects(db.query("update public.articles set status='published',visibility='public' where id=$1", [before.id]),
-        error => error.code === '23514' && /news_body_minimum_800/.test(error.message));
+        error => error.code === '23514' && /news_body_minimum_400/.test(error.message));
     }));
   }
 
@@ -302,11 +302,11 @@ test('article number formatting preserves publication and review gates in real o
     assert.equal(after.published_at, before.published_at);
   }));
 
-  await t.test('a substantive short revision still fails 800 with the maintenance flag', async () => transaction(db, async () => {
+  await t.test('a substantive short revision still fails 400 with the maintenance flag', async () => transaction(db, async () => {
     const before = await seed(db, article());
     await db.exec("set local trrb.editorial_number_backfill = '20261208'");
     await assert.rejects(db.query("update public.articles set content=content||'这是一项新增事实。' where id=$1", [before.id]),
-      error => error.code === '23514' && /news_body_minimum_800/.test(error.message));
+      error => error.code === '23514' && /news_body_minimum_400/.test(error.message));
   }));
 
   const protectedMutations = [

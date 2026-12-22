@@ -42,7 +42,7 @@ assert.equal(bucket('习近平会见特朗普'),3);
 let a={title:'纽约法庭新增法官',en:'Court',summary:'移民法庭',body:'甲'.repeat(3500),tags:['法院','移民','纽约','法官','美国'],level:2};
 assert.equal(validate(a,false).count,3500);
 assert.throws(()=>validate({...a,title:'争议'},false));assert.throws(()=>validate({...a,tags:['法院']},false));
-for(const [level,n,max] of [[0,800,1500],[2,3500,5500]]){validate({...a,level,body:'甲'.repeat(n)},true);validate({...a,level,body:'甲'.repeat(max)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true));assert.throws(()=>validate({...a,level,body:'甲'.repeat(max+1)},true))}
+for(const [level,n,max] of [[0,400,1500],[2,3500,5500]]){validate({...a,level,body:'甲'.repeat(n)},true);validate({...a,level,body:'甲'.repeat(max)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true));assert.throws(()=>validate({...a,level,body:'甲'.repeat(max+1)},true))}
 assert.throws(()=>validate({...a,level:1,body:'甲'.repeat(2000)},true))
 console.log('schedule, exclusions, deduplication and publishing limits passed')
 
@@ -53,10 +53,10 @@ await assert.rejects(checkedJson({ok:false,status:401,url:'https://api.openai.co
 await assert.rejects(checkedJson({ok:false,status:400,url:'https://api.x.com/2/tweets/search/recent',json:async()=>({detail:'x'.repeat(3000)})}),e=>e.message.length<=500);
 
 const {reviewCopy}=await import('../scripts/rolling-news.mjs');
-const short=()=>({...a,level:0,body:'甲'.repeat(765)});
-assert.equal((await reviewCopy(short(),true,async reason=>{assert.match(reason,/765.*800/);return '甲'.repeat(920)})).count,920);
-assert.match((await reviewCopy(short(),true,async()=>null)).reason,/765/);
-assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(799))).reason,/799/);
+const short=()=>({...a,level:0,body:'甲'.repeat(365)});
+assert.equal((await reviewCopy(short(),true,async reason=>{assert.match(reason,/365.*400/);return '甲'.repeat(520)})).count,520);
+assert.match((await reviewCopy(short(),true,async()=>null)).reason,/365/);
+assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(399))).reason,/399/);
 assert.equal((await reviewCopy(short(),true,async()=>'甲'.repeat(1500))).count,1500);
 assert.match((await reviewCopy(short(),true,async()=>'甲'.repeat(1501))).reason,/1501/);
 assert.match((await reviewCopy(short(),true,async()=>'https://example.org'+'甲'.repeat(805))).reason,/标记/);
@@ -211,7 +211,7 @@ assert(!datedAction(verified,timed,[],instant+86400000));
   return {additions:[item,item]};
  }));
  assert.equal(calls,1);
- assert.ok(result.count>=800);
+ assert.ok(result.count>=400);
  assert.equal(d.body,short().body+'\n\n'+text);
  assert.equal(await completeOrdinary(d.body,source,[],assert.fail),d.body);
  const original=short().body;

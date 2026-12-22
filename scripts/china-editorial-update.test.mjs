@@ -29,7 +29,7 @@ test('homepage screenshot: US titles and summaries do not create China political
 });
 test('800-plus grounded article publishes as a complete standard report',async t=>{
  let writes=0,reviews=0;
- t.mock.method(globalThis,'fetch',async(_url,options)=>{const input=JSON.parse(options.body);assert.equal(input.tools,undefined);if(input.text.format.name==='china_hot_editorial_review'){reviews++;return Response.json({output_text:JSON.stringify(verdict)});}writes++;assert.match(input.instructions,/800至1500/);return Response.json({output_text:JSON.stringify(draft)});});
+ t.mock.method(globalThis,'fetch',async(_url,options)=>{const input=JSON.parse(options.body);assert.equal(input.tools,undefined);if(input.text.format.name==='china_hot_editorial_review'){reviews++;return Response.json({output_text:JSON.stringify(verdict)});}writes++;assert.match(input.instructions,/400至1500/);return Response.json({output_text:JSON.stringify(draft)});});
  const qualified=qualifyTweet(source);const article=await generateArticle(qualified,{...source});const row=buildPublishedArticle(source,qualified,article);
  assert.equal(writes,1);assert.equal(reviews,1);assert.equal(row.status,'published');assert.equal(row.metadata.publication_scope,'standard');assert.equal(row.metadata.homepage_focus_override,'auto');assert.deepEqual(row.metadata.image_evidence,draft.image_evidence);
 });
@@ -121,7 +121,7 @@ test('US copy completes the same writer and independent review, preserving real 
     assert.match(input.instructions,/虚构媒体、内部人员、知情人士/);
     return Response.json({output_text:JSON.stringify(verdict)});
   }
-  assert.match(input.instructions,/800至1500/);assert.match(input.instructions,/普通账号只能写某账号发文称/);
+  assert.match(input.instructions,/400至1500/);assert.match(input.instructions,/普通账号只能写某账号发文称/);
   return Response.json({output_text:JSON.stringify(generated)});
  });
  const q=qualifyTweet(tweet);const article=await generateArticle(q,tweet);
@@ -157,7 +157,7 @@ test('后台PDF中的可用报道分流，无关旅游天气娱乐和广告不�
 test('美国警情成稿和草稿都保留正确栏目，跨栏目改写无法发布',()=>{
  const tweet={...source,text:'美国联邦调查局FBI调查得克萨斯州油轮网络攻击事件。'};
  const q=qualifyTweet(tweet);
- const article={...draft,title:tweet.text,content:tweet.text+body,publication_scope:'topic_only',editorial_review:verdict};
+ const article={...draft,title:'联邦调查局调查得州油轮遇袭，网络攻击正在追查',content:tweet.text+body,publication_scope:'topic_only',editorial_review:verdict};
  const row=buildPublishedArticle(tweet,q,article);
  assert.equal(row.category_name,'美国警情');assert.equal(row.topic_key,'us-enforcement');assert.equal(row.metadata.china_politics_eligible,false);
  assert.throws(()=>buildPublishedArticle(tweet,q,{...article,title:'美国国防部长会谈',content:'美国国防部长会谈。'+body}),/栏目不一致/);

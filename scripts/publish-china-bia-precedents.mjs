@@ -39,6 +39,8 @@ for (const article of articles) {
     if (Array.isArray(rows) && rows.length) { dup = rows; break; }
   }
   if (Array.isArray(dup) && dup.length) {
+    const existing = await rest('articles', {query: {select: 'id,metadata', id: `eq.${dup[0].id}`, limit: '1'}});
+    const metadata = {...(existing?.[0]?.metadata || {}), human_category_override: category.name};
     const saved = await rest('articles', {
       method: 'PATCH',
       query: {id: `eq.${dup[0].id}`},
@@ -51,6 +53,8 @@ for (const article of articles) {
         seo_description: article.summary,
         category_id: category.id,
         category_name: category.name,
+        primary_section: 'iceandpolice',
+        metadata,
       },
       prefer: 'return=representation',
     });
@@ -95,6 +99,7 @@ for (const article of articles) {
       nationality: 'China',
       desk: 'china-bia-precedent',
       copy_gate: 'source-review-v2',
+      human_category_override: category.name,
     },
   };
   const saved = await rest('articles', {method: 'POST', body: row, prefer: 'return=representation'});
@@ -106,6 +111,21 @@ for (const article of articles) {
 console.log(JSON.stringify({published, skipped}, null, 2));
 const moved = [];
 const moveFailed = [];
+async function placeInIce(id, title) {
+  const rows = await rest('articles', {query: {select: 'id,metadata,category_name,primary_section', id: `eq.${id}`, limit: '1'}});
+  const current = Array.isArray(rows) ? rows[0] : null;
+  if (!current) return;
+  if (current.category_name !== '美国时政' && current.category_name !== category.name) return;
+  const metadata = {...(current.metadata || {}), human_category_override: category.name};
+  if (current.category_name === category.name && current.primary_section === 'iceandpolice' && current.metadata?.human_category_override === category.name) return;
+  await rest('articles', {
+    method: 'PATCH',
+    query: {id: `eq.${id}`},
+    body: {category_id: category.id, category_name: category.name, primary_section: 'iceandpolice', metadata},
+    prefer: 'return=minimal',
+  });
+  moved.push(title || id);
+}
 for (const pattern of ['*移民上诉委员会*', '*BIA*']) {
   for (let offset = 0; offset < 800; offset += 100) {
     const rows = await rest('articles', {
@@ -120,15 +140,8 @@ for (const pattern of ['*移民上诉委员会*', '*BIA*']) {
     });
     if (!Array.isArray(rows) || !rows.length) break;
     for (const row of rows) {
-      if (row.category_name !== '美国时政') continue;
       try {
-        await rest('articles', {
-          method: 'PATCH',
-          query: {id: `eq.${row.id}`},
-          body: {category_id: category.id, category_name: category.name},
-          prefer: 'return=minimal',
-        });
-        moved.push(row.title);
+        await placeInIce(row.id, row.title);
       } catch (error) {
         moveFailed.push({title: row.title, error: error.message});
       }
@@ -144,13 +157,7 @@ for (const id of [
   '4d5d02dc-972e-4d87-b4b7-44f2f7bfd09a',
 ]) {
   try {
-    await rest('articles', {
-      method: 'PATCH',
-      query: {id: `eq.${id}`},
-      body: {category_id: category.id, category_name: category.name},
-      prefer: 'return=minimal',
-    });
-    moved.push(id);
+    await placeInIce(id);
   } catch (error) {
     moveFailed.push({title: id, error: error.message});
   }

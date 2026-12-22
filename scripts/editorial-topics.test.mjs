@@ -82,4 +82,8 @@ test('local issues cannot become leadership news via a passing reference', () =>
   }
   assert.deepEqual(editorialTopics({title:'长沙市委召开市民代表会议',summary:'省委书记出席会议'}),[]);
   assert.deepEqual(editorialTopics({title:'省委书记因安置房项目受贿被查'}),['china-politics']);
+  assert.deepEqual(editorialTopics({title:'中央纪委通报张迎春湖南安全失责，被党内警告处分',summary:'现任新疆自治区党委副书记张迎春被给予党内警告处分'}),['china-politics']);
+  assert.deepEqual(editorialTopics({title:'河南王铁因严重违法被取消待遇，涉嫌犯罪移送检察机关审查起诉',summary:'河南省纪委监委通报，王铁因严重违法被取消退休待遇，涉嫌受贿罪被移送检察机关审查起诉'}),['china-politics']);
+  assert.deepEqual(editorialTopics({title:'网传上海副市长张小宏与一网名账号私下交往',summary:'网络上传出上海副市长张小宏私下聚餐'}),[]);
+  assert.deepEqual(editorialTopics({title:'南卫股份实际控制人李平被检察机关批准逮捕',summary:'李平因涉嫌内幕交易被检察机关批准逮捕'}),[]);
 });

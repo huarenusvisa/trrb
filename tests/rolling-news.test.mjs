@@ -41,6 +41,10 @@ assert(similar('移民法官在纽约就职','移民法官在纽约就职。'));
 assert.equal(bucket('习近平会见特朗普'),3);
 let a={title:'纽约法庭新增法官',en:'Court',summary:'移民法庭',body:'甲'.repeat(3500),tags:['法院','移民','纽约','法官','美国'],level:2};
 assert.equal(validate(a,false).count,3500);
+validate({...a,level:0,body:'甲'.repeat(400)},false);
+validate({...a,level:0,body:'甲'.repeat(1500)},false);
+assert.throws(()=>validate({...a,level:0,body:'甲'.repeat(399)},false));
+assert.throws(()=>validate({...a,level:0,body:'甲'.repeat(1501)},false));
 assert.throws(()=>validate({...a,title:'争议'},false));assert.throws(()=>validate({...a,tags:['法院']},false));
 for(const [level,n,max] of [[0,400,1500],[2,3500,5500]]){validate({...a,level,body:'甲'.repeat(n)},true);validate({...a,level,body:'甲'.repeat(max)},true);assert.throws(()=>validate({...a,level,body:'甲'.repeat(n-1)},true));assert.throws(()=>validate({...a,level,body:'甲'.repeat(max+1)},true))}
 assert.throws(()=>validate({...a,level:1,body:'甲'.repeat(2000)},true))

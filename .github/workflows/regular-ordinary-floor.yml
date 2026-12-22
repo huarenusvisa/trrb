@@ -1,0 +1,56 @@
+name: 正部级普通稿400字
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: '输入 APPLY 才会让正式库的正部级普通稿从400字入库'
+        required: true
+        default: 'DRY_RUN'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trrb-regular-ordinary-floor
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: ${{ inputs.confirmation == 'APPLY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_POOLER_URL: ${{ secrets.SUPABASE_POOLER_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL || secrets.SUPABASE_DATABASE_URL || secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve database connection
+        id: db
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="${SUPABASE_POOLER_URL:-}"
+          if [[ -z "$url" ]]; then url="${SUPABASE_DB_URL:-}"; fi
+          if [[ -z "$url" ]]; then echo "Missing Supabase database connection" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Allow ordinary ministerial copy from 400
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222154000_regular_ordinary_floor.sql
+      - name: Verify the floor
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: |
+          set -euo pipefail
+          gate="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.trrb_rolling_copy_gate()'::regprocedure)")"
+          printf '%s\n' "$gate" | grep -q "editorial_depth', '') = 'deep' then 3500"
+          printf '%s\n' "$gate" | grep -q 'else 400'
+          if printf '%s\n' "$gate" | grep -q 'then 3500 else 400'; then
+            echo "regular lane is still locked at 3500 for every story" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$gate" | grep -q '800'; then
+            echo "rolling copy gate still mentions 800" >&2
+            exit 1
+          fi

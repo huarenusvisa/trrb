@@ -43,6 +43,17 @@ export function profileReady(t,d){
  return Boolean(c&&sameCase(t.text,d.title)&&p?.includes(c.name)&&new Set(p.match(/(?:19|20)\d\d年/g)).size>=2&&!/暂无争议|没有任何争议|未发现.{0,5}争议/.test(d.body));
 }
 const clean=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'');
+// A ministerial bulletin can publish as ordinary news when the resume and
+// dispute file are too thin for a deep report. It must still be the same
+// named full-rank case, and it must not invent a biography.
+export function bulletinProof(t,d){
+ const c=officialCase(t?.text);
+ if(!c||c.stage==='传言'||!sameCase(t.text,d?.title))return null;
+ const body=String(d?.body||'');
+ if(/暂无争议|没有任何争议|未发现.{0,5}争议/.test(body))return null;
+ if(bioLine(body)&&!profileReady(t,d))return null;
+ return {policy:'minister-bulletin-v1',...c,profile_sources:[t.url].filter(Boolean),dispute:'none'};
+}
 export function rumorProof(t,d){
  const c=officialCase(t?.text);
  if(!c||c.stage!=='传言'||!xOrigin(t))return null;

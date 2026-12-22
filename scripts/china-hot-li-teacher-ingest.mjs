@@ -1440,9 +1440,10 @@ export async function publishArticle(body, prior = null) {
   if (body.status === "published" && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
     const subject=officialCase(body.title), proof=body.metadata?.official_case;
     const rumor=proof?.policy==='minister-rumor-v1';
-    if (!subject || !['full-minister-case-v1','minister-rumor-v1'].includes(proof?.policy) || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
-        !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<(rumor?1:2) ||
-        (!rumor&&!/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) ||
+    const bulletin=proof?.policy==='minister-bulletin-v1';
+    if (!subject || !['full-minister-case-v1','minister-rumor-v1','minister-bulletin-v1'].includes(proof?.policy) || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
+        !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<(rumor||bulletin?1:2) ||
+        (!rumor&&!bulletin&&!/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) ||
         (rumor&&(!String(body.title).startsWith('有帖文称')||!String(body.content).includes('有帖文称')))) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
   }
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });

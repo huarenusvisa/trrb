@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {officialCase,sameCase} from '../netlify/shared/official-case.mjs';
-import {bulletinItems,caseProof,qualifiedLead} from './official-case.mjs';
+import {bulletinItems,bulletinProof,caseProof,qualifiedLead} from './official-case.mjs';
 import {publishArticle} from './china-hot-li-teacher-ingest.mjs';
 import {datedAction} from './rolling-evidence.mjs';
 import {bucket,deskConflict,rejectLead} from './rolling-news.mjs';
@@ -69,6 +69,17 @@ test('controversies need a separate attributed passage and matching source',()=>
  assert(!caseProof(t,covered,{...a,case_review:r},pages));
  assert(!caseProof(t,covered,{...a,case_review:{...r,balanced:false}},sources));
  assert(!caseProof(t,d,{...a,case_review:{...review,dispute:'unknown'}},sources));
+});
+
+test('a thin ministerial bulletin publishes as an ordinary case, not a 3500-character file',async()=>{
+ const title='财政部原部长测试甲被查引发关注';
+ const lead={text:title,url:'https://x.com/example/status/1'};
+ const proof=bulletinProof(lead,{title,body:'中央纪委国家监委通报，财政部原部长测试甲接受审查调查。'});
+ assert.equal(proof?.policy,'minister-bulletin-v1');
+ assert.equal(proof?.name,'测试甲');
+ assert.equal(bulletinProof(lead,{title:'财政部原部长测试乙被查',body:'另一人'}),null);
+ assert.equal(bulletinProof(lead,{title,body:'公开简历显示，测试甲2010年任司长。暂无争议。'}),null);
+ await assert.rejects(publishArticle({title,status:'published',category_name:'中国政治',content:'甲'.repeat(480),metadata:{official_case:proof}}),/引发关注/);
 });
 
 test('publication fails closed even for legacy or manually requeued automation',async()=>{

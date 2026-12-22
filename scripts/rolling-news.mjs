@@ -17,7 +17,7 @@ import {isBudgetDeferred} from './news-cost-model.mjs';
 import {composeDepthDraft} from './news-depth-compose.mjs';
 import {dateInstructions,datedAction,weekdayLead,officialAnnouncementAudit,originalMediaEvidence,stockMismatch,repeatedClaims,evidencePages,referenceKey,priorityLead,readCache,eligibleQueue,editEvidence,xLinkedEvidence,originalPageTimestamp,datedPassages} from './rolling-evidence.mjs';
 import {officialCase,sameCase} from '../netlify/shared/official-case.mjs';
-import {caseDesk,caseResearch,caseCopy,caseAudit,caseProof,rumorProof,profileReady} from './official-case.mjs';
+import {caseDesk,caseResearch,caseCopy,caseAudit,caseProof,rumorProof,bulletinProof,profileReady} from './official-case.mjs';
 import {findSourceImages} from './news-editorial-support.mjs';
 const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
@@ -176,8 +176,8 @@ export function repetitive(body){
  }
  return recycled>=3 && recycled>=total*.22
 }
-export function copyBounds(hot,level){
- if(!hot||level===2)return [3500,5500];
+export function copyBounds(_hot,level){
+ if(level===2)return [3500,5500];
  if(level===0)return [400,1500];
  return [0,0];
 }
@@ -717,16 +717,16 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  for(const mark of dayMarkers)datedSources.push({url:mark.freshness_source_url,excerpt:mark.freshness_quote,eventDate:mark.freshness_event_date});
  if(shortForm&&(publicAccountabilityLead(t)||officialStatementLead(t)))datedSources.push({url:t.url,excerpt:'X原帖公开发帖时间 '+t.created_at+'；仅证明发帖者当时公开作此陈述，不证明被举报行为属实或举报提交具体时间：'+t.text.slice(0,800)});
  if(shortForm&&!datedSources.length)datedSources.push({url:t.url,excerpt:String(t.text||'').slice(0,240)});
+ let depthMaterial=false;
  if(!shortForm&&officialCase(t.text)?.stage!=='传言'){
   const person=officialCase(t.text);
   const bios=pages.filter(p=>p.text.includes(person.name)&&/(?:19|20)\d{2}年/.test(p.text));
-  if(!bios.length||!bios.some(p=>referenceKey(p.url)!==referenceKey(t.url))||new Set(bios.flatMap(p=>p.text.match(/(?:19|20)\d{2}年/g)||[])).size<2)
-    return update(row,'review_required','未读到可核对同一人两段任职时间的简历原文',{ai_payload:row.ai_payload});
+  depthMaterial=!!(bios.length&&bios.some(p=>referenceKey(p.url)!==referenceKey(t.url))&&new Set(bios.flatMap(p=>p.text.match(/(?:19|20)\d{2}年/g)||[])).size>=2);
  }
  const notes=JSON.stringify({source:raw,research:context});
  const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
- const rule=firstPersonPolicy+scope+disclosure+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻，正文纯汉字4000至5000，硬下限3500上限5500，level=2。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题必须以有帖文称开头，导语写有帖文称，不得写成中央纪委已经通报，不得编造简历和罪名。':'');
+ const rule=firstPersonPolicy+scope+disclosure+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题必须以有帖文称开头，导语写有帖文称，不得写成中央纪委已经通报，不得编造简历和罪名。':'');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior&&typeof prior.body==='string'&&prior.body.length>0&&allowed(prior.topic)&&
   !deskConflict(lane,prior.topic,prior.title,prior.summary)&&(cached||row.ai_payload?.rework_length===true)&&
@@ -753,13 +753,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(conflict)return update(row,'review_required',conflict,{ai_payload:{draft:d,research_urls:context.refs}});
  if(!allowed(d.topic))return update(row,'review_required','不在本采编线路开放范围');
  if(!shortForm&&officialCase(t.text)?.stage!=='传言'){
- d.level=2;
+ d.level=depthMaterial?2:0;
  if(!Number.isInteger(d.topic)||d.topic<0||d.topic>6||!allowed(d.topic))return update(row,'review_required','选题不属于开放栏目')
  }
  const rumorCase=officialCase(t.text)?.stage==='传言';
  if(rumorCase)d.level=0;
  const [lower,upper]=copyBounds(shortForm||rumorCase,rumorCase?0:d.level);
- const ordinary=(shortForm||rumorCase)&&d.level===0;
+ let ordinary=(shortForm||rumorCase)&&d.level===0;
  if(ordinary&&han(d.body)<400&&han(d.body)>=200){
   const expanded=await addOmissions(d.body,t,pages,ask);
   if(!repetitive(expanded)&&!repeatedClaims(expanded)&&!unsupported.test(expanded)&&han(expanded)<=1500)d.body=expanded;
@@ -770,10 +770,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  context.refs=[...new Set(context.refs.concat(extra.refs))];
  if(extra.refs.length)context.text+='\n'+extra.text;
  if(context.refs.length)row.ai_payload={...row.ai_payload,evidence:{url:t.url,id:t.id,source:t.text,at:cached?.at||iso(),pages,text:context.text.slice(0,15000),refs:context.refs.slice(0,20)}};
- if(!shortForm&&han(d.body)<lower){
+ if(!shortForm&&d.level===2&&han(d.body)<lower){
   const built=await editEvidence({draft:d,source:raw,research:context,ask,compose:composeDepthDraft});
-  if(!built)return update(row,'review_required','高官动向缺少六组可独立核对的深度材料',{ai_payload:{...row.ai_payload,draft:d}});
-  d.body=built;
+  if(built&&han(built)>=3500&&han(built)<=5500)d.body=built;
+  else d.level=0;
  }else if(shortForm){
  const plan=await ask('基于资料和已有稿件规划后续不重复的具体报道段落，按事实的重要性排序，短讯按2至3组，长稿最多8组，每组列出明确事实、文件、人物与出处，不写空泛讨论，事实不足就少列。JSON {parts:[字符串]}。'+JSON.stringify({context,body:d.body}),false,2300);
  for(const focus of (plan.parts||[]).slice(0,d.level===0?3:8)){
@@ -791,6 +791,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  }
  }
+ if(!shortForm&&officialCase(t.text)?.stage!=='传言'&&d.level===0&&(han(d.body)<400||han(d.body)>1500)){
+  const cut=await ask(style+'正省部级通报没有足够材料写深度稿。只根据已有资料改成普通稿，保留职务、姓名、措施、时间和出处。400至1500个纯汉字，事实写完即停，不得编造简历、争议或因果，不得为了接近800或1500加长。材料不足400字返回JSON {skip:true}，否则返回JSON {body:string}。'+JSON.stringify({source:t.text,research:String(context.text||'').slice(0,4000),body:d.body}),false,3400);
+  if(cut?.skip||typeof cut?.body!=='string'||han(cut.body)<400||han(cut.body)>1500)return update(row,'review_required','正省部级通报不足400字且没有可核对的深度材料',{ai_payload:{...row.ai_payload,draft:d}});
+  d.body=cut.body;
+ }
+ ordinary=d.level===0;
  if(!ordinary){
  const paragraphs=houseCopy(d.body).replace(/\[(?:\d+(?:[,， ]+\d+)*|https?:\/\/[^\]\n]+)\]|cite[^\n]+/g,'').split(/\n+/).map(p=>p.trim()).filter(Boolean);
  const auditData=JSON.stringify({raw,context,title:d.title,en:d.en,summary:d.summary,tags:d.tags,paragraphs:paragraphs.map((p,i)=>[i,p])});
@@ -863,7 +869,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const finalConflict=deskConflict(lane,d.topic,d.title,d.summary);
  if(finalConflict)return update(row,'review_required',finalConflict);
  const i=!us&&xiTitle(d.title)?3:Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
- if(!shortForm&&!profileReady(t,d))return update(row,'review_required','官职、当事人、措施或简历未通过复核',{ai_payload:{...row.ai_payload,draft:d}});
+ if(!shortForm&&d.level===2&&!profileReady(t,d))return update(row,'review_required','官职、当事人、措施或简历未通过复核',{ai_payload:{...row.ai_payload,draft:d}});
  let cover=null;
  const excluded=new Set();
  let lastImageReason='未取得可用相关配图';
@@ -939,8 +945,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}});
  }
  if(audit.inScope!==true||audit.pass!==true||audit.duplicate!==false){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required',String(audit.reason).slice(0,400),{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
- const proof=shortForm?null:officialCase(t.text)?.stage==='传言'?rumorProof(t,d):caseProof(t,d,audit,pages);
- if(!shortForm&&!proof)return update(row,'review_required','职级、案件阶段、简历或争议证据不全',{ai_payload:{...row.ai_payload,draft:d,case_review:audit.case_review}});
+ const proof=shortForm?null:officialCase(t.text)?.stage==='传言'?rumorProof(t,d):d.level===0?bulletinProof(t,d):caseProof(t,d,audit,pages);
+ if(!shortForm&&!proof)return update(row,'review_required',d.level===0?'正省部级普通稿未核对上同一人、同一职务和同一措施':'职级、案件阶段、简历或争议证据不全',{ai_payload:{...row.ai_payload,draft:d,case_review:audit.case_review}});
  return serialize(async()=>{
  const section=sectionFor(lane,i);
  const [cat]=await get('categories',{select:'id,name,auto_fetch,ai_rewrite,auto_publish,is_active',slug:'eq.'+section});
@@ -961,13 +967,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric'}).formatToParts(new Date());
   d.body='唐人日报'+parts.find(p=>p.type==='month').value+'月'+parts.find(p=>p.type==='day').value+'日讯：'+d.body.replace(/^\s+/,'');
  }
- const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:shortForm&&d.level!==2?'standard':'deep',body_han:count,...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
+ const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body);
  if(!saved?.id)throw Error('not persisted');
  await update(row,'published','已入库',{article_id:saved.id,ai_payload:{...row.ai_payload,...(proof?{case_review:audit.case_review}:{})}});
  const [v]=await get('articles',{select:'status,visibility,canonical_url,content,seo_keywords,cover_image,category_name,primary_section',id:'eq.'+saved.id});
- if(v?.status!=='published'||v.visibility!=='public'||!v.canonical_url||!v.cover_image||v.seo_keywords?.split(',').length!==5||(!shortForm&&officialCase(t.text)?.stage!=='传言'&&han(v.content)<3500)||v.category_name!==cat.name||v.primary_section!==section)throw Error('publication readback');
+ if(v?.status!=='published'||v.visibility!=='public'||!v.canonical_url||!v.cover_image||v.seo_keywords?.split(',').length!==5||(d.level===2&&han(v.content)<3500)||v.category_name!==cat.name||v.primary_section!==section)throw Error('publication readback');
  log.published++;log.details.urls.push(v.canonical_url);
  const checkPage=await inspectArticlePage(v.canonical_url,d.title,fetch,d.body,body.published_at);
  (log.details.pageChecks??=[]).push({url:v.canonical_url,...checkPage});

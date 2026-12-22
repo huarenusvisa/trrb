@@ -15,7 +15,9 @@ export const biaOfficialPosts=Object.freeze([
 const biaOfficialIds=new Set(biaOfficialPosts.map(x=>x.id));
 export function officialBiaPost(t,now=Date.now()){
  const time=Date.parse(t?.created_at||'');
- return biaOfficialIds.has(String(t?.id||''))&&Number.isFinite(time)&&time<=now&&now-time<14*86400000;
+ if(!Number.isFinite(time)||time>now||now-time>=14*86400000)return false;
+ if(t?.official_bia===true&&/BIA Publishes Decision/i.test(String(t?.text||'')))return true;
+ return biaOfficialIds.has(String(t?.id||''));
 }
 // A post from the last 24 hours whose first explicit month-day is today or
 // yesterday in Shanghai or New York is a current hot item. Shanghai midnight

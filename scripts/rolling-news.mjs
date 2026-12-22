@@ -594,7 +594,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  const fresh=r=>sourceWithinRollingWindow(r?.created_at)||officialBiaPost(r);
  // Candidate age is rolling; publication totals alone use the NY date.
- const readyLead=t=>xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t);
+ const readyLead=t=>(officialBiaPost(t)&&xOriginLead(t))||(xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t));
  const queuedUrls=new Set(),queuedText=new Set(),knownIds=new Set(live.map(r=>String(r.source_post_id||'')).filter(Boolean));
  const enqueue=async items=>{
  if(!items.length)return;
@@ -689,7 +689,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const p=await check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(20000)}));
    const post=p?.data;if(!post?.id)continue;
    const user=p.includes?.users?.find(a=>a.id===post.author_id)?.username;if(!user)continue;
-   const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img:[],linked_urls:[seed.pdf,...xPostEvidenceLinks(post)].slice(0,3),references:[],topic:1,discovery:'x-account'};
+   const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img:[],linked_urls:[seed.pdf,...xPostEvidenceLinks(post)].slice(0,3),references:[],topic:1,discovery:'x-account',official_bia:true};
    await enqueue([item]);
   }
   log.details.biaOfficialSeeds=biaOfficialPosts.map(x=>x.id);
@@ -1435,6 +1435,20 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
  }
  let pool=eligibleQueue(await queue(),readyLead,retryReady);
+ if(us&&burst?.bia){
+  const forced=[];
+  for(const seed of biaOfficialPosts){
+   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+seed.id,article_id:'is.null',limit:1}).catch(()=>[]);
+   if(!row?.raw_payload)continue;
+   const t={...row.raw_payload,id:seed.id,topic:1,official_bia:true,linked_urls:[seed.pdf,...(row.raw_payload.linked_urls||[])].filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)};
+   if(row.decision!=='pending'||row.raw_payload.official_bia!==true){
+    try{await update(row,'pending','按EOIR公布的裁决原文写这宗先例',{raw_payload:t,ai_payload:{...row.ai_payload,draft:null,official_bia:1}});}catch(e){if(e.message!=='candidate changed')err(e);continue}
+   }
+   forced.push({...row,decision:'pending',raw_payload:t});
+  }
+  if(forced.length)pool=[...forced,...pool.filter(r=>!forced.some(f=>f.id===r.id))];
+  log.details.biaForced=forced.map(r=>r.raw_payload.id);
+ }
  if(hot&&!full()){
   const held=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:40});
   let reopened=0;

@@ -104,28 +104,36 @@ for (const article of articles) {
   console.log('published', article.title, live.id, live.canonical_url || live.publication_path || '');
 }
 console.log(JSON.stringify({published, skipped}, null, 2));
-const misplaced = await rest('articles', {
-  query: {
-    select: 'id,title',
-    status: 'eq.published',
-    category_name: 'eq.美国时政',
-    or: '(title.ilike.*BIA*,title.ilike.*移民上诉委员会*,summary.ilike.*移民上诉委员会*)',
-    limit: '80',
-  },
-});
 const moved = [];
 const moveFailed = [];
-for (const row of Array.isArray(misplaced) ? misplaced : []) {
-  try {
-    await rest('articles', {
-      method: 'PATCH',
-      query: {id: `eq.${row.id}`},
-      body: {category_id: category.id, category_name: category.name},
-      prefer: 'return=minimal',
+for (const pattern of ['*移民上诉委员会*', '*BIA*']) {
+  for (let offset = 0; offset < 800; offset += 100) {
+    const rows = await rest('articles', {
+      query: {
+        select: 'id,title,category_name',
+        status: 'eq.published',
+        title: `ilike.${pattern}`,
+        order: 'published_at.desc',
+        limit: '100',
+        offset: String(offset),
+      },
     });
-    moved.push(row.title);
-  } catch (error) {
-    moveFailed.push({title: row.title, error: error.message});
+    if (!Array.isArray(rows) || !rows.length) break;
+    for (const row of rows) {
+      if (row.category_name !== '美国时政') continue;
+      try {
+        await rest('articles', {
+          method: 'PATCH',
+          query: {id: `eq.${row.id}`},
+          body: {category_id: category.id, category_name: category.name},
+          prefer: 'return=minimal',
+        });
+        moved.push(row.title);
+      } catch (error) {
+        moveFailed.push({title: row.title, error: error.message});
+      }
+    }
+    if (rows.length < 100) break;
   }
 }
 console.log(JSON.stringify({moved: moved.length, moveFailed}, null, 2));

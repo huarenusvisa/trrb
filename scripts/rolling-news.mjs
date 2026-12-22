@@ -1437,17 +1437,27 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  let pool=eligibleQueue(await queue(),readyLead,retryReady);
  if(us&&burst?.bia){
   const forced=[];
+  const taken=new Set();
   for(const seed of biaOfficialPosts){
    const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+seed.id,article_id:'is.null',limit:1}).catch(()=>[]);
    if(!row?.raw_payload)continue;
    const t={...row.raw_payload,id:seed.id,user:'DOJ_EOIR',url:'https://x.com/DOJ_EOIR/status/'+seed.id,text:seed.text,created_at:seed.created_at,topic:1,official_bia:true,linked_urls:[seed.pdf]};
    const published=live.some(r=>String(r.source_post_id)===seed.id);
-   if(published)continue;
+   const [owned]=await get('articles',{select:'id',source_platform:'eq.x',source_post_id:'eq.'+seed.id,limit:1}).catch(()=>[]);
+   if(published||owned){
+    if(owned&&!row.article_id){
+     try{await update(row,'duplicate','同一来源帖已有成稿，不再另发',{article_id:owned.id,ai_payload:{...row.ai_payload,manual_editor_lock:true,draft:null}});}
+     catch(e){if(e.message!=='candidate changed')err(e)}
+    }
+    taken.add(seed.id);
+    continue;
+   }
    if(row.decision!=='pending'||row.raw_payload.official_bia!==true||row.raw_payload.text!==seed.text){
     try{await update(row,'pending','按EOIR公布的裁决原文写这宗先例',{raw_payload:t,ai_payload:{...row.ai_payload,draft:null,official_bia:1}});}catch(e){if(e.message!=='candidate changed')err(e);continue}
    }
    forced.push({...row,decision:'pending',raw_payload:t});
   }
+  if(taken.size)pool=pool.filter(r=>!taken.has(String(r.raw_payload?.id)));
   if(forced.length)pool=[...forced,...pool.filter(r=>!forced.some(f=>f.id===r.id))];
   log.details.biaForced=forced.map(r=>r.raw_payload.id);
  }

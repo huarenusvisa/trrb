@@ -27,6 +27,10 @@ on:
         description: 'One-shot extra BIA precedent deep reports (0 keeps the normal desk)'
         type: string
         default: '0'
+      repair_bia:
+        description: 'Correct a published BIA holding in place. 1 runs only that repair.'
+        type: string
+        default: '0'
       supplement_url:
         description: 'One X status URL to collect and edit on the hot desk. Empty keeps the normal desk.'
         type: string
@@ -69,7 +73,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
-    if: needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))
+    if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -156,3 +160,20 @@ jobs:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           CHRT_SYNC_LOOKBACK_HOURS: '72'
         run: node --experimental-strip-types scripts/china-hot-li-teacher-ingest.mjs --sync-only
+  bia_repair:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.repair_bia == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Correct published BIA holdings
+        run: node scripts/correct-bia-holdings.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+

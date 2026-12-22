@@ -167,7 +167,8 @@ export function validate(d,hot){
  const tags=validTags(d.tags);
  if(tags.length!==5) throw Error('five distinct tags required');return {tags,count}
 }
-export const validTags=tags=>[...new Set((Array.isArray(tags)?tags:[]).filter(t=>typeof t==='string').map(t=>t.trim()).filter(t=>/^[\p{L}\d· -]{2,22}$/u.test(t)))].slice(0,5);
+export const TAG_STOP=new Set(['不是','公开','发出','确认','支持','希望','符合','申请','本周','重点','双方','附近','暂停','议程','共和','反对','墓碑','审查','调查','党籍','开除','公职','移送','涉嫌','卫生','失窃','扣留','补助','每月','说法不一','美国时政','中国政治','中国热门头条','ICE执法动态']);
+export const validTags=tags=>[...new Set((Array.isArray(tags)?tags:[]).filter(t=>typeof t==='string').map(t=>t.trim()).filter(t=>/^[\p{L}\d· -]{2,22}$/u.test(t)&&!TAG_STOP.has(t)))].slice(0,5);
 export const editorialFailure=e=>e?.code==='EDITORIAL_QUALITY_HOLD'||e?.statusCode===400&&!/^HTTP /.test(e.message)||/^no usable image$|^five distinct tags required$/.test(e?.message||'');
  const unsupported=/本报道综合|本稿综合|本报道由|本稿由|呼吁社会各界|共同维护清朗网络环境|社会各界呼吁|专家指出|有待进一步核实|公众普遍关注|引发广泛关注|社会各界期待|希望各方保持理性|\[.{1,70}\]|(?:\w+\.)+(?:net|com|org|gov)\b/i;
 export async function reviewCopy(d,hot,repair){
@@ -774,7 +775,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  for(const field of ['title','summary','body'])d[field]=houseCopy(d[field]);
  if(standard.titleStyleErrors(d.title).length||!d.en||!d.summary||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title)||validTags(d.tags).length!==5){
- const fixed=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'据正文仅修订稿头。输出JSON {title,en,summary,tags}，中英文陈述句标题、简短摘要和5个不同中文关键词。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
+ const fixed=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'据正文仅修订稿头。输出JSON {title,en,summary,tags}。标题是一句能读完的陈述句，满22字只用一个逗号，逗号必须落在两截完整意思之间，禁止拆开任命、调查、管制、乌鲁木齐这类词。关键词正好5个，每个都是读者会搜索的人名、地名、机构或事件，2到12字，禁止栏目名，禁止不是、公开、审查、调查、支持、确认这类空词，禁止把一个人名拆成两个字。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
  for(const key of ['title','en','summary','tags'])if(fixed[key])d[key]=fixed[key]
  }
  try{standard.assertPublishTitle(d.title)}catch{

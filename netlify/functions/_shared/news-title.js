@@ -123,15 +123,12 @@ function forceReadableTitle(value) {
   let text = bits.length >= 2 ? bits[0].slice(0, 16) + '，' + bits.slice(1).join('').slice(0, 14) : clean;
   let chars = [...text];
   if (chars.length > 32) chars = chars.slice(0, 32);
-  if (chars.length >= 22 && !chars.includes('，')) {
-    const cut = Math.min(14, Math.max(8, Math.floor(chars.length / 2)));
-    chars = [...chars.slice(0, cut), '，', ...chars.slice(cut, 31)];
-  }
+  // A comma may only separate two real clauses. Inserting one at a character
+  // count splits 任命、调查、管制 into two words. Under 22 characters, no comma is required.
+  if (chars.length >= 22 && !chars.includes('，')) chars = chars.slice(0, 21);
   text = chars.join('');
   if (!titleStyleErrors(text).length) return text;
-  const fallback = [...clean.replace(/[，,]/gu, '')].slice(0, 24);
-  const cut = Math.min(12, Math.max(6, Math.floor(fallback.length / 2)));
-  return fallback.slice(0, cut).join('') + '，' + fallback.slice(cut, 22).join('');
+  return [...clean.replace(/[，,]/gu, '')].slice(0, 21).join('');
 }
 
 module.exports = {TITLE_INSTRUCTIONS, titleStyleErrors, generatedTitleErrors, reviewGeneratedTitle, forceReadableTitle};

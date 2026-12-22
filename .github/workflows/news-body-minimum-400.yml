@@ -1,0 +1,52 @@
+name: 普通稿400字门槛
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: '输入 APPLY 才会把正式库的普通稿门槛改为400字'
+        required: true
+        default: 'DRY_RUN'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trrb-news-body-minimum-400
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: ${{ inputs.confirmation == 'APPLY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_POOLER_URL: ${{ secrets.SUPABASE_POOLER_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL || secrets.SUPABASE_DATABASE_URL || secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve database connection
+        id: db
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="${SUPABASE_POOLER_URL:-}"
+          if [[ -z "$url" ]]; then url="${SUPABASE_DB_URL:-}"; fi
+          if [[ -z "$url" ]]; then echo "Missing Supabase database connection" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Lower ordinary news floor to 400
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222012000_news_body_minimum_400.sql
+      - name: Verify the floor
+        env:
+          DATABASE_URL: ${{ steps.db.outputs.url }}
+        run: |
+          set -euo pipefail
+          def="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select pg_get_functiondef('public.enforce_news_body_minimum()'::regprocedure)")"
+          printf '%s\n' "$def" | grep -q 'if chinese_count < 400 then'
+          printf '%s\n' "$def" | grep -q 'news_body_minimum_400'
+          if printf '%s\n' "$def" | grep -q 'if chinese_count < 800 then'; then
+            echo "800-character floor is still installed" >&2
+            exit 1
+          fi

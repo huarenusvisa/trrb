@@ -39,8 +39,19 @@ for (const article of articles) {
     if (Array.isArray(rows) && rows.length) { dup = rows; break; }
   }
   if (Array.isArray(dup) && dup.length) {
-    skipped.push({title: article.title, id: dup[0].id, url: dup[0].canonical_url || ''});
-    console.log('skip', article.title, dup[0].id);
+    const saved = await rest('articles', {
+      method: 'PATCH',
+      query: {id: `eq.${dup[0].id}`},
+      body: {
+        title: article.title,
+        image_alt: article.title,
+        seo_title: `${article.title}｜唐人日报`,
+      },
+      prefer: 'return=representation',
+    });
+    const live = Array.isArray(saved) ? saved[0] : saved;
+    published.push({title: article.title, id: dup[0].id, url: live?.canonical_url || dup[0].canonical_url || '', updated: true});
+    console.log('retitle', article.title, dup[0].id);
     continue;
   }
   const row = {

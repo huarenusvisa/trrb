@@ -315,6 +315,9 @@ test("商业产品宣传不进入中国头条，公共利益事件仍可采编",
   const advertisement = "这款以20世纪为背景的时间旅行策略游戏，由中国广州开发商深蓝互动出品。该公司表示，威尔士文化与游戏世界观产生共鸣。";
   assert.equal(isPureCommercialPromotion(advertisement),true);
   assert.equal(qualifyTweet({id:'commercial',text:advertisement}).accepted,false);
+  assert.equal(isPureCommercialPromotion("巴斯夫广东湛江一体化基地全面投产，打造绿色低碳石化产业"),true);
+  assert.equal(qualifyTweet({id:'basf-launch',text:'巴斯夫广东湛江一体化基地全面投产，打造绿色低碳石化产业'}).reason,'commercial-promotion');
+  assert.equal(isPureCommercialPromotion("广东湛江石化基地发生泄漏并爆炸，现场已停产，3名工人受伤"),false);
   assert.equal(isPureCommercialPromotion("《尘白禁区》制作组发布正式停运声明，玩家权益安排引关注"),false);
   assert.equal(isPureCommercialPromotion("美国四州起诉TP-Link，指控其智能家居产品安全与产地信息误导消费者"),false);
 });

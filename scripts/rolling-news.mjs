@@ -193,6 +193,12 @@ export function sameDayRetell(a,b){
  }
  return false;
 }
+export function sameBiaStory(a,b){
+ const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
+ const left=strip(a),right=strip(b);
+ if(left.length<4||right.length<4)return false;
+ return sameDayRetell(left,right);
+}
 export function repetitive(body){
  const seen=new Set();let recycled=0,total=0;
  for(const p of body.split(/\n+/)){
@@ -733,7 +739,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0]);
  if(burst&&decision!=='pending')console.log('::notice::'+lane+' '+row.id+' '+decision+' '+String(reason||'').slice(0,140));
  }
- const same=(t,a)=>live.some(r=>(!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id))||(a&&sameDayRetell(a,r.title))||(a&&(!shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title))));
+ const same=(t,a)=>live.some(r=>{
+  if((!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id)))return true;
+  if(!a)return false;
+  if(/移民上诉委员会|\bBIA\b/i.test(String(a))&&/移民上诉委员会|\bBIA\b/i.test(String(r.title||'')))return sameBiaStory(a,r.title);
+  return !shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title);
+ });
  async function deferCopy(row,reason,extra={}){
  const tries=(row.ai_payload?.tries||0)+1;
  const decision=!shortForm||tries>=3?'review_required':'retry';
@@ -1444,6 +1455,14 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    if(!/标题过长|标题请写成/.test(String(row.decision_reason||''))||!biaLead(row.raw_payload))continue;
    const short=han(String(row.ai_payload?.draft?.body||''))<3500&&!row.ai_payload?.bia_four_part;
    try{await update(row,'pending',short?'BIA先例按四段重写到3500字':'BIA标题压到32字内并保留移民上诉委员会',{ai_payload:{...row.ai_payload,bia_title_pending:short?0:1,bia_four_part:short?1:row.ai_payload?.bia_four_part||0,bia_depth_rewrite:short?1:row.ai_payload?.bia_depth_rewrite||0,draft:short?null:row.ai_payload?.draft}});reopened++;}
+   catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+  const dupes=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.duplicate',article_id:'is.null',decision_reason:'eq.已发同题',collected_at:since(day),order:'collected_at.desc',limit:20});
+  for(const row of dupes){
+   if(reopened>=12||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)continue;
+   if(!biaLead(row.raw_payload)||(Number(row.ai_payload?.bia_dup_reopen)||0)>=2)continue;
+   if(live.some(r=>String(r.source_post_id)===String(row.raw_payload?.id)))continue;
+   try{await update(row,'pending','不同判例不再因都写移民上诉委员会被当成同题',{ai_payload:{...row.ai_payload,bia_dup_reopen:(Number(row.ai_payload?.bia_dup_reopen)||0)+1,draft:null}});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   if(reopened){log.details.biaReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}

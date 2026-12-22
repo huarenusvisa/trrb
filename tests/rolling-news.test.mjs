@@ -81,7 +81,7 @@ assert.match(commissionedNote({id:'2135245595191427490'},{NEWS_SUPPLEMENT_URL:'h
 assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige88888/status/2135245595191427490'}),'');
 assert.equal(biaLead({text:'The BIA designated Matter of Chen as precedent',url:'https://x.com/DOJ_EOIR/status/1'}),true);
 assert.equal(biaLead({text:'ICE arrested 12 people in Chicago',url:'https://x.com/ICEgov/status/2'}),false);
-const {biaHeadline,biaParts,biaDeepCopy,writeBiaDeep,biaSectionText}=await import('../scripts/rolling-news.mjs');
+const {biaHeadline,biaParts,biaDeepCopy,writeBiaDeep,biaSectionText,sameBiaStory}=await import('../scripts/rolling-news.mjs');
 const titleStandard=(await import('../netlify/functions/_shared/news-writing-standard.js')).default;
 for(const title of [biaHeadline('很长的判例标题，还带第二个逗号和问号？'),biaHeadline('')]){
  assert.equal(titleStandard.titleStyleErrors(title).length,0,title);
@@ -95,6 +95,9 @@ assert.match(biaDeepCopy,/移民法庭为什么这样判/);
 assert.match(biaDeepCopy,/对后期移民案件的影响/);
 assert.match(biaDeepCopy,/不得以材料不够为由改成短讯/);
 assert.doesNotMatch(biaDeepCopy,/材料不够就少写/);
+assert.equal(sameBiaStory('移民上诉委员会拒绝伊朗申请人调取，确认首次毒品违法不免除驱逐','移民上诉委员会裁定，维持萨尔瓦多家庭群体否定'),false);
+assert.equal(sameBiaStory('移民上诉委员会拒绝伊朗申请人调取，确认首次毒品违法不免除驱逐','移民上诉委员会裁定，伊朗首次毒品违法不免除驱逐'),true);
+assert.equal(sameBiaStory('移民上诉委员会裁定，该案裁决要点','移民上诉委员会裁定，另一裁决要点'),false);
 assert.equal(biaSectionText({paragraphs:['甲'.repeat(79),'乙'.repeat(80)]}),'乙'.repeat(80));
 {
  const block=(i,n)=>Array.from({length:n},(_,k)=>String.fromCharCode(0x4e00+i*40+(k%40))).join('');

@@ -296,6 +296,10 @@ test('explicit new publisher date is retained, update time is not; close but mat
  assert.equal(sameDayRetell('上海清退非合规网约车引发司机挑单和乘客打车难','上海虹桥站多区域网约车难打，部分乘客等待超一小时后情绪崩溃'),true);
  assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','移民局就南加州芯片失窃案发出扣留'),false);
  assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','英伟达总裁承认部分芯片非法流入中国，美国加强出口管控'),false);
+ assert.equal(sameDayRetell('吉林省委常委邱江接受审查调查','江西省委原常委卢小青正接受审查调查'),false);
+ assert.equal(sameDayRetell('特朗普签署公告，明年起美国无烟煤进口关税提升至100%','特朗普延长调查期限，继续查2020年选举'),false);
+ assert.equal(sameDayRetell('《沙丘3》中国首映礼取消，因服装设计师称灵感源自达赖喇嘛','《复仇者联盟：末日》中国首映首日票房达2.61亿，退票超百万张'),false);
+ assert.equal(sameDayRetell('美国移民局特别行动组完成专业训练，随时准备展开执法行动','路透称休斯敦本周是移民局执法重点'),false);
  const raw_payload={url:'https://x.com/Reuters/status/123',id:'123',user:'Reuters',text:'Direct report',created_at:'2026-12-19T13:00:00Z',linked_urls:['https://www.reuters.com/story']};
  const held={raw_payload,decision:'review_required',decision_reason:'原帖和已取得原文均无可供核对的日期，停止付费写稿'};
  assert(recoverableDateHold(held,Date.parse('2026-12-19T14:00:00Z')));

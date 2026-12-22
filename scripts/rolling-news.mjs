@@ -141,28 +141,28 @@ export function sameRollingHeadline(a,b){
  const x=grams(n),y=grams(m);
  return [...x].filter(g=>y.has(g)).length>=0.82*Math.max(1,x.size,y.size);
 }
-// One named event gets one article. A later verb on the same object
-// (通过、签署、再写一遍逮捕) is a retell, not a new story.
-const STORY_SOFT=new Set('美国 中国 上海 北京 广州 深圳 杭州 南京 武汉 成都 重庆 天津 西安 香港 加州 纽约 哈尔滨 苏州 青岛 厦门 福州 合肥 郑州 长沙 昆明 沈阳 大连 济南 警方 法院 法案 议员 参议员 众议员 总统 政府 公司 部门 逮捕 通报 调查 判决 取消 清退 入侵 黑客 发布 宣布 通过 签署 首映 今日 昨天 一名 人员 案件 工作 情况 问题 进行 已经 相关 出口 控制 管制 芯片 进一步 中国人 美国人'.split(' '));
-export function storyAnchors(title){
- const out=new Set();
- for(const run of String(title||'').match(/[\u4e00-\u9fff]{2,}/g)||[]){
-  for(let n=3;n<=Math.min(8,run.length);n++)for(let i=0;i+n<=run.length;i++){
-   const w=run.slice(i,i+n);
-   if(!STORY_SOFT.has(w))out.add(w);
-  }
- }
- for(const w of String(title||'').match(/[A-Za-z][A-Za-z0-9]{2,}/g)||[])out.add(w.toLowerCase());
- return out;
+// One named event gets one article. Strip offices, verbs and places first,
+// then a shared name (唐宁, 沙丘, 网约车, 芯片出口) is a retell.
+const STORY_GENERIC=['无异议','全票','进一步','市场监管','接受审查','审查调查','开除党籍','批准逮捕','刑事拘留','多名嫌疑人','名嫌疑人','嫌疑人','儿童性','美国众议院','美国参议院','众议院','参议院','特朗普','川普','民主党','共和党','移民局','海关','检察官','警察局','公安局','省委','市委','常委','副主席','副局长','董事长','书记','党籍','审查','调查','逮捕','刑拘','通报','发布','宣布','通过','签署','表决','批准','辞职','任命','判决','宣判','取消','清退','入侵','黑客','首映','票房','法案','警方','法院','检察','议员','总统','政府','公司','部门','今日','昨天','正式','已经','进行','相关','其中','以及','开始','最终','加强','现送','送交','美国','中国','上海','北京','广州','深圳','武汉','杭州','南京','成都','重庆','香港','加州','纽约','哈尔滨','江苏','浙江','安徽','江西','山东','广东','福建','辽宁','吉林','河北','河南','湖南','湖北','四川','陕西','云南','贵州','山西','海南','天津','西安','苏州','青岛','厦门','福州','合肥','郑州','长沙','昆明','沈阳','大连','济南','南通','揭阳','温州'].sort((a,b)=>b.length-a.length);
+export function storyCore(title){
+ let s=String(title||'');
+ for(const w of STORY_GENERIC)s=s.split(w).join(' ');
+ return s;
 }
 export function sameDayRetell(a,b){
  if(!a||!b)return false;
  if(sameRollingHeadline(a,b))return true;
- const shared=[...storyAnchors(a)].filter(w=>storyAnchors(b).has(w));
- const kept=shared.filter(w=>!shared.some(o=>o!==w&&o.includes(w)));
- if(kept.some(w=>w.length>=4))return true;
- const named=kept.filter(w=>w.length>=3);
- return named.length>=2||named.length===1;
+ const left=storyCore(a), right=storyCore(b);
+ const grams=new Set();
+ for(let n=3;n<=8;n++)for(let i=0;i+n<=left.length;i++){
+  const w=left.slice(i,i+n);
+  if(/^[\u4e00-\u9fffA-Za-z0-9]+$/.test(w)&&!/^\d+$/.test(w))grams.add(w);
+ }
+ for(let n=3;n<=8;n++)for(let i=0;i+n<=right.length;i++){
+  const w=right.slice(i,i+n);
+  if(grams.has(w))return true;
+ }
+ return false;
 }
 export function repetitive(body){
  const seen=new Set();let recycled=0,total=0;

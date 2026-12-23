@@ -8,7 +8,7 @@ globalThis.Deno={env:{get:key=>process.env[key]}};
 await import('../netlify/functions/_shared/supabase-admin.js');
 const id='0f8fad5b-d9cb-469f-a165-70867728950e';
 const now=new Date(Date.now()-60000).toISOString();
-const title='X账号“SampleDesk”发布雪中接单画面';
+const title='特朗普政府经X账号“SampleDesk”发布雪中接单画面';
 const summary='据该帖，订单基础费用为2.2元，另含0.4元红包。';
 const row={
  id, title, summary, content:'李老师不是你老师发布了视频。'+summary+'正文'.repeat(820),

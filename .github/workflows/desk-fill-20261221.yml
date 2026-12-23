@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Publish the Zhang Xin offshore-trust deep report
-        run: node scripts/publish-zhangxin-trust-tax-20261223.mjs
+      - name: Withdraw duplicate Xu Liuwei hot items
+        run: node scripts/withdraw-xu-liuwei-dupes-20261223.mjs

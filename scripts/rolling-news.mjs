@@ -785,7 +785,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if((!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id)))return true;
   if(!a)return false;
   if(/移民上诉委员会|\bBIA\b/i.test(String(a))&&/移民上诉委员会|\bBIA\b/i.test(String(r.title||'')))return sameBiaStory(a,r.title);
-  return !shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?sameRollingHeadline(a,r.title):similar(a,r.title);
+  return !shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?(sameRollingHeadline(a,r.title)||sameDayRetell(a,r.title)):similar(a,r.title);
  });
  async function deferCopy(row,reason,extra={}){
  const tries=(row.ai_payload?.tries||0)+1;

@@ -295,6 +295,8 @@ test('explicit new publisher date is retained, update time is not; close but mat
  assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','美国参议院全票通过芯片出口管制法案，众议院21日晚待表决'),true);
  assert.equal(sameDayRetell('宜信创始人唐宁夫妇被批准逮捕，北京警方全力追赃挽损','北京警方批准逮捕宜信实控人唐宁及妻子，追赃挽损工作持续推进'),true);
  assert.equal(sameDayRetell('上海清退非合规网约车引发司机挑单和乘客打车难','上海虹桥站多区域网约车难打，部分乘客等待超一小时后情绪崩溃'),true);
+ assert.equal(sameDayRetell('贵州原厅官徐刘蔚被开除党籍公职，涉巨额受贿移送审查','贵州市场监管局原委员徐刘蔚被“双开”，涉嫌犯罪移送审查'),true);
+ assert.equal(sameDayRetell('贵州原厅官徐刘蔚被开除党籍公职，涉巨额受贿移送审查','贵州市场监管局原党组成员徐刘蔚被开除党籍公'),true);
  assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','移民局就南加州芯片失窃案发出扣留'),false);
  assert.equal(sameDayRetell('美国众议院无异议通过AI芯片出口控制法案，现送总统签署','英伟达总裁承认部分芯片非法流入中国，美国加强出口管控'),false);
  assert.equal(sameDayRetell('吉林省委常委邱江接受审查调查','江西省委原常委卢小青正接受审查调查'),false);

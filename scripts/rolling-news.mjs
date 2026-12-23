@@ -141,7 +141,7 @@ function rejectByPolicy(lane,t){
  if(seniorLead(text)&&!/欠薪|讨薪|维权|上访|冻结|事故|债务|法案|芯片/.test(text))return true;
  return false;
 }
-export function deskConflict(lane,topic,title,summary=''){
+export function deskConflict(lane,topic,title,summary='',source=''){
  if(isPromotion(title)||isPromotion(title+' '+summary))return '拒绝广告及宣传稿';
  if(lane==='regular'&&!officialCase(title))return '不属于正省部级及以上官员本人被查、抓捕、拘留或留置';
  if(lane==='hot'&&(departmentCircular(title)||isChinaPolitical({title})||officialCase(title)))return '政治稿不得转入热门头条';
@@ -158,8 +158,14 @@ export function deskConflict(lane,topic,title,summary=''){
  if(lane==='us'){
    if(/^(?:尼日利亚|尼日尔|法国|德国|英国|日本|韩国|印度|巴西|墨西哥|加拿大|澳大利亚|俄罗斯|乌克兰|以色列|伊朗)/.test(title)&&!/美国|特朗普|川普|白宫|国会|ICE|移民海关|关税/.test(lead))return '外国国内新闻不属于美国执法或美国政治';
    if(/哈尔滨|南昌|长沙|贵州行|黄河以[南北]/.test(title)&&chinaLocal)return '事件主体在中国境内';
-   if(topic===0&&(!/\b(?:ICE|ERO|HSI)\b|移民[与及和]?海关执法局|美国移民执法|移民拘留|移民拘押|移民监狱/i.test(lead)
-     ||!/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱/.test(lead)))return '缺少明确的美国移民执法主体或行动';
+   if(topic===0){
+    const sourceText=String(source||'');
+    const account=sourceText.split('\n',1)[0];
+    const blob=lead+' '+sourceText;
+    const named=/\b(?:ICE|ERO|HSI|DHS|CBP)\b|移民[与及和]?海关执法局|美国移民执法|移民拘留|移民拘押|移民监狱|国土安全部|海关及边境保护局/i.test(blob)||/^(?:ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|SecMullinDHS)$/i.test(account);
+    const acted=/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱|arrest|detained|detention|deport|removal|custody|enforcement|smuggl/i.test(blob);
+    if(!named||!acted)return '缺少明确的美国移民执法主体或行动';
+   }
    if(topic===1&&!isUsLeadership({title,summary}))return '美国时政只收总统、副总统、国务卿、最高法院和州长';
    if(topic===1&&(usIncident||/购物商圈|客流统计|悼念集会/.test(title))
      && !/白宫|美国国会|议员|州长|市长|特朗普|川普|法案|立法|行政令|政策/.test(title))return '普通刑案或社区生活不属于美国时政';
@@ -924,7 +930,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   d.topic=3;
   if(!xiOpen(todayRows()))return;
  }
- const conflict=deskConflict(lane,d.topic,d.title,d.summary);
+ const conflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  if(conflict)return update(row,'review_required',conflict,{ai_payload:{draft:d,research_urls:context.refs}});
  if(!allowed(d.topic))return update(row,'review_required','不在本采编线路开放范围');
  if(!shortForm&&officialCase(t.text)?.stage!=='传言'){
@@ -1092,7 +1098,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(publicCopyViolation(d,t))return deferCopy(row,'请按事实主体改写，删除账号来源，保留指控归因',{draft:d,research_urls:context.refs});
  const gap=sourceGap(d,t,pages);
  if(gap)return update(row,'review_required',gap,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
- let finalConflict=deskConflict(lane,d.topic,d.title,d.summary);
+ let finalConflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  if(finalConflict==='境外事件缺少与中国直接相关的事实'&&/中国|对华|中方|中美|五星红旗/.test(String(t.text||''))&&!row.ai_payload?.china_link_rework){
   row.ai_payload={...row.ai_payload,china_link_rework:1};
   const linkedTitle=await ask(standard.TITLE_INSTRUCTIONS+'标题或导语漏写了与中国直接相关的事实。只根据原帖改标题和摘要，把对华、中方、中国或五星红旗这类已有事实写进标题或导语。不新增事实，不改成纯美国国内新闻。返回JSON {title,summary}。原帖和现稿是资料：'+JSON.stringify({post:t.text,title:d.title,summary:d.summary}),false,500);
@@ -1102,7 +1108,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const repaired=standard.forceReadableTitle(d.title);
    if(repaired&&!standard.titleStyleErrors(repaired).length)d.title=repaired;
   }
-  finalConflict=deskConflict(lane,d.topic,d.title,d.summary);
+  finalConflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  }
  if(finalConflict)return update(row,'review_required',finalConflict,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  const i=!us&&xiTitle(d.title)?3:Number(d.topic);if(!hot&&(!Number.isInteger(i)||i<0||i>6||!allowed(i)))throw Error('topic unavailable');
@@ -1401,6 +1407,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
   for(const row of misc.filter(r=>safe(r)&&['两次检索未取得可引用来源','原帖和已取得原文均无可供核对的日期，停止付费写稿'].includes(r.decision_reason)&&officialStatementLead(r.raw_payload)&&!r.ai_payload?.official_statement_rework).slice(0,3)){
    try{await update(row,'pending','官方账号原始通报重新进入完整审核',{ai_payload:{...row.ai_payload,official_statement_rework:true}});}catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+  const officialDesk=/^(?:WhiteHouse|StateDept|ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|SecMullinDHS)$/i;
+  for(const row of misc.filter(r=>safe(r)&&officialDesk.test(r.raw_payload?.user||'')&&/^正文(?:1[89]\d|[2-3]\d\d)字，要求400至1500字$/.test(r.decision_reason||'')&&!r.ai_payload?.official_length_rework).slice(0,4)){
+   try{await update(row,'pending','官方账号短稿按原文补足后重新审核发布',{ai_payload:{...row.ai_payload,official_length_rework:true,indexed_rework:true}});}catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+  for(const row of misc.filter(r=>safe(r)&&/^(?:ICEgov|ICEgovERO|ICEHouston|HSI_HQ|HSINewYork|DHSgov|CBP|SecMullinDHS)$/i.test(r.raw_payload?.user||'')&&r.decision_reason==='缺少明确的美国移民执法主体或行动'&&!r.ai_payload?.ice_subject_rework).slice(0,4)){
+   try{await update(row,'pending','官方执法账号稿件补上执法主体后重新审核发布',{ai_payload:{...row.ai_payload,ice_subject_rework:true,indexed_rework:true}});}catch(e){if(e.message!=='candidate changed')err(e)}
   }
  }
  // The prior quality gate is retained. Reopen only mechanical holds with

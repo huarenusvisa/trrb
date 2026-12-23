@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Replace weak China hot items with social reports
-        run: node scripts/publish-china-hot-lilaoshi-20261223.mjs
+      - name: Publish ten more China hot social reports
+        run: node scripts/publish-china-hot-lilaoshi-20261223b.mjs

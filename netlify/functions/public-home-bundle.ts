@@ -82,7 +82,7 @@ export default async (event: Request) => {
     const globalTask = fetchArticles(globalLimit);
     const politicalTask = readPoliticalPage(({offset,limit})=>rest("articles", {query: {
       select: "id,title,slug,publication_path,summary,content,category_name,primary_section,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
-      status: "eq.published", visibility: "eq.public", published_at: `gte.${homeCutoffIso()}`,
+      status: "eq.published", visibility: "eq.public", published_at: `gte.${new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()}`,
       or: POLITICS_FILTER, order: "published_at.desc.nullslast,created_at.desc", limit: String(limit), offset: String(offset)
     }, timeoutMs: 5000}),{limit:perCategory,maxBatches:2}).catch(() => ({rows:[]}));
     const globalRows = await globalTask;

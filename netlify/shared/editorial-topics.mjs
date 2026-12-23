@@ -16,7 +16,7 @@ export function domesticLocalStory(title) {
     && !/中央政治局|中共中央|国务院|国家主席|习近平|全国人大|省委书记|部长|任免|落马|被查|被免职|受贿|出台新政/.test(title);
 }
 const FALL_ACTION = /接受(?:中央纪委国家监委|中央紀委國家監委|国家监委|國家監委|中央纪委|中央紀委)?(?:纪律审查和监察调查|紀律審查和監察調查|审查调查|審查調查|监察调查|監察調查|纪律审查|紀律審查)|被查(?!处|獲|获|封|扣|出|验|驗|询|詢|实|實|阅|閱)|落[马馬]|双开|雙開|双规|雙規|留置|开除党籍|開除黨籍|开除公职|開除公職|移送检察|移送檢察|审查起诉|審查起訴|取消待遇|取消享受|判处|判處|获刑|獲刑|宣判|无期徒刑|無期徒刑/;
-const SENIOR_RANK = /副部[级級]|正部[级級]|中管[干幹]部|政治局(?:常委|委员|委員)|中央书记处|中央書記處|国务委员|國務委員|副总理|副總理|副省[长長]|(?:省委|自治[区區]党委|自治區黨委|(?:北京|上海|天津|重庆|重慶)市委)(?:原|前|现任|現任)?(?:副书记|副書記|书记|書記|常委)|省[长長]|自治[区區](?:政府)?(?:原|前)?(?:副主席|主席)|(?:省委|政协|政協)(?:原|前)?副主席|(?:副部长|副部長|部长|部長)|国家[^，。；]{2,14}局(?:原|前)?(?:党组成员、|黨組成員、)?副局长|國家[^，。；]{2,14}局(?:原|前)?(?:黨組成員、)?副局長/;
+const SENIOR_RANK = /副部[级級]|正部[级級]|中管[干幹]部|政治局(?:常委|委员|委員)|中央书记处|中央書記處|国务委员|國務委員|副总理|副總理|副省[长長]|(?:省委|自治[区區]党委|自治區黨委|(?:北京|上海|天津|重庆|重慶)市委)(?:原|前|现任|現任)?(?:副书记|副書記|书记|書記|常委)|省[长長]|自治[区區](?:政府)?(?:原|前)?(?:副主席|主席)|(?:省委|政协|政協)(?:原|前)?副主席|(?:副部长|副部長|部长|部長)|纪检组组长|紀檢組組長|国家[^，。；]{2,14}局(?:原|前)?(?:党组成员、|黨組成員、)?副局长|國家[^，。；]{2,14}局(?:原|前)?(?:黨組成員、)?副局長/;
 const US_OFFICE = /特朗普|川普|美国总统|美國總統|副总统|副總統|万斯|萬斯|国务卿|國務卿|鲁比奥|魯比奧|州长|州長/;
 export const US_LEADERSHIP_TERMS = ['特朗普','川普','美国总统','美國總統','副总统','副總統','万斯','萬斯','国务卿','國務卿','鲁比奥','魯比奧','最高法院','最高法','大法官','州长','州長'];
 export const US_LEADERSHIP_FILTER = `(${US_LEADERSHIP_TERMS.map(term => `title.ilike.*${term}*`).join(',')})`;
@@ -29,8 +29,9 @@ function isUsCourtTitle(title) {
 export function isChinaPolitical(row) {
   const title = String(row?.title || '').trim().slice(0, 160);
   if (!title || POLITICAL_NOISE.some(term => title.includes(term)) || domesticLocalStory(title)) return false;
-  if (/传闻|傳聞|传言|傳言|网传|網傳|未[经經][证證][实實]|谣言|謠言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
+  if (/传闻|傳聞|传言|傳言|网传|網傳|突传|突傳|未[经經][证證][实實]|谣言|謠言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
   if (/(?:县委|縣委|镇长|鎮長|乡长|鄉長|副厅|副廳|厅长|廳長|处级|處級|街道办|村主任)/.test(title)) return false;
+  if (/(?:市|县|區|区)委(?:常委、|常委，)?(?:组织|組織|宣传|宣傳|统战|統戰)部/.test(title) && !/省委|政治局|中央纪委|中央紀委/.test(title)) return false;
   if (/(?:公司|股份|实际控制人|實際控制人|内幕交易|內幕交易|董事长|董事長|总经理|總經理)/.test(title) && !/省委|部长|部長|政治局|副部|中管|中央纪委|中央紀委/.test(title)) return false;
   if (/(?:美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|澳大利亞|法国|法國|德国|德國|俄罗斯|俄羅斯|尼日利亚|尼日利亞)/.test(title) && !/中国|中國|中共|中央纪委|中央紀委/.test(title)) return false;
   const brief = `${title} ${String(row?.summary || '').slice(0, 240)} ${String(row?.content || '').slice(0, 500)}`;
@@ -58,9 +59,9 @@ export const POLITICS_VIEWS = {
   prosecution: {label:'移送判决', terms:['审查起诉','移送','判刑','获刑','宣判','取消待遇']}
 };
 export function termFilter(terms) { return `(${terms.flatMap(term => [`title.ilike.*${term}*`,`summary.ilike.*${term}*`]).join(',')})`; }
-const CHINA_FALL_TERMS = ['落马','落馬','被查','审查调查','審查調查','双开','雙開','双规','雙規','留置','开除党籍','開除黨籍','开除公职','開除公職','审查起诉','審查起訴','取消待遇','党内警告','黨內警告'];
-const CHINA_RANK_TERMS = ['省委书记','省委副书记','省委常委','省长','副省长','部长','副部长','中央纪委','国家监委','副部','政治局','政协副主席','中管','自治区'];
-export const POLITICS_FILTER = `(metadata->>china_politics_eligible.eq.true,and(or(${CHINA_FALL_TERMS.map(term => `title.ilike.*${term}*`).join(',')}),or(${CHINA_RANK_TERMS.map(term => `title.ilike.*${term}*`).join(',')})))`;
+const CHINA_FALL_TERMS = ['落马','落馬','被查','审查调查','審查調查','双开','雙開','双规','雙規','留置','开除党籍','開除黨籍','开除公职','開除公職','审查起诉','審查起訴','取消待遇','党内警告','黨內警告','无期徒刑','無期徒刑','宣判','获刑','獲刑'];
+const CHINA_RANK_TERMS = ['省委书记','省委副书记','省委常委','省委原','省长','副省长','部长','副部长','中央纪委','国家监委','副部','政治局','政协副主席','政协原副主席','副主席','副局长','纪检组','中管','自治区','市委原常委','重庆市委'];
+export const POLITICS_FILTER = `(category_name.eq.中国政治,metadata->>china_politics_eligible.eq.true,and(or(${CHINA_FALL_TERMS.map(term => `title.ilike.*${term}*`).join(',')}),or(${CHINA_RANK_TERMS.map(term => `title.ilike.*${term}*`).join(',')})))`;
 export const XI_FILTER = termFilter(XI_TERMS);
 export const ICE_FILTER = '(topic_key.eq.ice,category_name.eq.ICE,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.ICE执法追踪,category_name.eq.ICE新闻,category_name.eq.驱逐快报)';
 export const CRIME_FILTER = '(category_name.eq.美国警情,and(category_name.in.(ICE执法与警情,美国执法与警情,ICE与警情),or(primary_section.eq.us-crime,primary_section.eq.crime),or(topic_key.is.null,topic_key.neq.ice)))';

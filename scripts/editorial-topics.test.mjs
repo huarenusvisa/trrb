@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {editorialTopics, politicalSections, isUsLeadership} from '../netlify/shared/editorial-topics.mjs';
+import {editorialTopics, politicalSections, isUsLeadership, isChinaPolitical} from '../netlify/shared/editorial-topics.mjs';
 import collection from '../netlify/edge-functions/xi-topic.ts';
 const context = {next: async () => new Response('pass')};
 
@@ -87,6 +87,14 @@ test('local issues cannot become leadership news via a passing reference', () =>
   assert.deepEqual(editorialTopics({title:'河南王铁因严重违法被取消待遇，涉嫌犯罪移送检察机关审查起诉',summary:'王铁曾任河南省副省长，因严重违法被取消退休待遇，涉嫌受贿罪被移送检察机关审查起诉'}),['china-politics']);
   assert.deepEqual(editorialTopics({title:'网传上海副市长张小宏与一网名账号私下交往',summary:'网络上传出上海副市长张小宏私下聚餐'}),[]);
   assert.deepEqual(editorialTopics({title:'南卫股份实际控制人李平被检察机关批准逮捕',summary:'李平因涉嫌内幕交易被检察机关批准逮捕'}),[]);
+  assert.equal(isChinaPolitical({title:'安徽省政协原副主席姚玉舟被开除党籍'}), true);
+  assert.equal(isChinaPolitical({title:'国家文物局原副局长胡冰接受审查调查'}), true);
+  assert.equal(isChinaPolitical({title:'民航局原纪检组长梁潮平被开除党籍', summary:'中国民航局原党组成员、纪检组组长梁潮平被开除党籍，是中管干部'}), true);
+  assert.equal(isChinaPolitical({title:'滨州中院判处河北省委原副主席姜德果无期徒刑'}), true);
+  assert.equal(isChinaPolitical({title:'四平市委组织部长郑一明被查，主动交代问题引关注'}), false);
+  assert.equal(isChinaPolitical({title:'刘洪建突传被查，云南同日仍公布随省委书记调研行程'}), false);
+  assert.equal(isChinaPolitical({title:'华侨城原董事长段先念被开除党籍'}), false);
+  assert.equal(isChinaPolitical({title:'农发行原委员杜晓力被双开，涉嫌受贿违法放贷'}), false);
 });
 
 test('美国时政只保留总统、副总统、国务卿、联邦最高法院和州长', () => {

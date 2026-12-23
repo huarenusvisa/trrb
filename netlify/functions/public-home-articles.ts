@@ -32,7 +32,7 @@ export default async (event: Request) => {
 
   try {
     await loadChinaPeople(()=>rest('china_political_people',{query:CHINA_PEOPLE_QUERY}));
-    const { isChinaPolitical, editorialTopics } = await import("../shared/editorial-topics.mjs");
+    const { isChinaPolitical, isUsLeadership, editorialTopics } = await import("../shared/editorial-topics.mjs");
     const requested = Number(new URL(event.url).searchParams.get("limit") || 120);
     const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 120, 1), 200);
     const category = String(new URL(event.url).searchParams.get("category") || "").trim().slice(0, 80);
@@ -56,6 +56,7 @@ export default async (event: Request) => {
 
     const articles = (Array.isArray(rows) ? rows : []).filter((row) => {
         if (row.category_name === "中国政治" && !isChinaPolitical(row)) return false;
+      if (row.category_name === "美国时政" && !isUsLeadership(row)) return false;
       if (articleTime(row) < cutoffMs) return false;
       if (category === "ICE执法动态") return isIceEnforcementText(row.title, row.summary);
       if (isChinaHotCategory(category) || isChinaHotCategory(row.category_name)) {

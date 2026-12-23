@@ -5,7 +5,7 @@ const checks = [
   ['/xijinping','习近平专题'],
   ['/xijinping?page=2','习近平专题'],
   ['/china-politics','中国政治'],
-  ['/china-politics?view=appointments','中国政治'],
+  ['/china-politics?view=investigation','中国政治'],
   ['/iceandpolice','ICE执法与警情'],
   ['/iceandpolice?view=ice','ICE执法与警情'],
   ['/iceandpolice?view=crime','ICE执法与警情']

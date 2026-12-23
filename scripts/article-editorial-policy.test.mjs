@@ -18,7 +18,7 @@ test('无正文时只接受当前服务端字数口径，拒绝旧缓存的宽�
 test('生产要闻接口强制过滤短稿、选题短讯与未来日期，并保留合格稿', async t => {
  process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-placeholder';
  const handler=(await import('../netlify/functions/public-home-focus.ts')).default;
- const base={category_name:'美国时政',published_at:new Date().toISOString(),metadata:{homepage_focus_override:'force'}};
+ const base={category_name:'美国时政',title:'特朗普签署行政命令',published_at:new Date().toISOString(),metadata:{homepage_focus_override:'force'}};
  t.mock.method(globalThis,'fetch',async()=>Response.json([
   {...base,id:'short',content:body(1499)+'1'.repeat(400)},
   {...base,id:'long',content:body(1500)},
@@ -35,7 +35,7 @@ test('生产要闻接口强制过滤短稿、选题短讯与未来日期，并�
 
 test('首页与栏目接口保留选题专属标记和有效正文长度',async t=>{
  process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-placeholder';
- const row={id:'brief',title:'学校公布新的教学安排',summary:'校方发布通知',content:'中'.repeat(440),category_name:'美国时政',status:'published',visibility:'public',published_at:new Date().toISOString(),publication_scope:'topic_only'};
+ const row={id:'brief',title:'特朗普政府公布新的教学安排',summary:'校方发布通知',content:'中'.repeat(440),category_name:'美国时政',status:'published',visibility:'public',published_at:new Date().toISOString(),publication_scope:'topic_only'};
  t.mock.method(globalThis,'fetch',async()=>Response.json([row]));
  for(const name of ['public-home-bundle','public-home-articles']){
   const handler=(await import(`../netlify/functions/${name}.ts`)).default;

@@ -16,8 +16,9 @@ async function handler(name,rest) {
     pins:{effectiveMode:()=>'',isPinned:()=>false,pinState:()=>null},
     isIceEnforcementText:()=>true,...hot,CRIME_FILTER,
     loadChinaPeople:async()=>{},CHINA_PEOPLE_QUERY:{},ENFORCEMENT_FILTER:'ice',
-    editorialModule:{isChinaPolitical:()=>true,editorialTopics:()=>[],POLITICS_FILTER:'china'},
-    readPoliticalPage:async(read)=>({rows:await read({offset:0,limit:100})})};
+    nyEditionStartIso:()=>new Date(Date.now()-3600000).toISOString(),
+    editorialModule:{isChinaPolitical:()=>true,isUsLeadership:()=>true,editorialTopics:()=>[],POLITICS_FILTER:'china',US_LEADERSHIP_FILTER:'(title.ilike.*特朗普*)'},
+    readPoliticalPage:async(read)=>({rows:await read({offset:0,limit:100})}),US_LEADERSHIP_FILTER:'(title.ilike.*特朗普*)'};
   vm.createContext(context);vm.runInContext(source,context);return context.handler;
 }
 test('bundle starts global and political reads together and only caches public success',async()=>{

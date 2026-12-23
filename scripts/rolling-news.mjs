@@ -8,7 +8,7 @@ import {passages,composeStandard,repairable,bindPassage,titleArt,relatedCoverage
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {isPromotion,departmentCircular} from './news-promotion.mjs';
 import {intakeReason,screeningReason,collectionStart,collectionDue,supplementNeeded,leastRecentQueries,sourceWithinRollingWindow,copyKey,xOriginLead,xDeskQueries,xKeywordReason,xPostEvidenceLinks,hotSupplementGroups,keywordGroups,freshQueryRotation,publicAccountabilityLead,officialStatementLead,corroborationQuery,quotedEvidenceRows,recentChinaDateline,officialBiaPost,biaOfficialPosts} from './rolling-intake.mjs';
-import {domesticLocalStory,isChinaPolitical,seniorLead} from '../netlify/shared/editorial-topics.mjs';
+import {domesticLocalStory,isChinaPolitical,isUsLeadership,seniorLead} from '../netlify/shared/editorial-topics.mjs';
 import standard from '../netlify/functions/_shared/news-writing-standard.js';
 import {createHash} from 'node:crypto';
 import {appendFileSync} from 'node:fs';
@@ -160,6 +160,7 @@ export function deskConflict(lane,topic,title,summary=''){
    if(/哈尔滨|南昌|长沙|贵州行|黄河以[南北]/.test(title)&&chinaLocal)return '事件主体在中国境内';
    if(topic===0&&(!/\b(?:ICE|ERO|HSI)\b|移民[与及和]?海关执法局|美国移民执法|移民拘留|移民拘押|移民监狱/i.test(lead)
      ||!/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱/.test(lead)))return '缺少明确的美国移民执法主体或行动';
+   if(topic===1&&!isUsLeadership({title,summary}))return '美国时政只收总统、副总统、国务卿、最高法院和州长';
    if(topic===1&&(usIncident||/购物商圈|客流统计|悼念集会/.test(title))
      && !/白宫|美国国会|议员|州长|市长|特朗普|川普|法案|立法|行政令|政策/.test(title))return '普通刑案或社区生活不属于美国时政';
  }

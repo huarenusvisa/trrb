@@ -213,6 +213,7 @@ export function collectedArticleRoute(title, content = "") {
   if (/^(?:中国|中國|西藏|新疆)/.test(title) && /当局|當局|中国|中國|西藏|新疆/.test(lead) && !/美国.{0,12}(?:政府|国会|总统)|白宫/.test(title)) return "china";
   if (/美国|美國|纽约|紐約|康奈尔|康奈爾|田纳西|田納西|Cornell|Tennessee/i.test(lead) && /检察|檢察|刑事|性侵|强暴|強暴|死刑|死囚|枪击|槍擊/.test(lead)) return "us-enforcement";
   if (isChinaPolitical({title, summary: content.slice(0, 1200)})) return "china";
+  if (/习近平|習近平/.test(title) && /会见|會談|会谈|会晤|出访|访问|講話|讲话|主持|出席|签署|簽署/.test(`${title} ${content.slice(0, 200)}`)) return "china";
   // Foreign-market recaps merely mentioning the Fed are not US policy reporting.
   if (/^Shares (?:in Taiwan|of Taiwan Semiconductor)|台湾股市|台灣股市|臺灣股市/i.test(title)) return "";
   const us = /美国|美國|美军|美軍|美方|白宫|白宮|五角大楼|五角大樓|特朗普|川普|华盛顿|華盛頓|纽约|紐約|加州|得克萨斯|德克萨斯|佐治亚|洛杉矶|\b(?:U\.?S\.?|United States|American|Pentagon|Trump|Washington|ICE|FBI|DHS|CBP)\b/i.test(text);

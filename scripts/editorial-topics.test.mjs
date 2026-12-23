@@ -2,20 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {editorialTopics, politicalSections} from '../netlify/shared/editorial-topics.mjs';
+import {editorialTopics, politicalSections, isUsLeadership} from '../netlify/shared/editorial-topics.mjs';
 import collection from '../netlify/edge-functions/xi-topic.ts';
 const context = {next: async () => new Response('pass')};
 
 test('political topics add membership without moving or duplicating article identity', () => {
   const row = {id:'a',slug:'old-slug',category_name:'中国热门头条',title:'习近平会见代表团'};
   const before = JSON.stringify(row);
-  assert.deepEqual(editorialTopics(row), ['china-politics','xi']);
-  assert.deepEqual(politicalSections(row), ['中国热门头条','中国政治','习近平专题']);
+  assert.deepEqual(editorialTopics(row), ['xi']);
+  assert.deepEqual(politicalSections(row), ['中国热门头条','习近平专题']);
   assert.deepEqual(editorialTopics({title:'胖东来员工工资调整'}), []);
   assert.deepEqual(editorialTopics({title:'库恩斯守住特拉华州民主党席位',summary:'在党内初选中击败挑战者'}), []);
   assert.deepEqual(editorialTopics({title:'奥巴马点名AI布局2028',summary:'党内讨论候选人政策方案'}), []);
-  assert.deepEqual(editorialTopics({title:'省委书记履新'}), ['china-politics']);
-  assert.deepEqual(editorialTopics({title:'李强会见来访代表团'}), ['china-politics']);
+  assert.deepEqual(editorialTopics({title:'省委书记履新'}), []);
+  assert.deepEqual(editorialTopics({title:'李强会见来访代表团'}), []);
+  assert.deepEqual(editorialTopics({title:'吉林省委常委邱江接受审查调查'}), ['china-politics']);
   assert.equal(JSON.stringify(row), before);
 });
 test('homepage combines enforcement, separates politics, and preserves original article links', () => {
@@ -47,15 +48,15 @@ test('collection filters retain privacy constraints, canonical pagination and or
     fetched = new URL(input);
     assert.equal(fetched.searchParams.get('status'),'eq.published');
     assert.equal(fetched.searchParams.get('visibility'),'eq.public');
-    return Response.json(Array.from({length:21},(_,i)=>({id:String(i),slug:'existing',title:'省委书记任免',category_name:'中国热门头条',published_at:'2026-09-15'}))); 
+    return Response.json(Array.from({length:21},(_,i)=>({id:String(i),slug:'existing',title:'吉林省委常委邱江接受审查调查',category_name:'中国热门头条',published_at:'2026-09-15'}))); 
   });
-  let response = await collection(new Request('https://trrb.net/china-politics?view=appointments&page=2'),context);
+  let response = await collection(new Request('https://trrb.net/china-politics?view=investigation&page=2'),context);
   let html = await response.text();
   assert.equal(response.status,200);
   assert.match(fetched.searchParams.get('or'),/省委书记/);
-  assert.match(fetched.searchParams.get('and'),/^\(or\(.*任命.*\)\)$/);
+  assert.match(fetched.searchParams.get('and'),/^\(or\(.*被查.*\)\)$/);
   assert.equal(fetched.searchParams.get('offset'),'0');
-  assert.match(html,/rel="canonical" href="https:\/\/trrb.net\/china-politics\?view=appointments&amp;page=2"/);
+  assert.match(html,/rel="canonical" href="https:\/\/trrb.net\/china-politics\?view=investigation&amp;page=2"/);
   assert.match(html,/href="\/hot-headlines\/existing"/);
   await collection(new Request('https://trrb.net/iceandpolice?view=crime'),context);
   assert.match(fetched.searchParams.get('or'), /category_name.eq.美国警情/);
@@ -83,7 +84,16 @@ test('local issues cannot become leadership news via a passing reference', () =>
   assert.deepEqual(editorialTopics({title:'长沙市委召开市民代表会议',summary:'省委书记出席会议'}),[]);
   assert.deepEqual(editorialTopics({title:'省委书记因安置房项目受贿被查'}),['china-politics']);
   assert.deepEqual(editorialTopics({title:'中央纪委通报张迎春湖南安全失责，被党内警告处分',summary:'现任新疆自治区党委副书记张迎春被给予党内警告处分'}),['china-politics']);
-  assert.deepEqual(editorialTopics({title:'河南王铁因严重违法被取消待遇，涉嫌犯罪移送检察机关审查起诉',summary:'河南省纪委监委通报，王铁因严重违法被取消退休待遇，涉嫌受贿罪被移送检察机关审查起诉'}),['china-politics']);
+  assert.deepEqual(editorialTopics({title:'河南王铁因严重违法被取消待遇，涉嫌犯罪移送检察机关审查起诉',summary:'王铁曾任河南省副省长，因严重违法被取消退休待遇，涉嫌受贿罪被移送检察机关审查起诉'}),['china-politics']);
   assert.deepEqual(editorialTopics({title:'网传上海副市长张小宏与一网名账号私下交往',summary:'网络上传出上海副市长张小宏私下聚餐'}),[]);
   assert.deepEqual(editorialTopics({title:'南卫股份实际控制人李平被检察机关批准逮捕',summary:'李平因涉嫌内幕交易被检察机关批准逮捕'}),[]);
+});
+
+test('美国时政只保留总统、副总统、国务卿、联邦最高法院和州长', () => {
+  for (const title of ['特朗普签署公告，明年起美国无烟煤进口关税提升至100%','川普把17名共和党叛徒写上墓碑','明尼苏达州长当选人任命莫里森','美国务院发布鲁比奥讲话称霍尔木兹海峡通航恢复八成','最高法院驳回一项上诉','联邦最高法院维持下级法院判决','大法官就出生公民权发表意见']) {
+    assert.equal(isUsLeadership({title}), true, title);
+  }
+  for (const title of ['尼日利亚总统下令关闭部分与尼日尔边境口岸','美国财政部启动吹哨人奖金支付机制','众议院通过两党法案提升NOAA天气预警能力','科罗拉多众议员鲍伯特辞职','新奥尔良29岁中国研究生下载涉儿童色情视频，被判10年4个月','梅拉尼娅要求马西为爱泼斯坦档案言论道歉','霍楚尔公开支持奥卡西奥竞选联邦参议员','纽森拟将548人死刑改为终身监禁，加州最高法院初步表态尚缺一票','特朗普称梁杰财家属将出席葬礼，网传总统付费、设宴及到场均未获证实']) {
+    assert.equal(isUsLeadership({title}), false, title);
+  }
 });

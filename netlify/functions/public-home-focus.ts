@@ -150,9 +150,11 @@ export default async (event: Request) => {
       rows.push(row);
     }
 
+    const { isUsLeadership } = await import("../shared/editorial-topics.mjs");
     const now = Date.now();
     const eligible = (Array.isArray(rows) ? rows : [])
       .filter((row) => (pins.isPinned(row,now) || timeOf(row) >= now - HOME_MAX_AGE_MS) && timeOf(row) <= now)
+      .filter((row) => isManualFocus(row) || String(row?.category_name || "").trim() !== "美国时政" || isUsLeadership(row))
       .filter(isEligibleLongform)
       .map((row) => ({ ...row, homepage_focus_score: Math.round(scoreRow(row, now)) }))
       .filter((row) => row.homepage_focus_score > -1000)

@@ -86,7 +86,8 @@ exports.handler = async (event) => {
 
     const rows = await rest("articles", { query });
     const rawArticles = Array.isArray(rows) ? rows : [];
-    const political = category === '中国政治' ? (await import('../shared/editorial-topics.mjs')).isChinaPolitical : null;
+    const topics = category === '中国政治' || category === '美国时政' ? await import('../shared/editorial-topics.mjs') : null;
+    const political = category === '中国政治' ? topics.isChinaPolitical : category === '美国时政' ? topics.isUsLeadership : null;
     const articles = rawArticles
       .filter(row=>!political || political(row))
       .filter((row) => !isIceCategory || isIceEnforcementText(row.title, row.summary))

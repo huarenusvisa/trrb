@@ -11,38 +11,40 @@ const MINISTRY_HEAD = /(?:外交部|国防部|國防部|教育部|财政部|財�
 export function hasChinaSeniorSubject(text) {
  return findChinaPeople(text).length > 0 || SENIOR_ROLES.test(text) || MINISTRY_HEAD.test(text) || /(?:中国|中國)(?:原|前任|现任|現任)?(?:国防|國防|外交|公安|财政|財政)?(?:部长|部長)/.test(text);
 }
-// Only a political subject and a political action in the headline can add a
-// second section. Names embedded in addresses and background are not subjects.
 export function domesticLocalStory(title) {
   return /安置房|房屋面积|城中村改造|购物商圈|二手房网签|消费品零售额|城市活力|城市持续活力|城市建设|文旅推介|旅游推介|灯饰|冰雪旅游|雨雪冰冻|雪地胎/.test(title)
     && !/中央政治局|中共中央|国务院|国家主席|习近平|全国人大|省委书记|部长|任免|落马|被查|被免职|受贿|出台新政/.test(title);
 }
-const OFFICIAL_ACTION = /监誓|監誓|会[谈晤见]|會[談晤見]|晤谈|通电话|通話|通话|举行会|舉行會|出席|主持|发表|發表|致电|致電|致辞|致辭|致信|签署|簽署|访问|訪問|出访|出訪|[访訪][美英法俄日德韩韓]|抵达|抵達|启程|离京|返京|考察|调研|調研|视察|視察|作出(?:重要)?指示|下令|宣布|表态|表態|公开活动|公開活動|交谈|呼吁|履新|任免|任命|当选|當選|调任|調任|出任|接任|辞职|辭職|卸任|免职|免職|撤职|撤職|罢免|罷免|被查|接受.{0,8}[审審調调]查|立案审查|立案調查|落[马馬]|双开|雙開|开除|開除|被起诉|被判|获刑|判刑|宣判|受[贿賄]案.{0,5}(?:开庭|受审|一审)|去世|逝世/;
+const FALL_ACTION = /接受(?:中央纪委国家监委|中央紀委國家監委|国家监委|國家監委|中央纪委|中央紀委)?(?:纪律审查和监察调查|紀律審查和監察調查|审查调查|審查調查|监察调查|監察調查|纪律审查|紀律審查)|被查(?!处|獲|获|封|扣|出|验|驗|询|詢|实|實|阅|閱)|落[马馬]|双开|雙開|双规|雙規|留置|开除党籍|開除黨籍|开除公职|開除公職|移送检察|移送檢察|审查起诉|審查起訴|取消待遇|取消享受|判处|判處|获刑|獲刑|宣判|无期徒刑|無期徒刑/;
+const SENIOR_RANK = /副部[级級]|正部[级級]|中管[干幹]部|政治局(?:常委|委员|委員)|中央书记处|中央書記處|国务委员|國務委員|副总理|副總理|副省[长長]|(?:省委|自治[区區]党委|自治區黨委|(?:北京|上海|天津|重庆|重慶)市委)(?:原|前|现任|現任)?(?:副书记|副書記|书记|書記|常委)|省[长長]|自治[区區](?:政府)?(?:原|前)?(?:副主席|主席)|(?:省委|政协|政協)(?:原|前)?副主席|(?:副部长|副部長|部长|部長)|国家[^，。；]{2,14}局(?:原|前)?(?:党组成员、|黨組成員、)?副局长|國家[^，。；]{2,14}局(?:原|前)?(?:黨組成員、)?副局長/;
+const US_OFFICE = /特朗普|川普|美国总统|美國總統|副总统|副總統|万斯|萬斯|国务卿|國務卿|鲁比奥|魯比奧|州长|州長/;
+export const US_LEADERSHIP_TERMS = ['特朗普','川普','美国总统','美國總統','副总统','副總統','万斯','萬斯','国务卿','國務卿','鲁比奥','魯比奧','最高法院','最高法','大法官','州长','州長'];
+export const US_LEADERSHIP_FILTER = `(${US_LEADERSHIP_TERMS.map(term => `title.ilike.*${term}*`).join(',')})`;
+function isUsCourtTitle(title) {
+  if (/大法官|联邦最高法院|聯邦最高法院|美国最高法院|美國最高法院/.test(title)) return true;
+  if (/最高法/.test(title) && !/[州省]最高法/.test(title)) return true;
+  return /最高法院/.test(title) && !/[州省]最高法院/.test(title);
+}
+// 中国政治只收部级及以上官员的调查、落马、双规、双开和后续判决。
 export function isChinaPolitical(row) {
-  const title = String(row?.title || '').trim().slice(0,160);
-  if (!title || POLITICAL_NOISE.some(term=>title.includes(term)) || domesticLocalStory(title)) return false;
-  if (/传闻|傳聞|传言|傳言|网传|未[经經][证證][实實]|谣言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
-  if(/(?:县委|镇长|乡长|派驻纪检组组长|副厅长|街道办主任|村主任|公司经理|民警)李强/.test(title)&&!/国务院总理李强/.test(title))return false;
-  if(officialCase(title))return true;
-  if (/中央纪委|中共中央纪委|国家监委|國家監委/.test(title) && /处分|處分|警告|问责|問責|双开|雙開|开除|開除|被查|落马|落馬|审查起诉|審查起訴/.test(title)) return true;
-  const brief = `${title} ${String(row?.summary || '').slice(0, 240)}`;
-  if (/副部级|副部級|副省长|副省長|自治区党委副书记|自治區黨委副書記|省委副书记|省委副書記|中管干部|中管幹部/.test(brief) && /处分|處分|警告|被查|落马|落馬|双开|雙開|开除|開除|审查起诉|審查起訴|取消待遇|取消享受|移送检察|移送檢察/.test(title)) return true;
-  if (/纪委|紀委|监委|監委/.test(brief) && /处分|處分|警告|被查|落马|落馬|双开|雙開|开除|開除|审查起诉|審查起訴|取消待遇|取消享受|移送检察|移送檢察|问责|問責/.test(title) && !/公司|股份|实际控制人|實際控制人|内幕交易|內幕交易/.test(title)) return true;
-  const names=findChinaPeople(title).flatMap(p=>p.aliases).filter(n=>title.includes(n));
-  const targets=names.map(name=>[title.indexOf(name),name.length]);
-  // Foreign ministers and organizations alone cannot identify a Chinese official.
-  const role=title.match(SENIOR_ROLES);
-  if(role)targets.push([role.index,role[0].length]);
-  if(!/美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|法国|德国|俄罗斯|以色列|特朗普|川普/.test(title)||/中国|中國|中共/.test(title)){
-    const minister=title.match(MINISTRY_HEAD)||title.match(/中[国國](?:原|前任|现任|現任)?(?:国防|國防|外交|公安|财政|財政)?部[长長]/);
-    if(minister)targets.push([minister.index,minister[0].length]);
-  }
-  return targets.some(([index,len])=>{
-    const before=title.slice(0,index), after=title.slice(index+len).split(/[。！？；，,：:\n]/,1)[0];
-    if(/(?:批评|批評|质疑|回顾|评价|谈论|赞扬|反对|解读|学习|纪念|呼吁|要求|敦促|邀请|希望|期待|模仿|抗议)(?:中国国家主席)?$/.test(before) ||
-       /^(?:的(?:家人|妻子|女儿|儿子|亲属|秘书|讲话|政策)|时代|思想|语录|政策|曾经|曾在)/.test(after))return false;
-    return OFFICIAL_ACTION.test(after.slice(0,34)) || /(?:当选|當選)(?:为|為)?(?:中共)?[\u4e00-\u9fff]{0,4}$|(?:兼任|接任|出任|获任|任命|罢免|免去|开除|起诉|撤销)(?:.{0,8})$|[^主副现时责前]任$/.test(before);
-  });
+  const title = String(row?.title || '').trim().slice(0, 160);
+  if (!title || POLITICAL_NOISE.some(term => title.includes(term)) || domesticLocalStory(title)) return false;
+  if (/传闻|傳聞|传言|傳言|网传|網傳|未[经經][证證][实實]|谣言|謠言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
+  if (/(?:县委|縣委|镇长|鎮長|乡长|鄉長|副厅|副廳|厅长|廳長|处级|處級|街道办|村主任)/.test(title)) return false;
+  if (/(?:公司|股份|实际控制人|實際控制人|内幕交易|內幕交易|董事长|董事長|总经理|總經理)/.test(title) && !/省委|部长|部長|政治局|副部|中管|中央纪委|中央紀委/.test(title)) return false;
+  if (/(?:美国|美國|英国|英國|日本|韩国|韓國|印度|台湾|台灣|臺灣|加拿大|澳大利亚|澳大利亞|法国|法國|德国|德國|俄罗斯|俄羅斯|尼日利亚|尼日利亞)/.test(title) && !/中国|中國|中共|中央纪委|中央紀委/.test(title)) return false;
+  const brief = `${title} ${String(row?.summary || '').slice(0, 240)} ${String(row?.content || '').slice(0, 500)}`;
+  const warned = /中央纪委|中央紀委|国家监委|國家監委/.test(title) && /警告|处分|處分|问责|問責/.test(title) && /副部|省委副书|省委副書|自治区党委副书|自治區黨委副書|中管/.test(brief);
+  if (officialCase(title) || warned) return true;
+  if (!FALL_ACTION.test(title)) return false;
+  return SENIOR_RANK.test(brief);
+}
+// 美国时政只收总统、副总统、国务卿、最高法院和州长。州最高法院不算联邦最高法。
+export function isUsLeadership(row) {
+  const title = String(row?.title || '').trim().slice(0, 180);
+  if (!title || /网传|網傳|传闻|傳聞|传言|傳言|未经证实|未經證實/.test(title)) return false;
+  if (/尼日利亚|尼日利亞|法国总统|法國總統|英国首相|日本首相|韩国总统|韓國總統|印度总理|俄罗斯总统|俄羅斯總統|乌克兰总统|以色列总理|伊朗总统|巴西总统|墨西哥总统|加拿大总理/.test(title) && !US_OFFICE.test(title) && !isUsCourtTitle(title)) return false;
+  return US_OFFICE.test(title) || isUsCourtTitle(title);
 }
 export function seniorLead(value) {
   const lead=String(value||'').trim().slice(0,160);
@@ -51,12 +53,14 @@ export function seniorLead(value) {
 }
 export const XI_TERMS = ['习近平','習近平'];
 export const POLITICS_VIEWS = {
-  leadership: {label:'领导人动态', terms:['习近平','習近平','李强','李強','赵乐际','趙樂際','王沪宁','王滬寧','蔡奇','丁薛祥','李希','张又侠','張又俠','总书记','常委','总理','主席']},
-  appointments: {label:'人事任免', terms:['任命','免职','任免','履新','接任','撤职','辞职','卸任','提名','当选','被查','调查','双开','落马']},
-  analysis: {label:'政治观察', terms:['分析','评论','观察','解读']}
+  investigation: {label:'审查落马', terms:['被查','审查调查','落马','留置','双规']},
+  discipline: {label:'双开处分', terms:['双开','开除党籍','开除公职','警告','处分']},
+  prosecution: {label:'移送判决', terms:['审查起诉','移送','判刑','获刑','宣判','取消待遇']}
 };
 export function termFilter(terms) { return `(${terms.flatMap(term => [`title.ilike.*${term}*`,`summary.ilike.*${term}*`]).join(',')})`; }
-export const POLITICS_FILTER = `(category_name.eq.中国政治,metadata->>china_politics_eligible.eq.true,and(or(${[...new Set([...POLITICS_TERMS,'中央办公厅','中央辦公廳','正部级','正部級'])].map(term => `title.ilike.*${term}*`).join(',')}),${POLITICAL_NOISE.map(term => `title.not.ilike.*${term}*`).join(',')}))`;
+const CHINA_FALL_TERMS = ['落马','落馬','被查','审查调查','審查調查','双开','雙開','双规','雙規','留置','开除党籍','開除黨籍','开除公职','開除公職','审查起诉','審查起訴','取消待遇','党内警告','黨內警告'];
+const CHINA_RANK_TERMS = ['省委书记','省委副书记','省委常委','省长','副省长','部长','副部长','中央纪委','国家监委','副部','政治局','政协副主席','中管','自治区'];
+export const POLITICS_FILTER = `(metadata->>china_politics_eligible.eq.true,and(or(${CHINA_FALL_TERMS.map(term => `title.ilike.*${term}*`).join(',')}),or(${CHINA_RANK_TERMS.map(term => `title.ilike.*${term}*`).join(',')})))`;
 export const XI_FILTER = termFilter(XI_TERMS);
 export const ICE_FILTER = '(topic_key.eq.ice,category_name.eq.ICE,category_name.eq.ICE执法动态,category_name.eq.ICE执法,category_name.eq.ICE执法追踪,category_name.eq.ICE新闻,category_name.eq.驱逐快报)';
 export const CRIME_FILTER = '(category_name.eq.美国警情,and(category_name.in.(ICE执法与警情,美国执法与警情,ICE与警情),or(primary_section.eq.us-crime,primary_section.eq.crime),or(topic_key.is.null,topic_key.neq.ice)))';

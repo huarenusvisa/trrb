@@ -216,7 +216,7 @@ assert(deskConflict('us',0,'哈尔滨中央大街灯饰亮灯','Ice sculptures a
 assert(deskConflict('us',0,'黄河以南将迎雨雪冰冻天气'));
 assert(deskConflict('us',0,'佛州选民虚报美国公民身份','HSI参与调查'));
 assert(!deskConflict('us',0,'美国ICE谴责暴力威胁联邦执法人员'));
-assert(!deskConflict('us',1,'美国国会通过新法案'));
+assert.equal(deskConflict('us',1,'美国国会通过新法案'),'美国时政只收总统、副总统、国务卿、最高法院和州长');
 assert.equal(deskConflict('us',1,'尼日利亚总统下令关闭部分与尼日尔边境口岸','边境移民被安置'),'外国国内新闻不属于美国执法或美国政治');
 assert.equal(deskConflict('us',1,'特朗普宣布对进口无烟煤加征关税','白宫以国家安全为由'),'');
 for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉盛跻身十大购物商圈','加州奥克兰两名八旬华人接连遇袭']){

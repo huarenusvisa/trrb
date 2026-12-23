@@ -47,3 +47,4 @@
 2026-10-26: finalize standalone community fix: canonical sitemap route /community/ now contains the branded AsylumJudge HTML; fixes secondary SEO sitemap regression after broken href guard.
 2026-10-26: unblock production validation by making FY2026 EOIR court and state regression tests validate the current source snapshot instead of hardcoded 2026-07-01.
 2026-10-26: deploy search-indexing quality update: move AsylumJudge priority search links before judge directory, provide original bilingual data-interpretation guides and EOIR lookup instructions, and verify homepage priority link visibility before publishing.
+2026-12-23: keep every Simplified Chinese and English judge page indexable, including small samples and biography pages; stop submitting the other eight languages; publish Dataset coverage as an ISO-8601 interval.

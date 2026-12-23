@@ -20,10 +20,10 @@ for (const shard of ['static', 'judges', 'courts', 'nationalities']) {
 
 // Every fully localized public detail page must remain discoverable and indexable.
 const sitemapFiles = [
-  ['sitemap-static.xml', 50],
-  ['sitemap-judges.xml', 1000],
-  ['sitemap-courts.xml', 250],
-  ['sitemap-nationalities.xml', 700]
+  ['sitemap-static.xml', 40],
+  ['sitemap-judges.xml', 100],
+  ['sitemap-courts.xml', 80],
+  ['sitemap-nationalities.xml', 200]
 ];
 const allUrls = [];
 for (const [file, minimum] of sitemapFiles) {
@@ -45,14 +45,17 @@ for (const url of allUrls) {
     const html = await read(relative);
     assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${url} must self-canonicalize`);
     assert.doesNotMatch(html, /<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i, `${url} must not submit an excluded page`);
-    assert.equal((html.match(/rel="alternate" hreflang=/g) || []).length, 11, `${url} must retain all language alternates`);
+    assert.equal((html.match(/rel="alternate" hreflang=/g) || []).length, 3, `${url} must advertise only Simplified Chinese, English, and x-default`);
+    assert.match(html, /hreflang="zh-Hans"/);
+    assert.match(html, /hreflang="en"/);
+    assert.match(html, /hreflang="x-default"/);
   }
 }
 
 const judgeUrl = allUrls.find((url) => /\/en\/judges\//.test(url));
-const courtUrl = allUrls.find((url) => /\/es\/courts\/.+--/.test(url));
-const nationalityUrl = allUrls.find((url) => /\/fr\/nationalities\//.test(url));
-assert.ok(judgeUrl && courtUrl && nationalityUrl, 'entity sitemaps must include localized pretty URLs for priority locales');
+const courtUrl = allUrls.find((url) => /\/en\/courts\/.+--/.test(url));
+const nationalityUrl = allUrls.find((url) => /^https:\/\/asylumjudge\.com\/nationalities\//.test(url));
+assert.ok(judgeUrl && courtUrl && nationalityUrl, 'entity sitemaps must keep Simplified Chinese and English pretty URLs');
 
 for (const url of [judgeUrl, courtUrl, nationalityUrl]) {
   const pathname = new URL(url).pathname;
@@ -60,7 +63,7 @@ for (const url of [judgeUrl, courtUrl, nationalityUrl]) {
   assert.match(html, new RegExp(`<link rel="canonical" href="${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">`));
   assert.match(html, /<meta name="robots" content="index,follow,/);
   assert.doesNotMatch(html, /<meta name="robots" content="noindex/i);
-  assert.equal((html.match(/rel="alternate" hreflang=/g) || []).length, 11, 'detail pages should advertise all ten indexable locale alternates plus x-default');
+  assert.equal((html.match(/rel="alternate" hreflang=/g) || []).length, 3, 'detail pages should advertise Simplified Chinese, English, and x-default');
   assert.equal((html.match(/type="application\/ld\+json" data-seo-generated/g) || []).length, 1, 'each entity page should retain one generated JSON-LD graph');
   const json = html.match(/<script type="application\/ld\+json" data-seo-generated>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(json, 'page should have generated JSON-LD');
@@ -68,7 +71,7 @@ for (const url of [judgeUrl, courtUrl, nationalityUrl]) {
 }
 
 const nationalityUrls = allUrls.filter((url) => /\/nationalities\//.test(new URL(url).pathname));
-assert.ok(nationalityUrls.length >= 700, 'priority-locale nationality dataset pages must remain in the sitemap');
+assert.ok(nationalityUrls.length >= 200, 'Simplified Chinese and English nationality dataset pages must remain in the sitemap');
 for (const url of nationalityUrls) {
   const pathname = new URL(url).pathname;
   const html = await read(`${pathname.replace(/^\//, '').replace(/\/$/, '')}/index.html`);
@@ -77,7 +80,10 @@ for (const url of nationalityUrls) {
   const dataset = graph.find((item) => item['@type'] === 'Dataset');
   assert.ok(dataset, `${url} must contain a Dataset entity`);
   assert.ok(dataset.description.length >= 50 && dataset.description.length <= 5000, `${url} Dataset description must contain 50–5000 characters`);
-  assert.equal(dataset.license?.url, 'https://asylumjudge.com/methodology/#data-license', `${url} must identify the data license`);
+  const licenseUrl = typeof dataset.license === 'string' ? dataset.license : dataset.license?.url;
+  assert.equal(licenseUrl, 'https://asylumjudge.com/methodology/#data-license', `${url} must identify the data license`);
+  assert.equal(dataset.temporalCoverage, '2020-01-01/2026-09-01', `${url} Dataset coverage must be an ISO-8601 interval`);
+  assert.equal(dataset.isBasedOn, 'https://www.justice.gov/eoir', `${url} Dataset source must be a URL`);
   assert.equal(dataset.isAccessibleForFree, true, `${url} must identify free access`);
   assert.ok(Array.isArray(dataset.about?.identifier), `${url} must use labeled nationality identifiers`);
   assert.equal(dataset.about.identifier[0]?.propertyID, 'EOIR nationality code', `${url} must label the EOIR identifier`);
@@ -114,7 +120,9 @@ for (const [relative, expectedType, expectedEoir, expectedIso] of structuredNati
 const englishHome = await read('en/index.html');
 assert.match(englishHome, /<html lang="en">/);
 assert.match(englishHome, /<title>U\.S\. Immigration Judge Approval Rates/);
-assert.match(englishHome, /hreflang="pt-BR" href="https:\/\/asylumjudge\.com\/pt-br\/"/);
+assert.match(englishHome, /hreflang="zh-Hans" href="https:\/\/asylumjudge\.com\/"/);
+assert.match(englishHome, /hreflang="en" href="https:\/\/asylumjudge\.com\/en\/"/);
+assert.doesNotMatch(englishHome, /hreflang="(?:es|fr|pt-BR|hi|zh-Hant|ru|ar|tr)"/);
 
 const comparison = await read('compare/index.html');
 assert.match(comparison, /<link rel="canonical" href="https:\/\/asylumjudge\.com\/compare\/">/);
@@ -137,7 +145,8 @@ for (const scheme of ['http', 'https']) {
 // Translated detail pages must retain their public indexing eligibility.
 const arabicNationality = await read('ar/nationalities/china--ch/index.html');
 assert.match(arabicNationality, /<html lang="ar" dir="rtl">/);
-assert.match(arabicNationality, /<meta name="robots" content="index,follow,max-image-preview:large">/);
+assert.match(arabicNationality, /<meta name="robots" content="noindex,follow,max-image-preview:large">/);
+assert.ok(!allUrls.some((url) => url.startsWith('https://asylumjudge.com/ar/')), 'Arabic pages stay on the site but must leave the sitemap');
 assert.match(arabicNationality, /<body data-country="[^"]+" data-seo-prerendered="true">/);
 assert.match(arabicNationality, /<h1>[^<]+<\/h1>/, 'entity H1 must remain country-specific after client translations load');
 assert.doesNotMatch(arabicNationality, /<h1 data-i18n="heroTitle">/, 'entity H1 must not be replaced by the generic nationality title');
@@ -177,4 +186,4 @@ assert.doesNotMatch(headers, /\/\*\.(?:js|css)\s+Cache-Control:[^\n]*no-store/, 
 assert.match(headers, /\/judge\s+X-Robots-Tag: noindex, follow/);
 assert.match(headers, /\/\*\/judge\s+X-Robots-Tag: noindex, follow/);
 
-console.log(`AsylumJudge SEO contract: PASS (${allUrls.length.toLocaleString()} canonical URLs checked; localized public details remain indexable)`);
+console.log(`AsylumJudge SEO contract: PASS (${allUrls.length.toLocaleString()} canonical URLs checked; only Simplified Chinese and English details remain indexable)`);

@@ -449,7 +449,7 @@ function nationalitySchema(locale, canonical, country, title, description, modif
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: locale.code, dateModified: modified, mainEntity: { '@id': `${canonical}#dataset` }, isPartOf: { '@id': `${ORIGIN}/#website` } },
-      { '@type': 'Dataset', '@id': `${canonical}#dataset`, name: title, description: datasetDescription, url: canonical, creator: { '@type': 'Organization', name: 'AsylumJudge.com', url: `${ORIGIN}/` }, license: { '@type': 'CreativeWork', name: 'AsylumJudge Data Use and Attribution Terms', url: DATASET_LICENSE_URL }, isAccessibleForFree: true, isBasedOn: 'U.S. Department of Justice EOIR public data', dateModified: modified, temporalCoverage: '2020/2026', variableMeasured: ['Asylum approvals', 'Asylum denials', 'Other immigration court outcomes'], about: nationalityEntity },
+      { '@type': 'Dataset', '@id': `${canonical}#dataset`, name: title, description: datasetDescription, url: canonical, creator: { '@type': 'Organization', name: 'AsylumJudge.com', url: `${ORIGIN}/` }, license: DATASET_LICENSE_URL, isAccessibleForFree: true, isBasedOn: 'https://www.justice.gov/eoir', dateModified: modified, temporalCoverage: '2020-01-01/2026-09-01', variableMeasured: ['Asylum approvals', 'Asylum denials', 'Other immigration court outcomes'], about: nationalityEntity },
       { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: 'AsylumJudge.com', url: `${ORIGIN}/` }
     ]
   };

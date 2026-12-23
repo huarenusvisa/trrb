@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { profileTable } from './asylumjudge-profile-content.mjs';
 
 const output = '.netlify/asylumjudge-bundle/public/';
-const carman = await readFile(output + 'en/judges/andre-carman--44c7f8efd844/index.html', 'utf8');
+const carmanSlug = (await readdir(output + 'en/judges')).find((name) => name.startsWith('andre-carman--'));
+assert.ok(carmanSlug, 'Andre Carman profile must be generated from the current EOIR extract');
+const carman = await readFile(output + `en/judges/${carmanSlug}/index.html`, 'utf8');
 assert.match(carman, /id="yearly"[^>]*>[\s\S]*?<b>FY 2026<\/b>/);
 assert.match(carman, /id="nationality"[^>]*>[\s\S]*?Colombia/);
-assert.match(carman, /href="\/en\/courts\/denver-den--den\/"/);
-assert.match(carman, /rel="canonical" href="https:\/\/asylumjudge.com\/en\/judges\/andre-carman--44c7f8efd844\/"/);
+assert.match(carman, /href="\/en\/courts\/[a-z0-9-]+\/"/);
+assert.match(carman, new RegExp(`rel="canonical" href="https://asylumjudge.com/en/judges/${carmanSlug}/"`));
+assert.match(carman, /name="robots" content="index,follow/);
 for (const [locale, court] of [['en','newark-new--new'],['en','portland-poo--poo'],['fr','detroit-det--det'],['es','seattle-sea--sea']]) {
   const html = await readFile(output + `${locale}/courts/${court}/index.html`, 'utf8');
   // The source snapshot advances over time; assert a valid FY 2026 EOIR

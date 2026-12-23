@@ -5,6 +5,7 @@ import { buildAsylumJudgeSeo } from './build-asylumjudge-seo.mjs';
 import { applyAsylumJudgeIndexingHygiene } from './asylumjudge-indexing-hygiene.mjs';
 import { applyAsylumJudgeSearchIntent } from './asylumjudge-search-intent-pages.mjs';
 import { applyAsylumJudgeSupport } from './asylumjudge-support.mjs';
+import { applyAsylumJudgeIndexScope } from './asylumjudge-index-scope.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bundle = join(root, '.netlify', 'asylumjudge-bundle');
@@ -51,6 +52,7 @@ await applyAsylumJudgeSearchIntent({ root, output });
 // descriptions and hierarchy, and add citeable Dataset metadata.
 await import('./asylumjudge-search-quality.mjs');
 await applyAsylumJudgeSupport({ output });
+await applyAsylumJudgeIndexScope(output);
 
 const localePrefixes = ['en', 'es', 'fr', 'pt-br', 'hi', 'zh-hant', 'ru', 'ar', 'tr'];
 const localizedRewrites = localePrefixes.flatMap((locale) => [

@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Publish ten more China hot social reports
-        run: node scripts/publish-china-hot-lilaoshi-20261223b.mjs
+      - name: Publish the Zhang Xin offshore-trust deep report
+        run: node scripts/publish-zhangxin-trust-tax-20261223.mjs

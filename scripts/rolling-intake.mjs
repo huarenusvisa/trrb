@@ -227,6 +227,7 @@ export const xDeskQueries=Object.freeze({
  hotSafety:'(北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 河南 OR 浙江 OR 江苏 OR 山东 OR 四川 OR 重庆 OR 武汉 OR 辽宁 OR 福建 OR 广西 OR 云南 OR 安徽 OR 湖南 OR 湖北 OR 江西 OR 山西 OR 陕西 OR 河北 OR 吉林 OR 黑龙江 OR 甘肃) (警方通报 OR 警方通報 OR 消防救援 OR 市场监管 OR 市場監管 OR 交通事故 OR 食品安全 OR 召回 OR 刑事拘留 OR 应急管理) -from:whyyoutouzhele',
  hotLivelihood:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 四川 OR 浙江 OR 江苏 OR 河南 OR 山东 OR 湖北 OR 福建 OR 安徽 OR 湖南 OR 河北) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 停工 OR 裁员 OR 裁員 OR 医保 OR 醫保 OR 养老金 OR 拆迁 OR 拆遷 OR 退费 OR 退款) -from:whyyoutouzhele',
  hotTopics:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 通報 OR 医保 OR 警方 OR 调查 OR 破产 OR 裁员) lang:zh -from:whyyoutouzhele',
+ hotViral:'(浙江 OR 江苏 OR 广东 OR 山东 OR 河南 OR 四川 OR 湖北 OR 湖南 OR 安徽 OR 福建 OR 北京 OR 上海 OR 重庆 OR 天津 OR 省 OR 市) (商场 OR 广场 OR 小区 OR 医院 OR 学校 OR 路口 OR 煤气) (起火 OR 爆燃 OR 爆炸 OR 引爆 OR 身亡 OR 持刀 OR 砍人 OR 跳楼) lang:zh min_faves:30 -from:whyyoutouzhele',
  regular:'(正部级 OR 正省级 OR 省委书记 OR 省长 OR 政治局 OR 部长 OR 习近平 OR 中纪委 OR 中央纪委 OR 中央委员) (被查 OR 审查调查 OR 纪律审查 OR 监察调查 OR 留置 OR 被捕 OR 被拘留 OR 逮捕 OR 被抓 OR 落马 OR 双开 OR 双规 OR 开除党籍 OR 网传 OR 传言 OR 据传) -from:whyyoutouzhele',
  iceExtra:'(from:AP OR from:Reuters OR from:ACLU OR from:ICEgov OR from:DHSgov OR from:CBP) (ICE OR immigration OR deportation OR detention OR asylum OR HSI) (arrested OR detained OR deported OR ruling OR ordered OR released OR enforcement)',
  usChinesePublic:'(from:ProjectHekaton OR "纽约州总检察长" OR "州总检察长" OR "美国司法部" OR "联邦贸易委员会") (善款 OR 捐款 OR 募捐 OR 慈善 OR 消费者 OR 政府拨款 OR 公共资金 OR 举报 OR 投诉) -is:retweet',
@@ -274,8 +275,8 @@ export function xPostEvidenceLinks(post){
 }
 
 // Distinct topical and publisher groups maintain supply without repeatedly buying one crowded query.
-export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicSafety,xDeskQueries.hotChinaLocal,xDeskQueries.hotWorker,xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics]);
-export const keywordGroups=new Set([xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood]);
+export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicSafety,xDeskQueries.hotChinaLocal,xDeskQueries.hotWorker,xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics,xDeskQueries.hotViral]);
+export const keywordGroups=new Set([xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotViral]);
 export function freshQueryRotation(groups,attempted,now,maximum,refill=false){
  return leastRecentQueries(groups,attempted,groups.length).filter(q=>!refill||now-(Number(attempted[q])||0)>=30*60000).slice(0,maximum);
 }

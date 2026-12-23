@@ -374,7 +374,7 @@ assert(!datedAction(officialAudit,{...officialPost,id:'1'},[],wireNow));
 }
 
 {
- const {quotedEvidenceRows,corroborationQuery,officialStatementLead,publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries}=await import('../scripts/rolling-intake.mjs');
+ const {quotedEvidenceRows,corroborationQuery,officialStatementLead,publicAccountabilityLead,intakeReason,freshQueryRotation,hotSupplementGroups,xDeskQueries,xKeywordReason,keywordGroups}=await import('../scripts/rolling-intake.mjs');
  const t={topic:1,user:'ProjectHekaton',text:'我已通过两个渠道正式举报：募捐平台、纽约州总检察长慈善局。在此也呼吁大家要求公开账目。不是指控谁犯罪，而是要求查证善款用途。'};
  assert(publicAccountabilityLead(t));assert.equal(intakeReason('us',t),'');
  assert.equal(intakeReason('us',{...t,discovery:'x-public-accountability',text:'Trump announced a policy today; the post is unrelated to formal accountability complaints.'}),'not_public_accountability');
@@ -387,6 +387,10 @@ assert(!datedAction(officialAudit,{...officialPost,id:'1'},[],wireNow));
  const fixture={data:{id:'123',author_id:'1',referenced_tweets:[{type:'quoted',id:'124'}]},includes:{users:[{id:'1',username:'reporter'},{id:'2',username:'witness'}],tweets:[{id:'124',author_id:'2',text:'Earlier post with attributable background',created_at:'2026-12-19T12:00:00Z'},{id:'125',author_id:'2',text:'Unrelated',created_at:'2026-12-19T12:00:00Z'}]}};
  assert.equal(quotedEvidenceRows(x,fixture).length,1);assert.equal(quotedEvidenceRows(x,fixture)[0].context_only,true);
  assert(hotSupplementGroups.length>=8);assert(xDeskQueries.usChinesePublic.includes('ProjectHekaton'));
+ assert(keywordGroups.has(xDeskQueries.hotViral));
+ const viral={discovery:'x-keyword',text:'2026年12月21日，浙江台州黄岩吾悦广场，一名男子引爆煤气罐。据网友爆料，他的公司被冻结。',created_at:'2026-12-22T20:05:35.000Z'};
+ assert.equal(xKeywordReason(viral,Date.parse('2026-12-22T21:40:00-05:00')),'');
+ assert.equal(intakeReason('hot',viral),'');
  const now=Date.now();assert.deepEqual(freshQueryRotation(['a','b','c'],{a:now-1000,b:now-31*60000},now,3,true),['c','b']);
  const {xLinkedEvidence,articleText,evidencePages,originalPageTimestamp,datedAction,datedPassages}=await import('../scripts/rolling-evidence.mjs');
  const json=JSON.stringify({'@type':'NewsArticle',datePublished:'2026-12-19T15:00:00-05:00',dateModified:'2026-12-20T15:00:00-05:00'});

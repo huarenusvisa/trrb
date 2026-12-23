@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Publish five items in each news category
-        run: node scripts/publish-five-each-20261223.mjs
+      - name: Publish ten new China hot headlines
+        run: node scripts/publish-hot-ten-20261223.mjs

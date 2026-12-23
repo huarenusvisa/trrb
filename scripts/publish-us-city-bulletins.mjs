@@ -3,7 +3,7 @@ const base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 if (!key || !base) throw new Error('缺少 SUPABASE_URL 或 SUPABASE_SERVICE_ROLE_KEY');
 
 const ICE = {id: 'ffb55c6d-185e-4d39-a527-32c4af1150fc', name: 'ICE', section: 'iceandpolice', topic: 'ice'};
-const CRIME = {id: 'b8ef8f98-8387-4387-ac1c-9790a02b5283', name: 'ICE执法与警情', section: 'us-crime', topic: null};
+const CRIME = {id: 'b8ef8f98-8387-4387-ac1c-9790a02b5283', name: '美国警情', section: 'us-crime', topic: null};
 
 const articles = [
   {
@@ -76,7 +76,7 @@ Gendron 现年23岁。2022年5月14日，他在水牛城杰斐逊大道的 Tops 
   },
   {
     slug: 'ice-ruelas-armenta-recapture',
-    title: 'ICE重新抓回逃脱监管的墨西哥籍男子，他被控与盗车有关的二级重罪',
+    title: 'ICE再次逮捕逃脱监管的墨西哥籍男子，他被控与盗车有关的二级重罪',
     summary: '移民与海关执法局12月21日说，墨西哥公民 Rafael Ruelas Armenta 在被拘留办手续时逃脱，随后被再次逮捕，没有发生冲突。他被控与被盗车辆有关的二级重罪，自2004年以来至少9次入境或企图入境。',
     keywords: ['ICE抓捕', '非法再入境', '墨西哥籍', '逃脱监管', '递解令'],
     desk: ICE,
@@ -96,6 +96,32 @@ ICE说，执法人员随后展开搜查，并在没有发生冲突的情况下�
 通报落款是2026年12月21日、华盛顿。标题下还有一句口号：你可以跑，但你藏不住，ICE会找到你。文末的机构表述是，有刑事犯罪记录的非法移民威胁公共安全和社区安全，ICE会继续执行法律以及国会交给它的职责。这两句是执法局的立场，不是法院对他作出的刑罚。
 
 执法局通报原文：https://www.ice.gov/news/releases/ice-recaptures-criminal-illegal-alien-charged-2nd-degree-felony`,
+  },
+  {
+    slug: 'us-crime-chicago-chatham-shootout',
+    title: '芝加哥查塔姆巷内交火，两名警员中枪，30岁男子死亡',
+    summary: '芝加哥警察局说，12月20日深夜，第6警区战术警员在查塔姆一条巷子里拦截一名男子时遭对方开枪，两名警员中枪，状况尚可。库克县法医办公室认定死者是30岁的Jeffery Pegeus。问责办公室说先开枪的是对方。',
+    keywords: ['芝加哥', '查塔姆', '警员中枪', '交火', 'Pegeus'],
+    desk: CRIME,
+    iceStats: false,
+    image: 'https://cdn.abcotvs.com/dip/images/20186006_122126-wls-stringer-hughes-chatham-police-shooting-430p-vid.jpg?w=1600',
+    imageAlt: 'ABC7芝加哥播出的画面：查塔姆街区警车和警戒线。画面字幕是电视台的，不是唐人日报拍摄。',
+    sourceName: '芝加哥警察局',
+    sourceUrl: 'https://abc7chicago.com/post/suspect-killed-chatham-chicago-shooting-incident-south-ingleside-avenue-injured-2-officers-idd-jeffery-pegeus/20188917/',
+    content: `芝加哥警察局12月21日发布初步通报：12月20日星期日约晚上11时04分，第6警区，也就是格雷沙姆警区的战术警员正在巡逻。他们在南区查塔姆社区南英格尔赛德大道8100段的一条巷子里，试图拦截一名男子做调查盘查。
+
+通报写道，警员靠近时，对方掏出枪支，朝其中一名警员的方向开枪，子弹打在那名警员的防弹背心上。对方接着试图逃跑，并与警员再次交火。交火中，第二名警员手部中枪。两名受伤警员被送到当地医院，状况列为尚可。第三名没有被子弹击中的警员也被送医观察。对方身中枪伤，警员在现场做了急救，他随后被宣布死亡。现场起获一支枪。
+
+这份通报把使用武力的全面调查交给平民警察问责办公室，并写明芝加哥警察局全力配合。调查回应小组也在查这起案件。通报没有公布死者姓名，也没有写他和警员此前是否认识，更没有说现场还有其他被逮捕的人。
+
+ABC7芝加哥12月22日报道，库克县法医办公室认定死者是30岁的Jeffery Pegeus。该台同时报道，涉事警员将被安排从事行政职务至少30天。这两点是法医办公室和电视台12月22日的说法，不是警局12月21日初步通报里已经写出的句子。中文姓名没有官方译法，这里保留法医办公室使用的英文姓名。
+
+CBS芝加哥同一天引述问责办公室：周日深夜先开枪的是对方，不是警员。问责办公室说，战术警员在晚上11时刚过发现一名持枪男子，上前拦截时对方开枪，打中一名警员的防弹背心；随后双方交火，对方死亡，另一名警员手部中枪。CBS的稿件当时还没有写出死者姓名。姓名来自法医办公室，谁先开枪来自问责办公室，弹着点和送医状况来自警局通报。三份来源不能互相填空，也不能写成法院已经认定的谋杀判决。
+
+目前没有警方声明说已经逮捕其他嫌疑人，也没有声明说这是一起随机针对路人的枪击。案件仍在问责办公室和警局调查中。
+
+芝加哥警察局通报和后续报道：https://abc7chicago.com/post/suspect-killed-chatham-chicago-shooting-incident-south-ingleside-avenue-injured-2-officers-idd-jeffery-pegeus/20188917/
+https://www.cbsnews.com/chicago/news/chicago-police-shootout-ingleside-chatham-copa/`,
   },
 ];
 
@@ -171,6 +197,7 @@ for (const article of articles) {
     count_in_ice_stats: article.iceStats,
     source_name: article.sourceName,
     source_url: article.sourceUrl,
+    published_at: new Date().toISOString(),
     metadata,
   };
   if (current?.id) {
@@ -199,4 +226,6 @@ for (const article of articles) {
   if (!live?.id) throw new Error(`未写入 ${article.slug}`);
   saved.push({slug: article.slug, id: live.id, han: count, url: live.canonical_url || live.publication_path || '', cover});
 }
-console.log(JSON.stringify(saved, null, 2));
+const slugs = saved.map((item) => item.slug).join(',');
+const placed = await rest('articles', {query: {select: 'slug,category_name,primary_section,topic_key,published_at,canonical_url', slug: `in.(${slugs})`}});
+console.log(JSON.stringify({saved, placed}, null, 2));

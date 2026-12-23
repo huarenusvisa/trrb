@@ -217,6 +217,17 @@ async function rest(table, {method = 'GET', query = {}, body, prefer = 'return=r
 }
 
 if (articles.length < 10 || articles.length > 15) throw new Error('篇数不在10到15');
+const withdrawn = new Set([
+  'hunan-firework-officials-disciplined-20261222',
+  'jd-invests-dreame-20261222',
+  'china-cold-wave-warning-20261223',
+  'maextro-brake-recall-20261222',
+  'bozhi-3x-recall-20261222',
+  'porsche-steering-recall-20261222',
+]);
+if (articles.some((article) => withdrawn.has(article.slug))) {
+  throw new Error('这批稿里有已撤下的重复稿、广告和天气预报，不能再发');
+}
 for (const article of articles) {
   const count = han(article.content);
   if (count < 400 || count > 1500) throw new Error(`${article.slug} 汉字 ${count}`);

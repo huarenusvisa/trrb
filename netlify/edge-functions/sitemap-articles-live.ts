@@ -1,4 +1,4 @@
-import { articleIndexability } from "../shared/article-indexability.mjs";
+import { articleSearchSubmission } from "../shared/article-indexability.mjs";
 import { publicationUrl } from "../shared/publication.mjs";
 import { sitemapPublishedThrough } from "../shared/sitemap-snapshot.mjs";
 
@@ -50,9 +50,9 @@ export async function renderLiveSitemap(
         || (article.category_id ? categoryIds.has(article.category_id) : !article.category_name || categoryNames.has(article.category_name));
       if (!sectionAllowed) continue;
       const loc = publicationUrl(article);
-      const { body, indexable } = articleIndexability(article);
-      if (!loc || !indexable || urls.has(loc) || (body.length >= 120 && seenBodies.has(body))) continue;
-      if (body.length >= 120) seenBodies.add(body);
+      const submission = articleSearchSubmission(article);
+      if (!loc || !submission.submit || urls.has(loc) || (submission.body.length >= 120 && seenBodies.has(submission.body))) continue;
+      if (submission.body.length >= 120) seenBodies.add(submission.body);
       const updated = Date.parse(article.publication_updated_at);
       const lastmod = Number.isFinite(updated) && updated <= end ? Math.max(date, updated) : date;
       urls.set(loc, new Date(lastmod).toISOString());

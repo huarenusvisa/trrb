@@ -1,6 +1,6 @@
 import { readerText } from "../shared/reader-copy.mjs";
 import { publicationUrl } from "../shared/publication.mjs";
-import { articleIndexability, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
+import { articleSearchSubmission, ARTICLE_SEARCH_SUBMISSION_POLICY } from "../shared/article-indexability.mjs";
 const SITE = "https://trrb.net";
 export const config = { path: "/news-sitemap.xml" };
 
@@ -66,8 +66,9 @@ export default async(request:Request,context:any)=>{
         preservedSpecialTopic++;
       }
 
-      const {indexable,body}=articleIndexability(a);
-      if(!indexable){excludedEmpty++;continue;}
+      const submission=articleSearchSubmission(a);
+      if(!submission.submit){excludedEmpty++;continue;}
+      const body=submission.body;
 
       const bodyKey=body.length>=120?body:"";
       if(bodyKey&&seenBodies.has(bodyKey)){excludedDuplicate++;continue;}
@@ -90,7 +91,7 @@ export default async(request:Request,context:any)=>{
       "x-trrb-news-source-rows":String(articles.length),
       "x-trrb-news-recent-candidates":String(recent.length),
       "x-trrb-news-excluded-empty":String(excludedEmpty),
-      "x-trrb-news-indexability-policy":ARTICLE_INDEXABILITY_POLICY,
+      "x-trrb-news-indexability-policy":ARTICLE_SEARCH_SUBMISSION_POLICY,
       "x-trrb-news-preserved-special-topic":String(preservedSpecialTopic),
       "x-trrb-news-excluded-duplicate":String(excludedDuplicate),
       "x-trrb-news-dedupe-winner":"newest"

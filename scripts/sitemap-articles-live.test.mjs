@@ -7,14 +7,15 @@ const end = '2026-11-11T13:00:00.000Z';
 const day = '2026-11-11';
 const date = '2026-11-11T00:00:00.000Z';
 const article = (id, fields = {}) => ({
-  id, publication_path: `/news/${id}`, category_id: 'news', title: '新闻',
-  content: `不同的报道正文 ${id}`, published_at: date, ...fields,
+  id, publication_path: `/news/${id}`, category_id: 'news', title: '法院通报新闻',
+  content: `唐人日报11月11日讯：法院通报，不同的报道正文 ${id}。` + '经核对的事实。'.repeat(40),
+  published_at: date, ...fields,
 });
 
 test('live shard selects public eligible pinned URLs across pages at a shared publication timestamp', async () => {
   const requests = [];
   const firstPage = Array.from({ length: 200 }, (_, i) => article(`first-${199 - i}`));
-  const longBody = '重复正文'.repeat(40);
+  const longBody = '唐人日报11月11日讯：法院通报。' + '重复正文与核对事实。'.repeat(40);
   const xml = await renderLiveSitemap(async (table, params) => {
     if (table === 'categories') {
       assert.equal(params.include_in_sitemap, 'not.is.false');

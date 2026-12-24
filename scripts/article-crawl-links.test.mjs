@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import articlePage from '../netlify/edge-functions/article-prerender.ts';
 
-const article = { id: '00000000-0000-4000-8000-000000000001', slug: 'current', title: '当前报道', content: '已核实的新闻正文。', category_id: 'cat', category_name: '热门头条', status: 'published', visibility: 'public', published_at: '2026-09-01', source_url: 'https://example.org/report?a=1&b=2',source_name:'来源媒体',metadata:{unverified_public_claim:true,content_warning:'真实性提示：本文所述信息可能尚未获得独立核实'} };
+const article = { id: '00000000-0000-4000-8000-000000000001', slug: 'current', title: '当前报道', content: '唐人日报9月1日讯：法院通报，已核实的新闻正文。' + '现场细节与后续处理。'.repeat(30), category_id: 'cat', category_name: '热门头条', status: 'published', visibility: 'public', published_at: '2026-09-01', source_url: 'https://example.org/report?a=1&b=2',source_name:'来源媒体',metadata:{unverified_public_claim:true,content_warning:'真实性提示：本文所述信息可能尚未获得独立核实'} };
 const story = { ...article, id: '00000000-0000-4000-8000-000000000002', title: '同栏目报道 <标题>', slug: 'other', canonical_url: 'https://trrb.net/hot-headlines/other' };
 const template = '<html><head><title>模板</title><meta name="robots" content="noindex"></head><body><article class="container article-page" id="article-root"></article></body></html>';
 function fixture(t, { source = article.source_url, outage = false } = {}) {

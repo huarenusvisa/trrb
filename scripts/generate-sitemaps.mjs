@@ -3,7 +3,7 @@ import {createSitemapDecisions} from './sitemap-decisions.mjs';
 import { publicationUrl } from "../netlify/shared/publication.mjs";
 import { fetchPublishedArticles } from './sitemap-article-reader.mjs';
 import { readWithRetry } from "./paged-read.mjs";
-import { articleIndexability, ARTICLE_INDEXABILITY_POLICY } from "../netlify/shared/article-indexability.mjs";
+import { articleSearchSubmission, ARTICLE_SEARCH_SUBMISSION_POLICY } from "../netlify/shared/article-indexability.mjs";
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -110,8 +110,10 @@ const isSpecialTopicArticle = (article) => {
   const topic = cleanText(article?.topic_key || '').toLowerCase();
   return topic === 'ice' || topic === 'trump';
 };
-const isIndexableArticle = (article) => {
-  return articleIndexability(article).indexable;
+const isIndexableArticle = (article) => articleSearchSubmission(article).submit;
+const exclusionReason = (article) => {
+  const reason = articleSearchSubmission(article).reason;
+  return reason === 'missing-title' || reason === 'missing-body' ? 'empty-content' : reason;
 };
 const escapeXml = (value = '') => cleanText(value)
   .replaceAll('&', '&amp;')
@@ -276,10 +278,10 @@ for (const article of databaseArticles) {
   if (!isAllowed(article, sitemapCategoryIds, sitemapCategoryNames, sitemapCategorySlugs)) { decisions.exclude(article,'category-policy'); continue; }
   if (isSpecialTopicArticle(article)) specialTopicPreserved += 1;
 
-  const { body } = articleIndexability(article);
+  const { body } = articleSearchSubmission(article);
   if (!isIndexableArticle(article)) {
     emptyExcluded += 1;
-    decisions.exclude(article,'empty-content');
+    decisions.exclude(article, exclusionReason(article));
     continue;
   }
   const loc = canonicalArticleUrl(article);
@@ -322,4 +324,4 @@ if (recentNews.length === 0 && (!allCategories.length || newsCategoryNames.size 
 
 const newsSitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${recentNews.map(({ loc, article, published }) => `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <news:news>\n      <news:publication><news:name>唐人日报</news:name><news:language>zh-cn</news:language></news:publication>\n      <news:publication_date>${published.value}</news:publication_date>\n      <news:title>${escapeXml(readerText(article.title) || '唐人日报新闻')}</news:title>\n    </news:news>\n  </url>`).join('\n')}\n</urlset>\n`;
 fs.writeFileSync(path.join(ROOT, 'news-sitemap.xml'), newsSitemap);
-console.log(`[sitemap] policy ${ARTICLE_INDEXABILITY_POLICY}; generated ${entries.length} canonical URLs; eligible articles ${articleEntries.length}; static hubs ${STATIC_HUBS.length}; immigration knowledge ${IMMIGRATION_KNOWLEDGE_ENTRIES.length}; news ${recentNews.length}; active categories ${categories.length}; all categories ${allCategories.length}; excluded empty title/body ${emptyExcluded}; preserved special topic ${specialTopicPreserved}; excluded duplicate ${duplicateExcluded}`);
+console.log(`[sitemap] policy ${ARTICLE_SEARCH_SUBMISSION_POLICY}; generated ${entries.length} canonical URLs; eligible articles ${articleEntries.length}; static hubs ${STATIC_HUBS.length}; immigration knowledge ${IMMIGRATION_KNOWLEDGE_ENTRIES.length}; news ${recentNews.length}; active categories ${categories.length}; all categories ${allCategories.length}; excluded empty title/body ${emptyExcluded}; preserved special topic ${specialTopicPreserved}; excluded duplicate ${duplicateExcluded}`);

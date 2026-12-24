@@ -1,7 +1,7 @@
 import { readerArticle } from "../shared/reader-copy.mjs";
 import { publicationUrl, publicArticleData } from "../shared/publication.mjs";
 import articleTemplate from "../shared/article-template.mjs";
-import { articleIndexability, visibleArticleText, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
+import { articleSearchSubmission, visibleArticleText, ARTICLE_SEARCH_SUBMISSION_POLICY } from "../shared/article-indexability.mjs";
 import { renderArticleTags } from "../../article-tags.mjs";
 const SITE = "https://trrb.net";
 
@@ -62,7 +62,7 @@ function canonicalSection(value: unknown): string {
 
 
 function isIndexableArticle(article: any): boolean {
-  return articleIndexability(article).indexable;
+  return articleSearchSubmission(article).submit;
 }
 
 function isoDate(value: unknown): string {
@@ -622,8 +622,8 @@ export default async (request: Request, context: any) => {
     headers.set("x-trrb-publication-revision", article.publication_revision || "legacy");
     headers.set("x-trrb-prerender", "article-edge-v4-archive-410-ice-safe");
     headers.set("link", `<${canonical}>; rel=\"canonical\"`);
-    headers.set("x-trrb-indexability-policy", ARTICLE_INDEXABILITY_POLICY);
-    headers.set("x-trrb-indexability", articleIndexability(article).reasons.join(",") || "eligible");
+    headers.set("x-trrb-indexability-policy", ARTICLE_SEARCH_SUBMISSION_POLICY);
+    headers.set("x-trrb-indexability", articleSearchSubmission(article).reason || "eligible");
     if (!isIndexableArticle(article)) headers.set("x-robots-tag", "noindex, follow");
     else headers.delete("x-robots-tag");
 

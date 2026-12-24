@@ -4,15 +4,16 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { articleIndexability } from '../netlify/shared/article-indexability.mjs';
+import { articleIndexability, articleSearchSubmission } from '../netlify/shared/article-indexability.mjs';
 import articlePage from '../netlify/edge-functions/article-prerender.ts';
 import newsSitemap from '../netlify/edge-functions/news-sitemap-live.ts';
 import liveSitemap from '../netlify/edge-functions/sitemap-live.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const report = '唐人日报12月24日讯：法院通报，案件已经进入后续处理。' + '经核对的事实与时间线。'.repeat(40);
 const article = (overrides = {}) => ({
-  id: '00000000-0000-4000-8000-000000000001', title: '快讯', slug: 'short-news',
-  content: '已确认的新消息。', category_id: 'cat-1', category_name: '热门头条',
+  id: '00000000-0000-4000-8000-000000000001', title: '法院通报后续处理', slug: 'short-news',
+  content: report, category_id: 'cat-1', category_name: '热门头条',
   status: 'published', visibility: 'public', published_at: new Date().toISOString(),
   ...overrides
 });
@@ -55,10 +56,13 @@ function useFixture(t, articles) {
 }
 const context = { next: async () => new Response('not found', { status: 404 }) };
 
-test('all nonempty article lengths qualify, including short titles and long reports', () => {
+test('all nonempty article lengths stay readable, but only sourced reports are submitted', () => {
   for (const length of [1, 29, 79, 159, 299, 300, 20000]) {
     assert.equal(articleIndexability({ title: '讯', content: '新'.repeat(length) }).indexable, true);
   }
+  assert.equal(articleSearchSubmission({ title: '快讯', content: '有帖文称，事情发生了。' }).submit, false);
+  assert.equal(articleSearchSubmission(article()).submit, true);
+  assert.equal(articleSearchSubmission(article({ title: '网传事件', content: '有帖文称，有人发了一段视频。' })).reason, 'thin-report');
 });
 
 test('empty markup cannot masquerade as content; a visible summary is a valid fallback', () => {
@@ -79,7 +83,7 @@ test('public short article returns index metadata, matching canonical and readab
   assert.match(html, /name="robots" content="index,follow/);
   assert.doesNotMatch(html, /name="robots" content="noindex/);
   assert.match(html, /rel="canonical" href="https:\/\/trrb.net\/hot-headlines\/short-news"/);
-  assert.match(html, /<div class="article-body"><p>已确认的新消息。<\/p>/);
+  assert.match(html, /<div class="article-body"><p>唐人日报12月24日讯：法院通报，案件已经进入后续处理。/);
 });
 
 test('summary fallback is actually rendered; empty articles retain noindex', async t => {
@@ -99,8 +103,17 @@ test('public eligibility does not expose draft or private articles', async t => 
   assert.equal(response.status, 404);
 });
 
-test('live and News sitemaps include short news but exclude empty and nonpublic records', async t => {
-  useFixture(t, [article(), article({ id: 'retired', slug: 'retired', category_id: 'retired-eligible', category_name: '历史栏目' }), article({ slug: 'empty', content: '' }), article({ slug: 'private', visibility: 'private' }), article({ slug: 'draft', status: 'draft' })]);
+test('a social repost stays readable but is not submitted', async t => {
+  useFixture(t, [article({ title: '网传视频', content: '有帖文称，现场有人拍摄了一段视频。' })]);
+  const response = await articlePage(new Request('https://trrb.net/hot-headlines/short-news'), context);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal(response.headers.get('x-trrb-indexability'), 'thin-report');
+  const news = await newsSitemap(new Request('https://trrb.net/news-sitemap.xml'), context);
+  assert.doesNotMatch(await news.text(), /short-news/);
+});
+test('live and News sitemaps include sourced reports but exclude empty and nonpublic records', async t => {
+  useFixture(t, [article(), article({ id: 'retired', slug: 'retired', content: report + '历史栏目另有事实。', category_id: 'retired-eligible', category_name: '历史栏目' }), article({ slug: 'empty', content: '' }), article({ slug: 'private', visibility: 'private' }), article({ slug: 'draft', status: 'draft' })]);
   for (const [handler, pathname] of [[liveSitemap, '/_internal/sitemap-live.xml'], [newsSitemap, '/news-sitemap.xml']]) {
     const response = await handler(new Request(`https://trrb.net${pathname}`), context);
     const xml = await response.text();
@@ -117,9 +130,10 @@ test('News sitemap keeps its 48-hour eligibility window', async t => {
   assert.doesNotMatch(await response.text(), /short-news/);
 });
 
-test('production sitemap build includes short articles and only public published records', async t => {
-  const knowledge = article({id:'knowledge',title:'庇护历史知识归档',slug:'knowledge-history',content:'经整理的历史知识正文',category_id:null,category_name:'移民美国·境内身份转换·历史知识文章',knowledge_migration_batch:'20260923-asylum-knowledge',knowledge_path:'change-status',knowledge_topic:'i485'});
-  useFixture(t, [article(),article({id:'same-title',slug:'same-title',content:'不同事实的独立报道'}), article({id:'retired',slug:'retired',category_id:'retired-eligible',category_name:'历史栏目'}), article({id:'policy-excluded',slug:'policy-excluded',category_id:'disabled'}), article({ id:'empty', slug: 'empty', content: '' }), article({ id:'private', slug: 'private', visibility: 'private' }),knowledge,{...knowledge,id:'private-knowledge',slug:'private-knowledge',visibility:'private'}]);
+test('production sitemap build includes sourced reports and only public published records', async t => {
+  const sourced = '唐人日报12月24日讯：法院通报，这是一条独立事实。' + '经核对的事实与时间线。'.repeat(40);
+  const knowledge = article({id:'knowledge',title:'庇护历史知识归档',slug:'knowledge-history',content:sourced,category_id:null,category_name:'移民美国·境内身份转换·历史知识文章',knowledge_migration_batch:'20260923-asylum-knowledge',knowledge_path:'change-status',knowledge_topic:'i485'});
+  useFixture(t, [article(),article({id:'same-title',slug:'same-title',content:sourced + '另一事件。'}), article({id:'retired',slug:'retired',content:report + '历史栏目另有事实。',category_id:'retired-eligible',category_name:'历史栏目'}), article({id:'policy-excluded',slug:'policy-excluded',category_id:'disabled'}), article({ id:'empty', slug: 'empty', content: '' }), article({ id:'private', slug: 'private', visibility: 'private' }),knowledge,{...knowledge,id:'private-knowledge',slug:'private-knowledge',visibility:'private'}]);
   const originalFetch=globalThis.fetch;
   t.mock.method(globalThis,'fetch',async input=>new URL(String(input)).pathname==='/rest/v1/categories'
     ? Response.json([...categories,{id:'knowledge-cat',name:'移民美国知识库',slug:'immigrate',is_active:true,include_in_sitemap:true,include_in_google_news:false}]) : originalFetch(input));
@@ -184,7 +198,7 @@ test('a single article database connection reset is retried before returning 503
   const response=await articlePage(new Request('https://trrb.net/hot-headlines/short-news'),context);
   assert.equal(response.status,200);
   assert.equal(articleCalls,2);
-  assert.match(await response.text(),/<h1>快讯<\/h1>/);
+  assert.match(await response.text(),/<h1>法院通报后续处理<\/h1>/);
 });
 
 test('template HTTP outages do not affect rendering; template is bundled with the deploy',async t=>{
@@ -212,7 +226,7 @@ test('WordPress query IDs reach their dedicated resolver without a malformed UUI
 
 
 test('live sitemap endpoints retain same-title reports with different facts',async t=>{
-  useFixture(t,[article({title:'相同标题仍有不同报道事实',content:'第一篇报道事实'.repeat(40)}),article({id:'second',slug:'different-facts',title:'相同标题仍有不同报道事实',content:'第二篇报道事实'.repeat(40)})]);
+  useFixture(t,[article({title:'相同标题仍有不同报道事实',content:'唐人日报12月24日讯：法院通报。'+'第一篇报道事实'.repeat(40)}),article({id:'second',slug:'different-facts',title:'相同标题仍有不同报道事实',content:'唐人日报12月24日讯：法院通报。'+'第二篇报道事实'.repeat(40)})]);
   for(const [handler,path] of [[liveSitemap,'/_internal/sitemap-live.xml'],[newsSitemap,'/news-sitemap.xml']]) {
     const response=await handler(new Request('https://trrb.net'+path),context);
     const xml=await response.text();

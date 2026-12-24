@@ -1,5 +1,5 @@
 import { publicationUrl } from "../shared/publication.mjs";
-import { articleIndexability, ARTICLE_INDEXABILITY_POLICY } from "../shared/article-indexability.mjs";
+import { articleSearchSubmission, ARTICLE_SEARCH_SUBMISSION_POLICY } from "../shared/article-indexability.mjs";
 const SITE = "https://trrb.net";
 // The build publishes a sitemap index plus 5,000-URL article shards.  Keep the
 // former live generator available for emergency diagnostics, but do not let it
@@ -216,11 +216,12 @@ export default async (request: Request, context: any) => {
         preservedSpecialTopic++;
       }
 
-      const { indexable, body } = articleIndexability(article);
-      if (!indexable) {
+      const submission = articleSearchSubmission(article);
+      if (!submission.submit) {
         excludedEmpty++;
         continue;
       }
+      const body = submission.body;
 
       const bodyKey = body.length >= 120 ? body : "";
       if (bodyKey && seenBodies.has(bodyKey)) {
@@ -248,7 +249,7 @@ export default async (request: Request, context: any) => {
       "x-trrb-sitemap-static-blocks": String(staticBlocks.length),
       "x-trrb-sitemap-immigration-knowledge": String(immigrationKnowledgeCount),
       "x-trrb-sitemap-excluded-empty": String(excludedEmpty),
-      "x-trrb-sitemap-indexability-policy": ARTICLE_INDEXABILITY_POLICY,
+      "x-trrb-sitemap-indexability-policy": ARTICLE_SEARCH_SUBMISSION_POLICY,
       "x-trrb-sitemap-article-cap": "none",
       "x-trrb-sitemap-preserved-special-topic": String(preservedSpecialTopic),
       "x-trrb-sitemap-excluded-duplicate": String(excludedDuplicate),

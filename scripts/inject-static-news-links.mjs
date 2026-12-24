@@ -206,7 +206,7 @@ async function homeHeroSnapshot() {
     if (!row?.title || !canonical) return "";
     const image = clean(row.cover_image);
     const validImage = /^https:\/\//i.test(image) || /^\/(?!\/)/.test(image);
-    return `<article class="hero-card" id="hero" data-seo-static-snapshot="build"><a class="hero-link hero-slide is-active${validImage ? "" : " no-cover"}" href="${attr(new URL(canonical).pathname)}" aria-label="${attr(row.title)}">${validImage ? `<img src="${attr(image)}" width="1200" height="675" loading="eager" fetchpriority="high" alt="${attr(row.title)}" />` : ""}<div class="hero-overlay"><span class="tag">${escapeHtml(row.category_name || "今日要闻")}</span><h1>${escapeHtml(row.title)}</h1></div></a></article>`;
+    return `<article class="hero-card" id="hero" data-seo-static-snapshot="build"><a class="hero-link hero-slide is-active${validImage ? "" : " no-cover"}" href="${attr(new URL(canonical).pathname)}" aria-label="${attr(row.title)}">${validImage ? `<img src="${attr(image)}" width="1200" height="675" loading="eager" fetchpriority="high" alt="${attr(row.title)}" />` : ""}<div class="hero-overlay"><span class="tag">${escapeHtml(row.category_name || "今日要闻")}</span><h2>${escapeHtml(row.title)}</h2></div></a></article>`;
   } catch { return ""; }
 }
 

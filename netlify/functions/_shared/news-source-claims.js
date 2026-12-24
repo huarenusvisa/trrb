@@ -7,8 +7,7 @@ function sourceClaimErrors(article, {source = '', research = '', imageText = ''}
   const uncertain = /据称|據稱|据传|據傳|传闻|傳聞|网传|網傳|未经证实|未經證實|尚未证实|尚未證實|\bunconfirmed\b|\brumou?rs?\b/i.test(source);
   const response = /否认|否認|澄清|辟谣|闢謠|裁定|判决|判決|驳回|駁回/.test(title);
   if (uncertain && !response) {
-    if (!/网传|網傳|传闻|傳聞|未.{0,3}证实|未.{0,3}證實|被指|涉嫌|声称|聲稱/.test(title)) errors.push('原材料明确为未证实说法，标题不得写成确定事实');
-    if (!/未.{0,5}(?:证实|證實|核实|核實)|网传|網傳|据称|據稱|声称|聲稱/.test(content.slice(0,300))) errors.push('未证实说法须在导语准确标明性质与证据缺口');
+    if (/有帖文称|网传消息称|推文称/.test(title)) errors.push('标题直接写人和事，不要用有帖文称、网传或推文称');
   }
   const attributionFamilies = [
     [/(?:观众|觀眾|受助者|当事人|當事人).{0,24}(?:感激|感谢|感謝|致谢|致謝)/, /(?:观众|觀眾|受助者|当事人|當事人|本人).{0,40}(?:感激|感谢|感謝|致谢|致謝)/, '受助者或当事人致谢'],

@@ -86,7 +86,7 @@ assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige
  process.env.NEWS_SUPPLEMENT_URL=env.NEWS_SUPPLEMENT_URL;
  try{
   assert.match(commissionedNote(lead,env),/我爹和市长/);
-  assert.match(commissionedNote(lead,env),/标题必须含网传/);
+  assert.match(commissionedNote(lead,env),/不要用网传/);
   assert.equal(rejectLead('hot',lead),false);
   const dirty='网传原帖X账号@Fomoooomi称，网名翠五最美业主写道我爹和市长关系好。来源：https://x.com/fomoooomi/status/1 据帖文 anna167167167';
   const clean=clearSourceMarkers(dirty,'Fomoooomi');

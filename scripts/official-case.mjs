@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {officialCase,sameCase} from '../netlify/shared/official-case.mjs';
 
-export const caseDesk='中国政治收中央或地方正省部级及以上现任、原任官员本人被查、落马、抓捕、逮捕、拘留、留置、双规、双开。副部、副省及以下不采。传言、网传也采，标题和导语必须写“有帖文称”，不得写成官方已经通报。一般活动、人事任免、旧案回顾不采。';
+export const caseDesk='中国政治收中央或地方正省部级及以上现任、原任官员本人被查、落马、抓捕、逮捕、拘留、留置、双规、双开。副部、副省及以下不采。传言也采。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传、推文称开头，不得写成官方已经通报。一般活动、人事任免、旧案回顾不采。';
 export const caseResearch='先确认姓名、原职或现职、正省部级及以上职级、最新通报及司法阶段，查找同一人的权威公开简历（至少两个任职年份及职务），同时检索与本人有关、有公开记录的具体争议、原始文件、各方回应及处理结果，注明日期、出处和可访问链接。转载同一通报不算独立来源，严禁拼接同名者、家人隐私、匿名指控或推测。';
 export const caseCopy='标题保留原通报中的完整官职、原任标记、姓名及确切措施，不把决定逮捕、留置、被查等同于已执行逮捕或定罪。正文另起一段，以“公开简历显示，”或“据公开履历，”开头，写姓名及至少两段带年份和职务的任职经历。有可靠记录的相关争议必须写清时间、具体事实、出处、当事人回应及已知处理结果，区别指控和认定，不暗示与本案有因果关系。无可靠材料时整段省略，不能写暂无争议。证据不足退稿。';
 export const caseAudit='额外返回case_review对象，字段rank_ok,identity_ok,stage_ok,independent,complete均为布尔值。核实本人的正省部级或更高职务、同名排除、程序准确、两家独立来源及争议检索完整。freshness_quote必须摘自输入线索，包含日期、完整职务姓名、措施及通报机关。case_review中还要返回jobs数组，每项含year（四位年份）,role（具体职务）,url,quote（网页原句），对应简历段内至少两段任职事实。dispute为none（已查无可靠记录）或covered（有则必须写），covered还需提供dispute_url、dispute_quote（网页原句）、dispute_copy（正文原句）和balanced布尔值。争议未查清或缺少归因和可查回应、遗漏有据争议、以猜测填补空白，一律拒发。所有网址取自输入的已读网页，不能用搜索摘要代替。';
@@ -57,9 +57,9 @@ export function bulletinProof(t,d){
 export function rumorProof(t,d){
  const c=officialCase(t?.text);
  if(!c||c.stage!=='传言'||!xOrigin(t))return null;
- const title=String(d?.title||''),body=String(d?.body||'');
- if(!title.startsWith('有帖文称')||!body.includes('有帖文称'))return null;
+ const title=String(d?.title||'');
  if(/中央纪委.{0,12}通报|已被双开|已被查处|已经落马/.test(title))return null;
+ if(!title.includes(c.name))return null;
  return {policy:'minister-rumor-v1',...c,profile_sources:[t.url],dispute:'none'};
 }
 function xOrigin(t){

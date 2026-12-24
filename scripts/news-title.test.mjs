@@ -54,12 +54,11 @@ test('重拟缺少依据、截取否定句、遗漏传闻属性或编造数字�
   for (const [content, result] of [[body, {...repair,fact:'开学安排及3项新规'}],
     [body, {...repair,action:''}], ['校长否认'+evidence, repair],
     ['校长否认'+evidence, {...repair,evidence:'校长否认'+evidence}],
-    ['网传'+evidence, {...repair,evidence:'网传'+evidence}],
     ['重庆学校尚未公布开学安排。',{...repair,evidence:'重庆学校尚未公布开学安排。'}]]) {
     await assert.rejects(standard.reviewGeneratedTitle(bad,content,async()=>result),/停止自动出稿/);
   }
-  const result = {...repair,subject:'网传重庆学校',evidence:'网传'+evidence};
-  assert.equal(await standard.reviewGeneratedTitle(good,result.evidence,async()=>result),'网传'+good);
+  assert.equal(await standard.reviewGeneratedTitle(bad,'网传'+evidence,async()=>({...repair,evidence:'网传'+evidence})),good);
+  assert.equal(await standard.reviewGeneratedTitle(good,'网传'+evidence,async()=>{throw new Error('直接标题不必改成网传')}),good);
 });
 
 function mockAI(t, replies) {

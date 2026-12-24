@@ -1193,7 +1193,7 @@ export function chinaReaderFlowPassed(qualified, article) {
   return !ROUTE_SECTIONS[qualified?.route] || article?.editorial_review?.reader_flow_ok === true;
 }
 const CHINA_POST_MATERIAL_VERSION = "china-original-material-20261203-v1";
-const CHINA_NATURAL_SOURCE_INSTRUCTIONS = '\n中国热门头条普通稿：以已经取得的原帖原文和相关的原帖图片为基础，单一来源可以成为一篇报道；不要求找不同媒体、官网回应、后续或正式声明。标题与前几段自然说明是当事人反映、照片中可见、公开帖文提出的议题或原附材料写明的内容，让读者不把分析或传闻当成记者证实的事实；不要统一添加“网传消息称”、账号来源栏、反复免责声明或核查教学。不重复相同归因或虚构正式表态。从原文与清晰可见内容提炼具体细节并解释与事件直接相关的流程和利害；分析以事实为据，至少400个正文汉字，事实写完即停，不得为了加长重复或补空话。严重针对个人的指控无可靠证据不可发。';
+const CHINA_NATURAL_SOURCE_INSTRUCTIONS = '\n中国热门头条普通稿：以已经取得的原帖原文和相关的原帖图片为基础，单一来源可以成为一篇报道；不要求找不同媒体、官网回应、后续或正式声明。标题和前几段直接写材料里的人、地点和事情，不要写有帖文称、网传、推文称、网传消息称，也不要加账号来源栏、反复免责声明或核查教学。不重复相同归因或虚构正式表态。从原文与清晰可见内容提炼具体细节并解释与事件直接相关的流程和利害；分析以事实为据，至少400个正文汉字，事实写完即停，不得为了加长重复或补空话。严重针对个人的指控无可靠证据不可发。';
 const CHINA_POST_REVIEW_INSTRUCTIONS = '\n仅当输入提供 kind=new_china_post_material：如果新闻主体本身是该原帖在24小时内实际公开的新材料、现场第一手投稿或由当事人公开的具体反映，而不是把不明日期的事件、他人旧材料或有争议的图片当成新事实，选该项并判 freshness_post_material=true、fresh_hot_event=true。标题/导语自然体现正在报道的是这次公开的材料或其中明确可见/直接反映的情况，而非断言旧事件今天发生；禁止补造事件日期。仅有新上传时间或旧事重述时两项都不可据此通过；如果选常规日期证据，freshness_post_material=false。单源普通稿不需要额外来源，只在报道清楚交代材料能支持的范围时判 grounded/attributed_source=true；attribution_evidence是在后台记录判断，不是公开稿需要逐字出现的模板。';
 const CHINA_POST_SIGNAL = /帖文|发帖|發帖|发文|發文|投稿|来信|來信|(?:当事人|當事人|居民|学生|學生|业主|業主)(?:反映|讲述|講述|提出)|(?:画面|畫面|照片|视频|視頻)(?:中|里|裏|可见|可見|显示|顯示|记录|記錄)|(?:附上|附有|随附|隨附)(?:材料|图片|圖片|照片|文件|通知|视频|視頻)|(?:材料|文件|通知)(?:写明|寫明|列出)/u;
 const CHINA_OLD_SIGNAL = /旧(?:图|照|视频|片段|闻)|舊(?:圖|照|視頻|片段|聞)|去年|前年|多年前|当年|當年|周年纪念|周年紀念|回顾|回顧|重传|重傳|旧事重提|舊事重提|重新流传|重新流傳|翻出.{0,6}(?:旧|舊)/u;
@@ -1445,7 +1445,7 @@ export async function publishArticle(body, prior = null) {
     if (!subject || !['full-minister-case-v1','minister-rumor-v1','minister-bulletin-v1'].includes(proof?.policy) || !['name','role','stage'].every(k=>subject[k]===proof[k]) ||
         !['none','covered'].includes(proof.dispute) || !Array.isArray(proof.profile_sources) || proof.profile_sources.length<(rumor||bulletin?1:2) ||
         (!rumor&&!bulletin&&!/(?:^|\n)(?:公开简历显示|据公开履历)[，,]/.test(body.content)) ||
-        (rumor&&(!String(body.title).startsWith('有帖文称')||!String(body.content).includes('有帖文称')))) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
+        (rumor&&/有帖文称|网传消息称|推文称|中央纪委.{0,12}通报|已被双开|已被查处|已经落马/.test(String(body.title||'')))) throw qualityError("中国政治自动发布须有正省部级以上案件、简历及争议审核记录");
   }
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");

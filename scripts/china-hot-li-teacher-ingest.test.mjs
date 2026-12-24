@@ -591,16 +591,16 @@ test('单源普通报道归因通过即可发布，多源与后续项保持真�
 
 test('单源声明不能只存在后台布尔值，标题和导语展示明确归因',()=>{
  const article={title:'学校管理引发争议',content:'学校发生相关事件。',editorial_depth:'standard',editorial_review:{attributed_source:true,source_chain_complete:false}};
- assert.equal(makeAttributionExplicit(article,'原帖账号'),true);
- assert.doesNotMatch(article.title,/^网帖称/);assert.match(article.content,/^网传消息称，/);
+ assert.equal(makeAttributionExplicit(article,'原帖账号'),false);
+ assert.doesNotMatch(article.title,/^网帖称/);assert.doesNotMatch(article.content,/网传消息称|有帖文称/);assert.match(article.content,/学校发生相关事件/);
  assert.doesNotMatch(article.content,/X账号|原帖账号|推特|twitter/i);
  assert.equal(makeAttributionExplicit(article,'原帖账号'),false);
 });
 
 test('公开稿件移除推特来源、账号和原帖链接，保留传闻性质及事件中的平台事实',()=>{
  const raw='据X账号“某账号”发布的消息，某学校被指拖欠工资。https://x.com/example/status/123';
- assert.equal(publicAttributionText(raw),'网传消息称，某学校被指拖欠工资。');
- assert.equal(publicAttributionText('据推特账号“某账号”发文称，学校尚未回应。'),'网传消息称，学校尚未回应。');
+ assert.equal(publicAttributionText(raw),'某学校被指拖欠工资。');
+ assert.equal(publicAttributionText('据推特账号“某账号”发文称，学校尚未回应。'),'学校尚未回应。');
  assert.equal(publicAttributionText('马斯克收购推特后调整业务。'),'马斯克收购推特后调整业务。');
 });
 

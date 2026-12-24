@@ -6,6 +6,8 @@ const li=/(?:转发|投稿)?(?:账号|帐号|帳號|用户)?[“「"‘]?(?:李�
 const xLink=/(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,30}(?:\/status\/\d+)?(?:\?[-A-Za-z0-9_=&%]+)?/gi;
 const caption=/[；;，,]?\s*(?:原帖(?:所附)?配图(?:或视频画面)?[，, ]*)?(?:图片来源|图源|来源|截图来源|配图来源|资料来源|视频来源|转自)[：: \t]*[@＠][a-zA-Z_0-9]{1,30}/g;
 const textKeys=['title','en','summary','excerpt','body','content','publication_html','author','seo_title','seo_description','seo_keywords','image_alt','image_caption','cover_caption','caption','description','headline','lead','title_en','summary_en','content_en','text','body_html','tags','keywords'];
+const hedge=/((?:^|[\n])\s*)(?:有帖文称|网传消息称|推文称|有网友发帖称?|有用户发帖称?|据帖文称|网传)[，,：:\s]*/g;
+function direct(s){return s.replace(hedge,'$1').replace(/网传消息称[，,：:\s]*/g,'');}
 const sign=/[@＠]|\b(?:twitter|x)\.com\/|李老师不是你老师|李老師不是你老師|whyyoutouzhele|账号|帐号|帳號|賬號|原帖|该帖|据帖|帖文|推特|推文|发帖|[XＸ]平台|[XＸ]用户|社交(?:平台|媒体)|微博用户|抖音用户|发布者称|(?:x|twitter) (?:account|user)|据博主|据用户/i;
 function prose(s){
  return s.replace(caption,'').replace(/(?:本次线索|最新线索|讨论原帖|原帖链接|原帖|来源|原文链接)[：: \t]*(?=https?:\/\/(?:www\.)?(?:x|twitter)\.com\/)/gi,'')
@@ -27,10 +29,12 @@ function prose(s){
   .replace(/发布者发布了/g,'有人公开了').replace(/发布者发布(?=一|了|相关|视频|现场|的)/g,'发布者公开');
 }
 export function readerText(value){
- if(typeof value!=='string'||!sign.test(value))return value;
+ if(typeof value!=='string')return value;
+ const opened=direct(value);
+ if(!sign.test(opened))return opened;
  // Match only text nodes. Do not edit other links, photo paths, titles inside
  // URLs in HTML attributes, e-mail addresses, or quoted markup with a text regex.
- if(!value.includes('<'))return prose(value);
+ if(!value.includes('<'))return prose(opened);
  const html=value.replace(/<a\b[^>]*\bhref=["']https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[^"']*["'][^>]*>([^<]*)<\/a>/gi,(_,label)=>/^(?:@|https?:|原帖|来源)/.test(label.trim())?'':prose(label));
  return html.split(/(<[^>]*>)/g).map((s,i)=>i%2?s.replace(/(\s(?:alt|title|aria-label)=)(["'])(.*?)\2/gi,(_,key,q,t)=>key+q+prose(t)+q):prose(s)).join('');
 }

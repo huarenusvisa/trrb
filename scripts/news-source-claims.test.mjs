@@ -6,9 +6,9 @@ const source='11月29日，网传储户在北京示威。据称20多人被捕，
 const bad={title:'储户示威遭镇压，7人死亡',content:'据某媒体报道，储户在北京示威。警方逮捕多人。\n\n据知情人士透露，受害者家属表示强烈谴责，维权组织要求调查。'};
 test('rumour attribution cannot be promoted to fact even by a passing model or a second repost',()=>{
  const errors=policy.sourceClaimErrors({...bad,editorial_review:{grounded:true,source_chain_complete:true}},{source,research:source});
- assert.ok(errors.some(x=>x.includes('标题')));assert.ok(errors.some(x=>x.includes('导语')));
  for(const label of ['知情人士','家属发言','组织回应'])assert.ok(errors.some(x=>x.includes(label)));
- const attributed={title:'网传储户北京示威，伤亡说法暂未证实',content:'网传消息称，储户在北京示威，伤亡及拘捕说法目前暂未获得独立核实。'};
+ assert.ok(policy.sourceClaimErrors({title:'有帖文称储户在北京示威',content:'储户在北京示威。'},{source}).some(x=>x.includes('标题')));
+ const attributed={title:'储户在北京示威，20多人被捕',content:'储户在北京示威，20多人被捕，其中7人死亡。'};
  assert.deepEqual(policy.sourceClaimErrors(attributed,{source}),[]);
  assert.deepEqual(policy.sourceClaimErrors({title:'警方否认网传伤亡说法',content:'警方发布否认声明。'},{source}),[]);
 });

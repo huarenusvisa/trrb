@@ -24,10 +24,14 @@ async function walk(dir, out = []) {
 }
 
 function upsertRobots(html, content) {
-  if (/<meta\s+name=["']robots["'][^>]*>/i.test(html)) {
-    return html.replace(/<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="${content}">`);
-  }
-  return html.replace('</head>', `  <meta name="robots" content="${content}">\n</head>`);
+  const tag = `<meta name="robots" content="${content}">`;
+  let seen = false;
+  const next = html.replace(/[ \t]*<meta\s+name=["']robots["'][^>]*>\s*/gi, () => {
+    if (seen) return '';
+    seen = true;
+    return `${tag}\n`;
+  });
+  return seen ? next : html.replace('</head>', `  ${tag}\n</head>`);
 }
 
 function elementText(html, id) {

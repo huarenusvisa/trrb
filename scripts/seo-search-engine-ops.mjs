@@ -47,6 +47,10 @@ function metaDescription(html){const tags=String(html||'').match(/<meta\b[^>]*>/
 async function mapLimit(items,limit,fn){const out=new Array(items.length);let next=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(true){const i=next++;if(i>=items.length)return;out[i]=await fn(items[i],i);}}));return out;}
 function unique(items){return[...new Set(items.filter(Boolean))];}
 function isDeprecatedFeed(raw){try{const u=new URL(raw);const host=u.hostname.toLowerCase();return(host===`www.${CANONICAL_HOST}`)||(host===CANONICAL_HOST&&u.protocol!=='https:');}catch{return false;}}
+const CANONICAL_FEEDS=[`${SITE_ORIGIN}/sitemap.xml`,`${SITE_ORIGIN}/news-sitemap.xml`,`${SITE_ORIGIN}/sitemap-legal.xml`];
+function feedKey(raw){try{const u=new URL(raw);const path=u.pathname.replace(/\/+$/,'')||'/';return `${u.protocol}//${u.hostname.toLowerCase()}${path}`;}catch{return '';}}
+const CANONICAL_FEED_KEYS=new Set(CANONICAL_FEEDS.map(feedKey));
+function isUnwantedFeed(raw){const key=feedKey(raw);return !!key&&(isDeprecatedFeed(raw)||(key.startsWith(`https://${CANONICAL_HOST}`)&&!CANONICAL_FEED_KEYS.has(key)));}
 
 async function redirectChain(start){
   const chain=[];let current=start;
@@ -209,7 +213,7 @@ async function googleOps(){
     report.google.permissionLevel=site.data.permissionLevel||null;
     const smBefore=await webmasters.sitemaps.list({siteUrl:GSC_SITE_URL});
     report.google.sitemapsBefore=(smBefore.data.sitemap||[]).map(x=>({path:x.path,lastSubmitted:x.lastSubmitted,lastDownloaded:x.lastDownloaded,isPending:x.isPending,warnings:x.warnings,errors:x.errors}));
-    report.google.deprecatedSitemaps=report.google.sitemapsBefore.filter(x=>isDeprecatedFeed(x.path)).map(x=>x.path);
+    report.google.deprecatedSitemaps=report.google.sitemapsBefore.filter(x=>isUnwantedFeed(x.path)).map(x=>x.path);
     report.google.deprecatedSitemapsRemoved=[];
     if(WRITE_MODE){
       for(const feed of report.google.deprecatedSitemaps){
@@ -217,9 +221,9 @@ async function googleOps(){
         catch(e){report.warnings.push(`Google old sitemap cleanup failed for ${feed}: ${e.message}`);}
       }
       const existingFeeds=new Set(report.google.sitemapsBefore.map(x=>x.path));
-      const missingFeeds=[`${SITE_ORIGIN}/sitemap.xml`,`${SITE_ORIGIN}/news-sitemap.xml`,`${SITE_ORIGIN}/sitemap-legal.xml`].filter(feed=>!existingFeeds.has(feed));
-      for(const feed of missingFeeds)await webmasters.sitemaps.submit({siteUrl:GSC_SITE_URL,feedpath:feed});
-      report.google.sitemapsSubmitted=missingFeeds;
+      for(const feed of CANONICAL_FEEDS)await webmasters.sitemaps.submit({siteUrl:GSC_SITE_URL,feedpath:feed});
+      report.google.sitemapsSubmitted=CANONICAL_FEEDS;
+      report.google.sitemapsAlreadyKnown=CANONICAL_FEEDS.filter(feed=>existingFeeds.has(feed));
     }
     const smAfter=await webmasters.sitemaps.list({siteUrl:GSC_SITE_URL});
     report.google.sitemaps=(smAfter.data.sitemap||[]).map(x=>({path:x.path,lastSubmitted:x.lastSubmitted,lastDownloaded:x.lastDownloaded,isPending:x.isPending,warnings:x.warnings,errors:x.errors}));
@@ -245,7 +249,7 @@ async function bingOps(){
     const sites=await bingCall('GetUserSites');report.bing.sites=sites?.d||sites;
     try{
       const feedsRaw=await bingCall('GetFeeds',{query:{siteUrl:SITE_ORIGIN}});const feeds=feedsRaw?.d||feedsRaw||[];
-      report.bing.feeds=feeds;report.bing.deprecatedFeeds=Array.isArray(feeds)?feeds.map(x=>x?.Url||x?.url||'').filter(isDeprecatedFeed):[];report.bing.deprecatedFeedsRemoved=[];
+      report.bing.feeds=feeds;report.bing.deprecatedFeeds=Array.isArray(feeds)?feeds.map(x=>x?.Url||x?.url||'').filter(isUnwantedFeed):[];report.bing.deprecatedFeedsRemoved=[];
       if(WRITE_MODE){for(const feedUrl of report.bing.deprecatedFeeds){try{await bingCall('RemoveFeed',{body:{siteUrl:SITE_ORIGIN,feedUrl}});report.bing.deprecatedFeedsRemoved.push(feedUrl);}catch(e){report.warnings.push(`Bing old sitemap cleanup failed for ${feedUrl}: ${e.message}`);}}}
     }catch(e){report.warnings.push(`Bing feed inventory unavailable: ${e.message}`);}
     const crawl=await bingCall('GetCrawlIssues',{query:{siteUrl:SITE_ORIGIN}});
@@ -254,9 +258,10 @@ async function bingOps(){
     const quota=quotaRaw?.d||quotaRaw||{};report.bing.urlSubmissionQuota=quota;
     if(WRITE_MODE){
       const existingFeeds=new Set((Array.isArray(report.bing.feeds)?report.bing.feeds:[]).map(x=>x?.Url||x?.url||''));
-      const missingFeeds=[`${SITE_ORIGIN}/sitemap.xml`,`${SITE_ORIGIN}/news-sitemap.xml`,`${SITE_ORIGIN}/sitemap-legal.xml`].filter(feed=>!existingFeeds.has(feed));
-      for(const feedUrl of missingFeeds)await bingCall('SubmitFeed',{body:{siteUrl:SITE_ORIGIN,feedUrl}});
-      report.bing.sitemapsSubmitted=missingFeeds;
+      const missingFeeds=CANONICAL_FEEDS.filter(feed=>!existingFeeds.has(feed));
+      for(const feedUrl of CANONICAL_FEEDS)await bingCall('SubmitFeed',{body:{siteUrl:SITE_ORIGIN,feedUrl}});
+      report.bing.sitemapsSubmitted=CANONICAL_FEEDS;
+      report.bing.sitemapsAlreadyKnown=CANONICAL_FEEDS.filter(feed=>!missingFeeds.includes(feed));
       const dailyRaw=quota?.DailyQuota??quota?.dailyQuota;const daily=Number(dailyRaw);
       const maxBatch=Number.isFinite(daily)?Math.max(0,Math.min(500,daily)):100;
       const candidates=(report.local.submissionCandidates||[]).slice(0,maxBatch);

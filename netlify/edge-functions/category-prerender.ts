@@ -263,6 +263,7 @@ export default async (request: Request, context: any) => {
     <meta property="og:url" content="${esc(canonical)}" />
     <meta property="og:image" content="${SITE}/trrb-logo-cropped.webp" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tangrenribao" />
     <meta name="twitter:title" content="${esc(titleWithPage)}" />
     <meta name="twitter:description" content="${esc(metaDescription)}" />
     <meta name="twitter:image" content="${SITE}/trrb-logo-cropped.webp" />

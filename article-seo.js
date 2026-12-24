@@ -84,6 +84,7 @@
     upsertMeta('meta[property="article:modified_time"]', { property: 'article:modified_time', content: published });
     upsertMeta('meta[property="article:section"]', { property: 'article:section', content: category });
     upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' });
+    upsertMeta('meta[name="twitter:site"]', { name: 'twitter:site', content: '@tangrenribao' });
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: title });
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description });
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: image });

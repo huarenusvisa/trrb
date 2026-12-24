@@ -222,6 +222,7 @@ function injectSeo(html: string, seo: Seo): string {
     <meta property="og:url" content="${esc(seo.canonical)}" />
     <meta property="og:image" content="${esc(image)}" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tangrenribao" />
     <meta name="twitter:title" content="${esc(seo.title)}" />
     <meta name="twitter:description" content="${esc(seo.description)}" />
     <meta name="twitter:image" content="${esc(image)}" />`;

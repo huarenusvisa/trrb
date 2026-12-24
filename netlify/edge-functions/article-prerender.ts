@@ -377,6 +377,7 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     <meta property="article:published_time" content="${published}" />
     <meta property="article:section" content="${esc(displayCategory)}" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tangrenribao" />
     <meta name="twitter:title" content="${esc(title)}｜唐人日报" />
     <meta name="twitter:description" content="${esc(summary)}" />
     <meta name="twitter:image" content="${esc(socialImage)}" />

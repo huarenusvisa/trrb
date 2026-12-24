@@ -317,7 +317,7 @@ function renderHeroCarousel(articles) {
 }
 function renderHeroSlide(article, index) {
   const activeClass = index === 0 ? " is-active" : "";
-  return `<a class="hero-link hero-slide${activeClass}"${index === 0 ? "" : ' inert aria-hidden="true"'} href="${articleUrl(article)}" aria-label="${escapeAttribute(article.title)}"><img ${imageAttrs(article, { eager: index === 0, width: 1200, height: 675 })} alt="${escapeAttribute(article.title)}" /><div class="hero-overlay"><span class="tag">${article.homepage_pin?.active ? "首页置顶" : "自动推荐"}</span><h1>${escapeHtml(article.title)}</h1></div></a>`;
+  return `<a class="hero-link hero-slide${activeClass}"${index === 0 ? "" : ' inert aria-hidden="true"'} href="${articleUrl(article)}" aria-label="${escapeAttribute(article.title)}"><img ${imageAttrs(article, { eager: index === 0, width: 1200, height: 675 })} alt="${escapeAttribute(article.title)}" /><div class="hero-overlay"><span class="tag">${article.homepage_pin?.active ? "首页置顶" : "自动推荐"}</span><h2>${escapeHtml(article.title)}</h2></div></a>`;
 }
 function renderHeroDots(count) {
   return `<div class="hero-dots" aria-hidden="true">${Array.from({ length: count }, (_, index) => `<span class="${index === 0 ? "is-active" : ""}"></span>`).join("")}</div>`;

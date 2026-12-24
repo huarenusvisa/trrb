@@ -11,9 +11,9 @@ const now=new Date(Date.now()-60000).toISOString();
 const title='特朗普政府经X账号“SampleDesk”发布雪中接单画面';
 const summary='据该帖，订单基础费用为2.2元，另含0.4元红包。';
 const row={
- id, title, summary, content:'李老师不是你老师发布了视频。'+summary+'正文'.repeat(820),
+ id, title, summary, content:'唐人日报12月24日讯：李老师不是你老师发布了视频。'+summary+'正文'.repeat(820),
  slug:'rolling-us-123',publication_path:'/us-politics/rolling-us-123',
- publication_revision:'v1',publication_html:'<p>据X账号“SampleDesk”介绍，订单金额为2.6元。</p>',
+ publication_revision:'v1',publication_html:'<p>唐人日报12月24日讯：订单金额为2.6元。</p>',
  category_name:'美国时政',author:'唐人日报编辑部',seo_keywords:'雪天,外卖,@SampleDesk',
  status:'published',visibility:'public',published_at:now,created_at:now,updated_at:now,
  source_account:'@SampleDesk',source_name:'SampleDesk',source_url:'https://x.com/SampleDesk/status/123',

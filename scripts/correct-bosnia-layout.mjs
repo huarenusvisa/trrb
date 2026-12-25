@@ -20,9 +20,11 @@ const report = `唐人日报12月25日讯：波黑调查媒体Detektor 12月17�
 
 11月4日，Hao趁浓雾逃进森林。附近有雷区，警方到午夜前才找到他。第二天，4名女子脱离绑匪。11月6日，两名分别生于1971年和1972年的福建男子被捕。5名受害者都指认他们参与组织偷渡，辩方说他们是在帮助受害者。
 
-记者追到微信账号“蓝色多瑙河”。这个账号长期招揽中国客户，对象包括被限制高消费、曾经拒签的人。11月26日的页面写着可以办意大利、法国、西班牙、德国等申根签证，也写失信、限高、二返、拒签的人能走，电话被打了码。10月6日的另一张写，9号出发德国慕尼黑还有两个位置。
+记者追到微信账号“蓝色多瑙河”。这个账号长期招揽中国客户，对象包括被限制高消费、曾经拒签的人。11月26日的页面写着可以办意大利、法国、西班牙、德国等申根签证，也写失信、限高、二返、拒签的人能走，电话被打了码。
 
 [[ad]]
+
+10月6日的另一张写，9号出发德国慕尼黑还有两个位置。
 
 [[seat]]
 
@@ -81,27 +83,10 @@ const captions = {
   line: '广告撤下之后，蓝色多瑙河只剩这一句：请不要触碰我的底线。',
 };
 
-function figure(key) {
-  const src = shots[key];
-  if (!src) throw new Error('缺图 ' + key);
-  return `<figure><img class="article-image" src="${src}" alt="${captions[key]}" loading="lazy" referrerpolicy="no-referrer" /><figcaption style="max-width:880px;margin:-12px auto 28px;color:#4b5563;font-size:15px;line-height:1.6;text-align:center">${captions[key]}</figcaption></figure>`;
-}
-
-function htmlOf(text) {
-  return text.split(/\n\n/).map((part) => {
-    if (part.startsWith('[[') && part.endsWith(']]')) return figure(part.slice(2, -2));
-    return `<p>${part.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')}</p>`;
-  }).join('');
-}
-
-const publicationHtml = htmlOf(content);
-const plain = content.replace(/\n*\[\[[a-z]+\]\]\n*/g, '\n\n').replace(/\n{3,}/g, '\n\n').trim();
-if ((publicationHtml.match(/<img /g) || []).length !== 4) throw new Error('图片不是四张');
-if (!plain.includes('全文如下')) throw new Error('缺少全文如下');
-if (/来源\s*[:：]|原帖|https?:/.test(plain)) throw new Error('正文带了不该出现的标记');
+const names = {ad: 'bosnia-danube-ad.jpg', pay: 'bosnia-danube-pay.jpg', seat: 'bosnia-danube-seat.jpg', line: 'bosnia-danube-line.jpg'};
 
 if (process.argv.includes('--print')) {
-  console.log(plain);
+  console.log(content);
   process.exit(0);
 }
 
@@ -109,6 +94,22 @@ const base = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!base || !key) throw new Error('缺少数据库密钥');
 const headers = {apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=representation'};
+
+const hosted = {};
+for (const [id, source] of Object.entries(shots)) {
+  const bin = await fetch(source);
+  if (!bin.ok) throw new Error('下载图片失败 ' + bin.status);
+  const bytes = await bin.arrayBuffer();
+  const target = new URL('/storage/v1/object/article-images/' + names[id], base);
+  let up = await fetch(target, {method: 'POST', headers: {apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'}, body: bytes});
+  if (!up.ok) up = await fetch(target, {method: 'PUT', headers: {apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'image/jpeg'}, body: bytes});
+  if (!up.ok) throw new Error('上传图片失败 ' + up.status + ' ' + (await up.text()).slice(0, 180));
+  hosted[id] = new URL('/storage/v1/object/public/article-images/' + names[id], base).href;
+}
+
+let withShots = content;
+for (const id of Object.keys(shots)) withShots = withShots.replace('[[' + id + ']]', `![${captions[id]}](${hosted[id]})`);
+if ((withShots.match(/!\[/g) || []).length !== 4 || /\[\[[a-z]+\]\]/.test(withShots)) throw new Error('四张图没有插进正文');
 
 const url = new URL('/rest/v1/articles', base);
 url.searchParams.set('slug', 'eq.' + slug);
@@ -118,7 +119,7 @@ if (!read.ok) throw new Error('读取失败 ' + read.status + ' ' + (await read.
 const rows = await read.json();
 if (!rows.length) throw new Error('未找到稿件');
 const row = rows[0];
-const han = (plain.match(/\p{Script=Han}/gu) || []).length;
+const han = (withShots.match(/\p{Script=Han}/gu) || []).length;
 const writeUrl = new URL('/rest/v1/articles', base);
 writeUrl.searchParams.set('id', 'eq.' + row.id);
 writeUrl.searchParams.set('updated_at', 'eq.' + row.updated_at);
@@ -128,14 +129,12 @@ const savedResponse = await fetch(writeUrl, {
   body: JSON.stringify({
     title,
     summary,
-    content: plain,
-    publication_html: publicationHtml,
-    publication_revision: 'bosnia-layout-four-images',
-    cover_image: shots.ad,
-    image_alt: '蓝色多瑙河的招揽页，电话已打码',
+    content: withShots,
+    cover_image: hosted.ad,
+    image_alt: captions.ad,
     seo_title: title + '｜唐人日报',
     seo_description: summary,
-    metadata: {...(row.metadata || {}), body_han: han, gallery: Object.values(shots)},
+    metadata: {...(row.metadata || {}), body_han: han, gallery: Object.values(hosted)},
   }),
 });
 const savedText = await savedResponse.text();

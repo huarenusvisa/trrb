@@ -438,6 +438,18 @@ async function sectionStories(article: any, canonical: string): Promise<any[]> {
   } catch { return []; } // Recommendations must never make the article unavailable.
 }
 
+function storyGallery(article: any): string {
+  const meta = article?.metadata && typeof article.metadata === "object" ? article.metadata : {};
+  const rows = Array.isArray(meta.gallery) ? meta.gallery : [];
+  const captions = Array.isArray(meta.gallery_captions) ? meta.gallery_captions : [];
+  const cover = clean(article?.cover_image);
+  const allowed = /^https:\/\/(?:pbs\.twimg\.com\/media\/[A-Za-z0-9_]+\.jpg|fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[A-Za-z0-9._~%-]+)$/;
+  return rows.filter((src: unknown) => typeof src === "string" && allowed.test(src) && src !== cover).map((src: string, index: number) => {
+    const caption = clean(captions[index]).slice(0, 80);
+    return `<figure class="article-shot"><img class="article-image" src="${esc(src)}" alt="${esc(caption || clean(article.title))}" loading="lazy" decoding="async" /><figcaption>${esc(caption)}</figcaption></figure>`;
+  }).join("");
+}
+
 function injectBody(html: string, article: any, canonical: string, stories: any[] = []) {
   const title = clean(article.title) || "唐人日报新闻";
   const section = sectionPresentation(article, canonical);
@@ -461,6 +473,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       </header>
       ${topicTimeline}
       ${image ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
+      ${storyGallery(article)}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${renderArticleTags(article.seo_keywords, esc)}
       ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}

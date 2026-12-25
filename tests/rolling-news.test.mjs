@@ -239,6 +239,30 @@ assert.equal(deskConflict('hot',6,'基金委副主任闫金定被开除公职，
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','江苏生态环境厅副厅长王燕枫接受纪律审查'),false);
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','基金委副主任闫金定被开除公职，涉嫌受贿移送检察'),false);
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','青海人大原副主任鸟成云接受审查调查'),false);
+assert.equal(sameDayRetell('岳阳视频称探测仪可在500米内发现烟花','本科同学微信要求好友报送姓名和手机号'),false);
+const {commissionedHold,verifiedDisciplineDraft}=await import('../scripts/rolling-news.mjs');
+const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');
+const {isChinaPolitical}=await import('../netlify/shared/editorial-topics.mjs');
+const priorSupplement=process.env.NEWS_SUPPLEMENT_URL;
+process.env.NEWS_SUPPLEMENT_URL='https://x.com/wangwenhaha0518/status/2135986499581862273';
+const wechatPost={id:'2135986499581862273',created_at:'2026-12-24T06:30:40.000Z'};
+assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-25T18:08:00Z')),true);
+assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-26T08:00:00Z')),false);
+assert.equal(commissionedHold({id:'2136452079371931653',created_at:'2026-12-25T13:20:43.000Z'},Date.parse('2026-12-25T18:08:00Z')),false);
+process.env.NEWS_SUPPLEMENT_URL='';
+assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-25T18:08:00Z')),false);
+if(priorSupplement===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=priorSupplement;
+for(const [id,user] of [['2136452079371931653','jacy71139567'],['2135986499581862273','Wangwenhaha0518']]){
+ const draft=verifiedDisciplineDraft(id);
+ assert.equal(draft.topic,6);
+ assert.equal(draft.level,0);
+ const checked=validate(draft,true);
+ assert(checked.count>=400&&checked.count<=1500,id+' '+checked.count);
+ assert.equal(deskConflict('hot',6,draft.title,draft.summary),'');
+ assert.equal(isChinaPolitical({title:draft.title,summary:draft.summary,content:draft.body}),false);
+ assert.equal(publicCopyViolation(draft,{user}),false,id);
+ assert(!/有帖文称|网传消息称|推文称|^网传|局长/.test(draft.title+draft.body));
+}
 assert.equal(sameDayRetell('宜信创始人唐宁夫妇被批准逮捕，北京警方全力追赃挽损','北京警方批准逮捕宜信实控人唐宁及妻子，追赃挽损工作持续推进'),true);
 assert.equal(deskConflict('hot',6,'河南省委原书记测试甲被查'),'政治稿不得转入热门头条');
 assert.equal(deskConflict('hot',6,'湖南省政协原副主席张灼华被开除公职'),'政治稿不得转入热门头条');

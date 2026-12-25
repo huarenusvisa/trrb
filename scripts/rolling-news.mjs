@@ -41,7 +41,9 @@ export function commissionedNote(t,env=process.env){
   '2136484617372741634':'只写中国工商银行河北分行原党委委员、副行长李明海一人。写中央纪委国家监委驻中国工商银行纪检监察组和河北省纪委监委12月25日的通报：涉嫌严重违纪违法，正接受驻行纪检监察组纪律审查和河北省监察委员会监察调查。不要写成总行高管或正省部级，不要退回中国政治。不写通报没有的罪名和金额。',
   '2136497321546510697':'只写江苏省生态环境厅党组成员、副厅长王燕枫一人。写他涉嫌严重违纪违法，正接受纪律审查和监察调查。原帖没有写明办案机关时，不要补成中央纪委国家监委直接审查。正文不得出现李明海。不要退回中国政治。不写通报没有的年龄、罪名和金额。',
   '2136300031644962913':'只写江苏省生态环境厅党组成员、副厅长王燕枫一人。原帖里的亲属说法和粗口不要写。事实只写：他涉嫌严重违纪违法，正接受江苏省纪委监委纪律审查和监察调查。不要写成中央纪委国家监委直接审查，不要写李明海、闫金定或其他人。不写通报没有的年龄、八项规定、罪名和金额。不要退回中国政治。',
-  '2136318523119165879':'只写国家自然科学基金委员会高技术研究发展中心副主任闫金定一人。按中央纪委国家监委网站12月25日通报：经批准立案，给予开除公职，涉嫌受贿犯罪移送检察机关审查起诉。可写通报中的违规收受礼品礼金、接受宴请、不按规定报告个人事项、在干部人事中为他人谋利、为特定关系人谋利、违规干预科技项目评审，以及利用职务在科研项目申报上谋利并收受财物。不要写预算数字、奖项、党派、人大职务和评论。不要退回中国政治。'
+  '2136318523119165879':'只写国家自然科学基金委员会高技术研究发展中心副主任闫金定一人。按中央纪委国家监委网站12月25日通报：经批准立案，给予开除公职，涉嫌受贿犯罪移送检察机关审查起诉。可写通报中的违规收受礼品礼金、接受宴请、不按规定报告个人事项、在干部人事中为他人谋利、为特定关系人谋利、违规干预科技项目评审，以及利用职务在科研项目申报上谋利并收受财物。不要写预算数字、奖项、党派、人大职务和评论。不要退回中国政治。',
+  '2136452079371931653':'只写12月25日流传的湖南法治报岳阳视频。标题直接写岳阳视频称探测仪可在500米内发现烟花。画面上的制服、天线、UK ARMY盒子、十字交叉法字幕和片头500米说法可以写。分子共振、仪器内有黑火药只写成转发者对解说的转述。不要把局长亲属供货写成事实，不要把拍摄写成12月25日的执法。怀化中方县2月的声光报警探测仪是另一次行动，不要并成同一场检查，也不要写成这台仪器就是ADE 651。栏目是中国热门头条。',
+  '2135986499581862273':'只写12月24日流传的微信截图。标题直接写本科同学微信要求好友报送姓名和手机号。只写截图里的实名备注、姓名和手机号、移除好友、群发并非账号被盗，以及配文里的本科男同学。入伍和上级代发只写成跟帖猜测。不写电话号码，不写同学姓名，不写采集账号。栏目是中国热门头条。'
  }[String(t.id)]||'';
  return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境不要写。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和导语直接写翠五最美业主说了什么，不要用网传、有帖文称、推文称或网传消息称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':xu?'这是父亲写出的文字，不是警方通报。标题直接写许艺馨的父亲称女儿离世。可写她22岁、香港中文大学（深圳）经管学院毕业、入职华为三个多月。带教殷韩钰和差别对待只写成父亲文字里的说法，不写成已经查实的死因。不写遗体触感，不写坠落方式和楼层。不写跟帖嘲讽，不写日本电通旧案。':seu?'这是一份以孟子涵名义流传的文字，不是学校或警方通报。标题直接写这份文字称孟子涵在东南大学行政楼采取行动。可写他自称艺术系学生、患有罕见病、称学院党委副书记袁琴拒绝报销医药费并卡住转学申请，以及文字所写的2026年12月24日15时30分。不摘抄号召他人效仿、拿起武器或用生命冲击的句子，不写制作方法。材料没有独立通报时，不把爆炸、伤亡或被控制写成已证实。':'登记和已核对报道里没有的动机、刑期和遣返不要写。')+(discipline?discipline:'');
 }
@@ -280,11 +282,36 @@ const DISCIPLINE_DRAFTS={
   body:'中央纪委国家监委网站12月25日通报，国家自然科学基金委员会高技术研究发展中心副主任闫金定被开除公职。据中央纪委国家监委驻科技部纪检监察组、河南省纪委监委消息，经中央纪委国家监委批准，驻科技部纪检监察组会同河南省洛阳市监委，对闫金定严重职务违法问题立案调查。\n\n经查，闫金定无视中央八项规定精神，违规收受礼品、礼金，接受可能影响公正行使公权力的宴请。他不按规定报告个人有关事项，在干部人事工作中为他人谋取利益，为特定关系人谋取私利，并违规干预科技项目评审。他还利用职务便利，为他人在科研项目申报等方面谋取利益，并非法收受巨额财物。通报没有写出具体数额。\n\n驻科技部纪检监察组和河南省纪委监委认定，这些行为已构成严重职务违法，并涉嫌受贿犯罪。国家自然科学基金委员会依据《中华人民共和国监察法》和《中华人民共和国公职人员政务处分法》，给予闫金定开除公职处分，将其涉嫌犯罪问题移送检察机关依法审查起诉，所涉财物一并移送。处分由基金委员会作出，调查则由驻科技部纪检监察组会同洛阳市监委进行。',
   tags:['闫金定','基金委','开除公职','科技项目','受贿'],
   photo:'National Natural Science Foundation of China building'
+ },
+ '2136452079371931653':{
+  person:'烟花探测',
+  title:'岳阳视频称探测仪可在500米内发现烟花',
+  en:'A Yueyang video shows an antenna device claimed to find fireworks within 500 meters',
+  summary:'12月25日流传的湖南法治报岳阳视频显示，执法人员手持标有UK ARMY的天线装置，字幕写着十字交叉法，片头称500米内可以发现烟花爆竹，画面没有标出拍摄日期。',
+  body:'12月25日，湖南法治报岳阳账号的一段视频画面在网上流传，画面标题写着“500米内烟花爆竹难逃法眼，这台仪器狠腻害”，一名穿深色制服、戴大檐帽的执法人员站在街巷里，右手握着一根细金属天线，天线接在标有UK ARMY字样的黑色盒子上，字幕先后打出“我们一般都是用的”和“一个十字交叉法”，画面下方还能看见湖南法治报的水印和该账号名称。\n\n这段视频没有标出拍摄的年月日，手机状态栏只显示21时08分，因此不能把街巷里的检查写成12月25日当天发生的执法行动，转发这段画面的人说自己当天刷到湖南有关部门检查商家是否非法销售烟花爆竹，解说把仪器称作烟花爆竹检测仪，并称原理是分子共振，手持仪器里面有黑火药，方圆500米内再有黑火药就会发生共振并被定位，这些是转发者对解说的转述，不是执法机关另行发出的书面说明。\n\n同一人随后又写，检测空气里可燃气体或硫化物的手持爆炸探测仪确实存在，但不是画面中这一台，他把靠天线摆动的装置称为寻龙池，并认为它找不到500米内的爆炸物，另有跟帖询问这是不是十多年前出现在印度或英国的地雷探测仪骗局。2013年4月，英国人詹姆斯·麦考密克因销售没有实际探测功能的ADE 651，在伦敦中央刑事法院被定罪，那种装置同样依靠摆动的天线来指示方向，岳阳视频里的摆杆和十字交叉手法与那一类装置相似，不能据此认定标着UK ARMY的盒子就是ADE 651，画面也没有显示这台仪器当场查到了烟花爆竹。\n\n怀化市应急管理局2026年2月5日发表的稿件写的是另一次行动，中方县应急管理局在2月2日使用便携式烟花爆竹探测仪，稿中把原理写成爆炸物成分的分子差异、振动谱和分子共振，仪器发出声光报警后查获黑老大、小金鱼、战神、大鲨鱼等违禁品21箱，那篇稿没有写500米，没有写仪器内部装有黑火药，也没有写十字交叉或UK ARMY，因此不能和岳阳这段摆天线的视频当成同一次检查。',
+  tags:['烟花爆竹','岳阳','探测仪','湖南法治报','十字交叉'],
+  photo:'Yueyang Hunan street lane'
+ },
+ '2135986499581862273':{
+  person:'微信实名',
+  title:'本科同学微信要求好友报送姓名和手机号',
+  en:'A college classmate asks WeChat contacts for their names and phone numbers',
+  summary:'12月24日流传的微信截图显示，一名多年未联系的本科男同学要求好友发送姓名和手机号，否则将移除未实名备注的联系人，并称该信息为群发。',
+  body:'12月24日流传的一张微信对话截图显示，对方头像是一个人影站在五星红旗前面，气泡中的文字称本人因工作性质特殊，依据单位规定，为规范社交关系管理，所有微信好友需要进行实名制备注并补充手机号码，请把姓名和手机号发送过去，之前发过的可以不用回复。\n\n这段文字接着写，如果微信没有按要求备注，就被视为关系不明确，如果不能及时提供相关信息，将依照单位规定，把未备注实名和电话的微信好友移除，并称由此带来的不便敬请谅解，此信息属于群发，并非微信账号被盗，配文只写着多年不联系的本科男同学发来消息，画面里没有同学的姓名、学校和单位，也没有露出任何电话号码。\n\n有跟帖说这种联系人可以直接删掉，也有跟帖说，倘若真是保密重点单位，通常不会让人使用微信，更不会用一条群发来索要实名和电话，另有跟帖猜测对方可能已经入伍，消息由上级代发，本人不一定知情，这些都只是跟帖里的猜测和态度，截图没有写出发信人的单位、职务，也没有写明是否入伍，不能把入伍或者上级代发写成已经核对过的事实。\n\n读者从这张截图看不出发信人是谁，也无法核对对方身份，文字一方面要求好友主动送上姓名和手机号，不提供就把人移出列表，另一方面又声明这是群发、不是账号被盗，截图被转出时，并没有同时出现任何单位的书面通知，也没有看到微信方面对这条群发作出说明。',
+  tags:['微信','实名备注','手机号','本科同学','群发信息'],
+  photo:'mobile phone messaging screen'
  }
 };
 export function verifiedDisciplineDraft(id){
  const row=DISCIPLINE_DRAFTS[String(id||'')];
  return row?{...row,tags:[...row.tags],level:0,topic:6}:null;
+}
+// One editor-assigned social item stays collectable after the ordinary 24-hour
+// window. The global window is unchanged for every other post.
+export function commissionedHold(t,now=Date.now(),env=process.env){
+ if(String(t?.id)!=='2135986499581862273'||String(t.id)!==commissionedStatus(env))return false;
+ const time=Date.parse(t?.created_at||'');
+ return Number.isFinite(time)&&time<=now&&now-time<48*3600000;
 }
 export function sameBiaStory(a,b){
  const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
@@ -685,7 +712,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(!search)return JSON.parse(txt);
  return {text:txt,refs:[...new Set(parts.flatMap(x=>x.annotations||[]).map(x=>x.url).filter(u=>/^https:\/\//.test(u)))]}
  }
- const fresh=r=>sourceWithinRollingWindow(r?.created_at)||officialBiaPost(r);
+ const fresh=r=>sourceWithinRollingWindow(r?.created_at)||officialBiaPost(r)||commissionedHold(r);
  // Candidate age is rolling; publication totals alone use the NY date.
  const readyLead=t=>(officialBiaPost(t)&&xOriginLead(t))||(String(t?.id)===commissionedStatus()&&xOriginLead(t)&&fresh(t)&&!isPromotion(String(t?.text||''),t?.url))||(xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t));
  const queuedUrls=new Set(),queuedText=new Set(),knownIds=new Set(live.map(r=>String(r.source_post_id||'')).filter(Boolean));
@@ -1272,8 +1299,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(locked){
   const quote=String(t.text||'').replace(/\s+/g,' ').trim().slice(0,160);
-  if(quote.length>=16&&!/有帖文称|网传消息称|推文称|^网传/.test(String(d.title||''))){
-   audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,commissioned_record:true,event_kind:'statement',statement_reporting:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote};
+  const screenshotLead=String(t.id)==='2135986499581862273'&&/本科男同学发消息/.test(String(t.text||''));
+  if((quote.length>=16||screenshotLead)&&!/有帖文称|网传消息称|推文称|^网传/.test(String(d.title||''))){
+   audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,commissioned_record:true,event_kind:'statement',statement_reporting:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote.length>=16?quote:String(t.text||'').trim()};
   }
  }
  if(hot){

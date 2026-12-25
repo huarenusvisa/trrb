@@ -1449,7 +1449,9 @@ export async function publishArticle(body, prior = null) {
   }
   if (body.status === "published") writingStandard.assertPublishTitle(body.title, { existingTitle: prior?.title, existingStatus: prior?.status });
   if (body.status === "published" && writingStandard.sourceBlocked(body)) throw qualityError("停用来源不得发布");
-  const editorAssigned = body.metadata?.editor_commissioned === true && Number.isFinite(Date.parse(body.source_created_at)) && Date.now() - Date.parse(body.source_created_at) < 36 * 3600000;
+  const sourceAge=Date.now()-Date.parse(body.source_created_at||'');
+  const commissionedWindow=String(body.external_id)==='rolling:2135986499581862273'?48*3600000:36*3600000;
+  const editorAssigned = body.metadata?.editor_commissioned === true && Number.isFinite(Date.parse(body.source_created_at)) && sourceAge < commissionedWindow;
   if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,
     body.external_id && body.external_id===body.metadata?.commissioned_candidate?.external_id ? body.metadata.commissioned_candidate : null)
     && !editorAssigned

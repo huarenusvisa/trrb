@@ -620,7 +620,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  const fresh=r=>sourceWithinRollingWindow(r?.created_at)||officialBiaPost(r);
  // Candidate age is rolling; publication totals alone use the NY date.
- const readyLead=t=>(officialBiaPost(t)&&xOriginLead(t))||(xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t));
+ const readyLead=t=>(officialBiaPost(t)&&xOriginLead(t))||(String(t?.id)===commissionedStatus()&&xOriginLead(t)&&fresh(t)&&!isPromotion(String(t?.text||''),t?.url))||(xOriginLead(t)&&!xKeywordReason(t)&&allowed(t.topic)&&fresh(t)&&!rejectLead(lane,t)&&!same(t));
  const queuedUrls=new Set(),queuedText=new Set(),knownIds=new Set(live.map(r=>String(r.source_post_id||'')).filter(Boolean));
  const enqueue=async items=>{
  if(!items.length)return;
@@ -1590,9 +1590,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(hot&&commissionedStatus()){
   const id=commissionedStatus();
   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+id,article_id:'is.null',limit:1});
-  if(row&&['review_required','retry'].includes(row.decision)&&!row.ai_payload?.editor_rejected&&!row.ai_payload?.manual_editor_lock&&(Number(row.ai_payload?.supplement_reopen)||0)<2){
-   try{await update(row,'pending','指定链接按原始日期和配图重写',{ai_payload:{...row.ai_payload,supplement_reopen:(Number(row.ai_payload?.supplement_reopen)||0)+1,draft:null}});log.details.commissionedReopen=1;pool=eligibleQueue(await queue(),readyLead,retryReady);}
-   catch(e){if(e.message!=='candidate changed')err(e)}
+  if(!row)console.warn('::notice::指定链接没有待编候选 '+id);
+  else if(row.article_id||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)console.warn('::notice::指定链接不能重开 '+row.id+' '+row.decision);
+  else if((Number(row.ai_payload?.supplement_reopen)||0)>=3)console.warn('::notice::指定链接已重写三次 '+row.id+' '+row.decision+' '+row.decision_reason);
+  else if(row.decision==='pending')console.warn('::notice::指定链接已在队列 '+row.id);
+  else{
+   try{await update(row,'pending','指定链接按原始日期和配图重写',{ai_payload:{...row.ai_payload,supplement_reopen:(Number(row.ai_payload?.supplement_reopen)||0)+1,draft:null}});log.details.commissionedReopen=1;pool=eligibleQueue(await queue(),readyLead,retryReady);if(!pool.some(item=>item.id===row.id))pool.unshift(row);}
+   catch(e){if(e.message!=='candidate changed')err(e);console.warn('::notice::指定链接重开失败 '+row.id+' '+e.message)}
   }
  }
  if(full())return;

@@ -78,6 +78,7 @@ function hotPublicEvent(text){
  if(incident.test(notice))return true;
  if(publicIssue.test(text)&&action.test(text))return true;
  if(/刑事|刑拘|获刑|公诉|定罪|犯罪|贩毒|命案|杀人|行凶|走私|抓获|侦破|收网|罪名|处罚|拒载/.test(text))return true;
+ if(/接受(?:纪律审查和监察调查|审查调查|监察调查)|被开除公职|开除党籍|移送检察机关/.test(text)&&/(?:副厅长|副主任|副行长|副总经理|党组成员|纪委|监委)/.test(text)&&!/主持会议|省委书记/.test(text))return true;
  if(/(?:地铁|公交|票价|停水|停电|学费|房价|租金)/.test(text)&&/(?:上调|下调|调整|上涨|下降|涨价|降价|取消|恢复|停运)/.test(text))return true;
  if(/(?:对华|涉华)/.test(text)&&/(?:法案|签署|管制|制裁|出口|芯片)/.test(text))return true;
  return /\b(?:killed|deaths?|injured|arrested|sentenced|detained|explosion|fire|strike|protest|recall|crash|collapsed|missing)\b/i.test(text);
@@ -228,6 +229,7 @@ export const xDeskQueries=Object.freeze({
  hotLivelihood:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 四川 OR 浙江 OR 江苏 OR 河南 OR 山东 OR 湖北 OR 福建 OR 安徽 OR 湖南 OR 河北) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 停工 OR 裁员 OR 裁員 OR 医保 OR 醫保 OR 养老金 OR 拆迁 OR 拆遷 OR 退费 OR 退款) -from:whyyoutouzhele',
  hotTopics:'(中国 OR 中國 OR 大陆 OR 大陸 OR 北京 OR 上海 OR 广东 OR 深圳 OR 广州 OR 成都 OR 武汉 OR 河南 OR 江苏) (欠薪 OR 罢工 OR 罷工 OR 维权 OR 維權 OR 召回 OR 停运 OR 事故 OR 火灾 OR 通报 OR 通報 OR 医保 OR 警方 OR 调查 OR 破产 OR 裁员) lang:zh -from:whyyoutouzhele',
  hotViral:'(浙江 OR 江苏 OR 广东 OR 山东 OR 河南 OR 四川 OR 湖北 OR 湖南 OR 安徽 OR 福建 OR 北京 OR 上海 OR 重庆 OR 天津) (商场 OR 广场 OR 小区 OR 医院 OR 学校 OR 路口 OR 煤气) (起火 OR 爆燃 OR 爆炸 OR 引爆 OR 身亡 OR 持刀 OR 砍人 OR 跳楼) lang:zh -from:whyyoutouzhele',
+ hotDiscipline:'(接受审查调查 OR 接受纪律审查 OR 被开除公职 OR 开除党籍) (副厅长 OR 副主任 OR 副行长 OR 副总经理 OR 党组成员) lang:zh -is:reply',
  regular:'(正部级 OR 正省级 OR 省委书记 OR 省长 OR 政治局 OR 部长 OR 习近平 OR 中纪委 OR 中央纪委 OR 中央委员) (被查 OR 审查调查 OR 纪律审查 OR 监察调查 OR 留置 OR 被捕 OR 被拘留 OR 逮捕 OR 被抓 OR 落马 OR 双开 OR 双规 OR 开除党籍 OR 网传 OR 传言 OR 据传) -from:whyyoutouzhele',
  iceExtra:'(from:AP OR from:Reuters OR from:ACLU OR from:ICEgov OR from:DHSgov OR from:CBP) (ICE OR immigration OR deportation OR detention OR asylum OR HSI) (arrested OR detained OR deported OR ruling OR ordered OR released OR enforcement)',
  usChinesePublic:'(from:ProjectHekaton OR "纽约州总检察长" OR "州总检察长" OR "美国司法部" OR "联邦贸易委员会") (善款 OR 捐款 OR 募捐 OR 慈善 OR 消费者 OR 政府拨款 OR 公共资金 OR 举报 OR 投诉) -is:retweet',
@@ -248,11 +250,12 @@ export function xKeywordReason(t,now=Date.now()){
  const text=String(t.text||'').replace(/https?:\/\/\S+/g,' ').trim();
  if(!/\p{Script=Han}{2}/u.test(text))return 'keyword_not_chinese';
  if(/评论员|个人频道|直播预告|宣传片|奖池|抽奖|锐评|岁月回顾|我原以为|我对你下一步的建议|很多人以为|帖子发布|条清单|负向排除|\bUSDT\b/.test(text))return 'keyword_commentary';
- if(!incident.test(text)&&!(publicIssue.test(text)&&action.test(text)))return 'keyword_no_event';
+ const discipline=/接受(?:纪律审查和监察调查|审查调查|监察调查)|被开除公职/.test(text)&&/(?:副厅长|副主任|副行长|副总经理|纪委|监委)/.test(text);
+ if(!discipline&&!incident.test(text)&&!(publicIssue.test(text)&&action.test(text)))return 'keyword_no_event';
  const years=[...text.matchAll(/\b(19\d{2}|20\d{2})年\d{1,2}月\d{1,2}日/g)].map(m=>Number(m[1]));
  if(years.length&&years.every(y=>y<new Date(now-86400000).getUTCFullYear()))return 'keyword_old_date';
  const explicit=/今天|今日|当日|今晨|昨天|昨日/.test(text)||!!recentChinaDateline(text,now);
- const attributed=/(?:警方|公安|消防|市场监管|应急管理|卫健委|人社|法院|检察院|教育局|政府|官方).{0,12}(?:通报|发布|公布|宣布|证实|回应|立案|裁定|判处)/;
+ const attributed=/(?:警方|公安|消防|市场监管|应急管理|卫健委|人社|法院|检察院|教育局|政府|官方|纪委|监委).{0,12}(?:通报|发布|公布|宣布|证实|回应|立案|裁定|判处)/;
  if(!explicit&&!attributed.test(text))return 'keyword_no_dated_evidence';
  return '';
 }
@@ -275,8 +278,8 @@ export function xPostEvidenceLinks(post){
 }
 
 // Distinct topical and publisher groups maintain supply without repeatedly buying one crowded query.
-export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicSafety,xDeskQueries.hotChinaLocal,xDeskQueries.hotWorker,xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics,xDeskQueries.hotViral]);
-export const keywordGroups=new Set([xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotViral]);
+export const hotSupplementGroups=Object.freeze([xDeskQueries.hotPublicSafety,xDeskQueries.hotChinaLocal,xDeskQueries.hotWorker,xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotReports,xDeskQueries.hotWire,xDeskQueries.hotCity,xDeskQueries.hotLabor,xDeskQueries.hotExtra,xDeskQueries.hotRegional,xDeskQueries.hotPublicService,xDeskQueries.hotOfficial,xDeskQueries.hotChineseMedia,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotTopics,xDeskQueries.hotViral,xDeskQueries.hotDiscipline]);
+export const keywordGroups=new Set([xDeskQueries.hotCourts,xDeskQueries.hotHealth,xDeskQueries.hotPublicNotices,xDeskQueries.hotLabor,xDeskQueries.hotTopics,xDeskQueries.hotSafety,xDeskQueries.hotLivelihood,xDeskQueries.hotViral,xDeskQueries.hotDiscipline]);
 export function freshQueryRotation(groups,attempted,now,maximum,refill=false){
  return leastRecentQueries(groups,attempted,groups.length).filter(q=>!refill||now-(Number(attempted[q])||0)>=30*60000).slice(0,maximum);
 }

@@ -233,6 +233,12 @@ for (const title of ['四家中企计划登陆港交所，优艾智合拟融资�
   assert.equal(deskConflict('hot',6,title), '拒绝广告及宣传稿');
 }
 assert(!deskConflict('hot',6,'上海市场监管局通报某品牌奶粉检出风险并召回'));
+assert.equal(deskConflict('hot',6,'青海省人大常委会原副主任鸟成云接受审查调查','公开报道称其为副部级'),'');
+assert.equal(deskConflict('hot',6,'江苏省生态环境厅党组成员、副厅长王燕枫接受审查调查'),'');
+assert.equal(deskConflict('hot',6,'河南省委原书记测试甲被查'),'政治稿不得转入热门头条');
+assert.equal(deskConflict('hot',6,'湖南省政协原副主席张灼华被开除公职'),'政治稿不得转入热门头条');
+assert(!rejectLead('hot',{text:'江苏省生态环境厅党组成员、副厅长王燕枫接受纪律审查和监察调查'}));
+assert(rejectLead('hot',{text:'湖南省委书记王志军主持会议，通报处分'}));
 assert.notEqual(bucket('POLICE NOTICE'),0);
 
 for(const text of ['吉林市企业研发造雪机和碳纤维滑雪板推动冰雪装备全链发展','从造雪机到雪板关键部件 吉林冰雪装备全链崛起','浙江安吉，如何“人与青山两不负”？','安吉生态警长张忠心每日巡护山林详细记录环境隐患','品牌新品限时优惠','13部门部署核技术产业发展，拟设基金并推进核医疗医保准入','七部门基层卫生规划设2030年儿科覆盖目标，医保支付向基层倾斜']){

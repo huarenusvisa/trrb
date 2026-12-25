@@ -176,7 +176,9 @@ jobs:
         with:
           node-version: 22
       - name: Correct published BIA holdings
-        run: node scripts/correct-bia-holdings.mjs
+        run: |
+          node scripts/correct-bia-holdings.mjs
+          node scripts/correct-bosnia-layout.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

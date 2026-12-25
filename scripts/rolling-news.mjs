@@ -62,6 +62,7 @@ export function commissionedNote(t,env=process.env){
   '2136402525003874666':'只写波黑法院材料和四张截图。可写Detektor在12月17日援引的案卷、一年超过1.15万名中国人经波黑偷渡欧洲、Hao和四名中国女子、7.5万欧元、微信和支付宝、9笔合计7.9万元、其中8000元尚未确认收款、11月4日浓雾和雷区、11月6日两名1971年与1972年出生的福建男子、羁押延至2027年2月10日尚未定罪、巴基斯坦籍嫌疑人在逃、蓝色多瑙河的招揽页和请不要触碰我的底线。轮奸只写成Hao的讲述，警方确认的是非法拘禁、身体虐待、精神虐待、勒索和性暴力。电话号码不写。栏目是中国热门头条。不写采集账号。',
   '2136470020993790018':'只写12月25日流传的抖音评论这种现象。评论把单亲妈妈和陪读妈妈说成问题集中处，讨论高中陪读期间母亲和孩子的越界关系。不要描写性行为，不要写做法和身体细节，不要用原截图当配图。评论里的年龄没有姓名就不写姓名。跟帖的两条后路只作跟帖，不写成医学结论或已发案件。另一跟帖说这是误导言论。栏目是中国热门头条。不写采集账号。',
   '2136351615435108842':'只写温州平阳凤卧教会牧师黄益梓。12月8日平阳县人民法院视频宣判，非法经营罪，有期徒刑六年六个月，家属说已上诉，人仍在平阳县看守所。标题和首段先写这个罪名，不要写成偷窃或抢劫。播放器是家属所说的自费购买后免费赠送，载有圣经和讲道，不是纸质传单，法院说法是未经许可出版电子出版物。2025年6月26日住所被搜查后带走。圣诞节女儿Krystal Huang自拍视频说父亲已被关押超过17个月。2014年反对拆十字架、2015年判一年是旧案，不要和这次刑期加在一起。打压宗教自由只写成转发时的话。栏目是中国热门头条。不写采集账号。看守所门牌不写。',
+  '2136500015241826813':'只写12月25日传出的两张微信截图，以及随后配上的一张头像。朋友圈文案是习惯了近来苹苹诞诞的日子，前面有圣诞树符号，下面九张圣诞布置，顶部写未能发表。粉色提示写违反《微信个人账号使用规范》，朋友圈功能已被停止使用。另一张写群聊和朋友圈等功能被限制，原因是互联网相关政策及法律法规要求，2027年1月1日17时31分后可解除，暂无法解除限制。头像和姓名已打码，不猜是谁，不写城市。系统提示没有点名苹苹诞诞四个字。朕不许你们过圣诞节只是配文。圣诞帽、墨镜和黄色闪光是后贴的，不要写成本人当天所戴，不要写姓名。不写采集账号。栏目是中国热门头条。',
   '2136291150633828485':'只写12月24日《华盛顿邮报》报道的白宫幕僚长斯蒂芬·米勒。标题写白宫幕僚长米勒派手下接触民主党。可写看病、药价、政府开支、信用卡手续费，11月中期选举后共和党失利，特朗普12月23日说不想否决、想谈判，杰弗里斯此前称米勒是种族主义者并不愿共事。不要写成双方已经达成协议，不要写成众议院领袖本人是这条新闻的主体。栏目是美国时政。不写采集账号。'
  }[String(t.id)]||'';
  return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境不要写。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和导语直接写翠五最美业主说了什么，不要用网传、有帖文称、推文称或网传消息称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':xu?'这是父亲写出的文字，不是警方通报。标题直接写许艺馨的父亲称女儿离世。可写她22岁、香港中文大学（深圳）经管学院毕业、入职华为三个多月。带教殷韩钰和差别对待只写成父亲文字里的说法，不写成已经查实的死因。不写遗体触感，不写坠落方式和楼层。不写跟帖嘲讽，不写日本电通旧案。':seu?'这是一份以孟子涵名义流传的文字，不是学校或警方通报。标题直接写这份文字称孟子涵在东南大学行政楼采取行动。可写他自称艺术系学生、患有罕见病、称学院党委副书记袁琴拒绝报销医药费并卡住转学申请，以及文字所写的2026年12月24日15时30分。不摘抄号召他人效仿、拿起武器或用生命冲击的句子，不写制作方法。材料没有独立通报时，不把爆炸、伤亡或被控制写成已证实。':'登记和已核对报道里没有的动机、刑期和遣返不要写。')+(discipline?discipline:'');
@@ -473,6 +474,14 @@ const DISCIPLINE_DRAFTS={
   body:'唐人日报12月25日讯：温州平阳凤卧教会牧师黄益梓被判刑，公开报道写明的罪名是非法经营，没有写他偷窃。12月8日，温州市平阳县人民法院以视频连线宣判，有期徒刑6年6个月。自由亚洲电台12月21日援引家属报道，案件涉及他向信徒赠送的音频播放器，机器里是圣经和他本人的讲道，法院把这件事说成未经许可出版电子出版物。家属说播放器是黄益梓自费买来后免费送出的，没有拿去销售，报道里写的是这种播放器，不是纸质传单。\n\n圣诞节当天，女儿Krystal Huang上传一段自拍视频。画面字幕是英文和中文对照，中文写着我父亲已经被关押了。她说这个圣诞节父亲仍要在铁窗里度过，到她开口时已经被关押超过17个月，并说父亲仅仅因为免费发放这些播放器就被判处6年半。宣判当天黄益梓拒绝视频出庭，被人从监室抬出，一度从椅子滑到地上，随后被按回椅子听宣判。家属在一审后数日提出上诉，他仍关在平阳县看守所，圣经还拿不到。\n\n对华援助协会12月8日的稿写，黄益梓今年52岁，2025年6月26日住所被搜查后带走，到宣判时羁押已超过17个月。同日被带走的其他几名浙江基督徒，后来获释或解除限制。家属和信徒事先被告知不能进入法庭旁听。\n\n女儿在同一段视频里说，这不是父亲第一次因信仰入狱，十多年前他曾两度被监禁，原因是公开反对浙江省拆除教堂十字架。自由亚洲电台写，她目前住在美国得州休斯顿，已经决定上诉，并请各地基督徒为父亲祷告，也为在中国因信仰被关押的人祷告。对华援助协会另写，2014年7月他因反对拆十字架被捕，2015年3月因扰乱社会秩序被判1年。那是旧案，不是这次6年6个月的刑期。\n\n播放器有没有销售、有没有获利，家属说没有，这段视频没有出示判决书原文，经营数额和具体条款还不能按判决书核对。把这段视频转出来的人写，免费发的圣经播放器也能按非法经营判6年半，并说这是拿刑法打压宗教自由。跟帖有人接着说当局不讲人权。这些是转发时的话和跟帖，不是判决书里的措辞。',
   tags:['黄益梓','平阳法院','非法经营','圣经播放器','凤卧教会'],
   photo:'Pingyang county courthouse Wenzhou'
+ },
+ '2136500015241826813':{
+  title:'苹苹诞诞没发出去，朋友圈和群聊被限',
+  en:'WeChat screenshots show a coded Christmas post and a Moments ban',
+  summary:'12月25日传出的微信截图里，一条写着苹苹诞诞并配有圣诞布置的朋友圈未能发表。系统提示朋友圈已停止使用，另一张写群聊和朋友圈被限制到2027年1月1日17时31分。',
+  body:'唐人日报12月25日讯：12月25日传出两张微信截图，账号头像和名字都已打码。第一张顶部是黑条，写着未能发表。下面那条朋友圈以一棵圣诞树符号起头，文字是习惯了近来苹苹诞诞的日子，后面跟着九张照片，拍的是商场中庭、玻璃穹顶和大厅里的圣诞树、彩灯、红丝带，有的照片上印着英文Merry Christmas，有的印着Christmas，其中一张人物脸部也被涂掉。这条动态旁边标着1分钟前。再下面粉色提示写，发送失败，该账号因违反《微信个人账号使用规范》，朋友圈功能已被停止使用。\n\n另一张截图的大标题是账号违规，以下功能被限制中，小字写暂无法解除限制。限制项目写成群聊和朋友圈等功能，限制原因一栏是互联网相关政策及法律法规要求，当前状态写着2027年1月1日17时31分后可解除限制。页底可以点联系客服，也可以提交意见，并链到同一份《微信个人账号使用规范》。屏幕上没有城市，没有真实姓名，也没有写这是第几次被限制。\n\n两张图放在同一组里，文案没有直接写圣诞两个字，改成苹苹诞诞，照片却全是圣诞布置，紧接着朋友圈停用，群聊也一起被限制。系统原文没有点名苹苹诞诞四个字，也没有点名那九张照片，只写了违反使用规范，以及互联网相关政策及法律法规要求。解除时间只给到2027年1月1日17时31分，没有解释为什么是这个钟点。截图本身也没有日历日期，只有1分钟前。\n\n转出这组截图的人另外配了一张头像，并写下一句朕不许你们过圣诞节。头像是一名男子，头顶被贴上红色圣诞帽，眼睛上加了深色墨镜，帽边还有两小道黄色闪光。帽子、墨镜和闪光都是后加的图形，不是这个人当天戴着这些东西出席活动的照片。这句话是配文，不是微信弹出的通知，也不是一份盖章禁令。',
+  tags:['苹苹诞诞','微信朋友圈','使用规范','群聊限制','解除时限'],
+  photo:''
  }
 };
 export function verifiedDisciplineDraft(id){
@@ -1414,7 +1423,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(hit.length)t.img=[...hit,...rest];
  }
  for(let attempt=0;attempt<(publicAccountabilityLead(t)?0:3);attempt++){
-  if(String(t.id)==='2136470020993790018')break;
+  if(String(t.id)==='2136470020993790018'||String(t.id)==='2136500015241826813')break;
   // Try source/curated cover, then distinct relevant licensed images. A
   // rejected image no longer strands otherwise publishable copy.
   let proposed=await findRollingCover({...t,linked_urls:linked},null,{exclude:excluded,approvedCover}).catch(()=>null);
@@ -1441,6 +1450,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(!cover&&String(t.id)==='2136351615435108842'){
   const shot=(Array.isArray(t.img)?t.img:[]).find(u=>/^https:\/\/pbs\.twimg\.com\//.test(u));
   if(shot)cover=[shot,'黄益梓的女儿在圣诞节自拍视频里说，父亲已经被关押'];
+ }
+ if(!cover&&String(t.id)==='2136500015241826813'){
+  cover=['https://pbs.twimg.com/media/HaZfVDwbsAAEqlE.jpg','未能发表的朋友圈写着苹苹诞诞，下方提示朋友圈已停止使用'];
  }
  if(!cover&&shortForm)cover=[null,'唐人日报编辑部制作的新闻题图，非现场照片'];
  if(!cover)return deferCopy(row,lastImageReason,{draft:d,research_urls:context.refs});
@@ -1569,7 +1581,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric'}).formatToParts(new Date());
   d.body='唐人日报'+parts.find(p=>p.type==='month').value+'月'+parts.find(p=>p.type==='day').value+'日讯：'+d.body.replace(/^\s+/,'');
  }
- const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
+ const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(String(t.id)==='2136500015241826813'?{gallery:['https://pbs.twimg.com/media/HaZfVDvaAAAx769.jpg','https://pbs.twimg.com/media/HaZfp1vbsAALfCp.jpg'],gallery_captions:['群聊和朋友圈被限制，2027年1月1日17时31分后可解除','配文写朕不许你们过圣诞节，圣诞帽和墨镜是后贴的']}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body);
  if(!saved?.id)throw Error('not persisted');

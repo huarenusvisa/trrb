@@ -256,6 +256,11 @@ assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-26T08:00:00Z')),fal
 assert.equal(commissionedHold({id:'2136452079371931653',created_at:'2026-12-25T13:20:43.000Z'},Date.parse('2026-12-25T18:08:00Z')),false);
 process.env.NEWS_SUPPLEMENT_URL='';
 assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-25T18:08:00Z')),false);
+process.env.NEWS_SUPPLEMENT_URL='https://x.com/satireorcry1/status/2135869307993125017';
+const treePost={id:'2135869307993125017',created_at:'2026-12-23T22:45:00.000Z'};
+assert.equal(commissionedHold(treePost,Date.parse('2026-12-25T19:30:00Z')),true);
+assert.equal(commissionedHold(treePost,Date.parse('2026-12-25T23:00:00Z')),false);
+assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-25T19:30:00Z')),false);
 if(priorSupplement===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=priorSupplement;
 process.env.NEWS_SUPPLEMENT_URL='https://x.com/wangwenhaha0518/status/2135986499581862273';
 const wechatRow={id:14570,decision:'pending',raw_payload:{id:'2135986499581862273',user:'Wangwenhaha0518',url:'https://x.com/Wangwenhaha0518/status/2135986499581862273',text:'多年不联系的本科男同学发消息：',created_at:'2026-12-24T06:30:40.000Z',topic:6}};

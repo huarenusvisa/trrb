@@ -84,4 +84,37 @@ if (sdfChanges) {
   });
   sdfResult = saved.id;
 }
-console.log(JSON.stringify({kavm: kavmResult, kavmHan: han(kavmBody), sdf: sdfResult, sdfChanges, sdfHan}));
+const squareTitle = '有人冲进天安门广场，被警察带走';
+const squareSummary = '黄昏的天安门广场视频里，有人跑过空地，随后被穿制服的人控制，带到一辆武警车旁。画面看不清脸，也没有姓名和事由。';
+const squareBody = '唐人日报12月25日讯：黄昏的天安门广场上，有人冲进空地，随后被警察控制，带到一辆武警车旁。\n\n视频开头是傍晚。华灯已经亮了，远处立着纪念碑，城楼的灯也亮着，前景是金色栏杆。两个人影从栏杆内侧的空旷路面上跑过去，步幅拉开，不是停下来观望的游客。\n\n镜头接着对准路面。一辆白色厢式车停在广场上，车身写着武警，车顶装着设备，侧面的门开着。车旁站着一群穿深色制服的人，有的戴口罩，其中一个穿反光背心、戴大檐帽。一个穿深色上衣、蓝色裤子的人被夹在制服人员中间，由他们架着往车厢方向走。再往后，几名制服人员挤在车厢尾部，把人往车门那边送。画面距离远，又在晃，看不清任何一张脸，也没有字幕写出姓名。\n\n发出这段视频的人写了一句：近日黄昏的天安门广场，武警车把一个人按倒带走。按倒是他加的说明。画面上能确认的是，有人先跑过广场空地，然后被穿制服的人控制，带到这辆武警车旁边。看不清究竟是被按在地上，还是被架着行走。为什么跑、叫什么名字、有没有处罚文书，视频里都没有。\n\n他随后又写，天安门真是天罗地网。跟帖有人问，不拦又能怎么样，为什么要那么多人管一个人，在怕什么。问句是跟帖，不是广场上的广播，也不是警方通报。视频没有交代这个人后来被带到哪里。拍摄的人只写了近日黄昏，没有写明是哪一天。';
+if (han(squareBody) < 400 || han(squareBody) > 1500) throw new Error('天安门更正稿' + han(squareBody) + '字');
+if (squareTitle !== '有人冲进天安门广场，被警察带走') throw new Error('天安门标题不合格');
+
+async function readBySlug(slug) {
+  const url = new URL('/rest/v1/articles', base);
+  url.searchParams.set('slug', 'eq.' + slug);
+  url.searchParams.set('select', 'id,title,summary,content,metadata,seo_title,image_alt,updated_at,keywords');
+  const response = await fetch(url, {headers});
+  if (!response.ok) throw new Error('读取天安门稿失败 ' + response.status + ' ' + (await response.text()).slice(0, 200));
+  const rows = await response.json();
+  if (!rows.length) throw new Error('未找到天安门稿');
+  return rows[0];
+}
+const square = await readBySlug('rolling-hot-2136395142580060382');
+let squareResult = 'unchanged';
+if (square.title !== squareTitle || !String(square.content).includes('有人冲进空地')) {
+  const saved = await writeArticle(square, {
+    title: squareTitle,
+    summary: squareSummary,
+    content: squareBody,
+    seo_title: squareTitle + '｜唐人日报',
+    seo_description: squareSummary,
+    image_alt: '黄昏有人跑过天安门广场，随后被警察带到武警车旁',
+    keywords: ['天安门', '冲进广场', '警察带走', '白色厢式车', '黄昏'],
+    seo_keywords: '天安门,冲进广场,警察带走,白色厢式车,黄昏',
+    metadata: {...(square.metadata || {}), body_han: han(squareBody), square_correction: 'rush-and-arrest'},
+  });
+  squareResult = saved.title;
+}
+
+console.log(JSON.stringify({kavm: kavmResult, kavmHan: han(kavmBody), sdf: sdfResult, sdfChanges, sdfHan, square: squareResult, squareHan: han(squareBody)}));

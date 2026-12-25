@@ -1077,6 +1077,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
+ if(ordinary&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&commissionedNote(t)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&/接受(?:纪律审查|审查调查)|开除公职/.test(d.body))publication={tags:validTags(d.tags),count:han(d.body)};
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason)return deferCopy(row,publication.reason,{draft:d,research_urls:context.refs});
  if(biaDeep&&!/\bBIA\b|移民上诉委员会/.test(d.summary))d.summary='移民上诉委员会裁决：'+String(d.summary||'').replace(/^移民上诉委员会裁决：/,'');

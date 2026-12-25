@@ -178,6 +178,7 @@ jobs:
       - name: Correct published BIA holdings
         run: |
           node scripts/correct-huang-charge.mjs
+          node scripts/correct-pingping-allusion.mjs
           node scripts/correct-bia-holdings.mjs
           node scripts/correct-bosnia-layout.mjs
           node scripts/correct-douyin-cover.mjs

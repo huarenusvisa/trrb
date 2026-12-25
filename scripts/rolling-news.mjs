@@ -1671,7 +1671,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+id,article_id:'is.null',limit:1});
   if(!row)console.warn('::notice::指定链接没有待编候选 '+id);
   else if(row.article_id||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)console.warn('::notice::指定链接不能重开 '+row.id+' '+row.decision);
-  else if((Number(row.ai_payload?.supplement_reopen)||0)>=3&&!(verifiedDisciplineDraft(id)&&(Number(row.ai_payload?.discipline_verified)||0)<2))console.warn('::notice::指定链接已重写三次 '+row.id+' '+row.decision+' '+row.decision_reason);
+  else if((Number(row.ai_payload?.supplement_reopen)||0)>=3&&!(verifiedDisciplineDraft(id)&&(Number(row.ai_payload?.discipline_verified)||0)<6))console.warn('::notice::指定链接已重写三次 '+row.id+' '+row.decision+' '+row.decision_reason);
   else if(row.decision==='pending')console.warn('::notice::指定链接已在队列 '+row.id);
   else{
    const discipline=!!verifiedDisciplineDraft(id);

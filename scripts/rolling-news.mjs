@@ -1587,7 +1587,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
   if(reopened){log.details.usReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}
  }
- if(hot&&commissionedStatus()&&!full()){
+ if(hot&&commissionedStatus()){
   const id=commissionedStatus();
   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+id,article_id:'is.null',limit:1});
   if(row&&['review_required','retry'].includes(row.decision)&&!row.ai_payload?.editor_rejected&&!row.ai_payload?.manual_editor_lock&&(Number(row.ai_payload?.supplement_reopen)||0)<2){
@@ -1630,12 +1630,20 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   pool=mixed;
  }
  limit=Math.max(0,ceiling-totals().length);
+ const assignedId=hot?commissionedStatus():'';
+ const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
+ if(assignedPresent)limit=Math.max(limit,1);
  log.details.available=pool.length;
- const attempts=Math.min(pool.length,limit*3,burst?Math.min(80,Math.max(24,limit*4)):shortForm?24:8);
+ const attempts=full()&&assignedPresent?1:Math.min(pool.length,limit*3,burst?Math.min(80,Math.max(24,limit*4)):shortForm?24:8);
  const stopAll=e=>isBudgetDeferred(e)||/budget|HTTP (401|403|429)/i.test(e.message);
  yield {
   lane,rows:pool,details:log.details,maxAttempts:attempts,stopAll,error:err,edit,
-  remaining:()=>Date.now()>Math.min(deadline-120000,started+(burstExtra?36*60000:1190000))||date()!==today||full()?0:Math.min(limit-log.published,ceiling-totals().length,burstExtra?limit-log.published:daily-todayRows().length),
+  remaining:()=>{
+   if(Date.now()>Math.min(deadline-120000,started+(burstExtra?36*60000:1190000))||date()!==today)return 0;
+   if(full()&&assignedPresent&&log.published<1)return 1;
+   if(full())return 0;
+   return Math.min(limit-log.published,ceiling-totals().length,burstExtra?limit-log.published:daily-todayRows().length);
+  },
   eligible:row=>readyLead(row.raw_payload),
   keys:row=>{
    const t=row.raw_payload, text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');

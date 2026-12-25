@@ -128,10 +128,14 @@ jobs:
             *status/[0-9]*) ;;
             *) URL='' ;;
           esac
+          DESK=hot
+          if [ -n "$URL" ]; then
+            DESK=$(NEWS_SUPPLEMENT_URL="$URL" node --experimental-strip-types -e "import { commissionedDesk } from './scripts/rolling-news.mjs'; process.stdout.write(commissionedDesk()||'hot')")
+          fi
           if [ "$HOT" -gt 0 ] || [ "$ICE" -gt 0 ] || [ "$TRUMP" -gt 0 ] || [ "$BIA" -gt 0 ] || [ -n "$URL" ]; then
-            if [ "$HOT" -gt 0 ] || [ -n "$URL" ]; then lanes+=(hot); fi
-            if [ "$ICE" -gt 0 ] || [ "$TRUMP" -gt 0 ] || [ "$BIA" -gt 0 ]; then lanes+=(us); fi
-            echo "Supplement lanes: ${lanes[*]} hot=$HOT ice=$ICE trump=$TRUMP bia=$BIA url=${URL:+set}"
+            if [ "$HOT" -gt 0 ] || { [ -n "$URL" ] && [ "$DESK" = "hot" ]; }; then lanes+=(hot); fi
+            if [ "$ICE" -gt 0 ] || [ "$TRUMP" -gt 0 ] || [ "$BIA" -gt 0 ] || { [ -n "$URL" ] && [ "$DESK" = "us" ]; }; then lanes+=(us); fi
+            echo "Supplement lanes: ${lanes[*]} hot=$HOT ice=$ICE trump=$TRUMP bia=$BIA desk=$DESK url=${URL:+set}"
           else
             if [ "${{ needs.gate.outputs.hot }}" = 'true' ]; then lanes+=(hot); fi
             if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi

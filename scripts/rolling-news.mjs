@@ -43,7 +43,8 @@ export function commissionedNote(t,env=process.env){
   '2136300031644962913':'只写江苏省生态环境厅党组成员、副厅长王燕枫一人。原帖里的亲属说法和粗口不要写。事实只写：他涉嫌严重违纪违法，正接受江苏省纪委监委纪律审查和监察调查。不要写成中央纪委国家监委直接审查，不要写李明海、闫金定或其他人。不写通报没有的年龄、八项规定、罪名和金额。不要退回中国政治。',
   '2136318523119165879':'只写国家自然科学基金委员会高技术研究发展中心副主任闫金定一人。按中央纪委国家监委网站12月25日通报：经批准立案，给予开除公职，涉嫌受贿犯罪移送检察机关审查起诉。可写通报中的违规收受礼品礼金、接受宴请、不按规定报告个人事项、在干部人事中为他人谋利、为特定关系人谋利、违规干预科技项目评审，以及利用职务在科研项目申报上谋利并收受财物。不要写预算数字、奖项、党派、人大职务和评论。不要退回中国政治。',
   '2136452079371931653':'只写12月25日流传的湖南法治报岳阳视频。标题直接写岳阳执法人员用天线仪检查烟花爆竹。画面上的制服、天线、UK ARMY盒子、十字交叉法字幕和片头500米说法可以写。分子共振、仪器内有黑火药只写成转发者对解说的转述。不要把局长亲属供货写成事实，不要把拍摄写成12月25日的执法。怀化中方县2月的声光报警探测仪是另一次行动，不要并成同一场检查。正文不要出现英国、印度、伦敦或ADE。栏目是中国热门头条。',
-  '2135986499581862273':'只写12月24日流传的微信截图。标题直接写本科同学微信要求好友报送姓名和手机号。只写截图里的实名备注、姓名和手机号、移除好友、群发并非账号被盗，以及配文里的本科男同学。入伍和上级代发只写成跟帖猜测。不写电话号码，不写同学姓名，不写采集账号。栏目是中国热门头条。'
+  '2135986499581862273':'只写12月24日流传的微信截图。标题直接写本科同学微信要求好友报送姓名和手机号。只写截图里的实名备注、姓名和手机号、移除好友、群发并非账号被盗，以及配文里的本科男同学。入伍和上级代发只写成跟帖猜测。不写电话号码，不写同学姓名，不写采集账号。栏目是中国热门头条。',
+  '2136291150633828485':'只写12月24日《华盛顿邮报》报道的白宫幕僚长斯蒂芬·米勒。标题写白宫幕僚长米勒派手下接触民主党。可写看病、药价、政府开支、信用卡手续费，11月中期选举后共和党失利，特朗普12月23日说不想否决、想谈判，杰弗里斯此前称米勒是种族主义者并不愿共事。不要写成双方已经达成协议，不要写成众议院领袖本人是这条新闻的主体。栏目是美国时政。不写采集账号。'
  }[String(t.id)]||'';
  return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境不要写。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和导语直接写翠五最美业主说了什么，不要用网传、有帖文称、推文称或网传消息称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':xu?'这是父亲写出的文字，不是警方通报。标题直接写许艺馨的父亲称女儿离世。可写她22岁、香港中文大学（深圳）经管学院毕业、入职华为三个多月。带教殷韩钰和差别对待只写成父亲文字里的说法，不写成已经查实的死因。不写遗体触感，不写坠落方式和楼层。不写跟帖嘲讽，不写日本电通旧案。':seu?'这是一份以孟子涵名义流传的文字，不是学校或警方通报。标题直接写这份文字称孟子涵在东南大学行政楼采取行动。可写他自称艺术系学生、患有罕见病、称学院党委副书记袁琴拒绝报销医药费并卡住转学申请，以及文字所写的2026年12月24日15时30分。不摘抄号召他人效仿、拿起武器或用生命冲击的句子，不写制作方法。材料没有独立通报时，不把爆炸、伤亡或被控制写成已证实。':'登记和已核对报道里没有的动机、刑期和遣返不要写。')+(discipline?discipline:'');
 }
@@ -183,7 +184,7 @@ export function deskConflict(lane,topic,title,summary='',source=''){
     const acted=/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱|arrest|detained|detention|deport|removal|custody|enforcement|smuggl/i.test(blob);
     if(!named||!acted)return '缺少明确的美国移民执法主体或行动';
    }
-   if(topic===1&&!isUsLeadership({title,summary}))return '美国时政只收总统、副总统、国务卿、最高法院和州长';
+   if(topic===1&&!isUsLeadership({title,summary}))return '美国时政只收总统、副总统、国务卿、最高法院、州长、白宫幕僚长和内阁部长';
    if(topic===1&&(usIncident||/购物商圈|客流统计|悼念集会/.test(title))
      && !/白宫|美国国会|议员|州长|市长|特朗普|川普|法案|立法|行政令|政策/.test(title))return '普通刑案或社区生活不属于美国时政';
  }
@@ -300,11 +301,28 @@ const DISCIPLINE_DRAFTS={
   body:'12月24日流传的一张微信对话截图显示，对方头像是一个人影站在五星红旗前面，气泡中的文字称本人因工作性质特殊，依据单位规定，为规范社交关系管理，所有微信好友需要进行实名制备注并补充手机号码，请把姓名和手机号发送过去，之前发过的可以不用回复。\n\n这段文字接着写，如果微信没有按要求备注，就被视为关系不明确，如果不能及时提供相关信息，将依照单位规定，把未备注实名和电话的微信好友移除，并称由此带来的不便敬请谅解，此信息属于群发，并非微信账号被盗，配文只写着多年不联系的本科男同学发来消息，画面里没有同学的姓名、学校和单位，也没有露出任何电话号码。\n\n有跟帖说这种联系人可以直接删掉，也有跟帖说，倘若真是保密重点单位，通常不会让人使用微信，更不会用一条群发来索要实名和电话，另有跟帖猜测对方可能已经入伍，消息由上级代发，本人不一定知情，这些都只是跟帖里的猜测和态度，截图没有写出发信人的单位、职务，也没有写明是否入伍，不能把入伍或者上级代发写成已经核对过的事实。\n\n读者从这张截图看不出发信人是谁，也无法核对对方身份，文字一方面要求好友主动送上姓名和手机号，不提供就把人移出列表，另一方面又声明这是群发、不是账号被盗，截图被转出时，并没有同时出现任何单位的书面通知，也没有看到微信方面对这条群发作出说明。',
   tags:['微信','实名备注','手机号','本科同学','群发信息'],
   photo:'mobile phone messaging screen'
+ },
+ '2136291150633828485':{
+  title:'白宫幕僚长米勒派手下接触民主党',
+  en:'White House chief of staff Miller sends aides to sound out Democrats',
+  summary:'《华盛顿邮报》12月24日报道，白宫幕僚长斯蒂芬·米勒派手下接触民主党，商谈看病、药价、政府开支和信用卡手续费。众议院民主党领袖杰弗里斯此前拒绝与他共事。',
+  body:'《华盛顿邮报》12月24日报道，白宫幕僚长斯蒂芬·米勒派出一小批手下，私下接触民主党，想谈四件和居民开支直接相关的事：看病、药价、政府开支和信用卡手续费。报道没有写出这批手下的姓名，也没有写出他们见到了哪一位民主党议员。\n\n《华盛顿邮报》把米勒的职务写成白宫幕僚长，也就是总统身边管班子的大管家。他这次没有自己出面，只派了一小队手下，绕开民主党领袖的正门去探口风。\n\n这次接触被放在11月中期选举之后。共和党在这次选举中失利，选民最不满的是物价太高。美国总统特朗普12月23日改口说，他不想否决法案，他想谈判。米勒随即派人去探民主党的口风，谈的都是账单、药价和手续费，不是提名或人事。\n\n民主党明年1月将成为众议院多数党，下一任议长将是哈基姆·杰弗里斯。杰弗里斯此前公开说过，米勒是彻头彻尾的种族主义者，他没有兴趣和这个人共事。所以米勒没有走民主党领袖的正门，而是派手下绕开他去探路。\n\n民主党想先看白宫是认真谈，还是只做个姿态。共和党自己人则担心，特朗普为了安抚对物价不满的选民，会答应一些共和党历来反对的事项。到这篇报道发出时，双方没有宣布已经谈成，也没有公布任何协议文本。',
+  tags:['斯蒂芬·米勒','白宫幕僚长','民主党','华盛顿邮报','杰弗里斯'],
+  photo:'White House exterior',
+  topic:1
  }
 };
 export function verifiedDisciplineDraft(id){
  const row=DISCIPLINE_DRAFTS[String(id||'')];
- return row?{...row,tags:[...row.tags],level:0,topic:6}:null;
+ if(!row)return null;
+ const topic=[0,1,6].includes(row.topic)?row.topic:6;
+ return {...row,tags:[...row.tags],level:0,topic};
+}
+export function commissionedDesk(env=process.env){
+ const id=commissionedStatus(env);
+ if(!id)return '';
+ const topic=DISCIPLINE_DRAFTS[id]?.topic;
+ return topic===0||topic===1?'us':'hot';
 }
 // One editor-assigned social item stays collectable after the ordinary 24-hour
 // window. The global window is unchanged for every other post.
@@ -807,7 +825,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const post=p?.data;if(!post?.id)return;
   const user=p.includes?.users?.find(a=>a.id===post.author_id)?.username;if(!user)return;
   const img=(post.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
-  const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img,linked_urls:xPostEvidenceLinks(post),references:[],topic:6,discovery:'x-account'};
+  const assigned=verifiedDisciplineDraft(post.id);
+  const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img,linked_urls:xPostEvidenceLinks(post),references:[],topic:assigned?.topic===1||assigned?.topic===0?assigned.topic:6,discovery:'x-account'};
   await enqueue([item]);
   log.details.commissionedUrl=item.url;
  }
@@ -1005,7 +1024,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const notes=JSON.stringify({source:raw,research:context});
  const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
- const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治、特朗普实质动态及涉及政府监管的公共利益问责topic=1。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传或推文称开头，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(us&&burst?.bia?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
+ const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治topic=1。美国政治包括总统、副总统、国务卿、联邦最高法院、州长、白宫幕僚长、司法部长和内阁各部部长本人的行动，以及涉及政府监管的公共利益问责。众议院领袖本人、不点名部长的部门动态、普通社会新闻不归美国政治。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传或推文称开头，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(us&&burst?.bia?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior&&typeof prior.body==='string'&&prior.body.length>0&&allowed(prior.topic)&&
   !deskConflict(lane,prior.topic,prior.title,prior.summary)&&(cached||row.ai_payload?.rework_length===true||(biaDeep&&han(prior.body)>=3500))&&
@@ -1409,7 +1428,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  // Do not buy more leads while enough fresh, unassigned material is waiting.
  let readyCount=0;
  if(mode==='collect'){
-  if(hot&&commissionedStatus()){try{await collectCommissioned(commissionedStatus());}catch(e){err(e)}}
+  if(commissionedStatus()&&((hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us'))){try{await collectCommissioned(commissionedStatus());}catch(e){err(e)}}
   const ready=eligibleQueue(await queue(),readyLead,retryReady);
   readyCount=ready.length;
   log.details.readyBefore=readyCount;
@@ -1703,7 +1722,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
   if(reopened){log.details.usReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}
  }
- if(hot&&commissionedStatus()){
+ if((hot&&commissionedDesk()!=='us'||us&&commissionedDesk()==='us')&&commissionedStatus()){
   const id=commissionedStatus();
   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+id,article_id:'is.null',limit:1});
   if(!row)console.warn('::notice::指定链接没有待编候选 '+id);
@@ -1735,7 +1754,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const beforeMix=pool;
  if(shortForm)pool=mixParallelSources(prioritizeQueue(pool,dateSources));
  else pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
- if(hot)pool=keepCommissionedLead(pool,beforeMix,readyLead);
+ if(hot||us&&commissionedDesk()==='us')pool=keepCommissionedLead(pool,beforeMix,readyLead);
  if(us&&burst&&(burst.ice||burst.trump||burst.bia)){
   const buckets=[[],[],[]];
   for(const row of pool){
@@ -1748,7 +1767,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   pool=mixed;
  }
  limit=Math.max(0,ceiling-totals().length);
- const assignedId=hot?commissionedStatus():'';
+ const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
  if(assignedPresent)limit=Math.max(limit,1);
  log.details.available=pool.length;

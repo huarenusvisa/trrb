@@ -219,7 +219,10 @@ assert(deskConflict('us',0,'黄河以南将迎雨雪冰冻天气'));
 assert(deskConflict('us',0,'佛州选民虚报美国公民身份','HSI参与调查'));
 assert(!deskConflict('us',0,'美国ICE谴责暴力威胁联邦执法人员'));
 assert.equal(deskConflict('us',0,'数千名索马里难民将被移送','政府称已经着手','DHSgov\nDHS begins removal of refugees without permanent residency'),'');
-assert.equal(deskConflict('us',1,'美国国会通过新法案'),'美国时政只收总统、副总统、国务卿、最高法院和州长');
+assert.equal(deskConflict('us',1,'美国国会通过新法案'),'美国时政只收总统、副总统、国务卿、最高法院、州长、白宫幕僚长和内阁部长');
+assert.equal(deskConflict('us',1,'白宫幕僚长米勒派手下接触民主党','《华盛顿邮报》报道米勒派人谈药价'),'');
+assert.equal(deskConflict('us',1,'司法部长公布年度执法重点'),'');
+assert.equal(deskConflict('us',1,'众议院民主党领袖拒绝会面'),'美国时政只收总统、副总统、国务卿、最高法院、州长、白宫幕僚长和内阁部长');
 assert.equal(deskConflict('us',1,'尼日利亚总统下令关闭部分与尼日尔边境口岸','边境移民被安置'),'外国国内新闻不属于美国执法或美国政治');
 assert.equal(deskConflict('us',1,'特朗普宣布对进口无烟煤加征关税','白宫以国家安全为由'),'');
 for(const title of ['新泽西男子共谋分销可卡因获刑','纽约法拉盛跻身十大购物商圈','加州奥克兰两名八旬华人接连遇袭']){
@@ -241,7 +244,7 @@ assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行�
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','青海人大原副主任鸟成云接受审查调查'),false);
 assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','本科同学微信要求好友报送姓名和手机号'),false);
 assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','西安有视频称信达辰樾府澜苑工人站上高层楼体外侧讨薪'),false);
-const {commissionedHold,verifiedDisciplineDraft,keepCommissionedLead}=await import('../scripts/rolling-news.mjs');
+const {commissionedHold,verifiedDisciplineDraft,keepCommissionedLead,commissionedDesk}=await import('../scripts/rolling-news.mjs');
 const {prioritizeQueue}=await import('../scripts/rolling-priority.mjs');
 const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');
 const {isChinaPolitical}=await import('../netlify/shared/editorial-topics.mjs');
@@ -275,6 +278,20 @@ for(const [id,user] of [['2136452079371931653','jacy71139567'],['213598649958186
  assert.equal(isChinaPolitical({title:draft.title,summary:draft.summary,content:draft.body}),false);
  assert.equal(publicCopyViolation(draft,{user}),false,id);
  assert(!/有帖文称|网传消息称|推文称|^网传|局长/.test(draft.title+draft.body));
+}
+{
+ const draft=verifiedDisciplineDraft('2136291150633828485');
+ assert.equal(draft.topic,1);
+ assert.equal(draft.level,0);
+ const checked=validate(draft,true);
+ assert(checked.count>=400&&checked.count<=1500,'miller '+checked.count);
+ assert.equal(deskConflict('us',1,draft.title,draft.summary),'');
+ assert.equal(isChinaPolitical({title:draft.title,summary:draft.summary,content:draft.body}),false);
+ assert.equal(publicCopyViolation(draft,{user:'LaoYangLunDao'}),false);
+ assert(!/有帖文称|网传消息称|推文称|^网传|原帖|达成协议/.test(draft.title+draft.body));
+ process.env.NEWS_SUPPLEMENT_URL='https://x.com/laoyanglundao/status/2136291150633828485';
+ assert.equal(commissionedDesk(),'us');
+ delete process.env.NEWS_SUPPLEMENT_URL;
 }
 assert.equal(sameDayRetell('宜信创始人唐宁夫妇被批准逮捕，北京警方全力追赃挽损','北京警方批准逮捕宜信实控人唐宁及妻子，追赃挽损工作持续推进'),true);
 assert.equal(deskConflict('hot',6,'河南省委原书记测试甲被查'),'政治稿不得转入热门头条');

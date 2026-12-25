@@ -1152,7 +1152,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(!biaTitleOk())d.title=biaHeadline('');
  }
  normalizeDraft(d,t);
- if(locked){d.title=locked.title;d.en=locked.en;d.summary=locked.summary;d.body=locked.body;d.tags=[...locked.tags];d.level=0;d.topic=6;}
+ if(locked){d.title=locked.title;d.en=locked.en;d.summary=locked.summary;d.body=locked.body;d.tags=[...locked.tags];d.level=0;d.topic=locked.topic;}
  const checked=await reviewCopy(d,shortForm,async reason=>{
  if(locked)return null;
  if(biaDeep&&/^正文\d+字，要求3500/.test(reason)){

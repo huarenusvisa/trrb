@@ -88,6 +88,8 @@ assert.equal(commissionedNote({id:'1'},{NEWS_SUPPLEMENT_URL:'https://x.com/leige
   assert.match(commissionedNote(lead,env),/我爹和市长/);
   assert.match(commissionedNote(lead,env),/不要用网传/);
   assert.equal(rejectLead('hot',lead),false);
+  assert.match(commissionedNote({id:'2136145719719571545'},{NEWS_SUPPLEMENT_URL:'https://x.com/juntaohello/status/2136145719719571545'}),/许艺馨的父亲称女儿离世/);
+  assert.match(commissionedNote({id:'2136091853980103123'},{NEWS_SUPPLEMENT_URL:'https://x.com/whyyoutouzhele/status/2136091853980103123'}),/不写制作方法/);
   const dirty='网传原帖X账号@Fomoooomi称，网名翠五最美业主写道我爹和市长关系好。来源：https://x.com/fomoooomi/status/1 据帖文 anna167167167';
   const clean=clearSourceMarkers(dirty,'Fomoooomi');
   const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');

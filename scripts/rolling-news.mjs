@@ -313,6 +313,15 @@ export function commissionedHold(t,now=Date.now(),env=process.env){
  const time=Date.parse(t?.created_at||'');
  return Number.isFinite(time)&&time<=now&&now-time<48*3600000;
 }
+export function keepCommissionedLead(pool,rows,accept){
+ const id=commissionedStatus();
+ if(!id)return pool;
+ const hit=pool.findIndex(row=>String(row?.raw_payload?.id)===id);
+ if(hit>0)return [pool[hit],...pool.slice(0,hit),...pool.slice(hit+1)];
+ if(hit===0)return pool;
+ const kept=(rows||[]).find(row=>String(row?.raw_payload?.id)===id&&!row.article_id&&accept(row.raw_payload));
+ return kept?[kept,...pool]:pool;
+}
 export function sameBiaStory(a,b){
  const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
  const left=strip(a),right=strip(b);
@@ -1723,13 +1732,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const list=await get('news_candidates',{select:'raw_payload,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
   recentPosts=list.filter(r=>!r.manual&&!r.rejected&&!r.backlog);
  }
+ const beforeMix=pool;
  if(shortForm)pool=mixParallelSources(prioritizeQueue(pool,dateSources));
  else pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
- if(hot&&commissionedStatus()){
-  const id=commissionedStatus();
-  const hit=pool.findIndex(row=>String(row.raw_payload?.id)===id);
-  if(hit>0)pool.unshift(pool.splice(hit,1)[0]);
- }
+ if(hot)pool=keepCommissionedLead(pool,beforeMix,readyLead);
  if(us&&burst&&(burst.ice||burst.trump||burst.bia)){
   const buckets=[[],[],[]];
   for(const row of pool){

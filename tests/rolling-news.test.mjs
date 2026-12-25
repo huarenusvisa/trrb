@@ -241,7 +241,8 @@ assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行�
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','青海人大原副主任鸟成云接受审查调查'),false);
 assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','本科同学微信要求好友报送姓名和手机号'),false);
 assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','西安有视频称信达辰樾府澜苑工人站上高层楼体外侧讨薪'),false);
-const {commissionedHold,verifiedDisciplineDraft}=await import('../scripts/rolling-news.mjs');
+const {commissionedHold,verifiedDisciplineDraft,keepCommissionedLead}=await import('../scripts/rolling-news.mjs');
+const {prioritizeQueue}=await import('../scripts/rolling-priority.mjs');
 const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');
 const {isChinaPolitical}=await import('../netlify/shared/editorial-topics.mjs');
 const priorSupplement=process.env.NEWS_SUPPLEMENT_URL;
@@ -252,6 +253,17 @@ assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-26T08:00:00Z')),fal
 assert.equal(commissionedHold({id:'2136452079371931653',created_at:'2026-12-25T13:20:43.000Z'},Date.parse('2026-12-25T18:08:00Z')),false);
 process.env.NEWS_SUPPLEMENT_URL='';
 assert.equal(commissionedHold(wechatPost,Date.parse('2026-12-25T18:08:00Z')),false);
+if(priorSupplement===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=priorSupplement;
+process.env.NEWS_SUPPLEMENT_URL='https://x.com/wangwenhaha0518/status/2135986499581862273';
+const wechatRow={id:14570,decision:'pending',raw_payload:{id:'2135986499581862273',user:'Wangwenhaha0518',url:'https://x.com/Wangwenhaha0518/status/2135986499581862273',text:'多年不联系的本科男同学发消息：',created_at:'2026-12-24T06:30:40.000Z',topic:6}};
+const agedOut=prioritizeQueue([wechatRow],()=>[],Date.parse('2026-12-25T18:22:00Z'));
+assert.equal(agedOut.length,0);
+const restored=keepCommissionedLead(agedOut,[wechatRow],()=>true);
+assert.equal(restored[0]?.raw_payload.id,'2135986499581862273');
+assert.equal(keepCommissionedLead(agedOut,[wechatRow],()=>false).length,0);
+const ahead={raw_payload:{id:'1'},decision:'pending'};
+assert.equal(keepCommissionedLead([wechatRow,ahead],[wechatRow],()=>true)[0].raw_payload.id,'2135986499581862273');
+assert.equal(keepCommissionedLead([ahead,wechatRow],[wechatRow],()=>true)[0].raw_payload.id,'2135986499581862273');
 if(priorSupplement===undefined)delete process.env.NEWS_SUPPLEMENT_URL;else process.env.NEWS_SUPPLEMENT_URL=priorSupplement;
 for(const [id,user] of [['2136452079371931653','jacy71139567'],['2135986499581862273','Wangwenhaha0518']]){
  const draft=verifiedDisciplineDraft(id);

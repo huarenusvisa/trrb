@@ -63,6 +63,9 @@ export function commissionedNote(t,env=process.env){
   '2136470020993790018':'只写12月25日流传的抖音评论这种现象。评论把单亲妈妈和陪读妈妈说成问题集中处，讨论高中陪读期间母亲和孩子的越界关系。不要描写性行为，不要写做法和身体细节，不要用原截图当配图。评论里的年龄没有姓名就不写姓名。跟帖的两条后路只作跟帖，不写成医学结论或已发案件。另一跟帖说这是误导言论。栏目是中国热门头条。不写采集账号。',
   '2136351615435108842':'只写温州平阳凤卧教会牧师黄益梓。12月8日平阳县人民法院视频宣判，非法经营罪，有期徒刑六年六个月，家属说已上诉，人仍在平阳县看守所。标题和首段先写这个罪名，不要写成偷窃或抢劫。播放器是家属所说的自费购买后免费赠送，载有圣经和讲道，不是纸质传单，法院说法是未经许可出版电子出版物。2025年6月26日住所被搜查后带走。圣诞节女儿Krystal Huang自拍视频说父亲已被关押超过17个月。2014年反对拆十字架、2015年判一年是旧案，不要和这次刑期加在一起。打压宗教自由只写成转发时的话。栏目是中国热门头条。不写采集账号。看守所门牌不写。',
   '2136500015241826813':'只写12月25日传出的两张微信截图，以及随后配上的一张头像。朋友圈文案是习惯了近来苹苹诞诞的日子，读出来就是平平淡淡。标题和首段写明这是影射习近平：配图是圣诞布置，转发配文是朕不许你们过圣诞节，头像贴了圣诞帽和墨镜。微信提示本身没有写习近平，只写违反《微信个人账号使用规范》，朋友圈停止使用；另一张写群聊和朋友圈被限制，原因是互联网相关政策及法律法规要求，2027年1月1日17时31分后可解除。头像姓名已打码，不写男女，不写城市。圣诞帽和墨镜是后贴的。不写采集账号。栏目是中国热门头条。',
+  '2136576921303757015':'只写特朗普12月25日在Truth Social的圣诞帖。开头是MERRY CHRISTMAS TO EVERYONE, except那些抢劫、谋杀、无故杀害无辜者的人，并说他们脑子混乱、糊涂、有病。可写他自称谋杀降至1900年以来最低、华盛顿犯罪降90%、点名纽约地铁、芝加哥街头、洛杉矶非法移民，称几周或几个月能解决，并举华盛顿、孟菲斯、新奥尔良。sickos和野蛮人送回原处、创纪录递解，是帖子里的话。中期选举他说自己没在选票上所以失利，在选票上的三次共和党都赢了参众两院。福克斯新闻指出2020年民主党保住众议院、2021年1月5日佐治亚补选后拿下参议院。数字都写成他的说法，不写成已经核对的统计。栏目是美国时政。不写采集账号。',
+  '2136461968508665947':'只写12月25日传出的抖音和微信截图。转发标题说假冒妇科医生骗孕妇发私密照片，截图里没有医师证，只有一句我是学妇科。抖音名叫起床，哆啦A梦头像，写成女、27岁、安道尔，获赞18、关注48、粉丝58，作品因隐私设置看不到，抖音号被涂掉不抄。对话从囊肿、怀孕、检查报告、避孕、结婚两个月，拉到微信名安然，然后索要外阴和小腹照片，说要判断囊肿位置。女方拒绝，说肉眼看不出来，并骂狗眼不如B超。随后对方开启朋友验证。截图里没有那张照片。假冒医生只写成转发标题，不写成已经查实。不写微信号。栏目是中国热门头条。不写采集账号。',
+  '2136378664162140573':'只写12月25日转出的小红书回复截图，回复日期多在12月9日到12月12日。可写遇刀挟持别上车、尿床纵火虐动物要跑、情感纠纷多的人远离、拿武器威胁时不要只求放过、上车回家立刻反锁、夜里停电停水别开门、别发带家庭定位的照片、社交圈复杂容易出事、别被装成弱者的人利用、感觉不对就离开、不要露富。江歌案、卖猪佬、菜刀、美国木屋子弹穿墙，都只是跟帖里的说法。补刀那条只写成有人把反击写成还要再补刀，不写刀数，不写成防身教程。这些都是回复，不是警方通报。栏目是中国热门头条。不写采集账号。',
   '2136291150633828485':'只写12月24日《华盛顿邮报》报道的白宫幕僚长斯蒂芬·米勒。标题写白宫幕僚长米勒派手下接触民主党。可写看病、药价、政府开支、信用卡手续费，11月中期选举后共和党失利，特朗普12月23日说不想否决、想谈判，杰弗里斯此前称米勒是种族主义者并不愿共事。不要写成双方已经达成协议，不要写成众议院领袖本人是这条新闻的主体。栏目是美国时政。不写采集账号。'
  }[String(t.id)]||'';
  return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境不要写。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和导语直接写翠五最美业主说了什么，不要用网传、有帖文称、推文称或网传消息称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':xu?'这是父亲写出的文字，不是警方通报。标题直接写许艺馨的父亲称女儿离世。可写她22岁、香港中文大学（深圳）经管学院毕业、入职华为三个多月。带教殷韩钰和差别对待只写成父亲文字里的说法，不写成已经查实的死因。不写遗体触感，不写坠落方式和楼层。不写跟帖嘲讽，不写日本电通旧案。':seu?'这是一份以孟子涵名义流传的文字，不是学校或警方通报。标题直接写这份文字称孟子涵在东南大学行政楼采取行动。可写他自称艺术系学生、患有罕见病、称学院党委副书记袁琴拒绝报销医药费并卡住转学申请，以及文字所写的2026年12月24日15时30分。不摘抄号召他人效仿、拿起武器或用生命冲击的句子，不写制作方法。材料没有独立通报时，不把爆炸、伤亡或被控制写成已证实。':'登记和已核对报道里没有的动机、刑期和遣返不要写。')+(discipline?discipline:'');
@@ -481,6 +484,31 @@ const DISCIPLINE_DRAFTS={
   summary:'朋友圈里的苹苹诞诞读出来是平平淡淡，配图全是圣诞布置。转发者配上贴了圣诞帽的头像，写朕不许你们过圣诞节，影射习近平。微信随后停用朋友圈，并把群聊限制到2027年1月1日17时31分。',
   body:'唐人日报12月25日讯：朋友圈里这句习惯了近来苹苹诞诞的日子，读出来就是习惯了近来平平淡淡的日子。字面像在说日子过得平淡，九张配图却全是圣诞树、彩灯和英文Merry Christmas。转出截图的人另配一张男子头像，头顶贴着红色圣诞帽，眼睛上加了墨镜，旁边写着朕不许你们过圣诞节。帽子、墨镜和帽边两道黄色闪光都是后贴的，不是这个人当天出席活动的照片。平平淡淡四个字本身不点名，配上这张脸和这句朕，影射的就是习近平不许人过圣诞节。\n\n12月25日传出的截图里，这条动态没有发出去。顶部黑条写着未能发表，动态旁标着1分钟前，账号头像和名字已经打码。粉色提示写，发送失败，该账号因违反《微信个人账号使用规范》，朋友圈功能已被停止使用。另一张写账号违规，以下功能被限制中，暂无法解除限制。被限制的是群聊和朋友圈等功能，原因一栏只有一句，互联网相关政策及法律法规要求。当前状态写明，2027年1月1日17时31分后可解除限制。页上可以联系客服，也可以提交意见。\n\n系统通知里没有习近平三个字，也没有平平淡淡或苹苹诞诞。它只说违反使用规范，以及互联网相关政策及法律法规要求。一句读音是平平淡淡、照片是圣诞节的话，朋友圈被停用，群聊一起被限制，屏幕把解除时间写到2027年1月1日17时31分。上面没有城市，没有真名，也没有写这是第几次。\n\n名字被藏进四个听上去平淡的字里，字面没有骂人，配图是商场和大厅里的圣诞布置，其中一张人的脸也被涂掉。转发的配文用朕不许你们过圣诞节把指向说破。微信给出的理由仍是一份使用规范，加一句政策法规要求。名字不用写出来，朋友圈和群聊也照样停。',
   tags:['平平淡淡','习近平','微信朋友圈','群聊限制','言论管制'],
+  photo:''
+ },
+ '2136576921303757015':{
+  topic:1,
+  title:'特朗普发帖先把人除名，再点蓝州犯罪',
+  en:'Trump Christmas post greets everyone except people he calls sick, then names blue-state crime',
+  summary:'特朗普12月25日在Truth Social写圣诞快乐，except那些抢劫、谋杀和无故杀害无辜者的人。他称美国谋杀降至1900年以来最低，并点名纽约地铁、芝加哥街头和洛杉矶的非法移民。',
+  body:'唐人日报12月25日讯：美国总统特朗普12月25日在Truth Social发了一条圣诞帖，祝福没有写完就转去骂人。原文是MERRY CHRISTMAS TO EVERYONE, except for those who rob, murder, and kill innocent people for no reason whatsoever other than, in a certain way, their brains are mixed up, confused, and sick。也就是祝所有人圣诞快乐，除了那些无缘无故抢劫、谋杀、杀害无辜者的人，并说这些人的脑子混乱、糊涂、有病。转述这条帖的人把except数成第五个单词。\n\n他接着写，美国的犯罪数据是历史上最好的，谋杀降到1900年以来、也就是126年来的最低。蓝州被单独点名，纽约市的地铁、芝加哥犯罪猖獗的街头、洛杉矶失控的非法移民，问题越来越糟，不是变好。他写自己能在几周或几个月里解决，和已经在华盛顿、田纳西州孟菲斯、路易斯安那州新奥尔良做过的一样。华盛顿的犯罪被他写成下降90%，停业的餐馆重新兴旺，订位不再容易，国家要安全、稳妥、牢靠。\n\n帖子里还写，民众要求把sickos和野蛮人清走，合适的就送回原来的地方。他称这些人是上一届政府开放边境时涌进来的，现在正以创纪录的数量离开或被递解，我们别无选择，世界不再笑话美国。中期选举他写成一场不算太差的失利，因为自己没在选票上，如果在就会赢，并称自己在选票上的三次，共和党都赢下了参众两院。福克斯新闻同日指出，2020年民主党保住了众议院，2021年1月5日佐治亚补选后又拿下参议院，和三次都赢不是同一回事。\n\n后半段写，此时担任总统是荣耀，繁荣数字、就业人数、人均财富都是最高，贫困是有记录以来最低。美国再次伟大，很快还会更伟大，最后一句回到MERRY CHRISTMAS。谋杀降至126年最低、华盛顿犯罪降90%、创纪录递解、繁荣和贫困这些数字，都是帖子里的说法，帖子没有附上统计出处。',
+  tags:['特朗普','圣诞帖','蓝州犯罪','纽约地铁','华盛顿'],
+  photo:'Donald Trump official portrait'
+ },
+ '2136461968508665947':{
+  title:'自称学妇科转去微信，开口索要私密照',
+  en:'Screenshots show a Douyin account claiming gynecology knowledge and asking for intimate photos',
+  summary:'12月25日传出的截图里，一个写成27岁女性的抖音号称自己学妇科，把孕妇拉到微信后索要外阴和小腹的照片。女方拒绝，转发标题说这是假冒妇科医生，截图里没有医师证。',
+  body:'唐人日报12月25日讯：12月25日传出一组抖音和微信截图。转发的标题写成，抖音上有人假冒妇科医生，骗孕妇发私密照片。截图里没有医师证，也没有医院名字。抖音页名叫起床，头像是哆啦A梦，资料写成女、27岁、安道尔，获赞18，关注48，粉丝58。主页写着因对方隐私设置，暂时无法关注，也看不到作品。抖音号被涂掉一截，看不全。\n\n私信从一句囊肿有点大开始，对方问是不是怀孕，女方答是，而且现在很头疼。对方要看检查报告，又问有没有避孕、结没结婚、有没有打过孩子。女方说刚结婚两个月，没有备孕，没想到这么容易中招。对方接着写，我是学妇科，如果你相信我，我可以帮你看看，然后把谈话拉到微信，说加了微信帮你看报告。女方发来的是增强磁共振、B超这一类检查说明，问能不能看出有没有粘连。\n\n微信里对方的名字显示为安然。女方谢过之后，对方开始要照片，原话是能不能看一下外阴和小腹，理由是判断囊肿长在里边还是外边。女方回，囊肿在里边，没有长在外面，拍这个干什么，肉眼看不出来，并问看你妈呢，又写你以为你的狗眼比B超好使吗。再往下，安然开启了朋友验证，对方还不是好友，消息发不过去。\n\n假冒妇科医生是转发标题里的话。截图能核对的是，这个人自称学妇科，账号资料写成女性，人在安道尔，作品已经隐藏，然后在微信里索要外阴和小腹的照片。女方没有把照片发出来，这组截图里也没有那张照片。',
+  tags:['抖音私信','学妇科','微信索照','孕妇检查','安道尔'],
+  photo:''
+ },
+ '2136378664162140573':{
+  title:'高赞回复写遇刀别上车，夜里停电别开门',
+  en:'Xiaohongshu replies list street-safety warnings drawn from crime stories',
+  summary:'12月25日转出一组小红书回复，日期多在12月9日到12日。高赞回复写遇刀挟持别上车、夜里停电别开门、情感纠纷多的人要远离。这些是网友回复，不是警方通报。',
+  body:'唐人日报12月25日讯：12月25日转出一组小红书回复截图，回复时间大多写着12月9日到12月12日，不是当天新发的警情。转发的人只写了一句，这得看多少犯罪纪录片、查多少刑事档案才能总结出来。屏幕上没有纪录片名单，也没有档案编号，能核对的是这些回复本身。\n\n12月10日一条泰国回复获赞5980，写车站公共场所有人拿刀抵着你、让你上车，一定要大叫挣脱，上了车就会被肢解。12月10日江西一条获赞1439，作者点过赞，写遇到尿床的、放火的、虐动物的，快跑。跟帖说这是犯罪三要素。12月11日河北一条获赞1221，写社交关系混乱、情感纠纷多的人要远离，看过的凶案不少牵进这种关系，浙江跟帖点了江歌案。12月11日四川一条获赞913，写就算是要好的朋友，交了乱七八糟的朋友也要警惕，讲的是一个朋友和男友吵架又复合，回复的人因此慢慢走远。\n\n12月11日广西一条获赞1.5万，写对方拿武器威胁、答应满足要求就放人的时候，该搏一把，因为答应到底的人最后仍会被杀掉。上海跟帖获赞7258，说想起一对消失的夫妻，受害者已经够顺着对方，还是被折磨后杀害。广东一条写，交友不要有圣母情结，看见不好的苗头就离开。12月10日辽宁一条获赞4885，作者也点了赞，写上车立刻反锁，回家立刻反锁，问路别离车太远，夜里突然停电停水别出门查看，别发带家里定位的照片。广东跟帖写，夜里停电停水先联系物业。另一条广东回复说，卖猪佬心情不好要刀人，店里两个顾客没跑就被刀了。这是跟帖里的叙述，截图没有报案记录。\n\n12月10日内蒙古一条获赞1870，写社交圈越复杂越容易出事。12月9日上海一条获赞4139，写别做好人，很多受害者是去帮伪装成弱者的人。江苏跟帖写，好人做不得，别指路，别搭话。北京一条获赞6095，写等对方喊滚已经晚了，性格里阴暗的点要一个一个躲开，感觉不对立刻离开。广东跟帖写，外面有人求助就让他自己报警，别去第二现场。陕西一条获赞981，把受害者的雷区写成威胁下改遗嘱、被抓住把柄后遭勒索、恋爱脑、好奇心过重。江苏有人把反击写成还要再补刀，这是跟帖里的话，不是防身教程，也不是警方建议。\n\n江苏一条写，生活里遇到的恶人大多是周围人，能在身边各类人里保住自己，不卷进风暴，就够了。浙江一条获赞478，写身边人作案远多于随机作案，别露富，别随便让人变成亲友或爱人，社会名流阅历多，仍会被自己信任的人害死。这些句子都来自回复，不是公安通报，赞数是截图上的数字，案情没有在这组图里另行核实。',
+  tags:['小红书','遇刀别上车','停电别开门','情感纠纷','防身回复'],
   photo:''
  }
 };
@@ -1423,7 +1451,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(hit.length)t.img=[...hit,...rest];
  }
  for(let attempt=0;attempt<(publicAccountabilityLead(t)?0:3);attempt++){
-  if(String(t.id)==='2136470020993790018'||String(t.id)==='2136500015241826813')break;
+  if(String(t.id)==='2136470020993790018'||String(t.id)==='2136500015241826813'||String(t.id)==='2136461968508665947'||String(t.id)==='2136378664162140573')break;
   // Try source/curated cover, then distinct relevant licensed images. A
   // rejected image no longer strands otherwise publishable copy.
   let proposed=await findRollingCover({...t,linked_urls:linked},null,{exclude:excluded,approvedCover}).catch(()=>null);
@@ -1453,6 +1481,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(!cover&&String(t.id)==='2136500015241826813'){
   cover=['https://pbs.twimg.com/media/HaZfVDwbsAAEqlE.jpg','苹苹诞诞读作平平淡淡，朋友圈随后被停止使用'];
+ }
+ if(!cover&&String(t.id)==='2136461968508665947'){
+  cover=['https://pbs.twimg.com/media/HaY1JIsbgAEWkSy.jpg','抖音私信从囊肿和怀孕问起，对方还没有出示医师身份'];
+ }
+ if(!cover&&String(t.id)==='2136378664162140573'){
+  cover=['https://pbs.twimg.com/media/HaXXbHnbwAAaGFL.jpg','小红书回复写，车站有人拿刀逼你上车，要大叫挣脱'];
  }
  if(!cover&&shortForm)cover=[null,'唐人日报编辑部制作的新闻题图，非现场照片'];
  if(!cover)return deferCopy(row,lastImageReason,{draft:d,research_urls:context.refs});
@@ -1581,7 +1615,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric'}).formatToParts(new Date());
   d.body='唐人日报'+parts.find(p=>p.type==='month').value+'月'+parts.find(p=>p.type==='day').value+'日讯：'+d.body.replace(/^\s+/,'');
  }
- const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(String(t.id)==='2136500015241826813'?{gallery:['https://pbs.twimg.com/media/HaZfVDvaAAAx769.jpg','https://pbs.twimg.com/media/HaZfp1vbsAALfCp.jpg'],gallery_captions:['群聊和朋友圈被限制，2027年1月1日17时31分后可解除','配文写朕不许你们过圣诞节，圣诞帽是后贴的，影射习近平']}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
+ const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(String(t.id)==='2136500015241826813'?{gallery:['https://pbs.twimg.com/media/HaZfVDvaAAAx769.jpg','https://pbs.twimg.com/media/HaZfp1vbsAALfCp.jpg'],gallery_captions:['群聊和朋友圈被限制，2027年1月1日17时31分后可解除','配文写朕不许你们过圣诞节，圣诞帽是后贴的，影射习近平']}:{}),...(String(t.id)==='2136461968508665947'?{gallery:['https://pbs.twimg.com/media/HaY1LIVaQAA3m18.jpg','https://pbs.twimg.com/media/HaY1L2GagAABTtt.jpg','https://pbs.twimg.com/media/HaY1Mjmb0AA1Knh.jpg','https://pbs.twimg.com/media/HaY1OOQacAAzqFh.jpg'],gallery_captions:['对方写我是学妇科，并把谈话拉到微信','微信里继续看检查，女方说月经正常、并不痛','对方索要外阴和小腹照片，女方拒绝','抖音页写成27岁女性，作品已隐藏']}:{}),...(String(t.id)==='2136378664162140573'?{gallery:['https://pbs.twimg.com/media/HaXXboabUAEJTDQ.jpg','https://pbs.twimg.com/media/HaXXcFyaUAA8upQ.jpg','https://pbs.twimg.com/media/HaXXcjtbYAAs3FD.jpg','https://pbs.twimg.com/media/HaXXdADaEAAJo3-.jpg','https://pbs.twimg.com/media/HaXXdbUboAAdIhs.jpg','https://pbs.twimg.com/media/HaXXd2zbEAEu6Fh.jpg','https://pbs.twimg.com/media/HaXXeUxbAAAGjt1.jpg','https://pbs.twimg.com/media/HaXXe3tbwAAl5gm.jpg','https://pbs.twimg.com/media/HaXXfd5aMAAFPMJ.jpg'],gallery_captions:['回复写遇到尿床、放火、虐动物的人要快跑','获赞1.5万的回复写，拿武器威胁时别只求放过','回复写上车回家立刻反锁，夜里停电别开门','回复写社交圈越复杂越容易出事','回复写别去帮伪装成弱者的人','回复写感觉不对立刻离开，有人求助让他自己报警','跟帖把反击写成还要补刀，不是警方建议','回复写生活里的恶人大多是周围人','回复写身边人作案远多于随机作案，别露富']}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body);
  if(!saved?.id)throw Error('not persisted');

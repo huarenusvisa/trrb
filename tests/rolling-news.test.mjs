@@ -239,7 +239,8 @@ assert.equal(deskConflict('hot',6,'基金委副主任闫金定被开除公职，
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','江苏生态环境厅副厅长王燕枫接受纪律审查'),false);
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','基金委副主任闫金定被开除公职，涉嫌受贿移送检察'),false);
 assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','青海人大原副主任鸟成云接受审查调查'),false);
-assert.equal(sameDayRetell('岳阳视频称探测仪可在500米内发现烟花','本科同学微信要求好友报送姓名和手机号'),false);
+assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','本科同学微信要求好友报送姓名和手机号'),false);
+assert.equal(sameDayRetell('岳阳执法人员用天线仪检查烟花爆竹','西安有视频称信达辰樾府澜苑工人站上高层楼体外侧讨薪'),false);
 const {commissionedHold,verifiedDisciplineDraft}=await import('../scripts/rolling-news.mjs');
 const {publicCopyViolation}=await import('../netlify/shared/reader-copy.mjs');
 const {isChinaPolitical}=await import('../netlify/shared/editorial-topics.mjs');

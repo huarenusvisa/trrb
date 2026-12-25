@@ -10,6 +10,9 @@ const usBody=body+Array.from({length:300},(_,i)=>String.fromCharCode(0x5200+i)).
 const verdict={reader_flow_ok:true,reader_flow_issue:"",us_context_adequate:true,us_context_evidence:'正文说明美国官方参与及双方军售交付和生产协作事实，均来自输入原始资料。',single_event:true,grounded:true,sufficient:true,image_relevant:true,court_status_correct:true,depth_appropriate:true,analysis_grounded:true,source_chain_complete:true,cover_index:0,image_description:'学校开学通知截图',fresh_hot_event:true,freshness_evidence:'原帖及学校通知明确是今日公布的新安排',reason:''};
 test('politics excludes community activity, corporate/school trivia and foreign personnel news',()=>{
  for(const title of ['吉林省委常委、统战部部长邱江被查','应急管理部原党委书记、部长王祥喜被开除党籍','原浙江省委书记易炼红被双开']) assert.equal(isChinaPolitical({title}),true,title);
+ assert.equal(isChinaPolitical({title:'青海人大原副主任鸟成云接受审查调查',summary:'青海省委书记罗东川主持省委常委会扩大会议'}),false);
+ assert.equal(isChinaPolitical({title:'江苏生态环境厅副厅长王燕枫接受纪律审查',content:'正接受江苏省纪委监委纪律审查和监察调查'}),false);
+ assert.equal(isChinaPolitical({title:'基金委副主任闫金定被开除公职，涉嫌受贿移送检察',content:'经中央纪委国家监委驻科技部纪检监察组审查调查'}),false);
  for(const title of ['习近平在迈阿密多拉尔庄园出席特朗普晚宴','特朗普总统称2026年G20峰会期间与习近平会谈台湾议题甚少','省委书记履新','习近平出席政治局会议','王岐山大秘毕井泉受贿案宣判','薄熙来近况传闻引发议论','张又侠相关军队政变传闻待核实','洛杉矶华人招募参加习近平访美欢迎活动','中共统战部在大连举办民营企业美食节','牡丹江企业欠薪引发关注','高中教学楼安装栅栏','美国部长任命公布','台湾官员落马','重庆副市长被开除党籍','某县党委书记被查','康威市长疑似被ICE误捕传闻尚未证实','ICE扩招压力引爆审查危机！17年资深官员揭招聘内幕','厦门城市职业学院南校区楼梯口墙面贴习近平重要讲话摘录','上海因私出入境服务行业协会召开会议研讨国务院出入境新规']) assert.equal(isChinaPolitical({title}),false,title);
  assert.deepEqual(editorialTopics({title:'洛杉矶华人招募参加习近平访美欢迎活动'}),['xi']);
  assert.ok(encodeURIComponent(POLITICS_FILTER).length<7500);

@@ -209,7 +209,7 @@ for(const host of ['i2.chinanews.com.cn','i2.chinanews.com']){
 }
 console.log('China News original image domains accepted');
 
-const {deskConflict}=await import('../scripts/rolling-news.mjs');
+const {deskConflict,sameDayRetell}=await import('../scripts/rolling-news.mjs');
 assert(deskConflict('regular',2,'江西南昌推动打造六城战略，激发城市持续活力'));
 assert(deskConflict('regular',2,'长沙黑石村安置房面积缩水，村民促纪委介入调查'));
 assert(deskConflict('regular',2,'省委书记因安置房项目受贿被查'));
@@ -235,6 +235,11 @@ for (const title of ['四家中企计划登陆港交所，优艾智合拟融资�
 assert(!deskConflict('hot',6,'上海市场监管局通报某品牌奶粉检出风险并召回'));
 assert.equal(deskConflict('hot',6,'青海省人大常委会原副主任鸟成云接受审查调查','公开报道称其为副部级'),'');
 assert.equal(deskConflict('hot',6,'江苏省生态环境厅党组成员、副厅长王燕枫接受审查调查'),'');
+assert.equal(deskConflict('hot',6,'基金委副主任闫金定被开除公职，涉嫌受贿移送检察'),'');
+assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','江苏生态环境厅副厅长王燕枫接受纪律审查'),false);
+assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','基金委副主任闫金定被开除公职，涉嫌受贿移送检察'),false);
+assert.equal(sameDayRetell('中央纪委监委发布通报，工行河北副行长李明海正接受纪律审查','青海人大原副主任鸟成云接受审查调查'),false);
+assert.equal(sameDayRetell('宜信创始人唐宁夫妇被批准逮捕，北京警方全力追赃挽损','北京警方批准逮捕宜信实控人唐宁及妻子，追赃挽损工作持续推进'),true);
 assert.equal(deskConflict('hot',6,'河南省委原书记测试甲被查'),'政治稿不得转入热门头条');
 assert.equal(deskConflict('hot',6,'湖南省政协原副主席张灼华被开除公职'),'政治稿不得转入热门头条');
 assert(!rejectLead('hot',{text:'江苏省生态环境厅党组成员、副厅长王燕枫接受纪律审查和监察调查'}));

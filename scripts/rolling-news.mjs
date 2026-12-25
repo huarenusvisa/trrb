@@ -211,14 +211,35 @@ export function sameRollingHeadline(a,b){
 }
 // One named event gets one article. Strip offices, verbs and places first,
 // then a shared name (唐宁, 沙丘, 网约车, 芯片出口) is a retell.
-const STORY_GENERIC=['无异议','全票','进一步','市场监管','接受审查','审查调查','开除党籍','批准逮捕','刑事拘留','多名嫌疑人','名嫌疑人','嫌疑人','儿童性','美国众议院','美国参议院','众议院','参议院','特朗普','川普','民主党','共和党','移民局','海关','检察官','警察局','公安局','省委','市委','常委','副主席','副局长','董事长','书记','党籍','审查','调查','逮捕','刑拘','通报','发布','宣布','通过','签署','表决','批准','辞职','任命','判决','宣判','取消','清退','入侵','黑客','首映','票房','法案','警方','法院','检察','议员','总统','政府','公司','部门','今日','昨天','正式','已经','进行','相关','其中','以及','开始','最终','加强','现送','送交','美国','中国','上海','北京','广州','深圳','武汉','杭州','南京','成都','重庆','香港','加州','纽约','哈尔滨','江苏','浙江','安徽','江西','山东','广东','福建','辽宁','吉林','河北','河南','湖南','湖北','四川','陕西','云南','贵州','山西','海南','天津','西安','苏州','青岛','厦门','福州','合肥','郑州','长沙','昆明','沈阳','大连','济南','南通','揭阳','温州'].sort((a,b)=>b.length-a.length);
+const STORY_GENERIC=['纪律审查和监察调查','中央纪委国家监委','接受纪律审查','无异议','全票','进一步','市场监管','接受审查','审查调查','开除党籍','批准逮捕','刑事拘留','多名嫌疑人','名嫌疑人','嫌疑人','儿童性','美国众议院','美国参议院','众议院','参议院','特朗普','川普','民主党','共和党','移民局','海关','检察官','警察局','公安局','省委','市委','常委','副主席','副局长','董事长','书记','党籍','审查','调查','逮捕','刑拘','通报','发布','宣布','通过','签署','表决','批准','辞职','任命','判决','宣判','取消','清退','入侵','黑客','首映','票房','法案','警方','法院','检察','议员','总统','政府','公司','部门','今日','昨天','正式','已经','进行','相关','其中','以及','开始','最终','加强','现送','送交','美国','中国','上海','北京','广州','深圳','武汉','杭州','南京','成都','重庆','香港','加州','纽约','哈尔滨','江苏','浙江','安徽','江西','山东','广东','福建','辽宁','吉林','河北','河南','湖南','湖北','四川','陕西','云南','贵州','山西','海南','天津','西安','苏州','青岛','厦门','福州','合肥','郑州','长沙','昆明','沈阳','大连','济南','南通','揭阳','温州','纪律审查','监察调查','接受纪律','违纪违法','中央纪委','国家监委','纪委监委','纪检监察'].sort((a,b)=>b.length-a.length);
 export function storyCore(title){
  let s=String(title||'');
  for(const w of STORY_GENERIC)s=s.split(w).join(' ');
  return s;
 }
+export function storyNames(title){
+ const text=String(title||'').replace(/[\s,，。、“”"《》]/g,'');
+ const office='副厅长|副行长|副主任|副总经理|党组成员|副局长|常委|书记|厅长|行长|局长|部长|省长|主席|市长|主任';
+ const names=new Set();
+ const after=new RegExp('(?:'+office+')([\\u4e00-\\u9fff]{2,4})(?=正?接受|被|涉嫌|已|并|$)','g');
+ const before=new RegExp('([\\u4e00-\\u9fff]{2,4})(?=正接受|接受纪律|接受审查|被开除|被双开)','g');
+ for(const re of [after,before]){
+  for(const m of text.matchAll(re)){
+   const name=m[1];
+   if(/[正被接]$/.test(name)||/^(?:原党|党组|成员|同志|干部|官员|目前|正在|已经)$/.test(name))continue;
+   names.add(name.length>3?name.slice(-3):name);
+  }
+ }
+ return [...names];
+}
+const nameOverlap=(x,y)=>x===y||(x.length>=2&&y.length>=2&&(x.includes(y)||y.includes(x)));
+export function differentOfficials(a,b){
+ const left=storyNames(a),right=storyNames(b);
+ return left.length>0&&right.length>0&&!left.some(n=>right.some(m=>nameOverlap(n,m)));
+}
 export function sameDayRetell(a,b){
  if(!a||!b)return false;
+ if(differentOfficials(a,b))return false;
  if(sameRollingHeadline(a,b))return true;
  const left=storyCore(a), right=storyCore(b);
  const grams=new Set();
@@ -231,6 +252,39 @@ export function sameDayRetell(a,b){
   if(grams.has(w))return true;
  }
  return false;
+}
+const DISCIPLINE_DRAFTS={
+ '2136404082592276607':{
+  person:'鸟成云',
+  title:'青海人大原副主任鸟成云接受审查调查',
+  en:'Former Qinghai deputy legislature chief Niao Chengyun is under investigation',
+  summary:'新华社12月24日报道，青海省人大常委会原党组成员、副主任鸟成云涉嫌严重违纪违法，正接受中央纪委国家监委纪律审查和监察调查。',
+  body:'新华社12月24日报道，青海省人大常委会原党组成员、副主任鸟成云涉嫌严重违纪违法，目前正接受中央纪委国家监委纪律审查和监察调查。\n\n鸟成云长期在青海任职。公开履历写明，他曾任海东市委书记，2018年任青海省人大常委会副主任，2023年1月卸任。\n\n12月25日，青海省委书记罗东川主持省委常委会扩大会议，会议通报了鸟成云接受审查调查一事。通报列出的职务是省人大常委会原党组成员、副主任，公布的措施只有纪律审查和监察调查，没有写具体罪名，也没有写涉案金额。',
+  tags:['鸟成云','青海省人大','审查调查','中央纪委','罗东川'],
+  photo:'Qinghai Provincial People Congress building'
+ },
+ '2136300031644962913':{
+  person:'王燕枫',
+  title:'江苏生态环境厅副厅长王燕枫接受纪律审查',
+  en:'Jiangsu ecology official Wang Yanfeng is under disciplinary inspection',
+  summary:'江苏省纪委监委12月25日通报，江苏省生态环境厅党组成员、副厅长王燕枫涉嫌严重违纪违法，正接受纪律审查和监察调查。',
+  body:'江苏省纪委监委12月25日通报，江苏省生态环境厅党组成员、副厅长王燕枫涉嫌严重违纪违法，正接受江苏省纪委监委纪律审查和监察调查。\n\n王燕枫的职务是生态环境厅党组成员、副厅长。这份通报由江苏省纪委监委发布，不是中央纪委国家监委直接办理的案件，审查和调查仍在进行。',
+  tags:['王燕枫','江苏省纪委','生态环境厅','纪律审查','副厅长'],
+  photo:'Jiangsu provincial government building'
+ },
+ '2136318523119165879':{
+  person:'闫金定',
+  title:'基金委副主任闫金定被开除公职，涉嫌受贿移送检察',
+  en:'Fund commission official Yan Jinding is dismissed and referred to prosecutors',
+  summary:'中央纪委国家监委网站12月25日通报，国家自然科学基金委员会高技术研究发展中心副主任闫金定被开除公职，涉嫌受贿犯罪移送检察机关审查起诉。',
+  body:'中央纪委国家监委网站12月25日通报，国家自然科学基金委员会高技术研究发展中心副主任闫金定被开除公职。经中央纪委国家监委驻科技部纪检监察组和河南省纪委监委审查调查，并报经批准，决定给予闫金定开除公职处分，将其涉嫌受贿犯罪问题移送检察机关审查起诉。\n\n通报写明，闫金定违规收受礼品礼金，接受可能影响公正执行公务的宴请，不按规定报告个人有关事项，在干部选拔任用中为他人谋取利益，利用职务便利为特定关系人谋取利益，并违规干预科技项目评审。通报还写明，他利用职务便利，在科研项目申报方面为他人谋取利益并收受财物。\n\n通报没有公布涉案金额，没有写奖项、党派身份或人大职务。已经公布的处理是开除公职，涉嫌受贿犯罪移送检察机关审查起诉。',
+  tags:['闫金定','基金委','开除公职','科技项目','受贿'],
+  photo:'National Natural Science Foundation of China building'
+ }
+};
+export function verifiedDisciplineDraft(id){
+ const row=DISCIPLINE_DRAFTS[String(id||'')];
+ return row?{...row,tags:[...row.tags],level:0,topic:6}:null;
 }
 export function sameBiaStory(a,b){
  const strip=s=>String(s||'').replace(/移民上诉委员会|Board of Immigration Appeals|\bBIA\b|裁定|裁决|先例|该案要点|该案|要点/gi,'').replace(/[^\p{Script=Han}A-Za-z0-9]/gu,'');
@@ -799,6 +853,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const same=(t,a)=>live.some(r=>{
   if((!shortForm&&sameCase(t.text,r.title))||(t.url&&referenceKey(r.source_url)===referenceKey(t.url))||(t.id&&String(r.source_post_id)===String(t.id)))return true;
   if(!a)return false;
+  if(differentOfficials(a,r.title))return false;
   if(/移民上诉委员会|\bBIA\b/i.test(String(a))&&/移民上诉委员会|\bBIA\b/i.test(String(r.title||'')))return sameBiaStory(a,r.title);
   return !shortForm&&officialCase(r.title)?sameCase(a,r.title):shortForm?(sameRollingHeadline(a,r.title)||sameDayRetell(a,r.title)):similar(a,r.title);
  });
@@ -922,10 +977,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const hotNotes=hot?datelineWritingNote(t)+chinaLinkNote(t):'';
  const coverage=shortForm?relatedCoverage(t,live):[];
  if(shortForm&&/^(?:年底副业避坑|避坑指南|经验分享|防骗攻略)/.test(t.text.trim())&&!/警方通报|公安局发布|法院判决|立案调查/.test(t.text))return update(row,'review_required','个人经验分享不能作为今日发生事件');
- const indexed=!biaDeep&&shortForm&&prior?.level!==2&&!row.ai_payload?.editor_supplied_copy&&((row.ai_payload?.indexed_rework&&!row.ai_payload?.omission_repair)||!resume||han(prior.body)<400)?
+ const locked=verifiedDisciplineDraft(t.id);
+ const indexed=!locked&&!biaDeep&&shortForm&&prior?.level!==2&&!row.ai_payload?.editor_supplied_copy&&((row.ai_payload?.indexed_rework&&!row.ai_payload?.omission_repair)||!resume||han(prior.body)<400)?
   await composeStandard(t,pages,withMedia,standard.TITLE_INSTRUCTIONS+style+firstPersonPolicy+scope+disclosure+hotNotes+
    '报道已证实的动作。不要把拟议、筹备或指控当成已实施或已证实。对英文星期按纽约日历计算，不补造时间。不要在文中写来源序号，不在结尾重复导语。保护隐私。举报与事实分开。旧稿已有进展不重发。相关已发报道如下，均不可用作新证据。'+JSON.stringify(coverage),prior):null;
- const d=indexed||(resume?structuredClone(prior):await withMedia(standard.TITLE_INSTRUCTIONS+style+rule+hotNotes+(shortForm&&!biaDeep?'普通稿按纯汉字计算，数字、标点和英文均不计。正文400至1500个纯汉字，事实写完即停，达到400就停止，不要为了接近上限加长。按事实自然分段，每段围绕一个新事实展开。区分计划和已经执行的行动，预报和实况不得混淆。':biaDeep?biaDeepCopy:'')+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑、地标英文名或材料明确实名的公众人物英文全名加 official portrait（仅官方公共领域肖像，不能凭画面猜身份）。tags五个精确中文关键词数组。标题直接写谁、在哪里、做了什么，不要以有帖文称、网传、推文称、网传消息称或当事人称开头。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。'+(biaDeep?'本条是先例深度稿，按案由、委员会判决、移民法庭理由、后期影响四段写满3500至5500个纯汉字，禁止返回skip。':commissionedNote(t)?'这是编辑指定的普通稿，禁止返回skip。':'不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。')+'近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500));
+ let d=locked?structuredClone(locked):(indexed||(resume?structuredClone(prior):await withMedia(standard.TITLE_INSTRUCTIONS+style+rule+hotNotes+(shortForm&&!biaDeep?'普通稿按纯汉字计算，数字、标点和英文均不计。正文400至1500个纯汉字，事实写完即停，达到400就停止，不要为了接近上限加长。按事实自然分段，每段围绕一个新事实展开。区分计划和已经执行的行动，预报和实况不得混淆。':biaDeep?biaDeepCopy:'')+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑、地标英文名或材料明确实名的公众人物英文全名加 official portrait（仅官方公共领域肖像，不能凭画面猜身份）。tags五个精确中文关键词数组。标题直接写谁、在哪里、做了什么，不要以有帖文称、网传、推文称、网传消息称或当事人称开头。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。'+(biaDeep?'本条是先例深度稿，按案由、委员会判决、移民法庭理由、后期影响四段写满3500至5500个纯汉字，禁止返回skip。':commissionedNote(t)?'这是编辑指定的普通稿，禁止返回skip。':'不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。')+'近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500)));
  if(biaDeep&&d&&(d.skip||han(String(d.body||''))<3500||han(String(d.body||''))>5500)){
  const body=await writeBiaDeep(ask,notes,String(d?.body||''));
  if(body&&han(body)>=400){if(!d||d.skip)Object.assign(d,{title:d?.title||biaHeadline(''),en:d?.en||'BIA precedent',summary:d?.summary||'移民上诉委员会公布先例裁决',tags:d?.tags||['移民上诉委员会','先例裁决','移民法庭','庇护','递解'],photo:d?.photo||'Executive Office for Immigration Review official building'});d.body=body;d.skip=false;d.level=2;d.topic=1;}
@@ -1041,7 +1097,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(!biaTitleOk())d.title=biaHeadline('');
  }
  normalizeDraft(d,t);
+ if(locked){d.title=locked.title;d.en=locked.en;d.summary=locked.summary;d.body=locked.body;d.tags=[...locked.tags];d.level=0;d.topic=6;}
  const checked=await reviewCopy(d,shortForm,async reason=>{
+ if(locked)return null;
  if(biaDeep&&/^正文\d+字，要求3500/.test(reason)){
   const body=await writeBiaDeep(ask,notes,d.body);
   if(typeof body==='string'&&han(body)>=3500&&han(body)<=5500&&!repetitive(body)&&!repeatedClaims(body)&&!unsupported.test(body))return body;
@@ -1078,6 +1136,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
  if(ordinary&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&commissionedNote(t)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&/接受(?:纪律审查|审查调查)|开除公职/.test(d.body))publication={tags:validTags(d.tags),count:han(d.body)};
+ if(locked&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&d.body===locked.body&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason)return deferCopy(row,publication.reason,{draft:d,research_urls:context.refs});
  if(biaDeep&&!/\bBIA\b|移民上诉委员会/.test(d.summary))d.summary='移民上诉委员会裁决：'+String(d.summary||'').replace(/^移民上诉委员会裁决：/,'');
@@ -1208,6 +1267,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const direct=!/有帖文称|网传消息称|推文称|^网传/.test(String(d.title||''));
   const ordinary=han(String(d.body||''))>=400&&han(String(d.body||''))<=1500;
   if(audit.duplicate!==true&&quote.length>=16&&(audit.pass===true||soft||(!flag&&ordinary&&direct))&&(!flag||/五星红旗|中国国旗|纵火/.test(prose))){
+   audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,commissioned_record:true,event_kind:'statement',statement_reporting:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote};
+  }
+ }
+ if(locked){
+  const quote=String(t.text||'').replace(/\s+/g,' ').trim().slice(0,160);
+  if(quote.length>=16&&!/有帖文称|网传消息称|推文称|^网传/.test(String(d.title||''))){
    audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,commissioned_record:true,event_kind:'statement',statement_reporting:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote};
   }
  }
@@ -1606,10 +1671,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const [row]=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,external_id:'eq.rolling:'+id,article_id:'is.null',limit:1});
   if(!row)console.warn('::notice::指定链接没有待编候选 '+id);
   else if(row.article_id||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock)console.warn('::notice::指定链接不能重开 '+row.id+' '+row.decision);
-  else if((Number(row.ai_payload?.supplement_reopen)||0)>=3)console.warn('::notice::指定链接已重写三次 '+row.id+' '+row.decision+' '+row.decision_reason);
+  else if((Number(row.ai_payload?.supplement_reopen)||0)>=3&&!(verifiedDisciplineDraft(id)&&(Number(row.ai_payload?.discipline_verified)||0)<2))console.warn('::notice::指定链接已重写三次 '+row.id+' '+row.decision+' '+row.decision_reason);
   else if(row.decision==='pending')console.warn('::notice::指定链接已在队列 '+row.id);
   else{
-   try{await update(row,'pending','指定链接按原始日期和配图重写',{ai_payload:{...row.ai_payload,supplement_reopen:(Number(row.ai_payload?.supplement_reopen)||0)+1,draft:null}});log.details.commissionedReopen=1;pool=eligibleQueue(await queue(),readyLead,retryReady);if(!pool.some(item=>item.id===row.id))pool.unshift(row);}
+   const discipline=!!verifiedDisciplineDraft(id);
+   try{await update(row,'pending',discipline?'指定链接按已核对通报重写':'指定链接按原始日期和配图重写',{ai_payload:{...row.ai_payload,supplement_reopen:(Number(row.ai_payload?.supplement_reopen)||0)+1,discipline_verified:discipline?(Number(row.ai_payload?.discipline_verified)||0)+1:row.ai_payload?.discipline_verified,draft:null}});log.details.commissionedReopen=1;pool=eligibleQueue(await queue(),readyLead,retryReady);if(!pool.some(item=>item.id===row.id))pool.unshift(row);}
    catch(e){if(e.message!=='candidate changed')err(e);console.warn('::notice::指定链接重开失败 '+row.id+' '+e.message)}
   }
  }

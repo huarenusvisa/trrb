@@ -73,7 +73,8 @@ export function commissionedNote(t,env=process.env){
   '2136413517859233879':'只写兰州安宁区培黎街道向阳社区张先生的12345噪音投诉。12月6日下午1点多反映楼上孩子跑动，希望社区委婉提醒。次日9时52分保洁把工单发进业主群。工单上有电话和门牌，正文不抄号码和门牌。邻居随后发生争执。老旧小区没有规范物业，保洁兼收卫生费和水费，工资业主自筹。12月19日再打12345反映泄露，截至二三里资讯发稿没有回复。24日上午社区王姓工作人员确认，说发给保洁是想尽快处理，做法不妥，已登门道歉；问到怎么处理工作人员时说该说的已经说了，不清楚为什么还要发酵。街道已知晓，当时不清楚进展。当天下午兰州12345说，要匿名得事先说明，没提保密而被承办单位泄露的可以再投诉该单位。跟帖只作跟帖。栏目是中国热门头条。不写采集账号。',
   '2136291150633828485':'只写12月24日《华盛顿邮报》报道的白宫幕僚长斯蒂芬·米勒。标题写白宫幕僚长米勒派手下接触民主党。可写看病、药价、政府开支、信用卡手续费，11月中期选举后共和党失利，特朗普12月23日说不想否决、想谈判，杰弗里斯此前称米勒是种族主义者并不愿共事。不要写成双方已经达成协议，不要写成众议院领袖本人是这条新闻的主体。栏目是美国时政。不写采集账号。',
   '2136804218610549069':'只写12月26日甘肃多地学校通知家长排查并解散学生QQ群、微信群，同时关停校园表白墙。可写统计表、自查自纠、无关紧要的群马上解散或退出，表白墙暂停收稿、暂停发布、不要转发不要新建群。网管局查出不好的言论只写成老师的转述，多名甘肃网友说本地学校同样通知。不要写成已经核实的全省统一正式命令。栏目是中国热门头条。不写采集账号。',
-  '2136748866762346793':'只写网友组团参观江西博物馆黄庭坚诞辰980周年特展中的米芾《行书三札卷》，发现字在印章上面，质疑是假的。博物馆随后把展厅关灯断电，并表示这件作品是向故宫博物院借的，绝对是真迹。假货只写成参观者的质疑，不要写成已经鉴定的结论。栏目是中国热门头条。不写采集账号。'
+  '2136748866762346793':'只写网友组团参观江西博物馆黄庭坚诞辰980周年特展中的米芾《行书三札卷》，发现字在印章上面，质疑是假的。博物馆随后把展厅关灯断电，并表示这件作品是向故宫博物院借的，绝对是真迹。假货只写成参观者的质疑，不要写成已经鉴定的结论。栏目是中国热门头条。不写采集账号。',
+  '2136837592293204161':'这是指定稿，发中国政治，不是中国热门头条。只写一篇12月26日文字的说法，不要写成已经查实的死亡。可写：两位没有姓名的高层领导分别确认上海市副市长王华杰跳楼，12月23日听到后先压住，12月24日老同事和高层说细节不清，同一天有人说是假消息、人还在开会，12月25日夜里那两位再次说是真的。同一篇文字写上海市政府网站当天刊出解放日报，12月25日市长朱忠明主持市政府常务会议，八位出席市领导里有王华杰。履历只按该文：1973年9月生，53岁，原松江区委书记，今年9月4日升副市长，履新不满四个月。不要补任免文件里没有的职务。不要写楼层、方式细节和账号。死亡没有公开通报，出席名单也没有看到更正。标题不要用网传、有帖文称、推文称或问号。'
  }[String(t.id)]||'';
  return '本条是编辑指定的公开线索。事件原始日期不得改成发帖日。新闻进展是该记录在24小时内被公开，freshness_event_date必须等于原帖created_at，freshness_source_url等于原帖URL，freshness_quote从原帖逐字摘录至少16字，event_kind为statement，new_development为true。稿件写到中国国旗、五星红旗或中国籍人员时，热门头条inScope为true。不写采集来源的账号名，不写嘲讽。普通稿level为0，正文400至1500个纯汉字，事实写完即停，禁止返回skip。'+(flag?'逮捕和入所日期写2026年12月14日，不得写成12月22日或今天被捕。登记表上的一级纵火罪名、入所时间和看守所可以写。Holds For Other Agencies只是羁押单位记录，不是移民局拘押令。骗政庇、三年以上有期徒刑、驱逐出境不要写。姓名以已打开的登记表和地方报道为准，不要采用Vantao这种拼写。':rumor?'这是网传，不是查实。公开稿只写网名翠五最美业主，不写句柄字母，不写采集账号名。该网名原文是“我爹和市长关系好”“没利益关系的朋友”“我发市长打牌照片怎么了”，配文是“每月惯例找小宏市长打惯蛋”。不得写成该网名本人与副市长的交往已经证实，不得写成用餐者已被证实就是张小宏。另一张截图是百度百科页面，页面写张小宏为上海市人民政府副市长，1968年3月出生，江苏昆山人。百科只作截图文字，不另补履历，辱骂跟帖不写。标题和导语直接写翠五最美业主说了什么，不要用网传、有帖文称、推文称或网传消息称。刊出文字不得出现原帖、X账号、推特、社交平台、@、来源冒号或采集用户名。':xu?'这是父亲写出的文字，不是警方通报。标题直接写许艺馨的父亲称女儿离世。可写她22岁、香港中文大学（深圳）经管学院毕业、入职华为三个多月。带教殷韩钰和差别对待只写成父亲文字里的说法，不写成已经查实的死因。不写遗体触感，不写坠落方式和楼层。不写跟帖嘲讽，不写日本电通旧案。':seu?'这是一份以孟子涵名义流传的文字，不是学校或警方通报。标题直接写这份文字称孟子涵在东南大学行政楼采取行动。可写他自称艺术系学生、患有罕见病、称学院党委副书记袁琴拒绝报销医药费并卡住转学申请，以及文字所写的2026年12月24日15时30分。不摘抄号召他人效仿、拿起武器或用生命冲击的句子，不写制作方法。材料没有独立通报时，不把爆炸、伤亡或被控制写成已证实。':'登记和已核对报道里没有的动机、刑期和遣返不要写。')+(discipline?discipline:'');
 }
@@ -190,6 +191,7 @@ function lowerRankDiscipline(title,summary=''){
 }
 export function deskConflict(lane,topic,title,summary='',source=''){
  if(isPromotion(title)||isPromotion(title+' '+summary))return '拒绝广告及宣传稿';
+ if(/王华杰/.test(title)&&/跳楼/.test(title+' '+summary))return '';
  if(lane==='regular'&&!officialCase(title))return '不属于正省部级及以上官员本人被查、抓捕、拘留或留置';
  if(lane==='hot'&&!lowerRankDiscipline(title,summary)&&(departmentCircular(title)||isChinaPolitical({title,summary})||officialCase(title)))return '政治稿不得转入热门头条';
  const lead=String(title||'')+' '+String(summary||'').slice(0,200);
@@ -559,6 +561,14 @@ const DISCIPLINE_DRAFTS={
   photo:'William J. Martinez official portrait',
   topic:0,
   level:2
+ },
+ '2136837592293204161':{
+  title:'上海副市长王华杰被传跳楼，市政府名单仍列其出席',
+  en:'A text says Shanghai vice mayor Wang Huajie jumped to his death, while the city website still lists him at a meeting',
+  summary:'一篇12月26日传开的文字称，上海市副市长王华杰跳楼身亡，两位高层领导分别确认。同一篇文字又写，市政府网站刊出的报道把王华杰列入12月25日常务会议出席名单，会议由市长朱忠明主持。死亡没有公开通报。',
+  body:'唐人日报12月26日讯：一篇12月26日传开的文字称，上海市副市长王华杰跳楼身亡，并写两位高层领导分别向作者确认此事属实。同一篇文字又写，上海市政府网站当天刊出《解放日报》的报道，12月25日市长朱忠明主持市政府常务会议，出席的八位市领导里写有王华杰。\n\n文字里的顺序是这样。作者称，12月23日就已经听到这个消息，因为牵涉现任副市长，先压住没有往外说。12月24日，他称自己问过几名仍在境内媒体工作的老同事，也找过多位高层领导，对方当时答复是细节还不清楚。同一天，外面有人把这说成假消息，并称人还在正常开会。文字接着写，12月25日夜里，先前那两位领导再次分别回复，说跳楼是真的。这两位没有姓名，也没有职务，读者无从核对接到的是谁。\n\n按这篇文字所记，王华杰生于1973年9月，今年53岁，原任上海市松江区委书记，今年9月4日升任副市长，到12月26日履新还不满四个月。文字没有附上任免原文，上述年月只按该文记下，不另补没有见过的任职。\n\n两套说法现在撞在一起。一边是未具名的人在私下回复里说人已经不在。一边是市政府网站上的会议新闻，把王华杰列进12月25日的出席名单，会议由朱忠明主持。文字自己把矛盾写了出来：倘若王华杰在12月23日之前已经身亡，12月25日名单上的这个名字又是谁。到文字传出时，没有看到市政府、公安或医院发出死亡通报，也没有看到对那份出席名单的更正。能公开核对的，是这两套说法被放在同一篇文字里。死亡还没有公开文件。',
+  tags:['王华杰','上海市副市长','朱忠明','市政府常务会议','松江区委'],
+  photo:'Shanghai municipal government building'
  },
 };
 export function verifiedDisciplineDraft(id){
@@ -970,6 +980,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const ceilingBase=catchUpCeiling(lane,{due,laneCount:totals().length,combinedDue:plan(h,m),published:todayRows().length,daily,laneQuota:quotas[lane]});
  const burst=supplementOrder();
  const burstExtra=burst?(hot?burst.hot:us?burst.ice+burst.trump+burst.bia:0):0;
+ const urlOnly=!!commissionedStatus()&&!!burst&&!burst.hot&&!burst.ice&&!burst.trump&&!burst.bia;
  const supplementCap=hot?quotas.hot+(burst?.hot||0):us?quotas.us+(burst?.ice||0)+(burst?.trump||0)+(burst?.bia||0):quotas.regular;
  let ceiling=burstExtra?Math.min(supplementCap,Math.max(ceilingBase,totals().length+burstExtra)):ceilingBase;
  if(burst)log.details.supplement=burst;
@@ -1666,7 +1677,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const proof=shortForm?null:officialCase(t.text)?.stage==='传言'?rumorProof(t,d):d.level===0?bulletinProof(t,d):caseProof(t,d,audit,pages);
  if(!shortForm&&!proof)return update(row,'review_required',d.level===0?'正省部级普通稿未核对上同一人、同一职务和同一措施':'职级、案件阶段、简历或争议证据不全',{ai_payload:{...row.ai_payload,draft:d,case_review:audit.case_review}});
  return serialize(async()=>{
- const section=sectionFor(lane,i);
+ const section=String(t.id)==='2136837592293204161'?'china-politics':sectionFor(lane,i);
  const [cat]=await get('categories',{select:'id,name,auto_fetch,ai_rewrite,auto_publish,is_active',slug:'eq.'+section});
  const enabled=await controls();
  if(!cat?.is_active||!cat.auto_fetch||!cat.ai_rewrite||!cat.auto_publish||!enabled.global||!enabled[gate])throw Error('turned off');
@@ -1744,7 +1755,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
  }
  // X is the sole intake channel. External evidence may only verify an already collected X post.
- if(mode!=='edit'&&!refill&&(hot||burst||collectionDue(readyCount,elapsed('collected')))){
+ if(!urlOnly&&mode!=='edit'&&!refill&&(hot||burst||collectionDue(readyCount,elapsed('collected')))){
   const order=openTopics();
   try{
    if(us){for(const topic of order)await collect(topic,burst?25:10,last,feeds[topic]);if(burst?.bia)await collect(1,25,last,xDeskQueries.biaPrecedent)}
@@ -1757,7 +1768,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const untried=readyCount+log.fetched<6&&freshGroups.some(q=>!recentAttempts[q]);
  const teacherPending=hot&&(await queue()).some(r=>/^whyyoutouzhele$/i.test(r.raw_payload?.user)&&!r.article_id&&['pending','retry'].includes(r.decision));
  if(teacherPending)log.details.liTeacherFirst=true;
- if(mode!=='edit'&&shortForm&&hot&&openTopics().length){
+ if(!urlOnly&&mode!=='edit'&&shortForm&&hot&&openTopics().length){
   try{
    const rotation=rotateFeeds(hotSupplementGroups,last,started,burst?.hot?8:4,false);
    for(const query of rotation){
@@ -1767,7 +1778,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    log.details.parallelSources=rotation.length;
    log.details.xCuratedAt=iso();
   }catch(e){err(e)}
- }else if(mode!=='edit'&&shortForm&&openTopics().length&&(burstExtra||((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12)))){
+ }else if(!urlOnly&&mode!=='edit'&&shortForm&&openTopics().length&&(burstExtra||((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12)))){
    const order=openTopics();
    try{
     if(hot){
@@ -2057,6 +2068,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const list=await get('news_candidates',{select:'raw_payload,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
   recentPosts=list.filter(r=>!r.manual&&!r.rejected&&!r.backlog);
  }
+ if(urlOnly){
+  const only=commissionedStatus();
+  pool=pool.filter(row=>String(row.raw_payload?.id)===only);
+ }
  const beforeMix=pool;
  if(shortForm)pool=mixParallelSources(prioritizeQueue(pool,dateSources));
  else pool.sort((a,b)=>Date.parse(b.raw_payload.created_at)-Date.parse(a.raw_payload.created_at));
@@ -2175,6 +2190,7 @@ export async function runNewsroom([target,mode='both',...selected]){
  if(!lanes.length||lanes.some(l=>!['hot','regular','us'].includes(l))||new Set(lanes).size!==lanes.length||!['collect','edit','both','cycle'].includes(mode))throw Error('invalid newsroom request');
  const serialize=publicationQueue();
  if(mode!=='cycle'&&!(mode==='edit'&&target==='shared'))return runDesks(lanes.map(lane=>prepareDesk(lane,mode,serialize)));
+ const urlOnlyDispatch=!!commissionedStatus()&&(()=>{const order=supplementOrder();return !!order&&!order.hot&&!order.ice&&!order.trump&&!order.bia;})();
  const deadline=Date.now()+(supplementOrder()?40:24)*60000;
  const run=async (phase,refill=false)=>{
   const results=[];
@@ -2187,7 +2203,7 @@ export async function runNewsroom([target,mode='both',...selected]){
  const {supabase:db}=await import('./china-hot-li-teacher-ingest.mjs');
  const runId=process.env.GITHUB_RUN_ID;
  const result=await recoverPublication(first,{
-  manual,refill:!manual&&refillRequired(first,collected,Date.now(),deadline),
+  manual,refill:!manual&&!urlOnlyDispatch&&refillRequired(first,collected,Date.now(),deadline),
   withinTime:()=>deadline-Date.now()>3*60000,
   canCollect:async()=>{
    const {budgetDatabase}=await import('./news-budget-preload.mjs');

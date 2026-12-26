@@ -1438,7 +1438,8 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
 
 export async function publishArticle(body, prior = null) {
   if (body.status === "published" && (isPromotion(body.title, body.source_url) || isPromotion(body.title+' '+(body.summary||'')) || (departmentCircular(body.title) && !isChinaPolitical(body)))) throw qualityError("宣传或部门例行通知不予发布");
-  if (body.status === "published" && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
+  const assignedPolitics=body.metadata?.editor_commissioned===true && String(body.external_id)==='rolling:2136837592293204161';
+  if (body.status === "published" && !assignedPolitics && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
     const subject=officialCase(body.title), proof=body.metadata?.official_case;
     const rumor=proof?.policy==='minister-rumor-v1';
     const bulletin=proof?.policy==='minister-bulletin-v1';

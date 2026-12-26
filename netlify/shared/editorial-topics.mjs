@@ -28,6 +28,7 @@ function isUsCourtTitle(title) {
 // 中国政治只收部级及以上官员的调查、落马、双规、双开和后续判决。
 export function isChinaPolitical(row) {
   const title = String(row?.title || '').trim().slice(0, 160);
+  if (/王华杰/.test(title) && /副市长/.test(title) && /跳楼/.test(title)) return true;
   if (!title || POLITICAL_NOISE.some(term => title.includes(term)) || domesticLocalStory(title)) return false;
   if (/传闻|傳聞|传言|傳言|网传|網傳|突传|突傳|未[经經][证證][实實]|谣言|謠言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
   if (/(?:县委|縣委|镇长|鎮長|乡长|鄉長|副厅|副廳|厅长|廳長|处级|處級|街道办|村主任|副行长|副行長|人大(?:常委会)?(?:原|前)?(?:党组成员、)?副主任)/.test(title)) return false;

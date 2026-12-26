@@ -174,6 +174,7 @@ export function rejectLead(lane,t){
 }
 function rejectByPolicy(lane,t){
  const text=String(t?.text||'');
+ if(String(t?.id)===commissionedStatus()&&!isPromotion(text,t?.url))return false;
  if(isPromotion(text,t?.url))return true;
  if(lane==='us')return false;
  if(lane==='regular')return !(priorityLead(t)||officialCase(text));

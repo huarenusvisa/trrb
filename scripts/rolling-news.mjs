@@ -864,10 +864,9 @@ export function searchStart(history,key,now,windowMs){
  if(!prev||!(prev.feedAt<now)||!(prev.feedAt>full)||!(prev.fullAt<=prev.feedAt))return {start:full,fullAt:now};
  return {start:Math.max(full,prev.feedAt-600000),fullAt:prev.fullAt};
 }
-// Keep unread slices separately from the high-water mark. A popular feed
-// must not spend successive hours paging backwards while new stories arrive.
+// One desk start every three hours, plus overlap for a late clock.
 export function teacherLatestWindow(now){
- return {start:now-45*60000,end:now,feedAt:now};
+ return {start:now-225*60000,end:now,feedAt:now};
 }
 export function collectionWindow(history,key,now,windowMs=day){
  const prev=history.map(r=>r.details?.feeds?.[key]||(r.details?.feedKey===key?r.details:null)).find(Boolean);

@@ -9,7 +9,7 @@ const redact=e=>String(e?.message||e).replace(/Bearer\s+\S+|gh[pousr]_\S+|github
 
 // Only completed editorial heartbeats count; a collector alone cannot hide an idle editor.
 export function newsroomHealth(rows,lanes,now){
- const cutoff=now-45*60000;
+ const cutoff=now-200*60000;
  const missing=lanes.filter(l=>!rows.some(r=>r.pipeline==='rolling-'+l&&Number(r.failed||0)===0&&Date.parse(r.run_at)>=cutoff));
  const groups=new Map();
  for(const r of rows){
@@ -50,7 +50,7 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    const lanes=[...(enabled.china_hot?['hot','regular']:[]),...(enabled.us_news?['us']:[])];
    if(!lanes.length)return new Response(null,{status:204});
    const pipelines=lanes.map(l=>'rolling-'+l);
-   const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,processed,published,failed,details',pipeline:'in.('+pipelines.join(',')+')',run_at:'gte.'+new Date(now()-3*hour).toISOString(),order:'run_at.desc',limit:60},timeoutMs:2500});
+   const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,processed,published,failed,details',pipeline:'in.('+pipelines.join(',')+')',run_at:'gte.'+new Date(now()-4*hour).toISOString(),order:'run_at.desc',limit:60},timeoutMs:2500});
    const health=newsroomHealth(rows,lanes,now()),cycle=health.cycle;
    // The explicitly requested verification mode tests the same dispatcher with
    // real controls and current run status. It never manufactures stale heartbeats.
@@ -70,7 +70,7 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
    if(publicationStalled&&await alert('新闻采编持续零发布','error','最近60分钟没有实际公开发布的X来源新闻，距累计目标缺'+cycle.shortfall+'篇。系统检查唯一工作流并触发补采恢复。',{...cycle,lanes,source,outcome:'publication_stalled'}))await record(1,{outcome:'publication_stalled',...cycle,lanes,source});
    if(health.missing.length||publicationStalled||verify){
     const details={outcome:'stale',lanes,missing:health.missing,cycle,publicationStalled,source};
-    const sent=health.missing.length&&await alert('新闻采编停摆','error','启用的采编线路超过45分钟未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
+    const sent=health.missing.length&&await alert('新闻采编停摆','error','启用的采编线路超过三小时未完成编辑：'+health.missing.join('、')+'。'+(cycle?'最近一轮发布'+cycle.published+'篇，距累计目标缺'+cycle.shortfall+'篇。':'')+'系统将检查是否可安全恢复。',details);
     if(sent)await record(1,details);
     // No new secret or permissions are provisioned here. Only an existing
     // dedicated dispatch credential may recover the same single workflow.

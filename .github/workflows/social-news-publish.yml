@@ -48,8 +48,8 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
   wake-desk:
-    # The news-desk schedule stopped queueing. This clock still fires.
-    # Start one desk cycle when the last one is idle and at least 25 minutes old.
+    # The news desk starts every three hours. This clock only covers a missed start.
+    # Do not dispatch another cycle while the last one is under three hours old.
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -70,7 +70,7 @@ jobs:
             const last = list[0];
             if (last) {
               const age = Date.now() - Date.parse(last.run_started_at || last.created_at);
-              if (age < 25 * 60 * 1000) {
+              if (age < 190 * 60 * 1000) {
                 core.info('desk ran ' + Math.round(age / 60000) + ' minutes ago');
                 return;
               }

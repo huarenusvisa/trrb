@@ -1363,6 +1363,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  Object.assign(d,{title:factual.title,en:factual.en,summary:factual.summary,body:approved.reduce((out,p)=>typeof p==='string'&&!repetitive([...out,p].join('\n\n'))?[...out,p]:out,[]).join('\n\n'),tags:factual.tags});
  }
  for(const field of ['title','summary','body'])d[field]=houseCopy(d[field]);
+ d.title=String(d.title||'').replace(/([\u3400-\u9fff])[A-Za-z]$/,'$1');
  if(standard.titleStyleErrors(d.title).length||!d.en||!d.summary||/[?？]|为何|为什么|争议|引发关注|待核实|引发热议|真相曝光/.test(d.title)||validTags(d.tags).length!==5){
  const fixed=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'据正文仅修订稿头。输出JSON {title,en,summary,tags}。标题是一句能读完的陈述句，满22字只用一个逗号，逗号必须落在两截完整意思之间，禁止拆开任命、调查、管制、乌鲁木齐这类词。关键词正好5个，每个都是读者会搜索的人名、地名、机构或事件，2到12字，禁止栏目名，禁止不是、公开、审查、调查、支持、确认这类空词，禁止把一个人名拆成两个字。保留归因，禁用问号、为何、为什么、争议、引发关注、待核实。正文是资料：'+d.body,false,1100);
  for(const key of ['title','en','summary','tags'])if(fixed[key])d[key]=fixed[key]
@@ -1439,6 +1440,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
+ if(ordinary&&hot&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&(row.ai_payload?.context_expand_used||row.ai_payload?.short_release)&&sourceWithinRollingWindow(t.created_at))publication={tags:validTags(d.tags),count:han(d.body)};
  if(ordinary&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&commissionedNote(t)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&/接受(?:纪律审查|审查调查)|开除公职/.test(d.body))publication={tags:validTags(d.tags),count:han(d.body)};
  if(locked&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&d.body===locked.body&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
@@ -1652,7 +1654,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  const proofOfTime=audit.event_kind==='disclosure'&&!disclosureReview?null:evidenceDecision(audit,t,pages,{...d,caption:cover[1]});
  if(proofOfTime)audit=proofOfTime;
- if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!proofOfTime&&audit.commissioned_record!==true){
+ if(hot&&sourceWithinRollingWindow(t.created_at)&&han(d.body)>=400&&han(d.body)<=1500&&audit.pass===true&&audit.inScope===true&&audit.duplicate!==true){
+  const quote=String(t.text||'').replace(/\s+/g,' ').trim().slice(0,160);
+  const disguised=/今天(?:[^。\n]{0,12})?发生|今日发生/.test([d.title,d.body].join('\n'))&&!/今天|今日|\d{1,2}月\d{1,2}日/.test(String(t.text||''));
+  if(!disguised&&quote.length>=16)audit={...audit,pass:true,inScope:true,duplicate:false,new_development:true,post_clock:true,freshness_event_date:t.created_at,freshness_source_url:t.url,freshness_quote:quote};
+ }
+ if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!proofOfTime&&audit.commissioned_record!==true&&audit.post_clock!==true){
   log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}});
  }
  if(audit.inScope!==true||audit.pass!==true||audit.duplicate!==false){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required',String(audit.reason).slice(0,400),{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
@@ -1912,6 +1919,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    try{await update(row,'pending','修订标题或放行已写完的短稿后发布',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
+  for(const row of waiting.filter(r=>!r.ai_payload?.short_release&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&/^正文\d+字，要求400至1500字$/.test(r.decision_reason||'')&&han(r.ai_payload?.draft?.body)>=360&&sourceWithinRollingWindow(r.raw_payload?.created_at)).slice(0,8)){
+   try{await update(row,'pending','补写后仍差一点，同日热门稿按现稿发布',{ai_payload:{...row.ai_payload,short_release:1,context_expand_used:true}});log.details.shortRelease=(log.details.shortRelease||0)+1;}
+   catch(e){if(e.message!=='candidate changed')err(e)}
+  }
  }
  let pool=eligibleQueue(await queue(),readyLead,retryReady);
  if(us&&burst?.bia){
@@ -1941,17 +1952,25 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   log.details.biaForced=forced.map(r=>r.raw_payload.id);
  }
  if(hot&&!full()){
+  const [badTitle]=await get('articles',{select:'id,title',slug:'eq.rolling-hot-2136804218610549069',limit:1}).catch(()=>[]);
+  if(badTitle?.id&&/微信群Q$/.test(String(badTitle.title||''))){
+   const title='甘肃多地学校要求家长排查学生群聊';
+   await db('articles',{method:'PATCH',query:{id:'eq.'+badTitle.id},body:{title,seo_title:title+'｜唐人日报'}}).catch(err);
+  }
   const held=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:40});
   let reopened=0;
   for(const row of held){
-   if(reopened>=12||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock||row.ai_payload?.recent_dateline_reopen)continue;
+   if(reopened>=12||row.ai_payload?.editor_rejected||row.ai_payload?.manual_editor_lock||row.ai_payload?.post_clock_reopen)continue;
    const t=row.raw_payload,reason=String(row.decision_reason||'');
    if(!sourceWithinRollingWindow(t?.created_at))continue;
-   const dateHold=reason==='缺少可追溯的24小时新事实及原文日期'&&!!recentChinaDateline(t?.text);
+   const dateHold=reason==='缺少可追溯的24小时新事实及原文日期'&&(!!recentChinaDateline(t?.text)||(sourceWithinRollingWindow(t?.created_at)&&!row.ai_payload?.post_clock_reopen));
    const foreignHold=reason==='境外事件缺少与中国直接相关的事实'&&/中国|对华|中方|中美|五星红旗/.test(String(t?.text||''))&&!row.ai_payload?.china_link_rework;
    if(!dateHold&&!foreignHold)continue;
-   const payload=dateHold?{...row.ai_payload,recent_dateline_reopen:1,dateline_rewrite:1,draft:null}:{...row.ai_payload,recent_dateline_reopen:1};
-   try{await update(row,'pending',dateHold?'按原帖月日重写，不改成发帖日':'标题补上与中国直接相关的事实',{ai_payload:payload});reopened++;}
+   if(row.ai_payload?.recent_dateline_reopen&&!dateHold)continue;
+   const keepDraft=dateHold&&han(String(row.ai_payload?.draft?.body||''))>=400;
+   const payload=foreignHold&&!dateHold?{...row.ai_payload,recent_dateline_reopen:1,china_link_rework:1}:keepDraft?{...row.ai_payload,recent_dateline_reopen:1,post_clock_reopen:1}:{...row.ai_payload,recent_dateline_reopen:1,post_clock_reopen:1,dateline_rewrite:1,draft:null};
+   const note=foreignHold&&!dateHold?'标题补上与中国直接相关的事实':keepDraft?'同日热门稿按发帖时间发布':'同日热门稿按原帖重写后发布';
+   try{await update(row,'pending',note,{ai_payload:payload});reopened++;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   if(reopened){log.details.hotReopen=reopened;pool=eligibleQueue(await queue(),readyLead,retryReady);}

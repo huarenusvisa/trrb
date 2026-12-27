@@ -206,7 +206,7 @@ QTown这句“官员私下证实”，到27日仍然只是这一句。校友墙�
     id: '2137071479405850704',
     user: 'Peter90116',
     created: '2026-12-27T06:22:00.000Z',
-    title: '陕西教师宋雪辉跳楼，十一年仍是二级教师',
+    title: '陕西教师宋雪辉跳楼，11年仍是二级教师',
     summary: '陕西高中物理教师宋雪辉跳楼。他毕业于陕西师范大学，2015年起当班主任，调查霸凌没有结果，赔钱后仍被追到家里，对学生说自己跳了大家就不再被打扰。',
     tags: ['宋雪辉', '陕西', '二级教师', '高中物理', '跳楼'],
     imageAlt: '宋雪辉的证件照和教师卡片，写着陕师大毕业、二级教师',
@@ -416,7 +416,7 @@ for (const article of articles) {
       },
     });
     const saved = Array.isArray(patched) ? patched[0] : patched;
-    if (!saved?.id || saved.title !== article.title) throw new Error(slug + ' 改稿没有写上');
+    if (!saved?.id || saved.title !== article.title) throw new Error(slug + ' 改稿没有写上，库里的标题是 ' + (saved && saved.title));
     results.push({slug, result: 'rewritten', title: saved.title, han: article.han, path: existing.publication_path});
     continue;
   }

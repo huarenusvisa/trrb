@@ -183,6 +183,87 @@ QTown这句“官员私下证实”，到27日仍然只是这一句。校友墙�
 
 26日这段文字没有调查报告，没有管理员姓名，也没有伤者名单。400多人被困、爆炸、全城救护车、报复纵火、内部调查已经完毕，都只写在这段文字里。5月的通报写的是没有发现人员伤亡，原因还没有公布，不是已经定性成事故，也不是已经排除报复。配着的画面大约44秒，是夜里的火。厂区方向火光把天映红，电线杆和树是黑的，水面映着火，路边有人看，有电动车，远处有警灯。画面上读不出隆力奇三个字，看不见是谁点的火，也看不见伤亡数字。`,
   },
+  {
+    id: '2137086946371371078',
+    user: 'IngWeilai',
+    created: '2026-12-27T07:23:27.000Z',
+    title: '北外滩高楼视频冒出浓烟，火情还没有通报',
+    summary: '27日一段车内视频里，玻璃高楼被黑烟包住，搜索条写着上海北外滩来福士火灾。评论盼上交所起火。没有看到消防通报和伤亡数字。',
+    tags: ['上海', '北外滩', '来福士', '浓烟', '上交所'],
+    imageAlt: '车里拍到玻璃高楼被黑烟包住，搜索条写着北外滩来福士火灾',
+    coverPath: asset('shanghai-smoke.jpg'),
+    localImages: [
+      {path: asset('shanghai-comments.jpg'), caption: '评论写如果是上交所就捐油，还写起火后周一会大涨'},
+    ],
+    content: `唐人日报12月27日讯：27日，一段从车里拍的视频在流传。镜头对着一栋玻璃高楼，楼身被黑烟包住，楼前支着吊车，车道上有出租车和私家车。视频下方的搜索条写着“上海北外滩来福士火灾”。画面是白天，烟从楼的中上部涌出来，旁边还能看见另一栋高楼。到发稿，没有看到上海消防就北外滩来福士，或者就上交所，发布火情通报，也没有伤亡数字。
+
+评论把这栋楼说成了交易所。有人写，如果是上交所，提醒一声，就捐一桶油。有人写，上交所如果起火，周一绝对大涨。有人写，如果是同花顺，上交所记得喊一声，10吨汽油也捐，卖房卖车都捐。还有人写，现在清账也来不及了。这些是看烟的人留下的话，不是消防的说明，也不能把楼名定成上交所。
+
+画面能核对的是浓烟、玻璃幕墙、吊车和车流。搜索条把地点写成北外滩来福士。这行字是视频页面自己带的搜索提示，不是消防的字幕。烟从哪一层冒出、火灭了没有、有没有人受伤、是不是施工的烟，视频和这些评论都没有写清。画面里没有数出消防车，也没有看见楼名牌。车牌和车型对不上着火的楼。镜头是从旁边车道拍的，不是从楼里拍的。上交所起火，只出现在评论里。`,
+  },
+  {
+    id: '2137071479405850704',
+    user: 'Peter90116',
+    created: '2026-12-27T06:22:00.000Z',
+    title: '卡片写宋雪辉是二级教师，跳楼一说没有通报',
+    summary: '一张卡片写宋雪辉毕业于陕西师范大学，二级教师，2015年起任高中物理老师和班主任。配文称他因霸凌纠纷赔钱后跳楼。没有学校名，也没有死亡通报。',
+    tags: ['宋雪辉', '陕西', '二级教师', '高中物理', '班主任'],
+    imageAlt: '卡片上是宋雪辉的证件照，写着陕师大毕业、二级教师',
+    coverPath: asset('song-card.jpg'),
+    content: `唐人日报12月27日讯：27日传出陕西一名老师跳楼。能对着照片核对的，不是警方通报，是一张教师卡片。卡片上写：宋雪辉，毕业于陕西师范大学，二级教师，2015年至今一直担任高中物理教学和班主任，连续多次被学校评为先进教育工作者，参与物理课题研究，获优秀物理指导老师荣誉。照片是一名短发男子，夹在蓝色卡套里。卡片没有写学校名字，没有写日期，也没有写死亡。
+
+配文把经过写成这样。一名外地转来的学生说自己被霸凌，在校只有四周，中间多次请假。老师查过，没有明确结果。家长后来报警，指责老师不作为，要求赔偿。老师赔了钱，对方仍不满意，追到家里讨要，还到学校找其他学生。警方多次进校询问，高三学生正备考，受到干扰。配文还写，老师对学生说过，只要自己跳楼，大家就不会再被打扰。他当了十一年班主任，却始终只是一名二级教师。2015年至今，和卡片上的“至今”对得上十一年这个说法。学校名、赔偿金额、报警回执，配文里都没有。
+
+到发稿，没有看到陕西教育部门或警方就宋雪辉发布通报，没有死亡认定，也没有学校的说明。跳楼、赔偿、进校询问，都还只在配文里。卡片能够证明的，是这个姓名、陕西师范大学、二级教师，以及2015年以来的高中物理和班主任。`,
+  },
+  {
+    id: '2137096152562430148',
+    user: 'jinanni2024',
+    created: '2026-12-27T08:00:02.000Z',
+    title: '黑龙江农信没有爆雷通报，497警力出处不明',
+    summary: '27日有人问黑龙江农信是不是爆了，依据是一个县出动警力497人、警车41台。没有县名和现场照片。最近的公开文件是同意筹建黑龙江农村商业银行。',
+    tags: ['黑龙江', '农信', '农村商业银行', '金融监管', '警力'],
+    imageAlt: '没有配到现场照片，不能把提问里的警力数字当成挤兑画面',
+    content: `唐人日报12月27日讯：27日有人问，黑龙江农信是不是爆了。依据只有一句：一个县就已经出动警力497人、警车41台。这句话没有写出县名，没有写出哪一家信用社，也没有附上通报或现场照片。后面跟着的担心是又要有人跳楼。提问本身用的是问号，不是已经公布的兑付中断。
+
+能查到的最近公开文件不是挤兑。12月18日，国家金融监督管理总局公示，同意筹建黑龙江农村商业银行，批复日期写着12月10日。筹建要在6个月内完成，验收通过才能申请开业。首批纳入整合的有27家机构，包括农商行、农信联社和村镇银行。黑龙江省联社此前公开的数字是82家法人、1400多个网点、员工近2.4万人，2025年末资产超过7000亿元。这是把县级法人收成省级统一法人，不是一家信用社被宣布无法兑付。
+
+497人和41台警车对不上这份批复，也对不上12月20日前后黑龙江公开的另一起案子。那是哈尔滨宰销濒死病猪，公安机关对60人采取刑事强制措施，批捕15人，留置5人。提问没有写这497人是哪一天出动的，也没有写他们去的是银行网点、政府门口还是马路。没有看到哪个县的农信因为兑付不了而公布这个警力数。爆雷和跳楼，都还只是提问的人自己写下的担心。`,
+  },
+  {
+    id: '2137057889948938448',
+    user: 'MrJiangLife',
+    created: '2026-12-27T05:28:00.000Z',
+    title: '尼泊尔山庄查获假兵库警察署，76人罚款驱逐',
+    summary: '11月18日尼泊尔警方在加德满都近郊度假村控制35名日本男性和5名中国人，现场有兵库警察署牌子和假警察证。12月16日移民局决定对76人罚款驱逐，不是法院判决。',
+    tags: ['尼泊尔', '兵库警察署', '电信诈骗', '共同社', '驱逐'],
+    imageAlt: '白板上钉着一块牌子，写着兵库警察署和Hyogo Police Station',
+    coverPath: asset('nepal-sign.jpg'),
+    localImages: [
+      {path: asset('nepal-booth.jpg'), caption: '隔间外贴着直播购物海报，写尼泊尔直送佛教用品'},
+      {path: asset('nepal-board.jpg'), caption: '白板写着保险解约、证券解约和350万日元汇款'},
+      {path: asset('nepal-room.jpg'), caption: '房间里排着带圆窗的木隔间，门内贴着吸音棉'},
+    ],
+    content: `唐人日报12月27日讯：尼泊尔警方11月18日冲进加德满都东南约30公里的一座度假村。共同社11月26日报道，当场控制了35名日本男性和5名中国人，先写的理由是非法务工。35人多来自大阪和兵库。现场有一块牌子，中文是兵库警察署，英文是Hyogo Police Station。共同社说，查获大约10本假警察证，证上写着兵库警察署，又印了警视厅的标志，还有一本冒充通信公司、再把人往这个署上引的手册。
+
+时事通信的照片还能看见隔音隔间。木门上有圆窗，门内贴着吸音棉。旁边的海报写着直播购物，尼泊尔直送佛教用品。白板上写着保险解约材料、证券解约，以及一笔350万日元的汇款。照片没有把隔间点成一个总数，度假村里也没有看见成箱的佛具。
+
+澎湃新闻11月27日引述的是另一组数字。17日和18日，卡夫雷的白园度假村和巴尔塔利山度假村一共控制76人，其中中国人41人、日本人35人。白园那边还发现过伪造的中国公安派出所。12月16日，尼泊尔移民局决定对这76人罚款并驱逐。这是入境管理上的处罚，不是法院已经判了诈骗罪。海拔、某人在当地注册公司、日本国内抓了4名中介，这次没有写进已经对上的报道，正文不另算成已经查实。白板角落的日期落在11月，和搜查的月份一致，不能单独证明每一笔汇款都已转出。`,
+  },
+  {
+    id: '2137199763304931608',
+    user: 'LUOXIANGF',
+    created: '2026-12-27T14:51:45.000Z',
+    title: '西安流传出租车撞死39人，没有查到警方通报',
+    summary: '一段文字称12月24日西安雁塔出租车连撞4.3公里，死39人、伤77人，嫌疑人马某已被控制。没有查到对得上的西安警方通报。同一段文字下有人说这是造谣。',
+    tags: ['西安', '雁塔', '出租车', '西影路', '警情通报'],
+    imageAlt: '这段文字附的是短视频，没有用来充当已经核实的事故现场',
+    content: `唐人日报12月27日讯：27日一段文字称，西安警方通报了一起出租车事故。文字写，12月24日下午，雁塔区青龙寺附近、西影路一带，嫌疑人马某驾驶出租车失控，沿途连续冲撞行人和机动车，行程大约4.3公里，造成39人死亡、77人受伤。文字还写，公安、消防、武警和卫健部门到了现场，伤者已送医，马某已被控制，原因还在调查。
+
+这条数字没有对上西安已经公开的警情。能查到的雁塔通报是另一回事。12月19日，赛格国际购物中心一名52岁齐姓男子从六楼翻越栏杆坠亡，雁塔分局说暂未发现刑事因素，也与商场经营无关。12月27日，雁塔长延堡街道紫郡长安小区电梯井一名男子死亡，区里成立了调查组。两起都是一人死亡，不是39人。西影路、青龙寺、出租车、4.3公里、马某，在这些通报里都没有出现。
+
+文字所附的是一段不到40秒的视频。没有看到西安市公安局或雁塔分局发布与39死、77伤对得上的通报。同一段文字下面有人直接写，这是造谣。文字追问车辆为什么会连续失控，但没有附上目击者、行车记录或医院接诊数字。39人和77人只停留在这段文字里。市区里连续冲撞4.3公里、死伤过百的事故，如果已经通报，不会只剩这一段没有出处的转述。不能写成已经发生的死亡人数。`,
+  },
 ];
 
 function han(value) {
@@ -244,6 +325,43 @@ const [category] = await rest('categories', {query: {select: 'id,name', slug: 'e
 if (!category?.id || category.name !== '中国热门头条') throw new Error('中国热门头条栏目没有打开');
 
 const results = [];
+{
+  const slug = 'rolling-hot-2137010578405421313';
+  const [existing] = await rest('articles', {query: {select: 'id,title,publication_path,metadata,updated_at', slug: 'eq.' + slug, limit: '1'}});
+  const already = Array.isArray(existing?.metadata?.gallery) && existing.metadata.gallery.some((url) => String(url).includes('nezha-'));
+  if (existing?.id && !String(existing.title || '').includes('哪吒')) throw new Error(slug + ' 不是哪吒汽车稿');
+  if (existing?.id && !already) {
+    const shots = [
+      {file: 'nezha-police.jpg', caption: '桐乡路口站着一排警务人员，看不出这是哪一家公司'},
+      {file: 'nezha-crowd.jpg', caption: '广场上站着一大群穿冬衣的人，照片没有标出人数'},
+    ];
+    const gallery = [...(existing.metadata?.gallery || [])];
+    const galleryCaptions = [...(existing.metadata?.gallery_captions || [])];
+    for (const [index, shot] of shots.entries()) {
+      const name = `nezha-2137010578405421313-${index + 1}.jpg`;
+      const bytes = readFileSync(asset(shot.file));
+      if (bytes.length < 2000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error(name + ' 不是可用图片');
+      const upload = await fetch(`${base}/storage/v1/object/article-images/${name}`, {
+        method: 'POST',
+        headers: {apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'},
+        body: bytes,
+      });
+      if (!upload.ok) throw new Error(name + ' 配图上传失败 ' + upload.status);
+      gallery.push(`${base}/storage/v1/object/public/article-images/${name}`);
+      galleryCaptions.push(shot.caption);
+    }
+    const patched = await rest('articles', {
+      method: 'PATCH',
+      query: {id: 'eq.' + existing.id, updated_at: 'eq.' + existing.updated_at},
+      body: {metadata: {...(existing.metadata || {}), gallery, gallery_captions: galleryCaptions}},
+    });
+    const saved = Array.isArray(patched) ? patched[0] : patched;
+    if (!saved?.id) throw new Error(slug + ' 现场照片没有写上');
+    results.push({slug, result: 'gallery', title: existing.title, path: existing.publication_path});
+  } else if (existing?.id) {
+    results.push({slug, result: 'already', title: existing.title, path: existing.publication_path});
+  }
+}
 for (const article of articles) {
   const slug = 'rolling-hot-' + article.id;
   const [existing] = await rest('articles', {query: {select: 'id,title,publication_path,category_name,metadata,updated_at', slug: 'eq.' + slug, limit: '1'}});
@@ -329,7 +447,7 @@ for (const article of articles) {
     category_name: '中国热门头条',
     primary_section: 'hot-headlines',
     image_alt: article.imageAlt,
-    cover_image: cover,
+    cover_image: cover || null,
     seo_title: article.title + '｜唐人日报',
     seo_description: article.summary,
     seo_keywords: article.tags.join(','),

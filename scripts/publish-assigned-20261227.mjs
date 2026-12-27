@@ -78,16 +78,18 @@ const articles = [
     id: '2136863464010211415',
     user: 'Suozhang_NY',
     created: '2026-12-26T16:35:25.000Z',
-    title: '入籍新表要填五年社交用户名，旧表2027年1月起停用',
-    summary: '美国移民局12月17日更新入籍表N-400，2027年1月19日起只收新版。申请人要填过去五年的社交用户名。空白不会单凭这一项被自动拒绝。评论里的重罪推断没有判决。',
-    tags: ['入籍申请', 'N-400', '社交用户名', '美国移民局', '绿卡'],
-    imageAlt: '入籍申请表N-400，2027年1月19日起只用新版',
-    coverPath: asset('n400-cover.jpg'),
-    content: `唐人日报12月26日讯：美国移民局12月17日公布了新一版入籍申请表N-400，版次写着01/30/26。从2027年1月19日起，网上提交的，或邮戳落在这一天及以后的申请，只收这一版，更早的版本会被退回。新表要申请人列出过去五年在Facebook、X、Instagram等处用过的用户名。移民局写明，审查的人只能看任何用户都看得到的公开内容，而且要先完成相应培训和认证。某一栏空着，不会单凭这个就自动拒绝或否决。缺资料可能拖慢办理，也可能转入进一步审查。
+    title: '坏婆娘被质疑绿卡投票，自称2016年起就投过票',
+    summary: '一篇26日文字质疑绰号坏婆娘的人：她写下2016年、2020年和2024年都投了票，又写母亲20年前带500美金来美。文字说时间对不上，删页面是怕入籍要填过去5年用过的名字。没有判决。',
+    tags: ['坏婆娘', '投票自述', '500美金', '入籍年限', '绿卡'],
+    imageAlt: '她写下2016年、2020年和2024年都投票给了这位总统',
+    coverUrl: 'https://pbs.twimg.com/media/Haep_vzWEAAINo3.jpg',
+    content: `唐人日报12月26日讯：26日一篇文字质疑绰号坏婆娘的人把页面删了。文字说，很大可能是因为2027年1月19日起，申请入籍要填过去5年用过的名字，公开内容会被拿去核对。文字紧接着抓住的，是她自己写下的投票。
 
-告示说的是申请入籍，不是手里有绿卡就要马上申报。没有递交N-400的人，这份告示没有另加一条申报义务，也没有写谁会接到通知、去删掉旧的用户名。1月19日以前交上去的旧版，告示没有说要退回。移民局还写，这批新增项目先改N-400，以后还会改其他表格。空白栏不会自动否决，但可能耽误审查。
+她的页面上写着：“我在2016年、2020年和2024年都投票给了这位总统。”下一句写的是特朗普。同一段还说，民主党人继续缴纳税款，却被自己的党派剥削。2022年3月20日，她写母亲：20年前这个女人只身一人带着500美金来到美国，靠自己把家人都接到美国，73岁还这么好看。她称这是家里最值得炫耀的人。
 
-26日一篇评论把新表说成一名昵称坏婆娘的人删页面的原因，并沿她自己写过的话往下推。她在页面上写，2016年、2020年和2024年都投了票。评论说，她不是公民却公开声称投过票，这是联邦重罪，又用她母亲多年前带500美元来美的自述，去猜母亲的身份。移民局的告示里没有这个人，没有投票记录，也没有这500美元。她写自己投过票，只是她的自述，不是法院判决。母亲怎样来的美国，这段材料同样没有证明。`,
+文字就用这两段来质疑。她说2016年就投了票。文字先刨掉入籍要等的5年，又说国务院2003年到2005年的排期里，成年未婚子女平均等9年，母亲最早也得在2002年提出申请。文字说，这和她写的时间对不上。500美金只身来美是她自己的句子。文字不另写母亲的身份，只把这句话摆出来，让人自己想。文字由此说，2016年投票那句是谎话。还不是公民，却公开写成投过票的人，文字称之为联邦重罪。如果票真的投进去了，文字说那就更重。文字还补了一句：成天讲民主党作弊的人，自己却是拿着绿卡去投票。
+
+页面上能够核对的，是她写下的三年投票，和2022年那句母亲带500美金来美。母亲哪一年来、以什么身份入境，女儿哪一年拿到绿卡或成为公民，这篇文字没有附上文件。删页面是不是因为那张表，文字写的也是很大可能性，不是已经查明。投票有没有发生、是不是违法，没有见到判决。质疑停在她自己写下的句子上。`,
   },
 ];
 
@@ -152,7 +154,30 @@ if (!category?.id || category.name !== '中国热门头条') throw new Error('�
 const results = [];
 for (const article of articles) {
   const slug = 'rolling-hot-' + article.id;
-  const [existing] = await rest('articles', {query: {select: 'id,title,publication_path,category_name', slug: 'eq.' + slug, limit: '1'}});
+  const [existing] = await rest('articles', {query: {select: 'id,title,publication_path,category_name,metadata,updated_at', slug: 'eq.' + slug, limit: '1'}});
+  if (existing?.id && article.id === '2136863464010211415' && existing.title !== article.title) {
+    const cover = await coverFor(article, slug);
+    const patched = await rest('articles', {
+      method: 'PATCH',
+      query: {id: 'eq.' + existing.id, updated_at: 'eq.' + existing.updated_at},
+      body: {
+        title: article.title,
+        summary: article.summary,
+        content: article.content,
+        image_alt: article.imageAlt,
+        cover_image: cover,
+        seo_title: article.title + '｜唐人日报',
+        seo_description: article.summary,
+        seo_keywords: article.tags.join(','),
+        keywords: article.tags,
+        metadata: {...(existing.metadata || {}), body_han: article.han, designated_title: article.title, assigned_focus: '质疑本人，不是表格说明'},
+      },
+    });
+    const saved = Array.isArray(patched) ? patched[0] : patched;
+    if (!saved?.id || saved.title !== article.title) throw new Error(slug + ' 改稿没有写上');
+    results.push({slug, result: 'rewritten', title: saved.title, han: article.han, path: existing.publication_path});
+    continue;
+  }
   if (existing?.id) {
     results.push({slug, result: 'already', path: existing.publication_path, title: existing.title});
     continue;

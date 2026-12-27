@@ -1,7 +1,7 @@
 const moves = [
   {slug: 'rolling-hot-2136837592293204161', mustInclude: '王华杰'},
   {slug: 'rolling-hot-2137159453934031245', mustInclude: '任珠峰'},
-  {slug: 'rolling-hot-2137121308488155404', mustInclude: '黄奇帆'},
+  {slug: 'rolling-hot-2137121308488155404', mustInclude: '黄奇帆', title: '重庆市原市长黄奇帆接受审查调查'},
 ];
 const base = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -37,7 +37,8 @@ for (const move of moves) {
   }
   const placed = article.category_name === '中国政治'
     && article.primary_section === 'china-politics'
-    && article.metadata?.human_category_override === '中国政治';
+    && article.metadata?.human_category_override === '中国政治'
+    && (!move.title || article.title === move.title);
   if (placed) {
     results.push({slug: move.slug, result: 'unchanged', title: article.title, path: article.publication_path});
     continue;
@@ -49,6 +50,7 @@ for (const move of moves) {
     method: 'PATCH',
     headers,
     body: JSON.stringify({
+      ...(move.title && article.title !== move.title ? {title: move.title, seo_title: move.title + '｜唐人日报'} : {}),
       category_id: category.id,
       category_name: '中国政治',
       primary_section: 'china-politics',
@@ -56,6 +58,7 @@ for (const move of moves) {
         ...(article.metadata || {}),
         human_category_override: '中国政治',
         human_category_override_updated_at: new Date().toISOString(),
+        ...(move.title ? {designated_title: move.title} : {}),
       },
     }),
   });

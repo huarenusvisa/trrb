@@ -88,6 +88,7 @@ test('local issues cannot become leadership news via a passing reference', () =>
   assert.deepEqual(editorialTopics({title:'网传上海副市长张小宏与一网名账号私下交往',summary:'网络上传出上海副市长张小宏私下聚餐'}),[]);
   assert.deepEqual(editorialTopics({title:'南卫股份实际控制人李平被检察机关批准逮捕',summary:'李平因涉嫌内幕交易被检察机关批准逮捕'}),[]);
   assert.equal(isChinaPolitical({title:'安徽省政协原副主席姚玉舟被开除党籍'}), true);
+  assert.equal(isChinaPolitical({title:'重庆市原市长黄奇帆接受审查调查'}), true);
   assert.equal(isChinaPolitical({title:'国家文物局原副局长胡冰接受审查调查'}), true);
   assert.equal(isChinaPolitical({title:'民航局原纪检组长梁潮平被开除党籍', summary:'中国民航局原党组成员、纪检组组长梁潮平被开除党籍，是中管干部'}), true);
   assert.equal(isChinaPolitical({title:'滨州中院判处河北省委原副主席姜德果无期徒刑'}), true);

@@ -39,6 +39,10 @@ on:
         description: 'Publish the assigned DarkForums note on the China hot desk. 1 runs only that publication.'
         type: string
         default: '0'
+      publish_batch:
+        description: 'Publish the five assigned notes from 2026-12-27. 1 runs only that publication.'
+        type: string
+        default: '0'
       supplement_url:
         description: 'One X status URL to collect and edit on the hot desk. Empty keeps the normal desk.'
         type: string
@@ -80,7 +84,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
-    if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1'
+    if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -221,6 +225,22 @@ jobs:
           node-version: 22
       - name: Publish the assigned DarkForums note
         run: node scripts/publish-darkforums-cmb-20261226.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  publish_batch:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_batch == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish the five assigned notes
+        run: node scripts/publish-assigned-20261227.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

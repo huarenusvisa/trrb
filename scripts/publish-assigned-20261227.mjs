@@ -146,6 +146,42 @@ const articles = [
 
 报道旁边有人把这事说成中国的银行账户也被AI盗了，并猜测金蝶和用友都有漏洞，做企业服务的要受影响。财新写的不是银行金库被直接撬开。它写的是企业侧系统被改，再借银企直连让银行按指令划款。受害企业多数本来就在用金蝶、用友，并且开通了银企直连。报道没有点出被盗企业的名字，也没有给出完整的损失清单。50多家、数百万元、大几百万元，都是支付行业人士对财新说的，不是已经公布的案件通报。`,
   },
+  {
+    id: '2136772746600206815',
+    user: 'JamesQUAN10',
+    created: '2026-12-26T10:34:56.000Z',
+    title: '刘国梁被传已经出境，交大校友墙撤下他的照片',
+    summary: 'QTown 26日称有官员私下证实刘国梁已出境并接受调查，警方联系不上，可能在西班牙或德国，交大安泰撤了他的照片。撤照有公开对照。出境和调查没有文书。12月中旬另有他在摩洛哥看女儿比赛的报道。',
+    tags: ['刘国梁', '上海交大', '安泰学院', '国际乒联', '校友墙'],
+    imageAlt: '这段文字没有配图，说的是校友墙撤照和出境说法',
+    content: `唐人日报12月27日讯：26日，一段署名为QTown的文字称，有官员私下证实，中国前乒乓球总教练刘国梁已经出境，因为他本人已经被调查，警方现在联系不上他本人，他可能在西班牙或者德国，上海交大安泰管理学院已经撤下他的照片。文字没有写出官员姓名，没有调查文书，也没有出境记录。
+
+照片这一头，有公开对照。今年6月27日，澎湃新闻在安泰经管学院一楼拍过校友墙，右上角是刘国梁。12月，深圳电视台体育主持人田欣伟把前后画面放在一起说，王励勤、马龙、孙颖莎、王曼昱、姚明的照片还在，只少了刘国梁这一张，有些事现在不方便说。到12月23日，上海交大、校友会、安泰经管学院都没有公开说明为什么撤这一张。
+
+另一条公开行踪，和“警方联系不上”对不上。多家报道写，12月16日到20日，刘国梁在摩洛哥马拉喀什，看16岁的女儿刘宇婕打女子欧巡资格赛。报道中的成绩是五轮69、70、74、69、70，低于标准杆11杆，并列第14，拿到2027赛季欧巡全卡，现场有父女拥抱的画面。
+
+国际乒联公开的8月25日执委会纪要是另一件事。出席名单上有刘国梁，职务写成第一副主席。材料点到他，主席请他在讨论前发言。他说，提出的事情里有相当一部分早已在中国媒体上流传，他不接受把这些当成对乒乓球从业者毫无根据的攻击。执委会同意由普华永道继续做独立审查，并写明不预先判断任何人或任何指控。纪要没有写警方在调查他，也没有写他已经出境。
+
+QTown这句“官员私下证实”，到27日仍然只是这一句。校友墙单独少了一张照片，是看得见的变化。人在不在西班牙或德国，警方找不找得到他，没有文书。`,
+  },
+  {
+    id: '2136823206409363887',
+    user: 'tj76103153',
+    created: '2026-12-26T13:55:27.000Z',
+    title: '常熟隆力奇火灾被说成报复，通报写未发现人员伤亡',
+    summary: '26日文字称管理员因加班费和羞辱点燃隆力奇仓库，400多人被困，并称对外只承认事故、不公布死伤。公开通报是5月23日产品仓库起火，未发现人员伤亡，原因仍在调查。',
+    tags: ['常熟', '隆力奇', '辛庄', '仓库火灾', '人员伤亡'],
+    imageAlt: '夜间厂区方向火光冲天，水面映着火，看不出厂名',
+    coverPath: asset('longliqi-fire.jpg'),
+    localImages: [
+      {path: asset('longliqi-road.jpg'), caption: '路边有人围观，远处有警灯，画面里没有伤亡数字'},
+    ],
+    content: `唐人日报12月27日讯：26日，一段配着夜间火光的文字，把常熟隆力奇的仓库火灾说成报复。文字称，仓库管理员因为加班费被拖欠，和主管起了嫌隙。主管欺负残疾人，不给夜间加班费，晚上和女友出去也不批准，女朋友因此闹僵，主管还出言羞辱，当事人情绪失控，把仓库点燃。文字接着称，事发时有400多人上班，大量人员被困，浓烟里伴随爆炸，几乎全常熟的救护车都出动了。文字说内部调查已经做完，公安仍在遮掩，对外不承认这是报复，只说是一场事故，也不公布死亡和受伤人数。文字把这件事叫做献忠。
+
+能查到的公开通报不是这套说法。扬子晚报报道，常熟市辛庄镇人民政府通报：5月23日18时许，该镇某日用品企业一产品仓库起火，消防救援力量会同相关部门到场。几轮排查没有发现人员伤亡，初步评估检测没有造成外部环境污染，火灾原因正在调查。现场信息把这家企业写成江苏隆力奇生物科技股份有限公司。新京报引述隆力奇工作人员的话：火灾发生在晚间，没有人员伤亡，经济损失当时没有统计报告。常熟市应急管理局5月24日说，火势已经扑灭，原因仍在调查。扬子晚报写，到5月24日凌晨，明火基本扑灭，转入残火清理。
+
+26日这段文字没有调查报告，没有管理员姓名，也没有伤者名单。400多人被困、爆炸、全城救护车、报复纵火、内部调查已经完毕，都只写在这段文字里。5月的通报写的是没有发现人员伤亡，原因还没有公布，不是已经定性成事故，也不是已经排除报复。配着的画面大约44秒，是夜里的火。厂区方向火光把天映红，电线杆和树是黑的，水面映着火，路边有人看，有电动车，远处有警灯。画面上读不出隆力奇三个字，看不见是谁点的火，也看不见伤亡数字。`,
+  },
 ];
 
 function han(value) {
@@ -233,7 +269,7 @@ for (const article of articles) {
     results.push({slug, result: 'rewritten', title: saved.title, han: article.han, path: existing.publication_path});
     continue;
   }
-  if (existing?.id && article.id === '2137012027474297281' && article.images?.length) {
+  if (existing?.id && article.id === '2137012027474297281' && article.images?.length && !String(existing.metadata?.gallery?.[0] || '').includes('/article-images/assigned-')) {
     const gallery = [];
     for (const [index, item] of article.images.entries()) {
       const name = `assigned-${article.id}-${index + 1}.jpg`;
@@ -261,7 +297,24 @@ for (const article of articles) {
     results.push({slug, result: 'already', path: existing.publication_path, title: existing.title});
     continue;
   }
-  const cover = await coverFor(article, slug);
+  const cover = (article.coverUrl || article.coverPath) ? await coverFor(article, slug) : '';
+  const gallery = [];
+  const galleryCaptions = [];
+  if (article.localImages?.length) {
+    for (const [index, item] of article.localImages.entries()) {
+      const name = `assigned-${article.id}-${index + 1}.jpg`;
+      const bytes = readFileSync(item.path);
+      if (bytes.length < 2000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error(name + ' 不是可用图片');
+      const upload = await fetch(`${base}/storage/v1/object/article-images/${name}`, {
+        method: 'POST',
+        headers: {apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'},
+        body: bytes,
+      });
+      if (!upload.ok) throw new Error(name + ' 配图上传失败 ' + upload.status + ' ' + (await upload.text()).slice(0, 180));
+      gallery.push(`${base}/storage/v1/object/public/article-images/${name}`);
+      galleryCaptions.push(item.caption);
+    }
+  }
   const row = {
     title: article.title,
     summary: article.summary,
@@ -297,7 +350,7 @@ for (const article of articles) {
       editor_commissioned: true,
       designated_title: article.title,
       freshness_event_date: article.created,
-      ...(article.images ? {gallery: article.images.map((item) => item.url), gallery_captions: article.images.map((item) => item.caption)} : {}),
+      ...(gallery.length ? {gallery, gallery_captions: galleryCaptions} : article.images ? {gallery: article.images.map((item) => item.url), gallery_captions: article.images.map((item) => item.caption)} : {}),
     },
   };
   const inserted = await rest('articles', {method: 'POST', body: row});

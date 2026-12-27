@@ -233,6 +233,30 @@ for (const article of articles) {
     results.push({slug, result: 'rewritten', title: saved.title, han: article.han, path: existing.publication_path});
     continue;
   }
+  if (existing?.id && article.id === '2137012027474297281' && article.images?.length) {
+    const gallery = [];
+    for (const [index, item] of article.images.entries()) {
+      const name = `assigned-${article.id}-${index + 1}.jpg`;
+      const bytes = Buffer.from(await (await fetch(item.url, {headers: {'User-Agent': 'Mozilla/5.0 TangrenDaily/1.0'}})).arrayBuffer());
+      if (bytes.length < 2000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error(name + ' 不是可用图片');
+      const upload = await fetch(`${base}/storage/v1/object/article-images/${name}`, {
+        method: 'POST',
+        headers: {apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'},
+        body: bytes,
+      });
+      if (!upload.ok) throw new Error(name + ' 配图上传失败 ' + upload.status + ' ' + (await upload.text()).slice(0, 180));
+      gallery.push(`${base}/storage/v1/object/public/article-images/${name}`);
+    }
+    const patched = await rest('articles', {
+      method: 'PATCH',
+      query: {id: 'eq.' + existing.id, updated_at: 'eq.' + existing.updated_at},
+      body: {metadata: {...(existing.metadata || {}), gallery, gallery_captions: article.images.map((item) => item.caption)}},
+    });
+    const saved = Array.isArray(patched) ? patched[0] : patched;
+    if (!saved?.id) throw new Error(slug + ' 第二张图没有写上');
+    results.push({slug, result: 'gallery', path: existing.publication_path, gallery});
+    continue;
+  }
   if (existing?.id) {
     results.push({slug, result: 'already', path: existing.publication_path, title: existing.title});
     continue;

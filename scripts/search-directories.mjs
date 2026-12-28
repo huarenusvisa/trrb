@@ -85,8 +85,12 @@ export function legalDirectory(root,records,analyses){
   const route = i=>i===1?'/legal/':'/legal/records/'+i+'/';
   const href = r=>origin+'/legal/detail.html?id='+encodeURIComponent(r.id);
   const title = r=>analyses.get(String(r.id)).chineseTitle;
-  const changes=ordered.map(r=>[origin+href(r),revision([r.id,title(r),analyses.get(String(r.id)).summary])]);
+  const changes=ordered.map(r=>[href(r),revision([r.id,title(r),analyses.get(String(r.id)).summary])]);
   for (let i=1;i<=pages;i++) changes.push([origin+route(i), revision(ordered.slice((i-1)*20,i*20).map(r=>[r.id,title(r)]))]);
+  // Fail closed if a publishing change corrupts a canonical or drops any records.
+  const locations=new Set(changes.map(([loc])=>loc));
+  if (locations.size!==ordered.length+pages || changes.some(([loc])=>new URL(loc).origin!==origin))
+    throw Error('Invalid or duplicated legal IndexNow location');
   saveChanges(root,'legal',changes);
   const pager = Array.from({length:pages},(_,i)=>anchor(route(i+1),String(i+1))).join(' ');
   const cards = ordered.slice(0,20).map(r=>`<article class="legal-card" data-record-id="${esc(r.id)}"><h2>${anchor(href(r),title(r))}</h2>

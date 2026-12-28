@@ -67,3 +67,25 @@ test('raw article navigation uses adjacent canonical articles, including Chinese
   assert.match(links,/A &lt;B&gt;/);
   assert.equal(neighborLinks('https://trrb.net/other/test',rows),'');
 });
+
+import {legalDirectory} from './search-directories.mjs';
+import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+test('all generated legal details and directories survive real IndexNow filtering exactly once',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'trrb-notify-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  mkdirSync(join(root,'legal'));
+  writeFileSync(join(root,'legal/index.html'),'<main><section id="legal-list"></section></main>');
+  const rows=Array.from({length:43},(_,i)=>({id:'case-'+i}));
+  legalDirectory(root,rows,new Map(rows.map(({id})=>[id,{chineseTitle:id,summary:id}])));
+  const batch=(await import(pathToFileURL(join(root,'netlify/shared/indexnow-legal.mjs')))).default;
+  const first=changedPages(xml,{},batch);
+  assert.deepEqual(first.counts,{legal:43,directory:3,news:1});
+  const saved=changedPages(xml,{},batch.slice(43));
+  const retry=changedPages(xml,saved.next,batch);
+  assert.equal(retry.urls.length,43);
+  assert.ok(retry.urls.every(url=>url.startsWith('https://trrb.net/legal/detail.html?id=case-')));
+  assert.equal(changedPages(xml,retry.next,batch).urls.length,0);
+});

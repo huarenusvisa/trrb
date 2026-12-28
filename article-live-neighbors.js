@@ -195,8 +195,11 @@
     const next = index >= 0 && index < merged.length - 1 ? merged[index + 1] : null;
 
     const neighborMarkup = `${neighborHtml(previous, "PREVIOUS", "上一篇")}${neighborHtml(next, "NEXT", "下一篇")}`;
-    nav.innerHTML = neighborMarkup;
-    nav.hidden = !neighborMarkup;
+    // Preserve canonical archive neighbors for older articles outside the live feed.
+    if (!nav.querySelector("a[rel]") || (index>=0 && index<latest.length && latest.some(item=>String(item.id)===id))) {
+      if (neighborMarkup) nav.innerHTML = neighborMarkup;
+    }
+    nav.hidden = !nav.querySelector("a");
 
     // Search the archive as well as recent headlines so older event coverage is discoverable.
     const searches = await Promise.allSettled(engine.searchTerms(current).map(term => {

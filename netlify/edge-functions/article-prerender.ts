@@ -1,4 +1,4 @@
-import {sectionLinks} from '../shared/news-links.mjs';
+import {sectionLinks,chronological} from '../shared/news-links.mjs';
 import { readerArticle } from "../shared/reader-copy.mjs";
 import { publicationUrl, publicArticleData } from "../shared/publication.mjs";
 import articleTemplate from "../shared/article-template.mjs";
@@ -406,6 +406,25 @@ export function directoryStories(canonical: string, groups: Record<string, any[]
   }).slice(0, 5);
 }
 
+// Deterministic archive neighbors without a per-page database query.
+let positions: Map<string,number> | undefined;
+export function neighborLinks(canonical:string, rows:string[][]=chronological) {
+  let route = new URL(canonical).pathname;
+  try { route=decodeURI(route); } catch {}
+  if (rows===chronological && !positions) positions=new Map(rows.map(([slug],i)=>[slug,i]));
+  const index=rows===chronological ? positions?.get(route) : rows.findIndex(r=>r[0]===route);
+  if (index==null || index<0) return "";
+  const link=(i:number,rel:string,label:string)=>{
+    if (!rows[i]) return "";
+    const [path,title]=rows[i];
+    if (!/^\/[a-z0-9-]+\/[^/?#\\]+$/.test(path) || path===route) return "";
+    const target=new URL(path,SITE);
+    if (target.origin!==SITE) return "";
+    return `<a class="article-neighbor" rel="${rel}" href="${esc(target.href)}"><span>${label}</span><strong>${esc(title)}</strong></a>`;
+  };
+  return link(index-1,"prev","上一篇")+link(index+1,"next","下一篇");
+}
+
 function storyGallery(article: any): string {
   const meta = article?.metadata && typeof article.metadata === "object" ? article.metadata : {};
   const rows = Array.isArray(meta.gallery) ? meta.gallery : [];
@@ -446,12 +465,12 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       ${renderArticleTags(article.seo_keywords, esc)}
       ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目近期报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
       <p class="archive-browse"><a href="/archive/news/">按月份浏览往期新闻</a></p>
-      <nav class="article-neighbors" aria-label="上一篇和下一篇"></nav>
+      <nav class="article-neighbors" aria-label="上一篇和下一篇">${neighborLinks(canonical)}</nav>
       <section class="related-news" hidden><h2>延伸阅读</h2><div class="related-carousel" aria-label="延伸阅读文章"><div class="related-track"></div></div></section>`;
   const data = `<script id="trrb-prerendered-article" type="application/json">${escJson(publicArticleData(article))}</script>`;
   return html
     .replace(/<article class="container article-page" id="article-root">[\s\S]*?<\/article>/i,
-      `<article class="container article-page" id="article-root" data-prerendered="true" data-article-id="${esc(article.id)}">${prerender}</article>${data}`)
+      ()=>`<article class="container article-page" id="article-root" data-prerendered="true" data-article-id="${esc(article.id)}">${prerender}</article>${data}`)
     .replace(/<body>/i, `<body data-canonical="${esc(canonical)}">`);
 }
 
@@ -586,7 +605,7 @@ export default async (request: Request, context: any) => {
     // Resolve canonical routes and editorial eligibility against the stored row.
     // Use the same reader-facing copy for markup, schema and page hydration.
     const display = readerArticle(article);
-    let html = articleTemplate.replace(/article-live-neighbors\.js\?v=[\w.-]+/g,'article-live-neighbors.js?v=20261220-reader');
+    let html = articleTemplate.replace(/article-live-neighbors\.js\?v=[\w.-]+/g,'article-live-neighbors.js?v=20261228-archive');
     html = injectHead(html, display, canonical, true, eligibility.submit);
     html = injectBody(html, display, canonical, stories.map(readerArticle));
     html = disableLegacyClientLoaders(html);

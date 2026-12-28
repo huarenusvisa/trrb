@@ -95,7 +95,7 @@ const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
 const staticBlocks = [];
 const articleBlocks = [];
 let forbiddenStaticExcluded = 0;
-const RESERVED_FIRST_SEGMENTS = new Set(['topic', 'immigrate', 'assets', 'admin', 'data', 'netlify', '.netlify', 'wp-content']);
+const RESERVED_FIRST_SEGMENTS = new Set(['topic', 'immigrate', 'archive', 'legal', 'assets', 'admin', 'data', 'netlify', '.netlify', 'wp-content']);
 
 function isArticleBlock(block) {
   if (/\/article\.html\?id=/.test(block)) return true;
@@ -126,6 +126,10 @@ for (const block of blocks) {
   else staticBlocks.push(block);
 }
 
+// Include the crawl entry point when this release has built the archive.
+if (fs.existsSync(path.join(ROOT,'archive/news/index.html')) && !staticBlocks.some(b=>b.includes('<loc>https://trrb.net/archive/news/</loc>'))) {
+  staticBlocks.push('<url><loc>https://trrb.net/archive/news/</loc></url>');
+}
 if ([...staticBlocks, ...articleBlocks].some(isForbiddenStaticBlock)) {
   throw new Error('Noindex/prelaunch routes leaked into the published sitemap');
 }

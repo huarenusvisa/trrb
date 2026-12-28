@@ -30,7 +30,7 @@ const revision = value=>createHash('sha256').update(JSON.stringify(value)).diges
 
 export function newsDirectory(root, entries) {
   // Reuse the validated sitemap selection. No article content, source or staff metadata in the bundle.
-  const changes=[];
+  const changes=[], chronological=[];
   const recent = Object.create(null), months = new Map(), seen = new Set();
   for(const {article,loc,published,lastmod} of entries){
     if (!article || !published || article.status!=='published' || article.visibility!=='public'
@@ -42,6 +42,10 @@ export function newsDirectory(root, entries) {
     const title = readerText(article.title).replace(/<[^>]+>/g,'').trim();
     if(!title) continue;
     seen.add(u.href);
+    // The iterator is already ordered by publication time. Keep only the two public fields.
+    let route=u.pathname;
+    try { route=decodeURI(route); } catch {}
+    chronological.push([route,title]);
     const rec = {title,canonical_url:u.href};
     if (Math.max(published.timestamp, Date.parse(article.publication_updated_at)||0) >= Date.now()-7*86400000 ||
         /(?:bia-28-in-297|-wp95215|-wp95167)$/.test(u.pathname)) {
@@ -55,7 +59,7 @@ export function newsDirectory(root, entries) {
     months.get(month).push({...rec,date:published.dateOnly});
   }
   fs.mkdirSync(path.join(root,'netlify/shared'),{recursive:true});
-  fs.writeFileSync(path.join(root,'netlify/shared/news-links.mjs'), 'export const sectionLinks = '+JSON.stringify(recent)+';\n');
+  fs.writeFileSync(path.join(root,'netlify/shared/news-links.mjs'), 'export const sectionLinks = '+JSON.stringify(recent)+';\nexport const chronological = '+JSON.stringify(chronological)+';\n');
   saveChanges(root,'news',changes);
   const menu = [];
   for (const [month, rows] of months) {
@@ -79,7 +83,7 @@ export function legalDirectory(root,records,analyses){
   const ordered = [...records].sort((a,b)=>date(b).localeCompare(date(a))||String(a.issuingBody||'').localeCompare(String(b.issuingBody||''))||String(a.title||'').localeCompare(String(b.title||'')));
   const pages = Math.ceil(ordered.length/20);
   const route = i=>i===1?'/legal/':'/legal/records/'+i+'/';
-  const href = r=>'/legal/detail.html?id='+encodeURIComponent(r.id);
+  const href = r=>origin+'/legal/detail.html?id='+encodeURIComponent(r.id);
   const title = r=>analyses.get(String(r.id)).chineseTitle;
   const changes=ordered.map(r=>[origin+href(r),revision([r.id,title(r),analyses.get(String(r.id)).summary])]);
   for (let i=1;i<=pages;i++) changes.push([origin+route(i), revision(ordered.slice((i-1)*20,i*20).map(r=>[r.id,title(r)]))]);

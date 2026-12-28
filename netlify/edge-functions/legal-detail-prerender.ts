@@ -1,7 +1,19 @@
 const SITE = "https://trrb.net";
 const REQUIRED_ANALYSIS = ["chineseTitle", "summary", "legalIssue", "holdingOrRule", "impact", "sourceGrounding", "disclaimer"];
 
-export const config = { path: "/legal/detail.html" };
+export const config = { path: ["/legal/detail.html", "/legal/detail", "/legal/detail/", "/legal/", "/legal/records/*"] };
+
+// The host can strip .html from links during static HTML postprocessing.
+// Preserve the established sitemap URL through the public response as well.
+async function legalListing(request: Request, context: any) {
+  const response=await context.next();
+  if (request.method==="HEAD" || response.status!==200 || !response.headers.get("content-type")?.includes("text/html")) return response;
+  const html=(await response.text()).replace(/(\bhref=["'](?:https:\/\/trrb\.net)?\/legal\/detail)\/?(\?id=)/gi, "$1.html$2");
+  const headers=new Headers(response.headers);
+  for (const name of ["content-length","etag","last-modified","content-encoding"]) headers.delete(name);
+  headers.set("cache-control","public, max-age=60, stale-while-revalidate=300");
+  return new Response(html,{headers});
+}
 
 const SOURCE_LABELS: Record<string,string> = {
   SCOTUS: "美国最高法院",
@@ -105,7 +117,12 @@ function detailBody(record: any, analysis: any, related: string): string {
 export default async (request: Request, context: any) => {
   if (request.method !== "GET" && request.method !== "HEAD") return context.next();
   const url = new URL(request.url);
+  if (url.pathname==="/legal/" || url.pathname.startsWith("/legal/records/")) return legalListing(request,context);
   const id = clean(url.searchParams.get("id"));
+  if (id && (url.pathname==="/legal/detail" || url.pathname==="/legal/detail/")) {
+    url.pathname="/legal/detail.html";
+    return new Response(null,{status:301,headers:{location:url.href,"cache-control":"public, max-age=3600"}});
+  }
   if (!id) return context.next();
 
   try {

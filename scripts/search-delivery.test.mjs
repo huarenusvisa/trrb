@@ -46,3 +46,24 @@ test('legacy redirects and permanent removals preserve working or transient asse
   assert.equal((await visit('/comments/feed/')).status,410);
   for (const code of [200,404,503])assert.equal((await visit('/wp-content/uploads/2025/01/image.webp',code)).status,code===404?410:code);
 });
+
+import legalPage from '../netlify/edge-functions/legal-detail-prerender.ts';
+import {neighborLinks} from '../netlify/edge-functions/article-prerender.ts';
+test('postprocessed legal links retain the exact sitemap address and shortened aliases redirect',async()=>{
+  const sample='<a href=\'/legal/detail?id=001\'>A</a><a href="https://trrb.net/legal/detail?id=002">B</a><a href="/legal/detail.html?id=003">C</a>';
+  const context={next:()=>new Response(sample,{headers:{'content-type':'text/html'}})};
+  const page=await legalPage(new Request('https://trrb.net/legal/records/2/'),context);
+  const html=await page.text();
+  assert.equal(html.match(/detail\.html\?id=/g)?.length,3);
+  const redirect=await legalPage(new Request('https://trrb.net/legal/detail?id=001'),context);
+  assert.equal(redirect.status,301);
+  assert.equal(redirect.headers.get('location'),'https://trrb.net/legal/detail.html?id=001');
+});
+test('raw article navigation uses adjacent canonical articles, including Chinese slugs',()=>{
+  const rows=[['/us-politics/a','A <B>'],['/china-politics/国际','B'],['/hot-headlines/c','C']];
+  const links=neighborLinks('https://trrb.net/china-politics/'+encodeURIComponent('国际'),rows);
+  assert.match(links,/rel="prev" href="https:\/\/trrb.net\/us-politics\/a"/);
+  assert.match(links,/rel="next" href="https:\/\/trrb.net\/hot-headlines\/c"/);
+  assert.match(links,/A &lt;B&gt;/);
+  assert.equal(neighborLinks('https://trrb.net/other/test',rows),'');
+});

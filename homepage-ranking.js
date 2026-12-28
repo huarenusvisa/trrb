@@ -14,7 +14,9 @@
     ["驱逐快报", "ICE执法动态"],
     ["ICE执法", "ICE执法动态"],
     ["ICE执法追踪", "ICE执法动态"],
-    ["ICE新闻", "ICE执法动态"]
+    ["ICE新闻", "ICE执法动态"],
+    ["ICE执法与警情", "ICE执法动态"],
+    ["美国执法与警情", "ICE执法动态"]
   ]);
 
   function canonicalRankCategory(item) {

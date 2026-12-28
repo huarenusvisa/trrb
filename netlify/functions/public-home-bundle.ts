@@ -5,7 +5,6 @@ import policy from "../../article-editorial-policy.js";
 import { rest } from "./_shared/supabase-admin.js";
 import { isChinaHotCategory, isChinaHotEligibleRow, HUMAN_CATEGORY_OVERRIDE_SELECT, REVIEW_SELECT } from "./_shared/china-hot-headlines.js";
 import { CRIME_FILTER, ENFORCEMENT_FILTER, US_LEADERSHIP_FILTER } from "../shared/editorial-topics.mjs";
-import { nyEditionStartIso } from "./_shared/ny-edition.js";
 
 const CORE_CATEGORIES = ["中国热门头条", "美国时政", "美国警情", "ICE执法与警情"];
 const ENFORCEMENT_CATEGORIES = new Set(["美国执法与警情", "ICE与警情", "ICE执法与警情", "美国警情", "ICE", "ICE执法动态", "ICE执法", "ICE执法追踪", "ICE新闻", "驱逐快报"]);
@@ -29,7 +28,7 @@ function timeOf(row) {
 }
 
 function homeCutoffIso() {
-  return nyEditionStartIso();
+  return new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString();
 }
 
 async function fetchArticles(limit, category = "") {

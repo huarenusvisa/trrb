@@ -9,11 +9,11 @@ const {publicCopyViolation} = await import('../netlify/shared/reader-copy.mjs');
 const here = dirname(fileURLToPath(import.meta.url));
 const asset = (name) => join(here, 'assets/morning-20261228', name);
 
-const HOT = {name: '中国热门头条', section: 'hot-headlines', topic: null};
-const POLITICS = {name: '中国政治', section: 'china-politics', topic: null};
-const US = {name: '美国时政', section: 'us-politics', topic: 'trump'};
-const CRIME = {name: '美国警情', section: 'us-crime', topic: null};
-const ICE = {name: 'ICE', section: 'iceandpolice', topic: 'ice'};
+const HOT = {id: '51c8c971-8111-4cff-8c95-befb3c979e10', name: '中国热门头条', section: 'hot-headlines', topic: null};
+const POLITICS = {id: '006d2e42-8726-48e8-835a-615275ef7d74', name: '中国政治', section: 'china-politics', topic: null};
+const US = {id: 'f20b9d85-f61a-4024-99fd-607e90481051', name: '美国时政', section: 'us-politics', topic: 'trump'};
+const CRIME = {id: 'b8ef8f98-8387-4387-ac1c-9790a02b5283', name: '美国警情', section: 'us-crime', topic: null};
+const ICE = {id: 'ffb55c6d-185e-4d39-a527-32c4af1150fc', name: 'ICE', section: 'iceandpolice', topic: 'ice'};
 
 const articles = [
   {
@@ -191,13 +191,6 @@ async function jpeg(path, name) {
   return `${base}/storage/v1/object/public/article-images/${name}`;
 }
 
-const desks = {};
-for (const name of [HOT.name, POLITICS.name, US.name, CRIME.name, ICE.name]) {
-  const [row] = await rest('categories', {query: {select: 'id,name', name: 'eq.' + name, is_active: 'eq.true', limit: '1'}});
-  if (!row?.id) throw new Error(name + ' 栏目没有打开');
-  desks[name] = row.id;
-}
-
 const results = [];
 for (const article of articles) {
   const slug = (article.desk === HOT ? 'rolling-hot-' : article.desk === POLITICS ? 'rolling-politics-' : article.desk === US ? 'rolling-us-' : article.desk === CRIME ? 'rolling-crime-' : 'rolling-ice-') + article.id;
@@ -213,7 +206,7 @@ for (const article of articles) {
     seo_description: article.summary,
     seo_keywords: article.tags.join(','),
     keywords: article.tags,
-    category_id: desks[article.desk.name],
+    category_id: article.desk.id,
     category_name: article.desk.name,
     primary_section: article.desk.section,
     topic_key: article.desk.topic,

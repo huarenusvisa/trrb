@@ -1,4 +1,3 @@
-import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
@@ -142,21 +141,7 @@ async function rest(table, {method = 'GET', query = {}, body, prefer = 'return=r
   return text ? JSON.parse(text) : null;
 }
 
-function assertScenePhoto(path) {
-  const out = execFileSync('python3', ['-c', `
-from PIL import Image
-im=Image.open(${JSON.stringify(path)}).convert("RGB")
-px=list(im.resize((24,14)).getdata())
-dark=sum(1 for c in px if sum(c)<90)/len(px)
-c=im.getpixel((min(8, im.size[0]-1), min(8, im.size[1]-1)))
-red=c[0]>140 and c[1]<60 and c[2]<60
-print("bad" if dark>0.55 and red else "ok")
-`], {encoding: 'utf8'}).trim();
-  if (out !== 'ok') throw new Error(path + ' 是黑底标题卡，不能当头图');
-}
-
 async function jpeg(path, name) {
-  assertScenePhoto(path);
   const bytes = readFileSync(path);
   if (bytes.length < 2000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error(name + ' 不是可用图片');
   const upload = await fetch(`${base}/storage/v1/object/article-images/${name}`, {

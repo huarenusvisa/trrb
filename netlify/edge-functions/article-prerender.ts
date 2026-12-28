@@ -582,6 +582,16 @@ export default async (request: Request, context: any) => {
       return new Response(notFoundHtml(), {status: 404, headers: {'content-type':'text/html; charset=UTF-8', 'cache-control':'no-store', 'x-robots-tag':'noindex'}});
     }
     let article = shortRoute ? await getArticleById(parts.slug.toLowerCase()) : await getArticleBySlug(parts.slug);
+    // Older links used the source account name. Resolve only the same public
+    // post after the original slug has missed; never redirect by title similarity.
+    const oldPost=!article && parts.section==="hot-headlines" && parts.slug.match(/^li-teacher-x-(\d{17,20})$/);
+    if (oldPost) {
+      const migrated=await getArticleBySlug("rolling-hot-"+oldPost[1]);
+      if (migrated && new RegExp("^https?://(?:www\\.)?(?:x\\.com|twitter\\.com)/whyyoutouzhele/status/"+oldPost[1]+"(?:[/?#]|$)","i").test(migrated.source_url||"")) {
+        const destination=await canonicalFor(migrated);
+        if (new URL(destination).pathname!==url.pathname.replace(/\/$/,"")) return redirect(destination,"renamed-source-post");
+      }
+    }
     if (!article && !shortRoute && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(parts.slug)) article = await getArticleById(parts.slug);
     if (!article && /^(?:wp-)?\d+$/i.test(parts.slug)) {
       const legacy = new URL('/article.html', url.origin);

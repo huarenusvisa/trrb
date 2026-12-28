@@ -262,3 +262,17 @@ test('a stored non-social source controls the sitemap, header and article HTML t
   assert.equal(response.headers.get('x-trrb-indexability'),'eligible');
   assert.match(await response.text(),/name="robots" content="index,follow/);
 });
+
+test('retired Li Teacher slug resolves only to a matching public post with the same source account',async t=>{
+  const post='2133245779485634755';
+  const row=article({slug:'rolling-hot-'+post,source_url:'https://x.com/whyyoutouzhele/status/'+post});
+  useFixture(t,[row]);
+  const visit=()=>articlePage(new Request('https://trrb.net/hot-headlines/li-teacher-x-'+post),context);
+  const res=await visit();
+  assert.equal(res.status,301);
+  assert.equal(res.headers.get('location'),'https://trrb.net/hot-headlines/rolling-hot-'+post);
+  row.visibility='private';
+  assert.equal((await visit()).status,404);
+  row.visibility='public';row.source_url='https://x.com/other/status/'+post;
+  assert.equal((await visit()).status,404);
+});

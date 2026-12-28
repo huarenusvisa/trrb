@@ -1,4 +1,4 @@
-import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -51,7 +51,7 @@ const articles = [
     summary: '12月26日傍晚，香港尖沙咀酒店11楼，44岁的AI与Web3公司创办人黄斌翻越围栏坠下，送院不治。公司4亿港元投进一只ETF，亏掉约1亿，已有10到20人催债。',
     tags: ['香港', '尖沙咀', '黄斌', '堕楼', '人工智能'],
     imageAlt: '尖沙咀酒店44岁AI公司创办人黄斌堕楼不治',
-    coverPath: asset('hk-cover.jpg'),
+    coverPath: asset('hk-1.jpg'),
     content: `唐人日报12月28日讯：12月26日傍晚，香港尖沙咀一间酒店，44岁男子从11楼吸烟区翻过围栏坠下，送院后不治。死者是做AI与Web3的公司创办人黄斌，英文名Will Wong。他2024年拿到第八届全球华人杰出青年菁英人物大奖，平日长租这间尖沙咀酒店，人住在市中心，对外仍是这一行的新星。
 
 公司的钱出了大洞。他把公司4亿港元投进一只ETF，亏掉约1亿港元，周转马上不灵。最近已经有10到20人来找他催债。26日中午，他本来要和拍档开会，商量怎么把公司救回来，人没有到。晚上6时30分左右，他一个人上到酒店11楼吸烟区，抽着雪茄，喝着酒，不到半小时翻过围栏坠下。医院没有把他救回来。
@@ -66,7 +66,7 @@ const articles = [
     summary: '四川遂宁一名家长响应号召，给两个孩子注射流感疫苗。一个月后，两个孩子都因为流感死在医院。这两个孩子出生在疫情三年，从小戴着口罩长大。',
     tags: ['遂宁', '流感疫苗', '两名儿童', '流感', '医院'],
     imageAlt: '四川遂宁两名儿童接种流感疫苗一个月后死于流感',
-    coverPath: asset('flu-cover.jpg'),
+    coverPath: asset('flu.jpg'),
     content: `唐人日报12月28日讯：四川遂宁，一名家长响应号召，给两个孩子注射了流感疫苗。一个月后，两个孩子双双因为流感死在医院。
 
 这两个孩子出生的时候，正是疫情那三年，从小戴着口罩长大。家长说，口罩没有给孩子带来安全。疫苗是按号召去打的，不是家里自己找来的针。针打完一个月，流感还是来了，两个孩子都进了医院，两个都没有再回家。
@@ -81,7 +81,7 @@ const articles = [
     summary: '圣诞节，东莞清澜山学校有学生遭到随机砍杀，2人死亡，2人受伤。这所学校由华为出资5亿元，2017年与清华附中联合创办，学生里一半是华为员工子女。',
     tags: ['东莞', '清澜山学校', '华为', '圣诞节', '砍人'],
     imageAlt: '东莞清澜山学校圣诞节学生被砍，2人死亡2人受伤',
-    coverPath: asset('school-cover.jpg'),
+    coverPath: asset('school-1.jpg'),
     content: `唐人日报12月28日讯：圣诞节，东莞清澜山学校有学生遭到随机砍杀，2人死亡，2人受伤。
 
 清澜山学校由华为全额出资5亿元，2017年与清华附中联合创办，任正非亲自参与筹建。学校大约1500名学生，一半是华为员工的子女。学费终身八折，主要给高管和技术骨干的孩子读。刀这一次砍向的，就是这所学校里的学生，里面有非富则贵的孩子。
@@ -96,7 +96,7 @@ const articles = [
     summary: '9月15日的消息写道，广州大学城的当众行凶还没有结束，安徽一所大学近日又发生当众故意杀人。12月28日这起校园杀人再次被提起。',
     tags: ['安徽', '大学', '故意杀人', '广州大学城', '当众'],
     imageAlt: '安徽一所大学发生当众故意杀人，广州大学城一案尚未了结',
-    coverPath: asset('anhui-cover.jpg'),
+    coverPath: asset('anhui-f11.jpg'),
     content: `唐人日报12月28日讯：9月15日公开的消息，把两起校园行凶接在一起。广州大学城那起当众行凶还没有结束，安徽一所大学近日又发生当众故意杀人。杀人发生在校园里，而且是当着众人的面，下手被写成故意。
 
 广州大学城的案子被放在前面，用的字是还没有完。后面紧跟着安徽一所大学。行凶的人当着在场的人动手，消息写下的性质是故意杀人。近日，是这则消息给安徽这起的时间。当众，是它写的现场。从大学城到安徽的校园，两起都被说成发生在众人眼前的行凶，后一起直接写成故意杀人。
@@ -141,7 +141,21 @@ async function rest(table, {method = 'GET', query = {}, body, prefer = 'return=r
   return text ? JSON.parse(text) : null;
 }
 
+function assertScenePhoto(path) {
+  const out = execFileSync('python3', ['-c', `
+from PIL import Image
+im=Image.open(${JSON.stringify(path)}).convert("RGB")
+px=list(im.resize((24,14)).getdata())
+dark=sum(1 for c in px if sum(c)<90)/len(px)
+c=im.getpixel((min(8, im.size[0]-1), min(8, im.size[1]-1)))
+red=c[0]>140 and c[1]<60 and c[2]<60
+print("bad" if dark>0.55 and red else "ok")
+`], {encoding: 'utf8'}).trim();
+  if (out !== 'ok') throw new Error(path + ' 是黑底标题卡，不能当头图');
+}
+
 async function jpeg(path, name) {
+  assertScenePhoto(path);
   const bytes = readFileSync(path);
   if (bytes.length < 2000 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error(name + ' 不是可用图片');
   const upload = await fetch(`${base}/storage/v1/object/article-images/${name}`, {
@@ -159,7 +173,7 @@ if (!category?.id || category.name !== '中国热门头条') throw new Error('�
 const results = [];
 for (const article of articles) {
   const slug = 'rolling-hot-' + article.id;
-  const cover = await jpeg(article.coverPath, `manual/2026/12/${slug}.jpg`);
+  const cover = await jpeg(article.coverPath, `manual/2026/12/${slug}-scene.jpg`);
   const gallery = [];
   const galleryCaptions = [];
   for (const [index, item] of (article.localImages || []).entries()) {

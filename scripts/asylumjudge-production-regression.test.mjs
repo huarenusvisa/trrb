@@ -160,23 +160,17 @@ assert.ok(metaDescription(enJudge).length >= 110, 'English judge meta descriptio
 assert.ok(metaDescription(zhJudge).length <= 180, 'Chinese judge meta description must avoid search-result truncation');
 assert.ok(metaDescription(enJudge).length <= 180, 'English judge meta description must avoid search-result truncation');
 
-const indexableLocales = new Set(['en']);
-const droppedLocales = locales.filter((locale) => !indexableLocales.has(locale));
-for (const locale of droppedLocales) {
+for (const locale of locales) {
   const profile = firstProfile(locale);
-  assert.match(profile, /name="robots" content="noindex,follow,max-image-preview:large"/, `/${locale}/ must remain public but not be indexed`);
-  assert.equal((profile.match(/rel="alternate" hreflang=/g) || []).length, 0, `/${locale}/ must not advertise hreflang alternates`);
-  assert.match(profile, /data-search-hierarchy="true"/, 'Every locale needs crawlable hierarchy links');
+  assert.match(profile, /name="robots" content="index,follow/);
+  assert.equal((profile.match(/rel="alternate" hreflang=/g) || []).length, 11);
+  assert.match(profile, /data-search-hierarchy="true"/);
 }
-assert.match(firstProfile('en'), /data-search-hierarchy="true"/, 'English detail pages must expose a crawlable hierarchy');
-
-for (const sitemapName of ['sitemap-judges.xml', 'sitemap-courts.xml', 'sitemap-nationalities.xml']) {
+for (const sitemapName of ['sitemap-judges.xml','sitemap-courts.xml','sitemap-nationalities.xml']) {
   const xml = read(sitemapName);
-  assert.ok(xml.includes('https://asylumjudge.com/en/'), `${sitemapName} must keep English public entity details`);
-  for (const locale of droppedLocales) {
-    assert.ok(!xml.includes(`https://asylumjudge.com/${locale}/`), `${sitemapName} must not submit /${locale}/`);
-  }
+  for (const locale of locales) assert.ok(xml.includes('https://asylumjudge.com/'+locale+'/'));
 }
+await import('./asylumjudge-permalinks.test.mjs');
 
 const methodology = read('methodology/index.html');
 assert.match(methodology, /"@type":"Dataset"/, 'Methodology must expose citeable Dataset structured data');

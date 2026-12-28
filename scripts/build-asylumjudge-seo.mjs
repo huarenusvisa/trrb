@@ -209,7 +209,8 @@ const cleanName = (value) => {
   return `${rest.join(' ').trim()} ${last.trim()}`.trim();
 };
 const slugify = (value) => cleanName(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile';
-const shortId = (value) => String(value || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12).toLowerCase();
+import { judgeRoutes, legacyRules } from './asylumjudge-permalinks.mjs';
+import { buildHistory } from './asylumjudge-archive.mjs';
 const n = (value) => Number(value || 0);
 const localeNumber = (value, locale) => n(value).toLocaleString(locale);
 const rate = (row) => n(row?.grants) + n(row?.denials) < 50 || row?.adjudicated_approval_rate == null ? '—' : `${Number(row.adjudicated_approval_rate).toFixed(1)}%`;
@@ -331,12 +332,24 @@ function renderDirectory(template, key, locale, judgeData, courtData, stateData)
     const judges = judgeData.results || [];
     fill('judge-directory-count', `${fmt(judges.length)} · ${escapeHtml(copy[locale.code].home[0].split(/[|｜]/)[0].trim())}`);
     fill('judge-directory-list', judges.slice(0, 100).map((row) => {
-      const href = localizedPath(locale, `judges/${slugify(row.judge_name)}--${shortId(row.id)}`);
+      const href = localizedPath(locale, `judges/${slugify(row.judge_name)}--${row.permalinkSuffix}`);
       return `<div class="judge-directory-row" role="listitem"><span class="judge-directory-identity"><a class="judge-profile-link" href="${href}"><strong lang="en">${escapeHtml(row.judge_name)}</strong></a><small lang="en">${escapeHtml([row.court_name, row.court_city, row.court_state].filter(Boolean).join(' · '))}</small><small>${escapeHtml([row.data_start_date, row.data_end_date].filter(Boolean).join(' – '))}</small></span>${['total_asylum_decisions', 'grants', 'denials', 'other_decisions'].map((field, i) => `<span class="directory-metric"><label>${['裁决', '批准', '拒绝', '其他'][i]}</label><b>${fmt(row[field])}</b></span>`).join('')}<span class="directory-metric directory-rate-cell"><label>裁决批准率</label><b class="directory-rate">${rate(row)}</b>${n(row.grants) + n(row.denials) < 50 ? '<small>少于50件，不显示</small>' : ''}</span></div>`;
     }).join(''));
     const national = stateData.national;
     for (const [id, value] of Object.entries({ 'national-rate': rate(national), 'court-count': fmt(national.courts), 'judge-count': fmt(national.judges), 'decision-count': fmt(national.total_asylum_decisions), 'national-sample': `${fmt(n(national.grants) + n(national.denials))} · EOIR`, 'snapshot-period-label': period, 'freshness-badge': escapeHtml(stateData.source_snapshot_date || stateData.period_end), 'state-list-status': `${stateData.states.length}` })) fill(id, value);
     fill('state-list', stateData.states.slice(0, 6).map((row) => `<li class="state-entry"><a class="state-row" href="${localizedPath(locale, 'courts')}?state=${encodeURIComponent(row.state)}&amp;fy=${stateData.fiscal_year}"><span><b>${escapeHtml(row.state)}</b> · ${fmt(row.total_asylum_decisions)}</span><b>${rate(row)}</b></a></li>`).join(''));
+    // The interactive table paginates. Keep a complete, independent name
+    // directory usable before JS, after hydration and on slow connections.
+    const groups = new Map();
+    for (const row of [...judges].sort((a,b)=>a.judge_name.localeCompare(b.judge_name, 'en'))) {
+      const letter = row.judge_name.trim().normalize('NFD')[0].toUpperCase();
+      if (!groups.has(letter)) groups.set(letter, []);
+      const url = localizedPath(locale, 'judges/' + slugify(row.judge_name) + '--' + row.permalinkSuffix);
+      groups.get(letter).push('<li><a href="' + url + '" lang="en">' + escapeHtml(row.judge_name) + '</a></li>');
+    }
+    const directory = [...groups].map(([letter,links]) => '<details style="padding:.5rem 0"><summary style="cursor:pointer">' + escapeHtml(letter) + ' · ' + fmt(links.length) + '</summary><ul style="columns:15rem;line-height:1.9">' + links.join('') + '</ul></details>').join('');
+    const heading = {en:'Immigration judges by last name',es:'Jueces de inmigración por apellido',fr:'Juges de l’immigration par nom','pt-BR':'Juízes de imigração por sobrenome',hi:'उपनाम के अनुसार आव्रजन न्यायाधीश','zh-Hans':'移民法官姓氏索引','zh-Hant':'移民法官姓氏索引',ru:'Иммиграционные судьи по фамилии',ar:'قضاة الهجرة حسب اسم العائلة',tr:'Soyadına göre göç hâkimleri'}[locale.code];
+    html = html.replace('</main>', () => '<section id="judge-name-index" class="shell" style="padding-block:1rem"><details><summary style="cursor:pointer;font-weight:700">' + heading + ' · A–Z · ' + fmt(judges.length) + '</summary>' + directory + '</details></section></main>');
     const seed = judges.map(({ background, background_summary, webex, ...row }) => row);
     html = html.replace('</body>', `<script type="application/json" id="judge-directory-seed">${JSON.stringify(seed).replace(/</g, '\\u003c')}</script></body>`);
   } else {
@@ -462,7 +475,7 @@ function renderJudge(template, judge, locale) {
   const grants = localeNumber(judge.grants, locale.code);
   const denials = localeNumber(judge.denials, locale.code);
   const other = localeNumber(judge.other_decisions, locale.code);
-  const relative = `judges/${slugify(judge.judge_name)}--${shortId(judge.id)}`;
+  const relative = `judges/${slugify(judge.judge_name)}--${judge.permalinkSuffix}`;
   const title = strings.judgeTitle(name);
   const description = strings.judgeDescription(name, judge.court_name, total);
   const canonical = localizedUrl(locale, relative);
@@ -536,7 +549,7 @@ function renderCourt(template, court, locale) {
   html = fillElement(html, 'court-source', `${escapeHtml(court.prerender_period)} · EOIR · ${escapeHtml(labels[9])}`);
   html = fillElement(html, 'judge-list-title', escapeHtml(labels[8]));
   html = fillElement(html, 'judge-list', profileTable(court.prerender_judges || [], locale.code, labels[8], judge =>
-    `<a href="${localizedPath(locale, `judges/${slugify(judge.judge_name)}--${shortId(judge.id)}`)}"><b>${escapeHtml(cleanName(judge.judge_name))}</b></a><small>${escapeHtml([judge.data_start_date,judge.data_end_date].filter(Boolean).join(' – '))}</small>`));
+    `<a href="${localizedPath(locale, `judges/${slugify(judge.judge_name)}--${judge.permalinkSuffix}`)}"><b>${escapeHtml(cleanName(judge.judge_name))}</b></a><small>${escapeHtml([judge.data_start_date,judge.data_end_date].filter(Boolean).join(' – '))}</small>`));
   return injectSeoHead(html, { locale, relative, title, description, schema: courtSchema(locale, canonical, court, title, description) });
 }
 
@@ -570,7 +583,7 @@ function renderBackgroundDirectory(template, judges, locale) {
     .sort((a, b) => cleanName(a.judge_name).localeCompare(cleanName(b.judge_name), locale.code))
     .map((judge) => {
       const name = cleanName(judge.judge_name);
-      const profile = `judges/${slugify(judge.judge_name)}--${shortId(judge.id)}`;
+      const profile = `judges/${slugify(judge.judge_name)}--${judge.permalinkSuffix}`;
       const excerpt = String(judge.background.biography || '').slice(0, 330);
       return `<a class="background-directory-card" href="${localizedPath(locale, profile)}"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(judge.background.appointment_court || judge.court_name || 'U.S. Immigration Court')}</span><p>${escapeHtml(excerpt)}${judge.background.biography.length > excerpt.length ? '…' : ''}</p><small>${escapeHtml(sourceLabel)}${judge.background.source_date ? ` · ${escapeHtml(judge.background.source_date)}` : ''} →</small></a>`;
     })
@@ -639,6 +652,16 @@ export async function buildAsylumJudgeSeo({ root, output }) {
     throw new Error('AsylumJudge build requires complete judge, court, nationality and state data');
   }
 
+  const { paths, shortId } = judgeRoutes(judgeData.results);
+  for (const judge of judgeData.results) judge.permalinkSuffix = shortId(judge.id);
+  const courtAlias = await buildHistory(root, output, paths, SEO_LOCALES, courtData.courts);
+  const domainFile = join(output,'asylumjudge','domain-brand.js');
+  const brand = await readFile(domainFile,'utf8');
+  if (!brand.includes('/*ASYLUMJUDGE_ROUTES*/null')) throw new Error('Missing judge route map placeholder');
+  await writeFile(domainFile,brand.replace('/*ASYLUMJUDGE_ROUTES*/null', () => JSON.stringify(paths)));
+  const aliases = legacyRules(paths,judgeData.results);
+  if (courtAlias) for (const p of ['/','/:lang/']) aliases.push(p+'courts/los-fresnos-pis--pis/ '+p+courtAlias+'/ 301!');
+
   const staticDefinitions = [
     ['', homeTemplate, 'home'],
     ['courts', courtsTemplate, 'courts'],
@@ -688,7 +711,7 @@ export async function buildAsylumJudgeSeo({ root, output }) {
     renderJudge,
     judgeTemplate,
     output,
-    (judge) => `judges/${slugify(judge.judge_name)}--${shortId(judge.id)}`,
+    (judge) => `judges/${slugify(judge.judge_name)}--${judge.permalinkSuffix}`,
     judgeRows,
     (judge) => lastmod(judge.source_updated_at)
   );
@@ -727,4 +750,5 @@ export async function buildAsylumJudgeSeo({ root, output }) {
   const sitemapIndex = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['static', 'judges', 'courts', 'nationalities'].map((name) => `  <sitemap><loc>${ORIGIN}/sitemap-${name}.xml</loc><lastmod>${TODAY}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`;
   await writeFile(join(output, 'sitemap.xml'), sitemapIndex);
   console.log(`AsylumJudge SEO generated: ${staticRows.length} static, ${judgeRows.length} judge, ${courtRows.length} court, ${nationalityRows.length} nationality URLs`);
+  return aliases;
 }

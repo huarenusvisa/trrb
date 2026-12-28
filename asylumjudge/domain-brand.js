@@ -150,10 +150,16 @@
     return reordered.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile';
   };
   const shortId = (value) => String(value || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12).toLowerCase();
+  const publishedRoutes = /*ASYLUMJUDGE_ROUTES*/null;
   window.asylumJudgeProfileUrl = (rowOrId, name = '') => {
     const row = typeof rowOrId === 'object' && rowOrId ? rowOrId : { id: rowOrId, judge_name: name };
     if (trrbColumn) return `${root}/judge?id=${encodeURIComponent(row.id || '')}`;
-    return `${standaloneLocaleRoot}/judges/${slugify(row.judge_name || name)}--${shortId(row.id)}/`;
+    const key = slugify(row.judge_name || name);
+    if (publishedRoutes) {
+      if (Object.hasOwn(publishedRoutes,key)) return standaloneLocaleRoot + '/' + publishedRoutes[key] + '/';
+      return row.id ? standaloneLocaleRoot + '/judge?id=' + encodeURIComponent(row.id) : '';
+    }
+    return row.id ? standaloneLocaleRoot + '/judges/' + key + '--' + shortId(row.id) + '/' : '';
   };
   window.asylumCourtProfileUrl = (row = {}) => {
     if (trrbColumn) return `${root}/court?court=${encodeURIComponent(row.court_name || '')}&state=${encodeURIComponent(row.court_state || row.state || '')}`;

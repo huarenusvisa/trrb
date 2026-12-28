@@ -45,7 +45,7 @@ await cp(join(root, 'asylumjudge-community.html'), join(output, 'community', 'in
 await mkdir(join(output, 'assets'), { recursive: true });
 await cp(join(root, 'assets', 'supabase-client.js'), join(output, 'assets', 'supabase-client.js'));
 
-await buildAsylumJudgeSeo({ root, output });
+const profileRedirects = await buildAsylumJudgeSeo({ root, output });
 await applyAsylumJudgeIndexingHygiene({ root, output });
 await applyAsylumJudgeSearchIntent({ root, output });
 // Keep fully localized public detail pages indexable, strengthen their
@@ -87,6 +87,9 @@ https://immigrationjudge.us/ https://asylumjudge.com/ 301!
 https://immigrationjudge.us/* https://asylumjudge.com/:splat 301!
 https://www.immigrationjudge.us/ https://asylumjudge.com/ 301!
 https://www.immigrationjudge.us/* https://asylumjudge.com/:splat 301!
+${profileRedirects.join('\n')}
+/judges/ / 301!
+/:lang/judges/ /:lang/ 301!
 /asylumjudge/index.html / 301!
 /asylumjudge/trrb.html / 301!
 /asylumjudge/judge-backgrounds.html /judge-backgrounds/ 301!

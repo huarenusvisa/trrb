@@ -51,6 +51,10 @@ on:
         description: 'Publish the six assigned China notes from 2026-12-28. 1 runs only that publication.'
         type: string
         default: '0'
+      publish_yanan:
+        description: 'Publish the Hangzhou Yan''an Road crash note. 1 runs only that publication.'
+        type: string
+        default: '0'
       supplement_url:
         description: 'One X status URL to collect and edit on the hot desk. Empty keeps the normal desk.'
         type: string
@@ -92,7 +96,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
-    if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1' && github.event.inputs.publish_us_ice != '1' && github.event.inputs.publish_hot_1228 != '1'
+    if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1' && github.event.inputs.publish_us_ice != '1' && github.event.inputs.publish_hot_1228 != '1' && github.event.inputs.publish_yanan != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -281,6 +285,22 @@ jobs:
           node-version: 22
       - name: Publish the six assigned China notes
         run: node scripts/publish-hot-20261228.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  publish_yanan:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_yanan == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publish the Hangzhou Yan'an Road note
+        run: node scripts/publish-yanan-20261228.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

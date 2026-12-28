@@ -1,5 +1,18 @@
 const UPSTREAM = 'https://trrb.net/.netlify/functions/immigration-judges';
 
+function fallback(params) {
+  try {
+    const data = require('./_shared/judge-fallback.cjs').lookup(params);
+    if (data) return {statusCode:200,headers:{
+      'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*',
+      'Cache-Control':'no-store','X-AsylumJudge-Source':'verified_snapshot'
+    },body:JSON.stringify(data)};
+  } catch (err) {
+    console.error('AsylumJudge snapshot unavailable',err.message);
+  }
+  return null;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') {
     return {
@@ -22,8 +35,12 @@ exports.handler = async (event) => {
     const response = await fetch(url, {
       cache: 'no-store',
       headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
-      signal: AbortSignal.timeout(25000)
+      signal: AbortSignal.timeout(8000)
     });
+    if (response.status >= 500 || response.status === 429) {
+      const backup = fallback(params);
+      if (backup) return backup;
+    }
     const body = await response.text();
     if (response.ok && ['detail', 'court-detail'].includes(params.mode)) {
       const data = JSON.parse(body);
@@ -36,13 +53,15 @@ exports.handler = async (event) => {
       statusCode: response.status,
       headers: {
         'Content-Type': response.headers.get('content-type') || 'application/json; charset=utf-8',
-        'Cache-Control': event.queryStringParameters?.mode === 'detail' ? 'no-store' : (response.headers.get('cache-control') || 'public, max-age=60, stale-while-revalidate=300'),
+        'Cache-Control': !response.ok || params.mode === 'detail' ? 'no-store' : (response.headers.get('cache-control') || 'public, max-age=60, stale-while-revalidate=300'),
         'Access-Control-Allow-Origin': '*'
       },
       body
     };
   } catch (error) {
-    console.error('AsylumJudge shared data proxy', error);
+    console.error('AsylumJudge shared data proxy',params.mode,error.message);
+    const backup = fallback(params);
+    if (backup) return backup;
     return {
       statusCode: 502,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },

@@ -132,3 +132,4 @@ jobs:
           curl -fsSL https://asylumjudge.com/asylum-judge-approval-rate/ -o /tmp/asylumjudge-keyword-zh.html
           grep -q '美国庇护法官通过率查询' /tmp/asylumjudge-keyword-zh.html
           echo 'Live AsylumJudge multilingual and keyword routes verified.'
+          node scripts/asylumjudge-verify-live.mjs

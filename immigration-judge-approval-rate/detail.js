@@ -412,10 +412,16 @@ async function load() {
     const summary = detailSummaryCopy();
     if (data.background || document.body.dataset.seoPrerendered !== 'true') renderBackground(data.background);
     renderWebex(judge.webex);
-    document.title = fill(summary.title, { judge: judge.judge_name || summary.judge });
+    if (!hasPrerenderedData) document.title = fill(summary.title, { judge: judge.judge_name || summary.judge });
     $('#judge-name').textContent = judge.judge_name || summary.judge;
-    $('#judge-court').textContent = [judge.court_name, [judge.court_city, judge.court_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    $('#judge-source').textContent = `${fill(summary.source, { source: judge.source || 'EOIR' })}${judge.data_start_date || judge.data_end_date ? ` · ${fill(summary.range, { start: judge.data_start_date || '—', end: judge.data_end_date || '—' })}` : ''}`;
+    const courtLink = $('#judge-court a');
+    if (!courtLink || courtLink.textContent.trim() !== judge.court_name) {
+      $('#judge-court').textContent = [judge.court_name, [judge.court_city, judge.court_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    }
+    if (!hasPrerenderedData || String($('#m-total').textContent).replace(/\D/g,'') !== String(judge.total_asylum_decisions)) {
+      $('#judge-source').textContent = `${fill(summary.source, { source: judge.source || 'EOIR' })}${judge.data_start_date || judge.data_end_date ? ` · ${fill(summary.range, { start: judge.data_start_date || '—', end: judge.data_end_date || '—' })}` : ''}`;
+    }
+    if (data.source_mode === 'verified_snapshot') $('#judge-source').append(' · EOIR ' + data.source_snapshot_date);
     $('#m-rate').textContent = pct(judge.adjudicated_approval_rate);
     $('#m-all-rate').textContent = pct(judge.grant_share_all);
     $('#m-total').textContent = fmt(judge.total_asylum_decisions);

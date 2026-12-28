@@ -72,6 +72,9 @@ export function legacyRules(paths, judges) {
   const lines = [];
   for (const [from,to] of rules) {
     if (rules.has(to)) throw new Error('Redirect chain: ' + from);
+    if (from.startsWith('judge id=')) {
+      lines.push('/immigration-judge-approval-rate/detail.html ' + from.slice(6) + ' /' + to + '/ 301!');
+    }
     for (const base of ['/', '/:lang/']) {
       lines.push(base + from + (from.includes(' ')?'':'/') + ' ' + base + to + '/ 301!');
     }

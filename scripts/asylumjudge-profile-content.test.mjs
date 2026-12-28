@@ -60,3 +60,42 @@ assert.equal((await request({mode:'court-detail',court:'Portland (POO)',state:'O
 status = 404; upstream = {error:'not_found'};
 assert.equal((await request({mode:'detail',id})).statusCode,404);
 console.log('Verified static profile tables, canonical court links, sample suppression and proxy identity checks.');
+
+// Exercise the exact deployable proxy and snapshot across a complete upstream outage.
+import {createRequire} from 'node:module';
+const req = createRequire(import.meta.url);
+const bundled = req('../.netlify/asylumjudge-bundle/netlify/functions/immigration-judges.js');
+const savedFetch = globalThis.fetch;
+const liveBackup = async params => {
+  const r = await bundled.handler({httpMethod:'GET',queryStringParameters:params});
+  assert.equal(r.statusCode,200,JSON.stringify(params));
+  assert.equal(r.headers['Cache-Control'],'no-store');
+  const result = JSON.parse(r.body);
+  assert.equal(result.source_mode,'verified_snapshot');
+  assert.ok(result.source_snapshot_date);
+  return result;
+};
+try {
+  globalThis.fetch = async()=>new Response('Service temporarily unavailable',{status:503});
+  const list=await liveBackup({mode:'directory'});
+  assert.ok(list.count>=1240);
+  const judge=list.results.find(r=>r.judge_name==='Carman, Andre');
+  const result=await liveBackup({mode:'detail',id:judge.id});
+  assert.equal(result.judge.id,judge.id);
+  assert.ok(result.yearly.some(y=>Number(y.fiscal_year)===2026));
+  assert.ok(result.nationality_yearly.some(r=>r.nationality==='Colombia'));
+  const bos=await liveBackup({mode:'court-detail',court:'Boston (BOS)',state:'MA',fy:'2026'});
+  assert.equal(bos.court.court_name,'Boston (BOS)');
+  assert.ok(bos.judges.length);
+  assert.ok((await liveBackup({mode:'courts',state:'MA',fy:'2024'})).courts.every(c=>c.court_state==='MA'));
+  assert.ok((await liveBackup({mode:'states',fy:'2026'})).national);
+  assert.ok((await liveBackup({mode:'trend-locations'})).locations.length);
+  assert.ok((await liveBackup({mode:'state-trend',state:'NY'})).periods.length);
+  assert.ok((await liveBackup({mode:'nationalities'})).countries.length);
+  assert.equal((await bundled.handler({httpMethod:'GET',queryStringParameters:{mode:'detail',id:'00000000-0000-0000-0000-000000000000'}})).statusCode,503);
+  globalThis.fetch=async()=>{throw new Error('simulated timeout')};
+  assert.equal((await liveBackup({mode:'detail',id:judge.id})).judge.id,judge.id);
+  globalThis.fetch=async()=>new Response('{}',{status:404});
+  assert.equal((await bundled.handler({httpMethod:'GET',queryStringParameters:{mode:'detail',id:judge.id}})).statusCode,404);
+} finally {globalThis.fetch=savedFetch}
+console.log('Verified bundled snapshot fallback, identity, years, small samples and genuine 404 handling.');

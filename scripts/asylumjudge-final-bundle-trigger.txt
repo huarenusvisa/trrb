@@ -51,3 +51,4 @@
 2026-12-24: submit only Simplified Chinese and English judge pages that have the judge's own biography and court; keep rate-only pages public but out of the sitemap.
 2026-12-24: rate-only judge pages stay readable and are no longer submitted.
 2026-12-28: lock public judge paths across data refreshes, repair historical URLs and restore verified ten-language sitemap coverage and judge discovery.
+2026-12-28: protect public judge and court requests against upstream outages and check historical redirects on production.

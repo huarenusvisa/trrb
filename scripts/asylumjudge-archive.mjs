@@ -38,6 +38,24 @@ export async function buildHistory(root,output,paths,locales,liveCourts) {
   }
   const missing = Object.keys(historic).filter(k => !paths[k]);
   console.log('Historical court-only records:',jobs.length,'unmatched:',missing);
+  // These labels have no distinguishable current record. Route to the actual
+  // visiting-judge directory, never to another numbered visiting judge.
+  if (missing.length) {
+    if (missing.some(k=>!/^visiting-judge-\d+$/.test(k))) throw Error('Unresolved judge alias '+missing.join(','));
+    const route='judge-history/visiting-judges';
+    const visiting=Object.entries(paths).filter(([k])=>/^visiting-judge-\d+$/.test(k))
+      .sort(([a],[b])=>Number(a.split('-').at(-1))-Number(b.split('-').at(-1)));
+    if(!visiting.length) throw Error('Missing visiting judge archive');
+    for(const {code,path} of locales){
+      const [title,,back]=labels[code],base=path?'/'+path+'/':'/';
+      const label=k=>'Visiting Judge '+k.split('-').at(-1);
+      const links=visiting.map(([k,p])=>'<li><a href="'+base+p+'/">'+label(k)+'</a></li>').join('');
+      const folder=join(output,path,route);
+      await mkdir(folder,{recursive:true});
+      await writeFile(join(folder,'index.html'),'<!doctype html><html lang="'+code+'" dir="'+(code==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visiting Judges | '+title+' | AsylumJudge</title><link rel="canonical" href="https://asylumjudge.com'+base+route+'/"><meta name="description" content="EOIR · Visiting Judges · '+title+' · '+esc(periods.scope_start)+' – '+esc(periods.scope_end)+'"></head><body style="font:17px/1.8 system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem"><main><a href="'+base+'">AsylumJudge · '+back+'</a><h1>Visiting Judges · '+title+'</h1><p>EOIR · '+esc(periods.scope_start)+' – '+esc(periods.scope_end)+'</p><p>'+missing.map(label).join(' / ')+' · '+profileLabels(code)[10]+'</p><ul>'+links+'</ul></main></body></html>');
+    }
+    for(const key of missing) paths[key]=route;
+  }
   for (const [route,name,rows] of jobs) {
     for (const {code,path} of locales) {
       const [title,court,back] = labels[code], l = profileLabels(code);

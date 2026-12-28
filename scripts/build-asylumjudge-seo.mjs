@@ -211,6 +211,7 @@ const cleanName = (value) => {
 const slugify = (value) => cleanName(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile';
 import { judgeRoutes, legacyRules } from './asylumjudge-permalinks.mjs';
 import { buildHistory } from './asylumjudge-archive.mjs';
+import { writeSnapshot } from './asylumjudge-snapshot.mjs';
 const n = (value) => Number(value || 0);
 const localeNumber = (value, locale) => n(value).toLocaleString(locale);
 const rate = (row) => n(row?.grants) + n(row?.denials) < 50 || row?.adjudicated_approval_rate == null ? '—' : `${Number(row.adjudicated_approval_rate).toFixed(1)}%`;
@@ -704,6 +705,7 @@ export async function buildAsylumJudgeSeo({ root, output }) {
   }));
 
   await attachProfileContent(root, judgeData.results, courtData.courts, courtData);
+  await writeSnapshot(root, output, judgeData.results, courtData, stateData, nationalityData);
 
   const judgeRows = [];
   await writeEntities(

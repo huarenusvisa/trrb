@@ -34,6 +34,7 @@ await cp(join(root, 'immigration-judge-approval-rate'), join(output, 'immigratio
 await cp(join(root, 'styles.css'), join(output, 'styles.css'));
 await cp(join(root, 'trrb-logo-cropped.webp'), join(output, 'trrb-logo-cropped.webp'));
 await cp(join(root, 'asylumjudge', 'immigration-judges-proxy.js'), join(functions, 'immigration-judges.js'));
+await cp(join(root,'scripts','asylumjudge-fallback.cjs'),join(functions,'_shared','judge-fallback.cjs'));
 await cp(join(root, 'asylumjudge', 'uscis-asylum-data-proxy.js'), join(functions, 'uscis-asylum-data.js'));
 await cp(join(root, 'data', 'uscis-asylum-snapshot.json'), join(functions, 'uscis-asylum-snapshot.json'));
 await cp(join(root, 'asylumjudge-community.html'), join(output, 'asylumjudge-community.html'));

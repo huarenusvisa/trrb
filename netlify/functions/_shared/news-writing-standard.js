@@ -1,5 +1,5 @@
 const {TITLE_INSTRUCTIONS,titleStyleErrors,generatedTitleErrors,reviewGeneratedTitle,forceReadableTitle}=require('./news-title');
-const VERSION='publisher-news-standard-20261222-v13';
+const VERSION='publisher-news-standard-20261222-v14';
 // No sources are currently withdrawn by the publisher.
 const BLOCKED_SOURCE = new Set();
 const NUMBER_STYLE_INSTRUCTIONS='标题、摘要、正文及分享文案中的统计数量、日期、金额、时长、年龄和百分比优先使用阿拉伯数字，例如564天、21078次、9590次、25%，不要写成五百六十四天、两万一千零七十八次、九千五百九十次，也不要改成I、V、X等罗马数字。统计小标题同样使用阿拉伯数字并保留%等必要单位；直接写明数据关系，例如“31%的研究生及专业学位持有者已计入53%”，不要写“五十三和三十一共用一个分母”。年份区间写2023—2024学年，不写二〇二三至二〇二四学年。统计句省略人、美元等单位时也保持阿拉伯数字，例如人数从约170万升至293万、年度名额为65000；财年写2027财年，不写二〇二七财年。货币辅币、英制长度和小数指数也使用数字，例如14美元70美分、5.4英里、323.048；保留原币种、单位与小数位，不自行换币或换算单位。数字写法必须保持原值、单位、精度和约数限定，百分比与百分点不得混淆；无法精确换算的分数和含糊数词保留原意，不推算或补造数字。必要原文引语、专名、成语、法律条文与案件编号、网址及代码保持原样；第二任期、两届政府等自然表述不机械数字化。纯汉字字数按数字规范后的成稿计算，不能把中文数词当作凑字的办法。';
@@ -43,6 +43,11 @@ function readerBodyErrors(content){
    out.push('统计小标题须写明数值、单位及数据关系，不写省略百分号的“共用一个分母”');
   if(p.length<=80 && /^收入中位数以上.*(?:贫困线|贫困门槛)/u.test(p))
    out.push('小标题混淆收入中位数与贫困门槛，须核对人群后改写');
+  const clauses=p.split(/[。！？]/u).map(s=>s.trim()).filter(Boolean);
+  if(clauses.length>=4){
+   const han=clauses.reduce((n,s)=>n+((s.match(/[\u3400-\u9fff]/gu)||[]).length),0);
+   if(han/clauses.length<22) out.push('正文频繁用句号把同一层意思切成短句，相邻意思应衔接成完整句子，句号留在一层意思结束的地方');
+  }
  }
  if(/[二〇零○Ｏ一三四五六七八九]{4}年?(?:至|到|—|–|-)[二〇零○Ｏ一三四五六七八九]{4}(?:学年|财年|年度|年)/u.test(prose))
   out.push('年份区间须使用阿拉伯数字，如2023—2024学年；不要改动原文引语');

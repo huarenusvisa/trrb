@@ -117,6 +117,13 @@ test('正文复核覆盖统计小标题、年份区间和空泛套话',()=>{
  assert.match(standard.INSTRUCTIONS,/统计小标题同样使用阿拉伯数字/);
 });
 
+test('正文不得把同一层意思切成一串句号',()=>{
+ const choppy='签发私钥被算出来，是另一回事。别人可以给一份新编的数据签名，不必先读到你本人的护照。换卡套挡不住这件事。挡住它的是吊销名单。国际民航组织12月18日说，出问题的证书已经放进吊销名单。会查这份名单的系统，不应再相信这些证书签出来的数据。';
+ assert.match(standard.readerBodyErrors(choppy).join(''),/频繁用句号/);
+ const flowing='签发私钥被算出来则是另一回事，别人不必先读到你本人的护照，就可以给一份新编的数据签名，所以换卡套挡不住。真正挡住它的是吊销名单，国际民航组织12月18日已经把出问题的证书放进去，会查这份名单的系统不应再相信这些证书签出来的数据。';
+ assert.deepEqual(standard.readerBodyErrors(flowing),[]);
+});
+
 
 test('手工新发、草稿转公开及原稿重发复用正文语言检查',()=>{
  const admin=readFileSync(new URL('../netlify/functions/admin-articles.js',import.meta.url),'utf8');

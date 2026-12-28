@@ -36,7 +36,7 @@ export async function renderLiveSitemap(
       filters.push(`or(published_at.lt.${previous.published_at},and(published_at.eq.${previous.published_at},id.lt.${previous.id}))`);
     }
     const articles = await read("articles", {
-      select: "id,publication_path,title,summary,content,category_id,category_name,topic_key,published_at,publication_updated_at",
+      select: "id,publication_path,title,summary,content,source_url,category_id,category_name,topic_key,published_at,publication_updated_at",
       status: "eq.published", visibility: "eq.public", hidden_at: "is.null", archived_at: "is.null",
       and: `(${filters.join(",")})`, order: "published_at.desc,id.desc", limit: String(PAGE_SIZE),
     });
@@ -94,9 +94,15 @@ export default async (request: Request, context: { next: () => Promise<Response>
     return new Response(addLiveSitemapChildren(await response.text(), sitemapPublishedThrough, through), { headers });
   }
   const day = pathname.match(/^\/sitemap-articles-live-(\d{4}-\d{2}-\d{2})\.xml$/)?.[1];
-  if (!day || day < sitemapPublishedThrough.slice(0, 10) || day > through.slice(0, 10)) return context.next();
+  if (!day || day > through.slice(0, 10)) return context.next();
   const midnight = new Date(`${day}T00:00:00.000Z`);
   if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day) return context.next();
+  // Earlier snapshots have already folded the day's URLs into the permanent shards.
+  // Keep recently advertised date URLs readable for slow consumers.
+  if (day < sitemapPublishedThrough.slice(0, 10) && Date.parse(through) - midnight.getTime() > 90*DAY_MS) return context.next();
+  const after = day < sitemapPublishedThrough.slice(0, 10)
+    ? new Date(midnight.getTime()-1).toISOString() : sitemapPublishedThrough;
+  if (after !== sitemapPublishedThrough) headers.set('cache-control','public, max-age=900');
   const base = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
   try {
@@ -110,7 +116,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       const rows = await response.json();
       if (!Array.isArray(rows)) throw new Error(`${table} did not return a row array`);
       return rows;
-    }, sitemapPublishedThrough, through, day);
+    }, after, through, day);
     return new Response(request.method === "HEAD" ? null : xml, { headers });
   } catch (error) {
     console.error("Live article sitemap failed", error);

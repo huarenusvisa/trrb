@@ -1,3 +1,4 @@
+import {sectionLinks} from '../shared/news-links.mjs';
 import { readerArticle } from "../shared/reader-copy.mjs";
 import { publicationUrl, publicArticleData } from "../shared/publication.mjs";
 import articleTemplate from "../shared/article-template.mjs";
@@ -10,7 +11,7 @@ export const config = { path: ["/article.html", "/*/*"] };
 const RESERVED_SECTIONS = new Set([
   "admin", "assets", "config", "data", "netlify", ".netlify", "topic", "immigrate",
   "listing", "article", "feed", "sitemap", "news-sitemap", "robots", "favicon",
-  "manifest", "service-worker", "wp-content", "api"
+  "manifest", "service-worker", "wp-content", "api", "archive", "legal"
 ]);
 
 const FALLBACK_CATEGORY_SLUGS: Record<string, string> = {
@@ -60,10 +61,6 @@ function canonicalSection(value: unknown): string {
   return SECTION_ALIASES[raw] || raw;
 }
 
-
-function isIndexableArticle(article: any): boolean {
-  return articleSearchSubmission(article).submit;
-}
 
 function isoDate(value: unknown): string {
   const d = new Date(String(value || ""));
@@ -315,7 +312,7 @@ function authorSchema(value: unknown) {
     : { "@type": organization ? "Organization" : "Person", name };
 }
 
-function injectHead(html: string, article: any, canonical: string, prettyRoute: boolean) {
+function injectHead(html: string, article: any, canonical: string, prettyRoute: boolean, indexable: boolean) {
   const title = clean(article.title) || "唐人日报新闻";
   const summary = buildDescription(article);
   const section = sectionPresentation(article, canonical);
@@ -327,7 +324,7 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     ? `${SITE}/.netlify/images?url=${encodeURIComponent(image)}&w=1200&h=630&fit=cover&fm=jpg`
     : image;
   const keywords = clean(article.seo_keywords) || [category, title, "唐人日报", "美国华人"].join(",");
-  const robots = isIndexableArticle(article)
+  const robots = indexable
     ? "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
     : "noindex,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
   const schema = {
@@ -394,48 +391,19 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     .replace(/<\/head>/i, `${seo}\n  </head>`);
 }
 
-async function sectionStories(article: any, canonical: string): Promise<any[]> {
-  const { base, key } = supabaseConfig();
-  if (!base || !key || (!article.category_id && !article.category_name)) return [];
-  const url = new URL(`${base}/rest/v1/articles`);
-  url.searchParams.set("select", "id,title,slug,topic_key,canonical_url,status,visibility,hidden_at,archived_at,published_at,created_at");
-  url.searchParams.set(article.category_id ? "category_id" : "category_name", `eq.${article.category_id || article.category_name}`);
-  url.searchParams.set("status", "eq.published");
-  url.searchParams.set("visibility", "eq.public");
-  url.searchParams.set("hidden_at", "is.null");
-  url.searchParams.set("archived_at", "is.null");
-  url.searchParams.set("published_at", `lte.${new Date().toISOString()}`);
-  url.searchParams.set("hidden_at", "is.null");
-  url.searchParams.set("archived_at", "is.null");
-  url.searchParams.set("published_at", `lte.${new Date().toISOString()}`);
-  url.searchParams.set("id", `neq.${article.id}`);
-  url.searchParams.set("order", "published_at.desc,id.asc");
-  url.searchParams.set("limit", "8");
-  try {
-    const response = await fetch(url, { headers: dbHeaders(key), signal: AbortSignal.timeout(1500) });
-    if (!response.ok) return [];
-    const rows = await response.json();
-    const seen = new Set([String(article.id)]);
-    const currentSection = decodeURIComponent(new URL(canonical).pathname.split("/")[1]);
-    const categorySection = canonicalSection(FALLBACK_CATEGORY_SLUGS[clean(article.category_name)] || currentSection);
-    return (Array.isArray(rows) ? rows : []).filter((row) => {
-      if (!row.id || !row.title || seen.has(String(row.id)) || row.status !== "published"
-        || row.visibility !== "public" || row.hidden_at || row.archived_at
-        || Date.parse(row.published_at || row.created_at) > Date.now()) return false;
-      try {
-        // New ingested stories often leave canonical_url empty. Match the
-        // article renderer's category/topic + slug route instead of dropping them.
-        const topic = clean(row.topic_key).toLowerCase();
-        const section = topic === "trump" || topic === "ice" ? topic : categorySection;
-        const fallback = row.slug ? `${SITE}/${encodeURIComponent(section)}/${encodeURIComponent(row.slug)}` : "";
-        const target = new URL(clean(row.canonical_url) || fallback);
-        if (target.origin !== SITE || target.search || target.hash || target.pathname.split("/").filter(Boolean).length !== 2) return false;
-        seen.add(String(row.id));
-        row.canonical_url = target.href;
-        return true;
-      } catch { return false; }
-    }).slice(0, 6);
-  } catch { return []; } // Recommendations must never make the article unavailable.
+export function directoryStories(canonical: string, groups: Record<string, any[]> = sectionLinks) {
+  const current = new URL(canonical);
+  const section = current.pathname.split('/')[1];
+  const seen = new Set([current.href]);
+  return (Object.hasOwn(groups,section) ? groups[section] : []).filter(row => {
+    try {
+      const target = new URL(row.canonical_url);
+      if (target.origin !== SITE || target.username || target.password || target.hash || target.search ||
+          target.pathname.split('/')[1] !== section || !row.title || seen.has(target.href)) return false;
+      seen.add(target.href);
+      return true;
+    } catch {return false}
+  }).slice(0, 5);
 }
 
 function storyGallery(article: any): string {
@@ -476,7 +444,8 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       ${storyGallery(article)}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${renderArticleTags(article.seo_keywords, esc)}
-      ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
+      ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目近期报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
+      <p class="archive-browse"><a href="/archive/news/">按月份浏览往期新闻</a></p>
       <nav class="article-neighbors" aria-label="上一篇和下一篇"></nav>
       <section class="related-news" hidden><h2>延伸阅读</h2><div class="related-carousel" aria-label="延伸阅读文章"><div class="related-track"></div></div></section>`;
   const data = `<script id="trrb-prerendered-article" type="application/json">${escJson(publicArticleData(article))}</script>`;
@@ -531,7 +500,7 @@ function routeParts(pathname: string) {
   const parts = decoded.split("/").filter(Boolean);
   if (parts.length !== 2) return null;
   const [section, slug] = parts;
-  if (!section || !slug || RESERVED_SECTIONS.has(section.toLowerCase())) return null;
+  if (!section || !slug || slug === "feed" || RESERVED_SECTIONS.has(section.toLowerCase())) return null;
   if (section.toLowerCase() === "ice" && slug.toLowerCase() === "news") return null;
   if (/\.[a-z0-9]{1,8}$/i.test(slug)) return null;
   return { section, slug };
@@ -611,16 +580,14 @@ export default async (request: Request, context: any) => {
       return redirect(canonical, "pretty-path-normalize");
     }
 
-    // The per-request same-category query became the largest source of live
-    // statement timeouts and delayed unrelated login/publish traffic. The
-    // client already supplies bounded related-reading links after render, so
-    // do not duplicate that database read in the edge prerender path.
-    const stories: any[] = [];
+    // Use build-time public links, never a same-section query during a page view.
+    const stories = directoryStories(canonical);
+    const eligibility = articleSearchSubmission(article);
     // Resolve canonical routes and editorial eligibility against the stored row.
     // Use the same reader-facing copy for markup, schema and page hydration.
     const display = readerArticle(article);
     let html = articleTemplate.replace(/article-live-neighbors\.js\?v=[\w.-]+/g,'article-live-neighbors.js?v=20261220-reader');
-    html = injectHead(html, display, canonical, true);
+    html = injectHead(html, display, canonical, true, eligibility.submit);
     html = injectBody(html, display, canonical, stories.map(readerArticle));
     html = disableLegacyClientLoaders(html);
 
@@ -636,8 +603,8 @@ export default async (request: Request, context: any) => {
     headers.set("x-trrb-prerender", "article-edge-v4-archive-410-ice-safe");
     headers.set("link", `<${canonical}>; rel=\"canonical\"`);
     headers.set("x-trrb-indexability-policy", ARTICLE_SEARCH_SUBMISSION_POLICY);
-    headers.set("x-trrb-indexability", articleSearchSubmission(article).reason || "eligible");
-    if (!isIndexableArticle(article)) headers.set("x-robots-tag", "noindex, follow");
+    headers.set("x-trrb-indexability", eligibility.reason || "eligible");
+    if (!eligibility.submit) headers.set("x-robots-tag", "noindex, follow");
     else headers.delete("x-robots-tag");
 
     return new Response(request.method === "HEAD" ? null : html, { status: 200, headers });

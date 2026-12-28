@@ -3,7 +3,7 @@ const SITE = "https://trrb.net";
 const RESERVED_SECTIONS = new Set([
   "admin", "assets", "config", "data", "netlify", ".netlify", "topic", "immigrate",
   "listing", "article", "feed", "sitemap", "news-sitemap", "robots", "favicon",
-  "manifest", "service-worker", "wp-content", "api"
+  "manifest", "service-worker", "wp-content", "api", "archive", "legal"
 ]);
 
 const FALLBACK_CATEGORY_SLUGS: Record<string, string> = {

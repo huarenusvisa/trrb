@@ -249,3 +249,16 @@ test('editorial reassignment updates badge and schemas while retaining the pinne
   assert.equal(legacy.status, 301);
   assert.equal(legacy.headers.get('location'), 'https://trrb.net/ice/short-news');
 });
+
+test('a stored non-social source controls the sitemap, header and article HTML together', async t => {
+  const item=article({title:'案件最新进展',content:'本周公布了案件事实和处理结果。'.repeat(24)});
+  assert.equal(articleSearchSubmission(item).reason,'missing-source');
+  assert.equal(articleSearchSubmission({...item,content:'新华社12月22日报道，'+item.content}).submit,true);
+  item.source_url='https://www.justice.gov/example-case';
+  useFixture(t,[item]);
+  const response=await articlePage(new Request('https://trrb.net/hot-headlines/short-news'),context);
+  assert.equal(articleSearchSubmission(item).submit,true);
+  assert.equal(response.headers.get('x-robots-tag'),null);
+  assert.equal(response.headers.get('x-trrb-indexability'),'eligible');
+  assert.match(await response.text(),/name="robots" content="index,follow/);
+});

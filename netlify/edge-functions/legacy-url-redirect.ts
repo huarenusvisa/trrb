@@ -353,6 +353,28 @@ export default async (request: Request, context: any) => {
   const host = url.hostname.toLowerCase();
   const isCcHost = host === "trrb.cc" || host === "www.trrb.cc";
 
+  // Historical static exports ended in a UTC timestamp and a six-hex identifier.
+  // Only a unique, complete migrated slug is safe to redirect. Never guess a partial title.
+  const oldFile = decodePathname(url.pathname).match(/^\/articles\/([^/]{5,120})-\d{14}-[0-9a-f]{6}\.html$/i);
+  if (host === "trrb.net" && oldFile) {
+    const title = oldFile[1].normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"");
+    if (title.length < 6 || title.length >= 96) return context.next();
+    const {base,key}=supabaseConfig();
+    const endpoint=new URL(base+"/rest/v1/articles");
+    endpoint.search = new URLSearchParams({select:"slug,publication_path",slug:"like."+title+"-wp*",
+      status:"eq.published",visibility:"eq.public",hidden_at:"is.null",archived_at:"is.null",
+      published_at:"lte."+new Date().toISOString(),limit:"2"}).toString();
+    try {
+      const res=await fetchRead(endpoint,{headers:{apikey:key,Authorization:"Bearer "+key}});
+      if(!res.ok) return temporaryUnavailable();
+      const matches=await res.json();
+      if(matches.length!==1 || matches[0].slug.replace(/-wp\d+$/,"")!==title) return context.next();
+      const path=matches[0].publication_path;
+      if(typeof path==="string" && /^\/[a-z0-9-]+\/[^/?#\\]+$/.test(path) && decodePathname(path.split("/")[2])===matches[0].slug)
+        return redirect(SITE_ORIGIN+path,"export-exact-slug");
+    } catch {return temporaryUnavailable()}
+    return context.next();
+  }
   if (isCcHost && url.pathname === "/") {
     return redirect(`${SITE_ORIGIN}/${url.search}`, "cc-domain-migration-root");
   }

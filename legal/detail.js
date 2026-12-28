@@ -85,5 +85,5 @@
       $('#detail-status').hidden=true;$('#detail-record').hidden=false;
     }catch(e){fail(`暂时无法加载资料：${e.message}`)}
   }
-  load();
+  if(!document.querySelector('[data-trrb-legal-prerender="edge"]')) load();
 })();

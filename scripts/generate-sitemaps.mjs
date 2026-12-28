@@ -1,3 +1,4 @@
+import {newsDirectory} from './search-directories.mjs';
 import { readerText } from "../netlify/shared/reader-copy.mjs";
 import {createSitemapDecisions} from './sitemap-decisions.mjs';
 import { publicationUrl } from "../netlify/shared/publication.mjs";
@@ -302,6 +303,7 @@ articleEntries
   .forEach((entry) => byUrl.set(entry.loc, entry));
 
 const entries = [...byUrl.values()].sort((a, b) => b.lastmod.localeCompare(a.lastmod));
+newsDirectory(ROOT, [...byUrl.values()].filter(e=>e.article));
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(({ loc, lastmod, changefreq, priority }) => `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`).join('\n')}\n</urlset>\n`;
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
 const watermarkDir = path.join(ROOT, 'netlify/shared');

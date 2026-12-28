@@ -38,7 +38,18 @@ function analysisComplete(analysis: any, datasetVersion: unknown): boolean {
     clean(analysis?.datasetVersion) === clean(datasetVersion) &&
     clean(analysis?.disclaimer).includes("不构成法律意见");
 }
-async function jsonFrom(request: Request, pathname: string): Promise<any> {
+// Keep a small per-deploy cache of public data. Concurrent requests share in-flight reads.
+const cache = new Map<string, {expires: number, data: Promise<any>}>();
+function jsonFrom(request: Request, pathname: string) {
+  if (new URL(request.url).origin !== SITE) return readJSON(request, pathname);
+  const hit=cache.get(pathname);
+  if (hit && hit.expires>Date.now()) return hit.data;
+  const data=readJSON(request, pathname);
+  cache.set(pathname,{expires:Date.now()+60000, data});
+  data.catch(()=>{if(cache.get(pathname)?.data===data)cache.delete(pathname)});
+  return data;
+}
+async function readJSON(request: Request, pathname: string): Promise<any> {
   const url = new URL(pathname, request.url);
   const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`${pathname} ${response.status}`);
@@ -63,14 +74,14 @@ function stripSeo(html: string): string {
     .replace(/<link\s+rel=["']canonical["'][^>]*>/i, "")
     .replace(/<script\s+[^>]*id=["']legal-detail-jsonld["'][^>]*>[\s\S]*?<\/script>/i, "");
 }
-function detailBody(record: any, analysis: any): string {
+function detailBody(record: any, analysis: any, related: string): string {
   const source = SOURCE_LABELS[clean(record.sourceSystem)] || clean(record.sourceSystem) || "官方资料";
   const title = titleOf(record, analysis);
   const authority = clean(record.authorityType) || "法律资料";
   const issuer = clean(record.issuingBody) || source;
-  const published = dateOnly(record.publicationDate) || "日期未提取";
+  const published = dateOnly(record.sourceSystem==="BIA" ? record.decisionDate : record.publicationDate) || "日期未提取";
   const fields: Array<[string,string]> = [
-    ["来源系统", source], ["发布机构", issuer], ["资料类型", authority], ["发布日期", published],
+    ["来源系统", source], ["发布机构", issuer], ["资料类型", authority], [record.sourceSystem==="BIA" ? "裁决日期" : "发布日期", published],
     ["案号", clean(record.docket)], ["正式引证", clean(record.citation)], ["管辖范围", clean(record.jurisdiction)],
     ["先例状态", clean(record.precedentialStatus)], ["来源键", clean(record.sourceKey)]
   ];
@@ -85,7 +96,7 @@ function detailBody(record: any, analysis: any): string {
         <h3>${esc(analysis.chineseTitle)}</h3><p><strong>要旨：</strong>${esc(analysis.summary)}</p><p><strong>法律问题：</strong>${esc(analysis.legalIssue)}</p><p><strong>裁判/规则：</strong>${esc(analysis.holdingOrRule)}</p><p><strong>影响范围：</strong>${esc(analysis.impact)}</p><p><strong>来源核验：</strong>${esc(analysis.sourceGrounding)}</p><p class="muted">${esc(analysis.disclaimer)}</p>
       </div></section>
       <section class="detail-panel detail-fields" aria-labelledby="detail-fields-title"><h2 id="detail-fields-title">官方资料信息</h2><dl id="detail-fields-list">${fields.filter(([,value])=>value).map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></section>
-      <section class="detail-panel" id="detail-related" aria-labelledby="detail-related-title"><h2 id="detail-related-title">相关判例 / 同机构规则</h2><p class="muted">浏览器加载后将从当前统一法律数据库计算相关官方记录。</p><div id="detail-related-list" class="legal-list"></div></section>
+      <section class="detail-panel" id="detail-related" aria-labelledby="detail-related-title"><h2 id="detail-related-title">相关判例 / 同机构规则</h2><div id="detail-related-list" class="legal-list">${related}</div></section>
       <section class="official-layer" aria-labelledby="official-layer-title"><div><p class="eyebrow">OFFICIAL SOURCE</p><h2 id="official-layer-title">法院 / 政府官方原文</h2><p>唐人日报不改写官方法律文本。涉及法律效力、引用、期限或个案判断时，请以官方原文及后续裁判、规则为准。</p></div><div class="card-actions" id="detail-official-actions">${official.join("") || '<span class="muted">当前记录没有可用的官方原文链接。</span>'}</div></section>
       <p class="detail-disclaimer">${esc(analysis.disclaimer)}</p>
     </article>`;
@@ -110,6 +121,14 @@ export default async (request: Request, context: any) => {
     const analysis = analyses.find((item: any) => clean(item?.recordId) === id);
     if (!analysisComplete(analysis, db?.datasetVersion)) return noindex(503, "法律资料正在完成中文校验，请稍后重试", "analysis-not-ready");
 
+    const byId = new Map(analyses.map((a:any)=>[a.recordId,a]));
+    const related = records.filter((r:any)=>r.id!==id && r.sourceSystem===record.sourceSystem)
+      .sort((a:any,b:any)=>Number(b.issuingBody===record.issuingBody)-Number(a.issuingBody===record.issuingBody))
+      .slice(0,5).map((r:any)=>{
+        const match=byId.get(r.id);
+        if(!analysisComplete(match,db.datasetVersion)) return "";
+        return `<a class="legal-title-link" href="/legal/detail.html?id=${encodeURIComponent(r.id)}">${esc(titleOf(r,match))}</a>`;
+      }).join("") || '<a href="/legal/">浏览判例目录</a>';
     const upstream = await context.next();
     if (!upstream.ok) return upstream;
     const contentType = upstream.headers.get("content-type") || "";
@@ -140,13 +159,14 @@ export default async (request: Request, context: any) => {
     html = stripSeo(html)
       .replace(/<\/head>/i, `${seo}</head>`)
       .replace(/<section id="detail-status"[\s\S]*?<\/section>/i, '<section id="detail-status" class="detail-status" hidden></section>')
-      .replace(/<article id="detail-record"[\s\S]*?<\/article>/i, detailBody(record, analysis));
+      .replace(/<article id="detail-record"[\s\S]*?<\/article>/i, ()=>detailBody(record, analysis, related))
+      .replace(/<span id="detail-source">[^<]*<\/span>/,()=>`<span id="detail-source">${esc(SOURCE_LABELS[record.sourceSystem]||"法律资料")}</span>`);
 
     const headers = new Headers(upstream.headers);
     headers.set("content-type", "text/html; charset=UTF-8");
     headers.set("cache-control", "public, max-age=60, stale-while-revalidate=300");
     headers.set("link", `<${canonical}>; rel=\"canonical\"`);
-    headers.delete("x-robots-tag");
+    for (const name of ["content-length","etag","last-modified","content-encoding","x-robots-tag"]) headers.delete(name);
     headers.set("x-trrb-legal-detail-prerender", "legal-edge-v1");
     return new Response(request.method === "HEAD" ? null : html, { status: 200, headers });
   } catch (error) {

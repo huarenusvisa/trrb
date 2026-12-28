@@ -4,7 +4,7 @@ export const ARTICLE_INDEXABILITY_POLICY = 'nonempty-content-v1';
 export const ARTICLE_SEARCH_SUBMISSION_POLICY = 'reported-event-v1';
 
 const SOCIAL_LEAD = /有帖文称|网传|推文称|有网友发帖|有用户发帖|社交媒体上(?:流传|称)/;
-const NAMED_SOURCE = /来源[:：]|据[\u3400-\u9fffA-Za-z0-9·.\- ]{1,40}(?:报道|称|表示|公布|宣布|通报|披露)|记者|声明|公告|法院|官方|警方|通报|文件|起诉|判决|唐人日报[^。]{0,24}讯/;
+const NAMED_SOURCE = /《[^《》\n]{2,30}》(?:\d{1,2}月\d{1,2}日)?(?:报道|披露|刊发)|(?:新华社|国家统计局|美国国会|美国司法部|美国国务院|美国国土安全部)(?:\d{1,2}月\d{1,2}日)?(?:公布|发布|通报|报道|刊发|表示)|来源[:：]|据[\u3400-\u9fffA-Za-z0-9·.\- ]{1,40}(?:报道|称|表示|公布|宣布|通报|披露)|记者|声明|公告|法院|官方|警方|通报|文件|起诉|判决|唐人日报[^。]{0,24}讯/;
 const SOCIAL_HOST = /(^|\.)((?:x|twitter|weibo|facebook|instagram|tiktok)\.com|t\.me)$/i;
 
 export function visibleArticleText(value) {

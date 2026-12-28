@@ -42,6 +42,17 @@ function isWordPressArchive(pathname: string): boolean {
 export default async (request: Request, context: any) => {
   if (request.method !== "GET" && request.method !== "HEAD") return context.next();
   const url = new URL(request.url);
+  if (url.hostname === "trrb.net") {
+    if (/^\/(?:index\.php\/)?(?:sitemap_index|wp-sitemap|(?:post|page|category|author)-sitemap\d*)\.xml$/i.test(url.pathname))
+      return redirect("/sitemap.xml", "wordpress-sitemap");
+    if (/^\/feed\/?$/i.test(url.pathname)) return redirect("/feed.xml", "wordpress-rss");
+    if (/^\/(?:comments|[^/]+)\/feed\/?$/i.test(url.pathname)) return gone("wordpress-comment-feed");
+    if (/^\/wp-content\/uploads\/20\d\d\/\d\d\/[^/]+\.(?:jpe?g|png|gif|webp|avif)$/i.test(url.pathname)) {
+      // Never replace a working image or a temporary upstream error with a permanent retirement.
+      const asset=await context.next();
+      return asset.status===404 ? gone("retired-wordpress-image") : asset;
+    }
+  }
   if (/^\/category\/hotnews(?:\/(?:page\/)?\d+)*\/?$/i.test(url.pathname)) {
     return redirect("/hot-headlines", "wordpress-hotnews-archive-canonical");
   }

@@ -378,7 +378,6 @@ function renderCategorySection(category, articles) {
   const displayCategory = isPolitics ? "中国政治" : isEnforcement ? "ICE执法与警情" : category === "热门头条" ? "中国热门头条" : category === "移民美国" ? "移民美国知识库" : category;
   const categoryArticles = articles
     .filter((item) => isPolitics ? normalizeCategory(item.category || item.category_name) === "中国政治" || (item.editorial_topics || []).includes("china-politics") : isEnforcement ? normalizeCategory(item.category || item.category_name) === "ICE执法与警情" || item.topic_key === "ice" : normalizeCategory(item.category || item.category_name) === category)
-    .filter(isFreshHomepageArticle)
     .sort((a, b) => articleTimestamp(b) - articleTimestamp(a));
   const article = findLeadArticle(categoryArticles);
   const more = isPolitics ? "/china-politics" : isEnforcement ? "/iceandpolice" : categoryUrl(category);

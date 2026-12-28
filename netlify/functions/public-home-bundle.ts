@@ -27,17 +27,13 @@ function timeOf(row) {
   return Number.isFinite(time) ? time : 0;
 }
 
-function homeCutoffIso() {
-  return new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString();
-}
-
 async function fetchArticles(limit, category = "") {
   const leadership = category === "美国时政";
   const query = {
     select: "id,title,slug,publication_path,summary,content,category_id,category_name,primary_section,topic_key,cover_image,author,status,visibility,published_at,created_at,is_breaking,rank_score,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
     status: "eq.published",
     visibility: "eq.public",
-    published_at: `gte.${leadership ? new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() : homeCutoffIso()}`,
+    published_at: `lte.${new Date().toISOString()}`,
     order: "published_at.desc.nullslast,created_at.desc",
     limit: String(limit)
   };
@@ -49,7 +45,7 @@ async function fetchArticles(limit, category = "") {
   } else if (category) query.category_name = `eq.${category}`;
   const rows = await rest("articles", { query, timeoutMs: 8000 });
   return (Array.isArray(rows) ? rows : [])
-    .filter((row) => leadership || timeOf(row) >= Date.parse(homeCutoffIso()))
+    .filter((row) => timeOf(row) <= Date.now())
     .filter((row) => !isChinaHotCategory(row?.category_name) || isChinaHotEligibleRow(row))
     .filter((row) => !RETIRED_HOME_CATEGORIES.has(String(row?.category_name || "").trim()));
 }
@@ -81,7 +77,7 @@ export default async (event: Request) => {
     const globalTask = fetchArticles(globalLimit);
     const politicalTask = readPoliticalPage(({offset,limit})=>rest("articles", {query: {
       select: "id,title,slug,publication_path,summary,content,category_name,primary_section,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
-      status: "eq.published", visibility: "eq.public", published_at: `gte.${new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()}`,
+      status: "eq.published", visibility: "eq.public", published_at: `lte.${new Date().toISOString()}`,
       or: POLITICS_FILTER, order: "published_at.desc.nullslast,created_at.desc", limit: String(limit), offset: String(offset)
     }, timeoutMs: 5000}),{limit:perCategory,maxBatches:2}).catch(() => ({rows:[]}));
     const globalRows = await globalTask;
@@ -114,7 +110,7 @@ export default async (event: Request) => {
 
     return response(200, {
       mode: "homepage",
-      freshness_hours: Math.max(1, Math.round((Date.now() - Date.parse(homeCutoffIso())) / 3600000)),
+      freshness_hours: null,
       generated_at: new Date().toISOString(),
       count: articles.length,
       database_queries: 2 + sparseCategories.length,

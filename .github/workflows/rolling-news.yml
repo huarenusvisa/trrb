@@ -146,7 +146,11 @@ jobs:
           NEWS_SUPPLEMENT_BIA: ${{ github.event.inputs.supplement_bia }}
           NEWS_SUPPLEMENT_URL: ${{ github.event.inputs.supplement_url }}
         run: |
-          echo "slot=$(node --input-type=module -e "import {intakeSlot} from './scripts/rolling-news-cycle.mjs'; console.log(intakeSlot(Date.now()))")" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'NODE'
+          import {appendFileSync} from 'node:fs';
+          import {intakeSlot} from './scripts/rolling-news-cycle.mjs';
+          appendFileSync(process.env.GITHUB_OUTPUT, 'slot=' + intakeSlot(Date.now()) + '\n');
+          NODE
           command -v pdftotext || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends poppler-utils)
           lanes=()
           count() { case "$1" in ''|*[!0-9]*) echo 0;; *) echo "$1";; esac; }

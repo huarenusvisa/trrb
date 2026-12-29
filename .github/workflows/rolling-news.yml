@@ -424,7 +424,7 @@ jobs:
           mkdir review
           python3 - <<'PY'
           import subprocess
-          for i,url in enumerate(["https://pbs.twimg.com/media/Har4fzoasAA6ouf.jpg","https://pbs.twimg.com/media/Har4isGaAAA_bth.jpg","https://pbs.twimg.com/media/Har4jOLaAAAbKpi.jpg"]):
+          for i,url in enumerate(["(https://n.sinaimg.cn/news/crawl/300/w550h550/20180418/plpU-fzihnep3355647.jpg","(https://n.sinaimg.cn/news/crawl/82/w528h354/20180418/Ac-A-fzihnep2352191.jpg","(https://ep.ycwb.com/epaper/ycwb/resfile/2026-06-13/A05/26718422_dzzzz7_1781272506063_b.jpg"]):
               subprocess.run(['curl','--max-time','20','-fsSL','-A','Mozilla/5.0',url,'-o',f'review/{i}.jpg'])
           PY
       - uses: actions/upload-artifact@v4

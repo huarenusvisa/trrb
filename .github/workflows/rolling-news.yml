@@ -414,21 +414,29 @@ jobs:
           console.log(JSON.stringify({received:rows.length,added:added.length,ids:posts.map(p=>p.id)}));
           NODE
 
-  assigned-media-preview:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[desk-media-preview]')
+  assigned-media-copy:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[desk-media-copy]')
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Review publication images and attribution
+      - name: Verify reviewed photos
         run: |
-          mkdir review
           python3 - <<'PY'
-          import subprocess
-          for i,url in enumerate(["https://n.sinaimg.cn/news/crawl/300/w550h550/20180418/plpU-fzihnep3355647.jpg","https://n.sinaimg.cn/news/crawl/82/w528h354/20180418/Ac-A-fzihnep2352191.jpg","https://ep.ycwb.com/epaper/ycwb/resfile/2026-06-13/A05/26718422_dzzzz7_1781272506063_b.jpg"]):
-              subprocess.run(['curl','--max-time','20','-fsSL','-A','Mozilla/5.0',url,'-o',f'review/{i}.jpg'])
+          import hashlib,subprocess
+          for url,sha,name in zip(["https://n.sinaimg.cn/news/crawl/300/w550h550/20180418/plpU-fzihnep3355647.jpg","https://n.sinaimg.cn/news/crawl/82/w528h354/20180418/Ac-A-fzihnep2352191.jpg","https://ep.ycwb.com/epaper/ycwb/resfile/2026-06-13/A05/26718422_dzzzz7_1781272506063_b.jpg"],["c03be49134b511189d373eaf2c674d98b61123e219abca77e8cb5dd9ea39646b","71c67a82727f8dfc1ce0e49404f287a2cfa3c5e8512dd4ae38fe856525dbf06b","a8c66c5fad96f9db5dc0591f4d54a64d1177c781d437f2bc531496669447edff"],["tan-qindong-before-after-20261229.jpg","tan-qindong-released-20261229.jpg","tan-qindong-dialysis-20261229.jpg"]):
+              data=subprocess.check_output(['curl','-fsSL','--max-time','25','-A','Mozilla/5.0',url])
+              assert hashlib.sha256(data).hexdigest()==sha and data.startswith(b'\xff\xd8')
+              open(name,'wb').write(data)
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: press-preview
-          path: review/
-          retention-days: 1
+      - name: Save approved news photos
+        env:
+          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,urllib.request
+          key=os.environ['KEY']
+          assert key
+          for name in ["tan-qindong-before-after-20261229.jpg","tan-qindong-released-20261229.jpg","tan-qindong-dialysis-20261229.jpg"]:
+              req=urllib.request.Request('https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/article-images/'+name, data=open(name,'rb').read(), headers={'Authorization':'Bearer '+key,'apikey':key,'Content-Type':'image/jpeg','x-upsert':'false'})
+              print(name,urllib.request.urlopen(req,timeout=20).status)
+          PY

@@ -60,8 +60,8 @@ on:
         type: string
         default: ''
   schedule:
-    # Eight starts a day. 03:03, 06:03, 09:03, 12:03, 15:03, 18:03, 21:03, 00:03 UTC.
-    - cron: '3 */3 * * *'
+    # Release tick. X intake is gated by the current New York three-hour window.
+    - cron: '*/12 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -113,6 +113,8 @@ jobs:
         name: Check remaining provider budgets before collecting
         run: node scripts/rolling-news-cycle.mjs budget
         env:
+          NEWS_ROLLING_CLOCK: '1'
+          NEWS_MANUAL_ORDER: ${{ inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Prepare optional newspaper headline artwork
@@ -128,6 +130,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_ROLLING_CLOCK: '1'
           NEWS_REQUIRE_FRESHNESS_EVIDENCE: '1'
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
@@ -170,7 +173,7 @@ jobs:
             node --experimental-strip-types scripts/rolling-news.mjs shared cycle "${lanes[@]}"
           else
             if [ "${{ steps.budget.outputs.collect }}" != 'true' ]; then
-              echo 'Paid collection paused by budget preflight; existing drafts remain available.'
+              echo 'No new intake this tick. Edit queued leads only.'
               export NEWS_COLLECTION_DEFERRED=1
             else
               echo 'Manual acceptance: edit existing X leads only.'
@@ -179,7 +182,7 @@ jobs:
           fi
 
       - name: Sync published China headlines to China Human Rights Tracker
-        if: always() && needs.gate.outputs.hot == 'true'
+        if: always() && needs.gate.outputs.hot == 'true' && steps.budget.outputs.recent == 'false'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

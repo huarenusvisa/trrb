@@ -1,7 +1,7 @@
 import {plan,isHot,similar,validate,bucket,checkedJson} from '../scripts/rolling-news.mjs';
 import assert from 'node:assert/strict';
 import {lanePlan,chinaLane,newsLane,laneTopics,sectionFor} from '../scripts/rolling-news.mjs';
-for(const [h,n] of [[5,12],[8,27],[11,45],[17,75],[21,95],[23,100]])assert.equal(plan(h,59),n);
+for(const [h,n] of [[2,15],[5,30],[8,45],[11,60],[17,90],[21,110],[23,120]])assert.equal(plan(h,59),n);
 let previous=0;
 for(let j=0;j<1440;j++){
  const h=Math.floor(j/60),m=j%60;
@@ -10,10 +10,10 @@ for(let j=0;j<1440;j++){
  assert.equal(n,lanePlan(h,m,true)+lanePlan(h,m,false)+lanePlan(h,m,'us'));
  previous=n;
 }
-assert.equal(previous,100);
-assert.equal(lanePlan(23,59,true),70);
-assert.equal(lanePlan(23,59,false),10);
-assert.equal(lanePlan(23,59,'us'),20);
+assert.equal(previous,120);
+assert.equal(lanePlan(23,59,true),84);
+assert.equal(lanePlan(23,59,false),12);
+assert.equal(lanePlan(23,59,'us'),24);
 const {workerCount}=await import('../scripts/rolling-pool.mjs');
 assert.equal(workerCount,6);
 assert.deepEqual(laneTopics('us',[]),[0,1]);
@@ -69,7 +69,7 @@ assert.equal((await reviewCopy(a,false,async()=>assert.fail())).count,3500);
 console.log('editorial repair, review and failure propagation passed');
 
 import {quotas,xiOpen,topicsFor,supplementOrder,biaLead,commissionedStatus,commissionedNote,rejectLead,clearSourceMarkers} from '../scripts/rolling-news.mjs';
-assert.deepEqual(quotas,{hot:70,regular:10,us:20,xiMax:5});
+assert.deepEqual(quotas,{hot:84,regular:12,us:24,xiMax:5});
 assert.equal(supplementOrder({}),null);
 assert.equal(supplementOrder({NEWS_SUPPLEMENT_HOT:'0',NEWS_SUPPLEMENT_ICE:'',NEWS_SUPPLEMENT_TRUMP:'no',NEWS_SUPPLEMENT_BIA:'0'}),null);
 assert.deepEqual(supplementOrder({NEWS_SUPPLEMENT_HOT:'20',NEWS_SUPPLEMENT_ICE:'5',NEWS_SUPPLEMENT_TRUMP:'5',NEWS_SUPPLEMENT_BIA:'5'}),{hot:20,ice:5,trump:5,bia:5});
@@ -180,7 +180,7 @@ for(const hot of [true,false,'us']){
  let last=0;
  for(let m=0;m<1440;m++){let due=lanePlan(Math.floor(m/60),m%60,hot);assert(due>=last&&due<=last+2);last=due}
 }
-console.log('100 articles: 70 headlines, up to 10 verified full minister or higher cases, 20 US news; six workers passed');
+console.log('120 articles: 84 headlines, up to 12 verified full minister or higher cases, 24 US news; six workers passed');
 
 const {validTags,editorialFailure}=await import('../scripts/rolling-news.mjs');
 assert.equal(validTags([' 北京 ','北京','教育','政策','学校','招生']).length,5);

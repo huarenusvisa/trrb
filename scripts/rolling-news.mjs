@@ -105,7 +105,8 @@ export function chinaLinkNote(t){
  if(!/中国|对华|中方|中美|五星红旗/.test(String(t?.text||'')))return '';
  return '事情若发生在境外，标题或导语必须写明与中国直接相关的事实，不能只留下外国机构。';
 }
-export const quotas=Object.freeze({hot:70,regular:10,us:20,xiMax:5});
+import {intakeSlot} from './rolling-news-cycle.mjs';
+export const quotas=Object.freeze({hot:84,regular:12,us:24,xiMax:5});
 import {runDesks} from './rolling-pool.mjs';
 import {sourceWithinCollectionWindow} from './news-editorial-policy.mjs';
 const daily=quotas.hot+quotas.regular+quotas.us;
@@ -131,8 +132,7 @@ export function houseCopy(t){
 }
 const style=readerPolicy+'个人陈述须明确归因，不得由单一受访者推及群体。流水、营业额和订单额不等于净收入，个案标题注明“一名司机称”等实际来源。引用背景须与主事件直接相关，同一城市出现过的人事消息不作为地方民生稿背景。不得根据前后时间推断因果。明确采访早于政策施行的时间，不把采访写成实施结果。本届任期内表述为美国总统特朗普，勿把现任写成前任。年份使用阿拉伯数字，两个年份都带年字，不得从格式说明中引入日期。历史调查与新投诉分开，不同时间的人数、待遇、金额不得互相套用。按完整语意断句，同一主语的连续动作顺着写，不在主谓、动宾、定语与中心词之间硬加逗号，避免连续碎句和逗号串联无关事实。一段里面能接上的事实用逗号往下写，不要每写完一个名字、时间或结果就句号另起。小标题单独成行，直接写事实，不要使用井号。保留原话、数值和专名。最后一段回到报道对象，用有出处的进展、日期或细节自然收束，不复述导语、不设问、不预测、不拔高。正文不得出现方括号引用、网址或检索标记，用自然中文交代出处。';
 export function plan(h,m){
- const hourly=[2,2,2,2,2,2,5,5,5,6,6,6,5,5,5,5,5,5,5,5,5,5,2,3];
- return Math.ceil((hourly.slice(0,h).reduce((s,x)=>s+x,0)+hourly[h]*(Math.floor(m/10)+1)/6)*daily/100)
+ return h*5+Math.floor(m/12)+1;
 }
 export function lanePlan(h,m,hot){
  const lane=typeof hot==='boolean'?(hot?'hot':'regular'):hot;
@@ -980,12 +980,16 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  // qualified stories without suppressing later daily quota checks.
  const ceilingBase=catchUpCeiling(lane,{due,laneCount:totals().length,combinedDue:plan(h,m),published:todayRows().length,daily,laneQuota:quotas[lane]});
  const burst=supplementOrder();
+ const clock=process.env.NEWS_ROLLING_CLOCK==='1'&&!burst;
+ if(clock&&mode==='collect')log.details.intakeSlot=intakeSlot(started);
+ const urgent=t=>t?.is_breaking===true||/^(?:突发|快讯|BREAKING\b)/i.test(String(t?.text||'').trim());
+ const released=()=>todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
  const burstExtra=burst?(hot?burst.hot:us?burst.ice+burst.trump+burst.bia:0):0;
  const urlOnly=!!commissionedStatus()&&!!burst&&!burst.hot&&!burst.ice&&!burst.trump&&!burst.bia;
  const supplementCap=hot?quotas.hot+(burst?.hot||0):us?quotas.us+(burst?.ice||0)+(burst?.trump||0)+(burst?.bia||0):quotas.regular;
  let ceiling=burstExtra?Math.min(supplementCap,Math.max(ceilingBase,totals().length+burstExtra)):ceilingBase;
  if(burst)log.details.supplement=burst;
- const full=()=>totals().length>=ceiling||(!burstExtra&&todayRows().length>=daily);
+ const full=()=>urlOnly?log.published>=1:totals().length>=ceiling||(!burstExtra&&todayRows().length>=daily);
  const allowed=i=>laneTopics(lane,todayRows()).includes(i);
  const openTopics=()=>laneTopics(lane,todayRows());
  const check=checkedJson;
@@ -1688,6 +1692,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(same(t,d.title)){log.duplicates++;return update(row,'duplicate','发布前同题拦截')}
  const [current]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
  if(!current||current.updated_at!==row.updated_at||current.article_id||current.ai_payload?.manual_editor_lock||current.ai_payload?.editor_rejected||current.ai_payload?.backlog_review||!['pending','retry'].includes(current.decision))return;
+ if(clock&&!urgent(t)&&released()){
+   limit=log.published;
+   return update(row,'pending','等待下一发布时段',{ai_payload:{...row.ai_payload,draft:d,review:audit,research_urls:context.refs}});
+ }
  if(!cover[0]){
    try{cover=await titleArt(d.title,lane,i);log.details.titleArt=(log.details.titleArt||0)+1;}
    catch(e){console.warn('::warning::新闻题图生成失败',row.id,String(e.message).slice(0,100));return deferCopy(row,'未取得可用相关配图',{draft:d,research_urls:context.refs});}
@@ -1718,7 +1726,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
  const recentAttempts={};
  for(const row of last)for(const [q,at] of Object.entries(row.details?.xQueryAttempts||{}))recentAttempts[q]=Math.max(recentAttempts[q]||0,Number(at)||0);
- if(mode==='edit'&&shortForm){
+ if(mode==='edit'&&process.env.NEWS_COLLECTION_DEFERRED==='1'){
+   log.details.xSupplementPaused=true;log.details.xSupplementReason='between_batches';
+ }else if(mode==='edit'&&shortForm){
    try{
     const {budgetDatabase}=await import('./news-budget-preload.mjs');
     const ledger=budgetDatabase();
@@ -1730,7 +1740,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    }catch{log.details.xSupplementPaused=true;log.details.xSupplementReason='preflight_failed';}
  }
  if(mode==='edit'&&process.env.NEWS_COLLECTION_DEFERRED==='1')log.details.intakeDeferred=true;
- if(full()||(!burstExtra&&totals().length>=quotas[lane]))return;
+ if(!urlOnly&&!(clock&&mode==='collect')&&(full()||(!burstExtra&&totals().length>=quotas[lane])))return;
  // Do not buy more leads while enough fresh, unassigned material is waiting.
  let readyCount=0;
  if(mode==='collect'){
@@ -1742,7 +1752,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(us&&(burst?.ice||burst?.trump)&&ready.length>=(burst?Math.min(60,Math.max(24,3*Math.max(1,ceiling-totals().length))):24)){
    try{await collect(burst.ice?0:1,10,last,xDeskQueries.usWireToday);}catch(e){err(e)}
   }
-   if(ready.length>=(burst?Math.min(60,Math.max(24,3*Math.max(1,ceiling-totals().length))):Math.min(24,Math.max(shortForm?(hot?18:12):4,3*(ceiling-totals().length)))))return;
+   if(!clock&&ready.length>=(burst?Math.min(60,Math.max(24,3*Math.max(1,ceiling-totals().length))):Math.min(24,Math.max(shortForm?(hot?18:12):4,3*(ceiling-totals().length)))))return;
   if(shortForm){
    const past=await get('news_candidates',{select:'source_url,raw_text,raw_payload',pipeline:'eq.'+pipeline,
     collected_at:'gte.'+new Date(collectionStart(started-26*3600000,started)).toISOString(),order:'collected_at.desc',limit:600});
@@ -1756,7 +1766,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
  }
  // X is the sole intake channel. External evidence may only verify an already collected X post.
- if(!urlOnly&&mode!=='edit'&&!refill&&(hot||burst||collectionDue(readyCount,elapsed('collected')))){
+ if(!urlOnly&&mode!=='edit'&&!refill&&(clock||hot||burst||collectionDue(readyCount,elapsed('collected')))){
   const order=openTopics();
   try{
    if(us){for(const topic of order)await collect(topic,burst?25:10,last,feeds[topic]);if(burst?.bia)await collect(1,25,last,xDeskQueries.biaPrecedent)}
@@ -1779,7 +1789,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    log.details.parallelSources=rotation.length;
    log.details.xCuratedAt=iso();
   }catch(e){err(e)}
- }else if(!urlOnly&&mode!=='edit'&&shortForm&&openTopics().length&&(burstExtra||((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12)))){
+ }else if(!urlOnly&&mode!=='edit'&&shortForm&&openTopics().length&&(clock||burstExtra||((untried||refill)?log.fetched+readyCount<(hot?18:12):supplementNeeded(log.fetched,readyCount,elapsed('xCuratedAt'),hot?18:12)))){
    const order=openTopics();
    try{
     if(hot){
@@ -1792,7 +1802,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
       const groups=[...(burst?.ice||burst?.trump?[{topic:burst.ice?0:1,q:xDeskQueries.usWireToday}]:[]),...(burst?.bia?[{topic:1,q:xDeskQueries.biaPrecedent}]:[]),{topic:1,q:xDeskQueries.usWireLead},{topic:0,q:xDeskQueries.icePress},{topic:1,q:xDeskQueries.usPolicy},{topic:0,q:xDeskQueries.iceFederal},{topic:1,q:xDeskQueries.usStatements},{topic:1,q:xDeskQueries.usFederalCases},{topic:1,q:xDeskQueries.usLegislative},{topic:1,q:xDeskQueries.usDecisions},{topic:0,q:xDeskQueries.iceLocalNews},{topic:0,q:xDeskQueries.immigrationCourt},{topic:1,q:xDeskQueries.usChinesePublic},{topic:0,q:xDeskQueries.iceExtra},{topic:0,q:xDeskQueries.iceRegional},{topic:1,q:xDeskQueries.usExtra},{topic:1,q:xDeskQueries.usCongress},{topic:1,q:xDeskQueries.usAgency}].filter(x=>order.includes(x.topic)||x.q===xDeskQueries.biaPrecedent||x.q===xDeskQueries.usWireToday);
       const rotation=rotateFeeds(groups.map(x=>x.q),last,started,burstExtra?8:(refill?2:4),refill);
       for(const q of rotation){
-       if(log.fetched+readyCount>=(burstExtra?48:12)||Date.now()>deadline-120000)break;
+       if(((!clock||q!==rotation[0])&&log.fetched+readyCount>=(burstExtra?48:12))||Date.now()>deadline-120000)break;
        await collect(groups.find(x=>x.q===q).topic,10,last,q);
       }
      }
@@ -2089,6 +2099,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   pool=mixed;
  }
  limit=Math.max(0,ceiling-totals().length);
+ if(clock){
+   if(released())pool=pool.filter(r=>urgent(r.raw_payload));
+   pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload)));
+   limit=Math.min(limit,1+pool.filter(r=>urgent(r.raw_payload)).length);
+ }
  const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
  if(assignedPresent)limit=Math.max(limit,1);
@@ -2192,7 +2207,8 @@ export async function runNewsroom([target,mode='both',...selected]){
  const serialize=publicationQueue();
  if(mode!=='cycle'&&!(mode==='edit'&&target==='shared'))return runDesks(lanes.map(lane=>prepareDesk(lane,mode,serialize)));
  const urlOnlyDispatch=!!commissionedStatus()&&(()=>{const order=supplementOrder();return !!order&&!order.hot&&!order.ice&&!order.trump&&!order.bia;})();
- const deadline=Date.now()+(supplementOrder()?40:24)*60000;
+ const scheduled=process.env.NEWS_ROLLING_CLOCK==='1'&&!supplementOrder();
+ const deadline=Date.now()+(supplementOrder()?40:scheduled?10:24)*60000;
  const run=async (phase,refill=false)=>{
   const results=[];
   try{await runDesks(lanes.map(lane=>prepareDesk(lane,phase,serialize,{results,refill,deadline})));}catch(e){console.error('newsroom phase',phase,String(e.message).slice(0,160));process.exitCode=1;}
@@ -2204,7 +2220,7 @@ export async function runNewsroom([target,mode='both',...selected]){
  const {supabase:db}=await import('./china-hot-li-teacher-ingest.mjs');
  const runId=process.env.GITHUB_RUN_ID;
  const result=await recoverPublication(first,{
-  manual,refill:!manual&&!urlOnlyDispatch&&refillRequired(first,collected,Date.now(),deadline),
+  manual:manual||scheduled,refill:!scheduled&&!manual&&!urlOnlyDispatch&&refillRequired(first,collected,Date.now(),deadline),
   withinTime:()=>deadline-Date.now()>3*60000,
   canCollect:async()=>{
    const {budgetDatabase}=await import('./news-budget-preload.mjs');

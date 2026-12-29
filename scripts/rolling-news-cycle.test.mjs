@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCycle,collectionAllowed} from './rolling-news-cycle.mjs';
+import {createCycle,collectionAllowed,intakeDue,intakeSlot} from './rolling-news-cycle.mjs';
 import {readFileSync} from 'node:fs';
 function fixture({failBudget}){
  const calls=[];
@@ -9,7 +9,7 @@ function fixture({failBudget}){
 }
 test('one native scheduler, no paid runner waiting or recursive triggers',async()=>{
  const file=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
- assert.match(file,/cron: '3 \*\/3 \* \* \*'/);
+ assert.match(file,/cron: '\*\/12 \* \* \* \*'/);
  assert.doesNotMatch(file,/actions: write|continue-cycle/);
  assert.match(file,/push:\n    branches: \[main\]\n    paths: \['\.github\/workflows\/rolling-news\.yml'\]\n  workflow_dispatch:/);
  assert.match(file,/gate:\n    if: github.event_name != 'push' \|\| contains\(github.event.head_commit.message, '\[newsroom-recovery\]'\)/);
@@ -35,4 +35,22 @@ test('budget preflight fails closed; no provider call when either budget is unav
  const allowed={openai:{enabled:true,remaining_micros:25000},x:{enabled:true,remaining_micros:150000}};
  assert(collectionAllowed(allowed));assert(!collectionAllowed({...allowed,x:{enabled:true,remaining_micros:149999}}));assert(!collectionAllowed({...allowed,openai:{enabled:true,remaining_micros:0}}));assert(!collectionAllowed({}));
  for(const failBudget of [false,true]){const f=fixture({failBudget});assert.equal(await f.run('budget'),false);assert.equal(f.calls.length,0);}
+});
+
+test('New York calendar has eight collection windows even across DST',async()=>{
+ for(const [start,hours] of [['2026-12-28T05:00Z',24],['2026-03-08T05:00Z',23],['2026-11-01T04:00Z',25]]){
+  const log=[];
+  for(let tick=0;tick<hours*5;tick++){
+   const now=Date.parse(start)+tick*720000;
+   if(await intakeDue(async()=>log,now))log.push({slot:intakeSlot(now)});
+  }
+  assert.equal(log.length,8);
+ }
+});
+test('manual order bypasses intake interval but respects X spend guard',async()=>{
+ const status={x:{enabled:true,remaining_micros:150000},openai:{enabled:true,remaining_micros:30000}};
+ const run=createCycle({env:{NEWS_ROLLING_CLOCK:'1',GITHUB_EVENT_NAME:'workflow_dispatch',NEWS_MANUAL_ORDER:'true'},database:{rpc:async()=>status},rest:async()=>{throw Error('unexpected poll')}});
+ assert.equal(await run('budget'),true);
+ status.x.remaining_micros=1000;
+ assert.equal(await run('budget'),false);
 });

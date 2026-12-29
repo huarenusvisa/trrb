@@ -71,7 +71,7 @@ test('李老师每三小时采集，窗口盖住上一班',()=>{
  assert.equal(w.end,now);
  assert.equal(now-w.start,225*60000);
  const y=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
- assert.match(y,/cron: '3 \*\/3 \* \* \*'/);
+ assert.match(y,/cron: '\*\/12 \* \* \* \*'/);
 });
 test('truncated X results advance, then resume new posts without resetting the window',()=>{
  const now=Date.parse('2026-12-19T22:00:00Z'),key='test';

@@ -377,7 +377,12 @@ jobs:
           from io import BytesIO
           sheet=Image.new('RGB',(1100,1950),'white')
           for i,url in enumerate(["https://pbs.twimg.com/media/Haqg5DfWYAAfW0y.jpg","https://pbs.twimg.com/media/HaqcrS-XEAAJF3j.jpg","https://pbs.twimg.com/media/HarBu8ya0AAdAlZ.jpg","https://pbs.twimg.com/media/HarBu9Ab0AAOJyB.jpg","https://pbs.twimg.com/media/HarBu8-bAAAGVB_.jpg","https://pbs.twimg.com/media/HarBu82bQAAYXKm.jpg"]):
-              im=Image.open(BytesIO(urllib.request.urlopen(url,timeout=15).read()))
+              import subprocess
+              try:
+                  im=Image.open(BytesIO(subprocess.check_output(['curl','-fsSL','-A','Mozilla/5.0',url])))
+              except Exception:
+                  print('unavailable',i)
+                  continue
               im.thumbnail((545,645))
               sheet.paste(im,(550*(i%2),650*(i//2)))
           sheet.save('review.jpg',quality=85)

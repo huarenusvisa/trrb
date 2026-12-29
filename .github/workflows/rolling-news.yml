@@ -414,23 +414,58 @@ jobs:
           console.log(JSON.stringify({received:rows.length,added:added.length,ids:posts.map(p=>p.id)}));
           NODE
 
-  review-assigned:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[desk-media-preview]')
+  assigned-x-read:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[assigned-x-read]')
     runs-on: ubuntu-latest
-    permissions: {}
+    timeout-minutes: 5
     steps:
-      - run: |
-          mkdir review
-          python3 - <<'PY'
-          import subprocess,concurrent.futures
-          def read(pair):
-              name,url=pair
-              if url.startswith("https://pbs.twimg.com/"):
-                  subprocess.run(['curl','--max-time','15','-fsS',url,'-o',f'review/{name}.jpg'])
-          with concurrent.futures.ThreadPoolExecutor(5) as ex: list(ex.map(read,[["1_0","https://pbs.twimg.com/media/HasGiY0WEAANC1m.jpg"],["1_1","https://pbs.twimg.com/media/HasGi18XMAAMVQ5.jpg"],["1_2","https://pbs.twimg.com/media/HasG35kXcAEbe6w.jpg"],["1_3","https://pbs.twimg.com/media/HasG6FdWoAAd8OK.jpg"],["1_4","https://pbs.twimg.com/media/HasG6FeWQAAh1yG.jpg"],["1_5","https://pbs.twimg.com/media/HasG6FhWcAAyUlC.jpg"],["2_0","https://pbs.twimg.com/amplify_video_thumb/2137452551859757056/img/gVfM35hgUdKRHqKY.jpg"],["4_0","https://pbs.twimg.com/media/HasnHvPbgAEsXr1.jpg"],["4_1","https://pbs.twimg.com/media/HasnIsWa0AAO-sn.jpg"],["5_0","https://pbs.twimg.com/media/Harhq2kaEAAJhqE.jpg"],["7_0","https://pbs.twimg.com/media/HasKqnuakAIJlP6.jpg"],["7_1","https://pbs.twimg.com/media/HasKqn3bQAAXvTI.jpg"],["7_2","https://pbs.twimg.com/media/HasKqnvacAA2YZa.jpg"],["7_3","https://pbs.twimg.com/media/HasKqntbsAAgkSc.jpg"],["7_4","https://pbs.twimg.com/media/HasKqnxboAARgqC.jpg"],["7_5","https://pbs.twimg.com/media/HasKqxQagAA0ZkD.jpg"],["7_6","https://pbs.twimg.com/media/HasKqxQboAAVzEt.jpg"],["7_7","https://pbs.twimg.com/media/HasKqxSb0AAcgL0.jpg"],["8_0","https://pbs.twimg.com/media/HasAwGfa8AAlIgv.jpg"],["9_0","https://pbs.twimg.com/media/HasEmmpaIAAHub4.jpg"],["9_1","https://pbs.twimg.com/media/HasE-seawAAFE1i.jpg"],["9_2","https://pbs.twimg.com/media/HasE_5zbQAAakNB.jpg"],["9_3","https://pbs.twimg.com/media/HasFBn5bcAAu_Ym.jpg"],["10_0","https://pbs.twimg.com/media/Haj-VLob0AAKVzt.jpg"],["11_0","https://pbs.twimg.com/media/HasZjhJbkAAu_Le.jpg"],["13_0","https://pbs.twimg.com/amplify_video_thumb/2137851090934603776/img/jM0MxkCstsCan4Ia.jpg"],["14_0","https://pbs.twimg.com/media/Hasml6Ta0AAIjW5.jpg"],["14_1","https://pbs.twimg.com/media/Hasml6GbcAENWGv.jpg"]]))
-          PY
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read assigned X post for US desk
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
+          ASSIGNED_IDS: '2137681840584708334'
+        run: |
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
+          const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
+          if(!['global','us_news'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('US desk paused');
+          for(const id of process.env.ASSIGNED_IDS.split(',')){
+          if(!/^\d{18,20}$/.test(id))throw Error('Invalid post id');
+          const u=new URL('https://api.x.com/2/tweets/'+id);
+          u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type,alt_text,width,height,variants,duration_ms',expansions:'author_id,attachments.media_keys,referenced_tweets.id'});
+          const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
+          if(!res.ok)throw Error('X HTTP '+res.status);
+          const {data:p,includes}=await res.json();
+          if(!p||p.id!==id)throw Error('post unavailable');
+          const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
+          const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
+          if(id==='2137681840584708334'){
+            const clip=media[0]?.variants?.filter(v=>v.content_type==='video/mp4').sort((a,b)=>a.bit_rate-b.bit_rate)[0];
+            if(clip&&new URL(clip.url).hostname==='video.twimg.com'){
+              const video=await fetch(clip.url,{signal:AbortSignal.timeout(45000)});
+              if(!video.ok)throw Error('media '+video.status);
+              const {writeFileSync}=await import('node:fs');
+              writeFileSync('source-2137681840584708334.mp4',new Uint8Array(await video.arrayBuffer()));
+            }
+          }
+          const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:1,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
+          await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-us',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true},collected_at:new Date().toISOString()}]});
+          console.log(JSON.stringify({id,user,media:payload.img.length}));
+          }
+          NODE
+
       - uses: actions/upload-artifact@v4
         with:
-          name: desk-media-preview
-          path: review/
+          name: public-post-review
+          path: source-2137681840584708334.mp4
           retention-days: 1
+          if-no-files-found: error

@@ -414,29 +414,58 @@ jobs:
           console.log(JSON.stringify({received:rows.length,added:added.length,ids:posts.map(p=>p.id)}));
           NODE
 
-  assigned-media-copy:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[desk-media-copy]')
+  assigned-x-read:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[assigned-x-read]')
     runs-on: ubuntu-latest
-    permissions: {}
+    timeout-minutes: 5
     steps:
-      - name: Verify reviewed photos
-        run: |
-          python3 - <<'PY'
-          import hashlib,subprocess
-          for url,sha,name in zip(["https://n.sinaimg.cn/news/crawl/300/w550h550/20180418/plpU-fzihnep3355647.jpg","https://n.sinaimg.cn/news/crawl/82/w528h354/20180418/Ac-A-fzihnep2352191.jpg","https://ep.ycwb.com/epaper/ycwb/resfile/2026-06-13/A05/26718422_dzzzz7_1781272506063_b.jpg"],["c03be49134b511189d373eaf2c674d98b61123e219abca77e8cb5dd9ea39646b","71c67a82727f8dfc1ce0e49404f287a2cfa3c5e8512dd4ae38fe856525dbf06b","a8c66c5fad96f9db5dc0591f4d54a64d1177c781d437f2bc531496669447edff"],["tan-qindong-before-after-20261229.jpg","tan-qindong-released-20261229.jpg","tan-qindong-dialysis-20261229.jpg"]):
-              data=subprocess.check_output(['curl','-fsSL','--max-time','25','-A','Mozilla/5.0',url])
-              assert hashlib.sha256(data).hexdigest()==sha and data.startswith(b'\xff\xd8')
-              open(name,'wb').write(data)
-          PY
-      - name: Save approved news photos
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read assigned X post for US desk
         env:
-          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
+          ASSIGNED_IDS: '2137681840584708334'
         run: |
-          python3 - <<'PY'
-          import os,urllib.request
-          key=os.environ['KEY']
-          assert key
-          for name in ["tan-qindong-before-after-20261229.jpg","tan-qindong-released-20261229.jpg","tan-qindong-dialysis-20261229.jpg"]:
-              req=urllib.request.Request('https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/article-images/'+name, data=open(name,'rb').read(), headers={'Authorization':'Bearer '+key,'apikey':key,'Content-Type':'image/jpeg','x-upsert':'false'})
-              print(name,urllib.request.urlopen(req,timeout=20).status)
-          PY
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
+          const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
+          if(!['global','us_news'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('US desk paused');
+          for(const id of process.env.ASSIGNED_IDS.split(',')){
+          if(!/^\d{18,20}$/.test(id))throw Error('Invalid post id');
+          const u=new URL('https://api.x.com/2/tweets/'+id);
+          u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type,alt_text,width,height,variants,duration_ms',expansions:'author_id,attachments.media_keys,referenced_tweets.id'});
+          const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
+          if(!res.ok)throw Error('X HTTP '+res.status);
+          const {data:p,includes}=await res.json();
+          if(!p||p.id!==id)throw Error('post unavailable');
+          const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
+          const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
+          if(id==='2137681840584708334'){
+            const clip=media[0]?.variants?.filter(v=>v.content_type==='video/mp4').sort((a,b)=>a.bit_rate-b.bit_rate)[0];
+            if(clip&&new URL(clip.url).hostname==='video.twimg.com'){
+              const video=await fetch(clip.url,{signal:AbortSignal.timeout(45000)});
+              if(!video.ok)throw Error('media '+video.status);
+              const {writeFileSync}=await import('node:fs');
+              writeFileSync('source-2137681840584708334.mp4',new Uint8Array(await video.arrayBuffer()));
+            }
+          }
+          const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:1,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
+          await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-us',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true},collected_at:new Date().toISOString()}]});
+          console.log(JSON.stringify({id,user,media:payload.img.length}));
+          }
+          NODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-post-review
+          path: source-2137681840584708334.mp4
+          retention-days: 1
+          if-no-files-found: error

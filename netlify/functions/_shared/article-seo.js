@@ -15,6 +15,7 @@ function makeSlug(title) {
 
 function generateSummary(content, title = "") {
   const clean = safeText(content, 50000)
+    .replace(/!\[[^\]\n]*\]\(https:\/\/[^)\s]+\)/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/\s+/g, " ")

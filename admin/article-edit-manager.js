@@ -2,6 +2,10 @@
   const tagTools = import("/article-tags.mjs");
   let activeArticle = null;
   let modal = null;
+  let session = 0;
+  let fallbackCover = '';
+  let inlineCover = '';
+  const field = name => document.getElementById('edit-article-' + name);
 
   const h = (value) => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -26,8 +30,11 @@
           <label>标题</label>
           <input id="edit-article-title" maxlength="220" />
 
-          <label>正文</label>
-          <textarea id="edit-article-content" rows="15"></textarea>
+          <label for="edit-article-content">正文</label>
+          <div class="article-edit-note" id="edit-article-hint">在正文中粘贴图片（Ctrl / ⌘ + V），自动插入并设为首页封面。一次多张取首张，点缩略图可改选。</div>
+          <textarea id="edit-article-content" rows="15" aria-describedby="edit-article-hint"></textarea>
+          <div id="edit-article-paste-status" role="status" class="article-edit-note"></div>
+          <div id="edit-article-pictures"></div>
 
           <label>封面图片</label>
           <input id="edit-article-cover" type="url" placeholder="https://..." />
@@ -76,6 +83,14 @@
         .article-edit-body label{font-weight:700;margin-top:6px}
         .article-edit-body input,.article-edit-body select,.article-edit-body textarea{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;font:inherit}
         .article-edit-body textarea{resize:vertical;min-height:280px}
+        .article-edit-body{min-width:0;grid-template-columns:minmax(0,1fr)}
+        #edit-article-content:focus{outline:2px solid #2563eb;outline-offset:1px}
+        #edit-article-paste-status:empty,#edit-article-pictures:empty{display:none}
+        #edit-article-pictures{display:flex;gap:10px;flex-wrap:wrap}
+        #edit-article-pictures button{display:block;font-size:13px;background:#fff;color:#234369;border:1px solid #cbd5e1;border-radius:8px;padding:5px;width:104px;cursor:pointer}
+        #edit-article-pictures button[aria-pressed=true]{background:#eff6ff;border-color:#2563eb;color:#1749ad;font-weight:bold}
+        #edit-article-pictures img{display:block;width:100%;height:68px;object-fit:contain;margin-bottom:4px}
+        #edit-article-pictures button.remove{border:0;color:#a22222}
         .article-edit-preview{display:block;max-width:320px;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb}
         .article-edit-preview.hidden{display:none}
         #edit-article-tag-links nav{display:flex;flex-wrap:wrap;gap:6px}
@@ -92,11 +107,19 @@
     wrap.querySelector('#edit-article-save').addEventListener('click', saveArticle);
     wrap.querySelector('#edit-article-cover').addEventListener('input', updatePreview);
     wrap.querySelector('#edit-article-cover-file').addEventListener('change', handleImageFile);
+    field('content').addEventListener('paste', pastePictures);
+    field('content').addEventListener('input', renderPictures);
+    field('cover').addEventListener('input', () => {
+      inlineCover = '';
+      fallbackCover = field('cover').value.trim();
+      renderPictures();
+    });
     return wrap;
   }
 
   function closeEditor() {
     if (!modal) return;
+    session++;
     modal.classList.add('hidden');
     activeArticle = null;
   }
@@ -125,20 +148,116 @@
     img.classList.remove('hidden');
   }
 
-  async function handleImageFile(event) {
+  function pictures() {
+    return [...field('content').value.matchAll(/^!\[([^\[\]\n]{1,240})\]\((https:\/\/fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[A-Za-z0-9._~/%-]+)\)$/gm)];
+  }
+
+  function chooseCover(url, inline) {
+    inlineCover = inline ? url : '';
+    if (!inline) fallbackCover = url;
+    field('cover').value = url;
+    updatePreview();
+  }
+
+  function renderPictures() {
+    const list = field('pictures');
+    const matches = pictures();
+    if (inlineCover && !matches.some(m => m[2] === inlineCover)) {
+      chooseCover(matches[0]?.[2] || fallbackCover, !!matches.length);
+      field('paste-status').textContent = '已更新封面预览。';
+    }
+    const key = JSON.stringify([field('cover').value, matches.map(m => m[0])]);
+    if (list.dataset.key === key) return;
+    list.dataset.key = key;
+    list.replaceChildren();
+    matches.forEach((match, index) => {
+      const url = match[2];
+      const card = document.createElement('div');
+      const pick = document.createElement('button');
+      const remove = document.createElement('button');
+      pick.type = remove.type = 'button';
+      const selected = field('cover').value === url;
+      pick.setAttribute('aria-pressed', String(selected));
+      const img = new Image();
+      img.src = url;
+      img.alt = '正文图片 ' + (index + 1);
+      pick.append(img, selected ? '首页封面' : '设为封面');
+      pick.onclick = () => {
+        chooseCover(url, true);
+        renderPictures();
+        field('paste-status').textContent = '已选择首页封面，保存修改后生效。';
+      };
+      remove.className = 'remove';
+      remove.textContent = '移除';
+      remove.setAttribute('aria-label', '移除正文图片 ' + (index + 1));
+      remove.onclick = () => {
+        const m = pictures()[index];
+        if (!m || m[0] !== match[0]) return;
+        field('content').setRangeText('', m.index, m.index + m[0].length, 'preserve');
+        renderPictures();
+      };
+      card.append(pick, remove);
+      list.appendChild(card);
+    });
+  }
+
+  function pastePictures(event) {
+    const clipboard = event.clipboardData;
+    if (!clipboard || !activeArticle) return;
+    let files = Array.from(clipboard.files || []).filter(f => f.type.startsWith('image/'));
+    if (!files.length) files = Array.from(clipboard.items || [])
+      .filter(i => i.kind === 'file' && i.type.startsWith('image/'))
+      .map(i => i.getAsFile()).filter(Boolean);
+    if (!files.length) return;
+    event.preventDefault();
+    uploadPictures(files, true);
+  }
+
+  function handleImageFile(event) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const status = document.getElementById('edit-article-cover-status');
-    status.textContent = '正在上传图片...';
+    if (file) uploadPictures([file], false);
+  }
+
+  async function uploadPictures(files, inline) {
+    if (!activeArticle || field('save').disabled) return;
+    const current = session;
+    const content = field('content');
+    const offset = content.selectionStart;
+    const status = field(inline ? 'paste-status' : 'cover-status');
+    const title = field('title').value.trim() || 'article';
+    const urls = [];
+    if (files.some(f => f.size > 15 * 1024 * 1024)) {
+      status.textContent = '单张图片不能超过15MB，请缩小后重试。';
+      return;
+    }
+    content.readOnly = true;
+    field('save').disabled = field('cover-file').disabled = field('cover').disabled = true;
+    field('pictures').inert = true;
     try {
-      if (typeof uploadCoverImage !== 'function') throw new Error('图片上传模块未加载');
-      const title = document.getElementById('edit-article-title').value.trim() || 'article';
-      const url = await uploadCoverImage(file, title);
-      document.getElementById('edit-article-cover').value = url || '';
-      updatePreview();
-      status.textContent = '图片上传完成。';
+      for (const file of files) {
+        status.textContent = '正在上传图片 ' + (urls.length + 1) + ' / ' + files.length + '…';
+        const url = await uploadCoverImage(file, title);
+        if (current !== session) return;
+        if (!url) throw new Error('未取得图片地址');
+        urls.push(url);
+      }
+      if (inline) {
+        const block = urls.map(url => '![配图](' + url + ')').join('\n\n');
+        const left = offset && content.value[offset - 1] !== '\n' ? '\n\n' : '';
+        content.setRangeText(left + block + '\n\n', offset, offset, 'end');
+      }
+      chooseCover(urls[0], inline);
+      renderPictures();
+      status.textContent = inline ? '已插入 ' + urls.length + ' 张图片，首张已设为首页封面。保存修改后生效。' : '封面上传完成。';
     } catch (error) {
-      status.textContent = `图片上传失败：${error?.message || error}`;
+      status.textContent = '图片未添加，请重试。' + (error?.message || error);
+    } finally {
+      if (current === session) {
+        content.readOnly = false;
+        field('cover-file').value = '';
+        field('save').disabled = field('cover-file').disabled = field('cover').disabled = false;
+        field('pictures').inert = false;
+      }
     }
   }
 
@@ -155,11 +274,17 @@
 
   async function editArticle(id) {
     ensureModal();
+    const current = ++session;
+    activeArticle = null;
+    field('save').disabled = true;
+    modal.querySelector('.article-edit-body').inert = true;
+    field('paste-status').textContent = '';
     const message = document.getElementById('edit-article-message');
     message.textContent = '正在读取文章...';
     modal.classList.remove('hidden');
 
     const { data, error } = await supabaseClient.from('articles').select('*').eq('id', id).single();
+    if (current !== session) return;
     if (error) {
       message.textContent = `读取失败：${error.message}`;
       return;
@@ -167,7 +292,12 @@
 
     const { articleTags, MAX_ARTICLE_TAGS } = await tagTools;
     document.getElementById('edit-article-tags').oninput = previewTags;
+    if (current !== session) return;
     activeArticle = data;
+    modal.querySelector('.article-edit-body').inert = false;
+    field('content').readOnly = false;
+    field('save').disabled = field('cover-file').disabled = field('cover').disabled = false;
+    field('pictures').inert = false;
     document.getElementById('edit-article-title').value = data.title || '';
     document.getElementById('edit-article-content').value = data.content || '';
     document.getElementById('edit-article-cover').value = data.cover_image || '';
@@ -175,6 +305,9 @@
     document.getElementById('edit-article-status').value = ['published', 'draft', 'hidden'].includes(String(data.status || '')) ? data.status : 'draft';
     document.getElementById('edit-article-cover-file').value = '';
     document.getElementById('edit-article-cover-status').textContent = '';
+    inlineCover = pictures().some(m => m[2] === data.cover_image) ? data.cover_image : '';
+    fallbackCover = inlineCover ? '' : data.cover_image || '';
+    renderPictures();
     fillCategories(data);
     updatePreview();
     await previewTags();
@@ -182,7 +315,8 @@
   }
 
   async function saveArticle() {
-    if (!activeArticle) return;
+    if (!activeArticle || field('save').disabled) return;
+    const current = session;
     const save = document.getElementById('edit-article-save');
     const message = document.getElementById('edit-article-message');
     const categorySelect = document.getElementById('edit-article-category');
@@ -191,6 +325,7 @@
     const content = document.getElementById('edit-article-content').value.trim();
     const cover = document.getElementById('edit-article-cover').value.trim();
     const { articleTags, MAX_ARTICLE_TAGS } = await tagTools;
+    if (session !== current || save.disabled) return;
     const enteredTags = articleTags(document.getElementById('edit-article-tags').value);
     if (enteredTags.length > MAX_ARTICLE_TAGS) {
       message.textContent = '每篇文章最多5个标签，请删除多余标签。';
@@ -216,6 +351,7 @@
     patch.seo_keywords = tags;
     const article = activeArticle;
     save.disabled = true;
+    modal.querySelector('.article-edit-body').inert = true;
     message.textContent = status === 'published' ? '正在保存并发布新版...' : '正在保存...';
     try {
       if (status === 'published') {
@@ -242,16 +378,21 @@
         if (error) throw error;
       }
     } catch (error) {
+      if (current !== session) return;
       message.textContent = error.name === 'TimeoutError'
         ? '未收到保存确认，请先核对文章列表；当前修改仍在编辑框中。'
         : `保存失败：${error.message}`;
       return;
     } finally {
-      save.disabled = false;
+      if (current === session) {
+        save.disabled = false;
+        modal.querySelector('.article-edit-body').inert = false;
+      }
     }
+    if (current !== session) return;
     message.textContent = status === 'published' ? '修改已保存，并按当前所选栏目发布。' : '修改已保存。';
     if (typeof loadArticles === 'function') await loadArticles();
-    setTimeout(closeEditor, 450);
+    setTimeout(() => { if (current === session) closeEditor(); }, 450);
   }
 
   async function deleteArticle(id, title) {

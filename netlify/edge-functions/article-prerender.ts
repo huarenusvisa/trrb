@@ -452,6 +452,8 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
   const topicTimeline = topic === "ren-zhengfei"
     ? `<aside class="article-topic-timeline"><a href="/ren-zhengfei"><b>任正非新闻时间线</b><span>按时间查看全部相关新闻 →</span></a></aside>`
     : "";
+  const inlineCover = image && article.publication_revision &&
+    article.publication_html?.includes('<img src="' + esc(image) + '"');
   const prerender = `<a class="back-link" href="/">返回首页</a>
       <header class="article-header">
         <a class="tag" href="${esc(sectionHref)}">${esc(displayCategory)}</a>
@@ -459,7 +461,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
         <div class="story-meta">${esc(author)} · <time datetime="${published}">${esc(publishedLabel)}（纽约时间）</time></div>
       </header>
       ${topicTimeline}
-      ${image ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
+      ${image && !inlineCover ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
       ${storyGallery(article)}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${renderArticleTags(article.seo_keywords, esc)}

@@ -328,12 +328,32 @@ jobs:
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
           LI_TEACHER_LOOKBACK_HOURS: '24'
+          LI_BEFORE: ${{ contains(github.event.head_commit.message, '[li-before-1228-19]') && '2026-12-28T19:00:00Z' || '' }}
         run: |
           node --experimental-strip-types --input-type=module <<'NODE'
           import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
           const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
           if(!['global','china_hot'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('China desk paused');
-          const posts=await collectLiTeacherPosts();
+          // Continue from the oldest post already read on an explicitly requested backfill.
+          const until=process.env.LI_BEFORE;
+          const posts=until?[]:await collectLiTeacherPosts();
+          if(until){
+            let end=Date.parse(until);
+            const metered=globalThis.fetch;
+            try{
+              for(let page=0;page<2&&end>Date.now()-86400000;page++){
+                globalThis.fetch=(input,opts)=>{
+                  const u=new URL(input);
+                  if(u.hostname==='api.x.com'&&u.pathname==='/2/tweets/search/recent')u.searchParams.set('end_time',new Date(end).toISOString());
+                  return metered(u,opts);
+                };
+                const batch=await collectLiTeacherPosts();
+                posts.push(...batch);
+                if(batch.length<20)break;
+                end=Math.min(...batch.map(p=>Date.parse(p.created_at)));
+              }
+            }finally{globalThis.fetch=metered}
+          }
           const rows=posts.map(p=>{
             const user=p.source_username,url='https://x.com/'+user+'/status/'+p.id;
             const payload={id:p.id,text:p.text,user,url,img:p.media.map(m=>m.url).filter(Boolean),created_at:p.created_at,topic:6,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:[],intake_run:process.env.GITHUB_RUN_ID};

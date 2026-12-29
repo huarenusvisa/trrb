@@ -1,0 +1,33 @@
+name: TRRB newsroom wake
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/newsroom-wake.yml']
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: newsroom-dispatch
+  cancel-in-progress: false
+jobs:
+  wake:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[newsroom-wake]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Dispatch only the idle rolling desk with a short-lived repository token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/workflows/rolling-news.yml"
+          state=$(gh api "$api" --jq .state)
+          test "$state" = active
+          count=$(gh api "$api/runs?per_page=30" --jq '[.workflow_runs[]|select(.status!="completed")]|length')
+          if [ "$count" != 0 ]; then
+            echo "Desk already scheduled or active"
+            exit 0
+          fi
+          gh api -X POST "$api/dispatches" -f ref=main
+          echo "Dispatched rolling-news.yml"
+# Requested window: 2026-12-29-2

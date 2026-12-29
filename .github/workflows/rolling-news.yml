@@ -432,7 +432,7 @@ jobs:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-          ASSIGNED_IDS: '2137681840584708334'
+          ASSIGNED_IDS: '2137810179659817153,2137542898602397984,2137867790690431425,2137845487256604819,2137769121463066906,2137835303360737556,2137814244624392275,2137803526126571865,2137808473408631232,2137805821367210425,2137830594994450641,2137871771642847287,2137851248095236190,2137844885893881924'
         run: |
           node --experimental-strip-types --input-type=module <<'NODE'
           import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
@@ -443,9 +443,9 @@ jobs:
           const u=new URL('https://api.x.com/2/tweets/'+id);
           u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type,alt_text,width,height,variants,duration_ms',expansions:'author_id,attachments.media_keys,referenced_tweets.id'});
           const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
-          if(!res.ok)throw Error('X HTTP '+res.status);
+          if(!res.ok){console.log(id,res.status);continue;}
           const {data:p,includes}=await res.json();
-          if(!p||p.id!==id)throw Error('post unavailable');
+          if(!p||p.id!==id){console.log(id,'unavailable');continue;}
           const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
           const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
           if(id==='2137681840584708334'){
@@ -463,9 +463,3 @@ jobs:
           }
           NODE
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-post-review
-          path: source-2137681840584708334.mp4
-          retention-days: 1
-          if-no-files-found: error

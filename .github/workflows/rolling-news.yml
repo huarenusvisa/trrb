@@ -432,7 +432,7 @@ jobs:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-          ASSIGNED_IDS: '2137681840584708334'
+          ASSIGNED_IDS: '2137794844995293538'
         run: |
           node --experimental-strip-types --input-type=module <<'NODE'
           import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
@@ -448,24 +448,10 @@ jobs:
           if(!p||p.id!==id)throw Error('post unavailable');
           const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
           const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
-          if(id==='2137681840584708334'){
-            const clip=media[0]?.variants?.filter(v=>v.content_type==='video/mp4').sort((a,b)=>a.bit_rate-b.bit_rate)[0];
-            if(clip&&new URL(clip.url).hostname==='video.twimg.com'){
-              const video=await fetch(clip.url,{signal:AbortSignal.timeout(45000)});
-              if(!video.ok)throw Error('media '+video.status);
-              const {writeFileSync}=await import('node:fs');
-              writeFileSync('source-2137681840584708334.mp4',new Uint8Array(await video.arrayBuffer()));
-            }
-          }
           const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:1,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
           await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-us',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true},collected_at:new Date().toISOString()}]});
           console.log(JSON.stringify({id,user,media:payload.img.length}));
           }
           NODE
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-post-review
-          path: source-2137681840584708334.mp4
-          retention-days: 1
-          if-no-files-found: error
+

@@ -36,6 +36,7 @@
           <div id="edit-article-paste-status" role="status" class="article-edit-note"></div>
           <div id="edit-article-pictures"></div>
 
+          <section id="edit-article-gallery"></section>
           <label>封面图片</label>
           <input id="edit-article-cover" type="url" placeholder="https://..." />
           <input id="edit-article-cover-file" type="file" accept="image/*" />
@@ -84,6 +85,10 @@
         .article-edit-body input,.article-edit-body select,.article-edit-body textarea{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;font:inherit}
         .article-edit-body textarea{resize:vertical;min-height:280px}
         .article-edit-body{min-width:0;grid-template-columns:minmax(0,1fr)}
+        #edit-article-gallery:empty{display:none}
+        #edit-article-gallery>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:10px;margin-top:10px}
+        #edit-article-gallery a{font-size:13px;overflow-wrap:anywhere;color:#1749ad}
+        #edit-article-gallery img{display:block;width:100%;height:138px;object-fit:contain;background:#f1f5f9;border-radius:8px;margin-bottom:5px}
         #edit-article-content:focus{outline:2px solid #2563eb;outline-offset:1px}
         #edit-article-paste-status:empty,#edit-article-pictures:empty{display:none}
         #edit-article-pictures{display:flex;gap:10px;flex-wrap:wrap}
@@ -146,6 +151,33 @@
     }
     img.src = url;
     img.classList.remove('hidden');
+  }
+
+  function renderDraftGallery(article) {
+    const box = field('gallery');
+    box.replaceChildren();
+    const meta = article?.metadata;
+    if (article?.status !== 'draft' || !Array.isArray(meta?.gallery)) return;
+    const grid = document.createElement('div');
+    meta.gallery.forEach((url, i) => {
+      if (typeof url !== 'string' || !/^https:\/\/(?:pbs\.twimg\.com\/media\/|fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/)[\w./%-]+(?:\?[\w=&%-]+)?$/.test(url)) return;
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.alt = '第' + (i + 1) + '张';
+      img.onerror = () => { img.alt = '加载失败，点此打开原图'; };
+      img.src = url;
+      const caption = meta.gallery_captions?.[i] || img.alt;
+      link.append(img, caption);
+      grid.append(link);
+    });
+    if (!grid.childElementCount) return;
+    const heading = document.createElement('strong');
+    heading.textContent = '草稿配图（' + grid.childElementCount + '张）· 点击查看原图';
+    box.append(heading, grid);
   }
 
   function pictures() {
@@ -274,6 +306,7 @@
 
   async function editArticle(id) {
     ensureModal();
+    renderDraftGallery(null);
     const current = ++session;
     activeArticle = null;
     field('save').disabled = true;
@@ -294,6 +327,7 @@
     document.getElementById('edit-article-tags').oninput = previewTags;
     if (current !== session) return;
     activeArticle = data;
+    renderDraftGallery(data);
     modal.querySelector('.article-edit-body').inert = false;
     field('content').readOnly = false;
     field('save').disabled = field('cover-file').disabled = field('cover').disabled = false;

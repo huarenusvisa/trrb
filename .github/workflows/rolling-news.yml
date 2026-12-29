@@ -96,6 +96,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
     needs: gate
+    outputs:
+      platforms: ${{ steps.after_news.outputs.platforms }}
+      slot: ${{ steps.after_news.outputs.slot }}
     if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1' && github.event.inputs.publish_us_ice != '1' && github.event.inputs.publish_hot_1228 != '1' && github.event.inputs.publish_yanan != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -123,6 +126,7 @@ jobs:
         run: |
           /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)" || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil fonts-noto-cjk)
       - name: Collect, edit and verify
+        id: newsroom
         if: steps.budget.outputs.recent != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -142,6 +146,7 @@ jobs:
           NEWS_SUPPLEMENT_BIA: ${{ github.event.inputs.supplement_bia }}
           NEWS_SUPPLEMENT_URL: ${{ github.event.inputs.supplement_url }}
         run: |
+          echo "slot=$(node --input-type=module -e "import {intakeSlot} from './scripts/rolling-news-cycle.mjs'; console.log(intakeSlot(Date.now()))")" >> "$GITHUB_OUTPUT"
           command -v pdftotext || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends poppler-utils)
           lanes=()
           count() { case "$1" in ''|*[!0-9]*) echo 0;; *) echo "$1";; esac; }
@@ -181,6 +186,14 @@ jobs:
             node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}"
           fi
 
+      - name: Select pending social destinations for this New York intake window
+        id: after_news
+        if: steps.newsroom.outcome == 'success' && !inputs.verify_pending_only && !inputs.supplement_url && (inputs.supplement_hot || '0') == '0' && (inputs.supplement_trump || '0') == '0' && (inputs.supplement_bia || '0') == '0' && (inputs.supplement_ice || '0') == '0'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SOCIAL_SLOT: ${{ steps.newsroom.outputs.slot }}
+        run: node scripts/social-window.mjs
       - name: Sync published China headlines to China Human Rights Tracker
         if: always() && needs.gate.outputs.hot == 'true' && steps.budget.outputs.recent == 'false'
         env:
@@ -190,6 +203,40 @@ jobs:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           CHRT_SYNC_LOOKBACK_HOURS: '72'
         run: node --experimental-strip-types scripts/china-hot-li-teacher-ingest.mjs --sync-only
+  social:
+    needs: desk
+    if: ${{ !cancelled() && needs.desk.outputs.platforms != '' && needs.desk.outputs.platforms != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.desk.outputs.platforms) }}
+    concurrency:
+      group: social-news-${{ matrix.platform }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests requests-oauthlib Pillow
+      - run: python tests/test_social_caption.py
+      - run: python scripts/social_news_publish.py "${{ matrix.platform }}"
+        env:
+          SOCIAL_SLOT: ${{ needs.desk.outputs.slot }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
   bia_repair:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.repair_bia == '1'
     runs-on: ubuntu-latest

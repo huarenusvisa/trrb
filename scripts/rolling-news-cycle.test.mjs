@@ -54,3 +54,20 @@ test('manual order bypasses intake interval but respects X spend guard',async()=
  status.x.remaining_micros=1000;
  assert.equal(await run('budget'),false);
 });
+
+test('social delivery follows newsroom and retries only incomplete destinations',async()=>{
+ const {duePlatforms}=await import('./social-window.mjs');
+ const slot='2026-12-29-0';
+ for (const done of [[],['facebook'],['x'],['x','facebook']]){
+  const due=await duePlatforms(slot,async (table,{query})=>{
+   assert.equal(table,'automation_logs');
+   assert.equal(query['details->>slot'],'eq.'+slot);
+   assert.equal(query.failed,'eq.0');
+   return done.map(p=>({pipeline:'social-window-'+p}));
+  });
+  assert.deepEqual(due,['x','facebook'].filter(p=>!done.includes(p)));
+ }
+ const workflow=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
+ assert.match(workflow('rolling-news'),/social:\n    needs: desk/);
+ for(const w of ['operations-control-plane','social-news-publish'])assert.doesNotMatch(workflow(w),/social_news_publish\.py/);
+});

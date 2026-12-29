@@ -51,4 +51,29 @@ class CaptionTests(unittest.TestCase):
             run.return_value=SimpleNamespace(returncode=0,stdout=json.dumps({'output':[{'content':[{'type':'output_text','text':reply}]}]}))
             with self.assertRaisesRegex(ValueError,'Invalid English title'):publisher.caption(self.article(), 'x')
 
+class SocialWindowTests(unittest.TestCase):
+    @patch.object(publisher, 'db')
+    def test_multiple_pages_without_duplicates(self, db):
+        rows = [{"id": i} for i in range(24)]
+        db.return_value.json.return_value = rows[19:]
+        self.assertEqual(list(publisher.pages("x", rows[:20])), rows)
+        db.assert_called_once()
+
+    @patch.dict(publisher.ENV, SOCIAL_SLOT="2026-12-29-0")
+    @patch.object(publisher, 'publish')
+    @patch.object(publisher, 'db')
+    def test_receipts_per_platform(self, db, publish):
+        db.return_value.json.return_value = [{"id": 1}]
+        publisher.publish_window("x")
+        publish.assert_not_called()
+        db.return_value.json.return_value = []
+        publish.return_value = 24
+        publisher.publish_window("facebook")
+        receipt = db.call_args.kwargs["json"]
+        self.assertEqual((receipt["pipeline"], receipt["published"], receipt["failed"]), ("social-window-facebook", 24, 0))
+        publish.side_effect = RuntimeError("offline")
+        with self.assertRaises(RuntimeError):
+            publisher.publish_window("x")
+        self.assertEqual(db.call_args.kwargs["json"]["failed"], 1)
+
 if __name__=='__main__':unittest.main()

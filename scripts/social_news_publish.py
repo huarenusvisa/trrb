@@ -174,6 +174,22 @@ def x_credits_empty(user_auth):
     return False
 
 
+def pages(platform, batch):
+    """The RPC returns the oldest 20 eligible stories. Claims remove them from the next page."""
+    seen = set()
+    while batch:
+        before = len(seen)
+        for row in batch:
+            if row["id"] not in seen:
+                seen.add(row["id"])
+                yield row
+        if len(seen) == before:
+            raise RuntimeError("Delivery queue did not advance")
+        if len(batch) < 20 or ENV.get("SOCIAL_FIRST_ONLY") == "1":
+            return
+        batch = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
+
+
 def publish(platform):
     # The schedule may be woken by multiple workflows. Skip paid/provider
     # calls when a previous invocation has already drained the queue.
@@ -211,7 +227,8 @@ def publish(platform):
     errors = 0
     if platform == "x" and ENV.get("SOCIAL_FIRST_ONLY") == "1":
         articles = articles[:1]
-    for article in articles:
+    delivered = 0
+    for article in pages(platform, articles):
         key = {"article_id": article["id"], "platform": platform}
         filters = {k: "eq." + v for k, v in key.items()}
         owned = db("POST", "social_sync_delivery", json={**key, "state": "sending"},
@@ -267,6 +284,7 @@ def publish(platform):
                 post_id = result.get("post_id") or result["id"]
             stage = "record delivery"
             db("PATCH", "social_sync_delivery", params=filters, json={"state": "sent", "post_id": post_id})
+            delivered += 1
             print(platform, article["id"], "posted", post_id)
             # Verify the returned platform object after recording delivery.
             try:
@@ -310,8 +328,30 @@ def publish(platform):
             print(platform, article["id"], stage, str(error) if isinstance(error, ProviderError) or (type(error) is ValueError and str(error) in ("Invalid English title", "Missing article permalink", "Chinese headline requires editorial shortening")) else type(error).__name__)
     if errors:
         raise RuntimeError(f"{errors} deliveries require attention")
+    return delivered
+
+
+def publish_window(platform):
+    slot = ENV.get("SOCIAL_SLOT")
+    if not slot:
+        return publish(platform)
+    if platform not in ("x", "facebook") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}-[0-7]", slot):
+        raise ValueError("Invalid platform or window")
+    pipeline = "social-window-" + platform
+    if db("GET", "automation_logs", params={"pipeline": "eq." + pipeline,
+            "details->>slot": "eq." + slot, "failed": "eq.0", "select": "id", "limit": 1}).json():
+        print(platform, slot, "already completed")
+        return
+    log = {"pipeline": pipeline, "details": {"slot": slot, "run": ENV.get("GITHUB_RUN_ID")}}
+    try:
+        count = publish(platform) or 0
+    except Exception:
+        db("POST", "automation_logs", json={**log, "failed": 1})
+        raise
+    db("POST", "automation_logs", json={**log, "failed": 0, "published": count})
+    print(platform, slot, "delivered", count)
 
 
 if __name__ == "__main__":
     import sys
-    publish(sys.argv[1])
+    publish_window(sys.argv[1])

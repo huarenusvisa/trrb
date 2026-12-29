@@ -56,8 +56,22 @@ class SocialWindowTests(unittest.TestCase):
     def test_multiple_pages_without_duplicates(self, db):
         rows = [{"id": i} for i in range(24)]
         db.return_value.json.return_value = rows[19:]
-        self.assertEqual(list(publisher.pages("x", rows[:20])), rows)
+        self.assertEqual(list(publisher.delivery_pages("x", rows[:20])), rows)
         db.assert_called_once()
+
+    @patch.dict(publisher.ENV, FB_PAGE_ID="1", FB_PAGE_ACCESS_TOKEN="fixture")
+    @patch.object(publisher, 'request')
+    @patch.object(publisher, 'db')
+    def test_publisher_paginates_and_checks_ownership(self, db, request):
+        request.return_value.json.return_value = {"id":"1","name":"唐人日报"}
+        batches = iter([[{"id": str(i)} for i in range(20)], [{"id":"last"}]])
+        def fixture(method, path, **kwargs):
+            data = next(batches) if path == "rpc/social_sync_candidates" else ([{}] if path=="social_sync_start" else [])
+            return SimpleNamespace(json=lambda:data)
+        db.side_effect = fixture
+        self.assertEqual(publisher.publish("facebook"),0)
+        self.assertEqual(sum(c.args[0]=="POST" and c.args[1]=="social_sync_delivery" for c in db.call_args_list),21)
+        request.assert_called_once()
 
     @patch.dict(publisher.ENV, SOCIAL_SLOT="2026-12-29-0")
     @patch.object(publisher, 'publish')

@@ -174,7 +174,7 @@ def x_credits_empty(user_auth):
     return False
 
 
-def pages(platform, batch):
+def delivery_pages(platform, batch):
     """The RPC returns the oldest 20 eligible stories. Claims remove them from the next page."""
     seen = set()
     while batch:
@@ -228,7 +228,7 @@ def publish(platform):
     if platform == "x" and ENV.get("SOCIAL_FIRST_ONLY") == "1":
         articles = articles[:1]
     delivered = 0
-    for article in pages(platform, articles):
+    for article in delivery_pages(platform, articles):
         key = {"article_id": article["id"], "platform": platform}
         filters = {k: "eq." + v for k, v in key.items()}
         owned = db("POST", "social_sync_delivery", json={**key, "state": "sending"},

@@ -33,7 +33,7 @@ export function newsroomHealth(rows,lanes,now){
  return {missing,cycle};
 }
 
-export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info,source='netlify-health-monitor',verifyIdle=false}={}){
+export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Date.now,log=console.info,source='netlify-health-monitor',verifyIdle=false,delegateToOperations=false}={}){
  return async function wake(_request,context={}){
   if((context.deploy?.context||getEnv('CONTEXT'))!=='production')return new Response(null,{status:204});
   const record=async(failed,details)=>rest('automation_logs',{method:'POST',body:{pipeline:'rolling-watchdog',run_at:new Date(now()).toISOString(),fetched:0,processed:0,published:0,failed,details},prefer:'return=minimal',timeoutMs:2500});
@@ -77,6 +77,14 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
     const cooldown=await rest('automation_logs',{query:{select:'run_at,details',pipeline:'eq.rolling-watchdog',run_at:'gte.'+new Date(now()-6*hour).toISOString(),order:'run_at.desc',limit:90},timeoutMs:2500});
     const recent=cooldown.filter(r=>!r.run_at||Date.parse(r.run_at)>=now()-hour);
     if(recent.some(r=>['recovery_attempt','dispatched'].includes(r.details?.outcome)||(r.details?.outcome==='recovery_blocked'&&(r.details.source||'netlify-health-monitor')===source)))return new Response(null,{status:204});
+    // Production Netlify never holds a GitHub dispatch credential. The operations
+    // gate independently checks the same heartbeat with its repository job token.
+    if(delegateToOperations){
+     if(!recent.some(r=>r.details?.outcome==='recovery_requested')){
+      await record(0,{outcome:'recovery_requested',source,lanes,publicationStalled,via:'github-operations-recovery'});
+     }
+     return new Response(null,{status:204});
+    }
     // An invalid site token must not disable GitHub's job-scoped recovery.
     // Back off the rejected credential only. A new deployment can probe it immediately.
     const site=source==='netlify-health-monitor',deploy=site?getEnv('DEPLOY_ID')||'':'';
@@ -132,4 +140,4 @@ export function createWatchdog({rest=admin.rest,fetcher=fetch,getEnv=env,now=Dat
   }
  };
 }
-export default createWatchdog();
+export default createWatchdog({delegateToOperations:true});

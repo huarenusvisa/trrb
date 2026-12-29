@@ -308,3 +308,37 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+
+  li-teacher-intake:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[li-teacher-intake]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect recent original posts for the China headlines desk
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
+          LI_TEACHER_LOOKBACK_HOURS: '24'
+        run: |
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
+          const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
+          if(!['global','china_hot'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('China desk paused');
+          const posts=await collectLiTeacherPosts();
+          const rows=posts.map(p=>{
+            const user=p.source_username,url='https://x.com/'+user+'/status/'+p.id;
+            const payload={id:p.id,text:p.text,user,url,img:p.media.map(m=>m.url).filter(Boolean),created_at:p.created_at,topic:6,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:[],intake_run:process.env.GITHUB_RUN_ID};
+            return {external_id:'rolling:'+p.id,pipeline:'rolling-hot',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:p.text,raw_payload:payload,decision:'pending',collected_at:new Date().toISOString()};
+          });
+          const added=rows.length?await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=representation',body:rows}):[];
+          console.log(JSON.stringify({received:rows.length,added:added.length,ids:posts.map(p=>p.id)}));
+          NODE

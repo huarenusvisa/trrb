@@ -31,7 +31,7 @@ export function isChinaPolitical(row) {
   if (/王华杰/.test(title) && /副市长/.test(title) && /跳楼/.test(title)) return true;
   if (!title || POLITICAL_NOISE.some(term => title.includes(term)) || domesticLocalStory(title)) return false;
   if (/传闻|傳聞|传言|傳言|网传|網傳|突传|突傳|未[经經][证證][实實]|谣言|謠言|传达学习|学习贯彻|讲话摘录|读后感|纪念文集|宣传片|大秘|前秘书|回忆录|引发热烈反响|学习.{0,12}重要指示|金色相框|学习笔记/.test(title)) return false;
-  if (row?.category_name === "中国政治" && row?.topic_key === "china-politics-editor" && FALL_ACTION.test(title)) return true;
+  if (row?.category_name === "中国政治" && row?.politics_editor_pick === true && FALL_ACTION.test(title)) return true;
   if (/(?:县委|縣委|镇长|鎮長|乡长|鄉長|副厅|副廳|厅长|廳長|处级|處級|街道办|村主任|副行长|副行長|人大(?:常委会)?(?:原|前)?(?:党组成员、)?副主任)/.test(title)) return false;
   if (/(?:市|县|區|区)委(?:常委、|常委，)?(?:组织|組織|宣传|宣傳|统战|統戰)部/.test(title) && !/省委|政治局|中央纪委|中央紀委/.test(title)) return false;
   if (/(?:公司|股份|实际控制人|實際控制人|内幕交易|內幕交易|董事长|董事長|总经理|總經理)/.test(title) && !/省委|部长|部長|政治局|副部|中管|中央纪委|中央紀委/.test(title)) return false;

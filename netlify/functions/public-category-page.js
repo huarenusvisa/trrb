@@ -122,6 +122,7 @@ exports.handler = async (event) => {
     const url = new URL(`${SUPABASE_URL}/rest/v1/articles`);
     const includeContent = ["ice", "china-hot"].includes(definition.mode);
     const select = "id,title,slug,publication_path,summary,category_id,category_name,related_sections,topic_key,cover_image,author,status,visibility,published_at,created_at"
+      + (category === "中国政治" ? ",politics_editor_pick:metadata->politics_editor_pick" : "")
       + (includeContent ? ",content" : "")
       + (definition.mode === "china-hot" ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT},${REVIEW_SELECT}` : "");
     url.searchParams.set("select", select);

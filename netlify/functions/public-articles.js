@@ -67,7 +67,7 @@ exports.handler = async (event) => {
       return json(200,{...result,articles:result.articles.map(readerArticle),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
     }
     const query = {
-      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform"
+      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform" + (category === "中国政治" ? ",politics_editor_pick:metadata->politics_editor_pick" : "")
         + (isChinaHotCategory(category) ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT},${REVIEW_SELECT}` : ""),
       status: "eq.published",
       visibility: "eq.public",

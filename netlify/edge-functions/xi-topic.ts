@@ -92,7 +92,7 @@ export default async (request: Request, context: any) => {
     if (!base || !key) throw new Error("Missing data configuration");
     const endpoint = new URL(`${base}/rest/v1/articles`);
     Object.entries({
-      select: path === "/bia" ? BIA_FIELDS : "id,title,slug,summary,content,cover_image,category_name,topic_key,publication_path,published_at,created_at",
+      select: path === "/bia" ? BIA_FIELDS : "id,title,slug,summary,content,cover_image,category_name,topic_key,publication_path,published_at,created_at" + (path === "/china-politics" ? ",politics_editor_pick:metadata->politics_editor_pick" : ""),
       status: "eq.published", visibility: "eq.public",
       or: route.filter,
       order: "published_at.desc.nullslast,created_at.desc,id.desc",

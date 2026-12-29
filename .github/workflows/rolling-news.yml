@@ -61,7 +61,7 @@ on:
         default: ''
   schedule:
     # Release tick. X intake is gated by the current New York three-hour window.
-    - cron: '*/12 * * * *'
+    - cron: '3,15,27,39,51 * * * *'
 permissions:
   contents: read
 concurrency:

@@ -120,7 +120,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Ahlemeyer, Joseph",
@@ -242,7 +243,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Allmond, Thomas",
@@ -316,7 +318,7 @@
     "2831 831 2152"
    ],
    "id": "61f6edbb-0de3-5e66-9c9b-d19cabcf2429",
-   "court": "Los Angeles - West Los Angeles Immigration Court",
+   "court": "Los Angeles (WLA)",
    "bio": {
     "judge_name": "Elizabeth D. Anderson",
     "name_key": "anderson|elizabeth",
@@ -332,7 +334,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "West Los Angeles",
+   "state": "CA",
+   "court_basis": "directory"
   },
   {
    "name": "Andrasko, Matthew",
@@ -404,7 +409,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Arrache, Stephanie",
@@ -474,9 +480,9 @@
    "code": "DBI",
    "link": null,
    "id": "6a7e75c7-4e80-547a-bc05-62f8fca557b5",
-   "court": "Hyattsville (HYA)",
-   "city": "Hyattsville",
-   "state": "MD",
+   "court": "Chelmsford (CHE)",
+   "city": "Chelmsford",
+   "state": "MA",
    "bio": {
     "judge_name": "Dana D. Babbin",
     "name_key": "babbin|dana",
@@ -492,7 +498,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "appointment"
   },
   {
    "name": "Badrinath, Vikram",
@@ -510,7 +517,7 @@
     "2827 647 2831"
    ],
    "id": "30e994a9-fb94-564a-ad46-8fe0ce39fa9e",
-   "court": "New York - Federal Plaza Immigration Court",
+   "court": "New York (NYC)",
    "bio": {
     "judge_name": "Daniel D. Baek",
     "name_key": "baek|daniel",
@@ -526,7 +533,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "New York City",
+   "state": "NY",
+   "court_basis": "directory"
   },
   {
    "name": "Baez, Lucy",
@@ -566,7 +576,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bailey, Richard",
@@ -602,9 +613,9 @@
     "2829 267 7507"
    ],
    "id": "a290a417-c02b-5581-9263-b38feac451e4",
-   "court": "Elizabeth (ELZ)",
-   "city": "Elizabeth",
-   "state": "NJ",
+   "court": "Richmond Immigration Adjudication Center",
+   "city": "Richmond",
+   "state": "VA",
    "bio": {
     "judge_name": "Mark D. Baker",
     "name_key": "baker|mark",
@@ -620,7 +631,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bakke Varzandeh, Joyce",
@@ -676,7 +688,7 @@
     "2818 751 0980"
    ],
    "id": "8d0978f5-e9ec-59df-b957-277630faae78",
-   "court": "Omaha Immigration Court",
+   "court": "Omaha (OMA)",
    "bio": {
     "judge_name": "Ross J. Barlow",
     "name_key": "barlow|ross",
@@ -692,7 +704,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Omaha",
+   "state": "NE",
+   "court_basis": "directory"
   },
   {
    "name": "Barnes, John C.",
@@ -736,7 +751,12 @@
    "name": "Bartleson, Thomas",
    "src": "Bartleson, Thomas",
    "code": "TSB",
-   "link": null
+   "link": [
+    "New York - Broadway Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Bartleson",
+    "199 929 4517"
+   ],
+   "hearing_name": "J. Thomas Bartleson (TSB)"
   },
   {
    "name": "Bartolomei, Rico J.",
@@ -770,7 +790,7 @@
     "2822 649 6212"
    ],
    "id": "671b590a-ff34-55ce-a63a-96594e8713ee",
-   "court": "Houston - S. Gessner Road Immigration Court",
+   "court": "Houston (HSG)",
    "bio": {
     "judge_name": "Christopher D. Bastian",
     "name_key": "bastian|christopher",
@@ -786,7 +806,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Houston",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Batchelor, John",
@@ -798,8 +821,8 @@
     "2826 913 8508"
    ],
    "id": "b94e2fd9-fc1a-565b-ac8d-7463c94debeb",
-   "court": "Annandale (ANN)",
-   "city": "Arlington",
+   "court": "Richmond Immigration Adjudication Center",
+   "city": "Richmond",
    "state": "VA",
    "bio": {
     "judge_name": "John M. Batchelor",
@@ -816,7 +839,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bates, Donna",
@@ -870,7 +894,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "appointment"
   },
   {
    "name": "Beamer, Dayna",
@@ -888,7 +913,7 @@
     "2825 176 8861"
    ],
    "id": "24c06639-15da-5018-8b96-23560930aa9d",
-   "court": "Chelmsford Immigration Court",
+   "court": "Chelmsford (CHE)",
    "bio": {
     "judge_name": "Andrew Beckwith",
     "name_key": "beckwith|andrew",
@@ -904,7 +929,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Chelmsford",
+   "state": "MA",
+   "court_basis": "directory"
   },
   {
    "name": "Beese, Matthew C.",
@@ -970,7 +998,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bennett, Joshua L.",
@@ -1042,7 +1071,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Beverly, Jenny",
@@ -1087,7 +1117,7 @@
    ],
    "id": "e65e325c-0fc0-5519-abcf-91caa84bdf57",
    "court": "Miami (KRO)",
-   "city": "Krome",
+   "city": "Miami",
    "state": "FL",
    "bio": {
     "judge_name": "Joshua E. Bird",
@@ -1104,7 +1134,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bither, Christine A.",
@@ -1180,7 +1211,12 @@
    "name": "Bowens, Tanisha",
    "src": "Bowens, Tanisha",
    "code": "TNB",
-   "link": null
+   "link": [
+    "Hyattsville Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Bowens-McCatty",
+    "2764 680 2781"
+   ],
+   "hearing_name": "Tanisha Bowens-McCatty (TNB)"
   },
   {
    "name": "Boyd, Brian J",
@@ -1210,7 +1246,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Braden, Matthew",
@@ -1240,7 +1277,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Bradley, Gabriel",
@@ -1320,7 +1358,7 @@
     "2831 709 5424"
    ],
    "id": "3d02acfe-ea98-5791-960d-2e6ce3153539",
-   "court": "Indianapolis Immigration Court",
+   "court": "Indianapolis (INP)",
    "bio": {
     "judge_name": "Bard K. Brian",
     "name_key": "brian|bard",
@@ -1336,7 +1374,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Indianapolis",
+   "state": "IN",
+   "court_basis": "directory"
   },
   {
    "name": "Bright, Murielle S. “Ellie”",
@@ -1348,7 +1389,7 @@
     "2821 999 2489"
    ],
    "id": "c7d13656-435c-5b57-8672-c416f9ff0b0e",
-   "court": "Indianapolis Immigration Court",
+   "court": "Indianapolis (INP)",
    "bio": {
     "judge_name": "Murielle S. “Ellie” Bright",
     "name_key": "bright|murielle",
@@ -1364,7 +1405,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Indianapolis",
+   "state": "IN",
+   "court_basis": "directory"
   },
   {
    "name": "Brisack, Chris A.",
@@ -1414,7 +1458,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Brooks, Mark K.",
@@ -1514,7 +1559,7 @@
     "2830 092 3790"
    ],
    "id": "3b317e3e-dd32-5078-a280-8577f6eb6fc8",
-   "court": "Chicago Immigration Court",
+   "court": "Chicago (CHI)",
    "bio": {
     "judge_name": "Brendan Bukalski",
     "name_key": "bukalski|brendan",
@@ -1530,7 +1575,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Chicago",
+   "state": "IL",
+   "court_basis": "directory"
   },
   {
    "name": "Bunner Jr., Stanley A.",
@@ -1542,7 +1590,7 @@
     "2819 847 5615"
    ],
    "id": "891390c5-e848-56d3-8697-59c826ec570b",
-   "court": "Miami Krome (Detained) Immigration Court",
+   "court": "Miami (KRO)",
    "bio": {
     "judge_name": "Stanley A. Bunner Jr.",
     "name_key": "bunner|stanley",
@@ -1558,7 +1606,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Miami",
+   "state": "FL",
+   "court_basis": "directory"
   },
   {
    "name": "Buras, Kevin N.",
@@ -1608,7 +1659,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Burgess, Abraham L.",
@@ -1636,7 +1688,7 @@
     "2826 103 7153"
    ],
    "id": "51395131-9110-5adc-80d2-02490400fe1c",
-   "court": "Miami Immigration Court",
+   "court": "Miami (MIA)",
    "bio": {
     "judge_name": "Gabriel M. Burgos Martinez",
     "name_key": "martinez|gabriel",
@@ -1652,7 +1704,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Miami",
+   "state": "FL",
+   "court_basis": "directory"
   },
   {
    "name": "Burke, Bradley",
@@ -1748,7 +1803,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Falls Church",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Butler, Jeremy J.",
@@ -1766,7 +1824,7 @@
     "2819 028 4818"
    ],
    "id": "8fe1cd5b-a985-54bb-81fa-bee5ea36b4aa",
-   "court": "Philadelphia Immigration Court",
+   "court": "Philadelphia (PHI)",
    "bio": {
     "judge_name": "John Butrus",
     "name_key": "butrus|john",
@@ -1782,7 +1840,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Philadelphia",
+   "state": "PA",
+   "court_basis": "directory"
   },
   {
    "name": "Byers, Ryan",
@@ -1950,7 +2011,12 @@
    "name": "Carr, M. Audrey",
    "src": "Carr, M. Audrey",
    "code": "MAC",
-   "link": null
+   "link": [
+    "Fort Snelling Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Carr",
+    "199 366 7683"
+   ],
+   "hearing_name": "Audrey Carr (MAC)"
   },
   {
    "name": "Carreras-Amadeo, Monique",
@@ -1974,7 +2040,7 @@
     "2829 673 4489"
    ],
    "id": "ff0a0a21-8f0a-545a-95c1-4cb35c57f515",
-   "court": "New York - Federal Plaza Immigration Court",
+   "court": "New York (NYC)",
    "bio": {
     "judge_name": "Brittani Carter",
     "name_key": "carter|brittani",
@@ -1990,7 +2056,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "New York City",
+   "state": "NY",
+   "court_basis": "directory"
   },
   {
    "name": "Carter, Mark",
@@ -2028,9 +2097,9 @@
     "2826 130 9021"
    ],
    "id": "9936e479-d778-519a-8915-26c805f5f5b9",
-   "court": "Baltimore (BAL)",
-   "city": "Baltimore",
-   "state": "MD",
+   "court": "Elizabeth (ELZ)",
+   "city": "Elizabeth",
+   "state": "NJ",
    "bio": {
     "judge_name": "Moises Castillo",
     "name_key": "castillo|moises",
@@ -2046,7 +2115,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Cato, Richard",
@@ -2102,7 +2172,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Celis, Martin",
@@ -2178,9 +2249,9 @@
     "2828 053 9555"
    ],
    "id": "d6bfad24-ffdd-5cf3-9e10-fec719ff39e2",
-   "court": "Atlanta (ATL)",
-   "city": "Atlanta",
-   "state": "GA",
+   "court": "Chicago (CHI)",
+   "city": "Chicago",
+   "state": "IL",
    "bio": {
     "judge_name": "James S. Chase",
     "name_key": "chase|james",
@@ -2196,7 +2267,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Chase, Steven S.",
@@ -2266,7 +2338,7 @@
     "2818 668 4618"
    ],
    "id": "7eb82782-de20-5c19-a65a-38bed88bfd02",
-   "court": "Newark Immigration Court",
+   "court": "Newark (NEW)",
    "bio": {
     "judge_name": "David Cheuk",
     "name_key": "cheuk|david",
@@ -2282,7 +2354,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Newark",
+   "state": "NJ",
+   "court_basis": "directory"
   },
   {
    "name": "Cho, Yul-mi",
@@ -2574,7 +2649,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Craig, Kamra",
@@ -2666,7 +2742,7 @@
     "2826 011 3551"
    ],
    "id": "439b124d-8f23-5544-84fb-6eee224a2a10",
-   "court": "Atlanta - W. Peachtree Street Immigration Court",
+   "court": "Atlanta (ATL)",
    "bio": {
     "judge_name": "Christopher W. Crowley",
     "name_key": "crowley|christopher",
@@ -2682,7 +2758,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Atlanta",
+   "state": "GA",
+   "court_basis": "directory"
   },
   {
    "name": "Cruce-Haag, Ann",
@@ -2740,9 +2819,9 @@
     "2818 827 6219"
    ],
    "id": "f2abf997-36a7-57b5-bd3e-a33cf9cf378a",
-   "court": "Charlotte (CHL)",
-   "city": "Charlotte",
-   "state": "NC",
+   "court": "Richmond Immigration Adjudication Center",
+   "city": "Richmond",
+   "state": "VA",
    "bio": {
     "judge_name": "Jordan D'Angelo",
     "name_key": "d'angelo|jordan",
@@ -2758,7 +2837,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Daly, Robert B.",
@@ -2872,7 +2952,12 @@
    "name": "De Jongh, Lourdes Rodriguez",
    "src": "De Jongh, Lourdes Rodriguez",
    "code": "LRJ",
-   "link": null
+   "link": [
+    "Miami Immigration Court",
+    "https://eoir.webex.com/meet/IJ.RodriguezdeJongh",
+    "199 088 7136"
+   ],
+   "hearing_name": "Lourdes Rodriguez de Jongh (LRJ)"
   },
   {
    "name": "DeCure, John",
@@ -2910,7 +2995,7 @@
     "2825 107 7666"
    ],
    "id": "eaf8af44-fcd5-5188-9995-60999da3e70d",
-   "court": "Memphis Immigration Court",
+   "court": "Memphis (MEM)",
    "bio": {
     "judge_name": "Chance H. Deason",
     "name_key": "deason|chance",
@@ -2926,7 +3011,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Memphis",
+   "state": "TN",
+   "court_basis": "directory"
   },
   {
    "name": "Defoe, Craig A.",
@@ -2964,7 +3052,7 @@
     "2821 046 4986"
    ],
    "id": "46287a7f-c3dd-53ef-8a30-a911712726fa",
-   "court": "Baltimore Immigration Court",
+   "court": "Baltimore (BAL)",
    "bio": {
     "judge_name": "Jeffrey P. Delgado",
     "name_key": "delgado|jeffrey",
@@ -2980,7 +3068,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Baltimore",
+   "state": "MD",
+   "court_basis": "directory"
   },
   {
    "name": "Delgado, Silvia",
@@ -2992,7 +3083,7 @@
     "2821 326 4425"
    ],
    "id": "ed999f47-70d3-520f-b3ea-f4db747cd95e",
-   "court": "Santa Ana Immigration Court",
+   "court": "Santa Ana (SNC)",
    "bio": {
     "judge_name": "Silvia Delgado",
     "name_key": "delgado|silvia",
@@ -3008,7 +3099,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Santa Ana",
+   "state": "CA",
+   "court_basis": "directory"
   },
   {
    "name": "Depowell, Bryan E.",
@@ -3024,7 +3118,12 @@
    "name": "Desai, Jankhana",
    "src": "Desai, Jankhana",
    "code": "JD1",
-   "link": null
+   "link": [
+    "Los Angeles - West Los Angeles Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Desai",
+    "199 720 1065"
+   ],
+   "hearing_name": "Jankana Desai (JD1)"
   },
   {
    "name": "Devitto, James",
@@ -3154,7 +3253,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Falls Church",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Dixon, Paula",
@@ -3222,7 +3324,12 @@
    "name": "Dotson, Chadwick",
    "src": "Dotson, Chadwick",
    "code": "CKD",
-   "link": null
+   "link": [
+    "Richmond Immigration Adjudication Center",
+    "https://eoir.webex.com/meet/IJ.Dotson",
+    "2830 182 2434"
+   ],
+   "hearing_name": "Chad Dotson (CKD)"
   },
   {
    "name": "Douchy, Evalyn P.",
@@ -3244,13 +3351,23 @@
    "name": "Douglas Richard J.",
    "src": "Douglas Richard J.",
    "code": "RDS",
-   "link": null
+   "link": [
+    "Dallas Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Douglas",
+    "2822 300 4200"
+   ],
+   "hearing_name": "Richard J. Douglas (RDS)"
   },
   {
    "name": "Dowell, J. Daniel",
    "src": "Dowell, J. Daniel",
    "code": "JDD",
-   "link": null
+   "link": [
+    "Miami Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Dowell",
+    "199 974 1015"
+   ],
+   "hearing_name": "Daniel Dowell (JDD)"
   },
   {
    "name": "Downend, Larry W.",
@@ -3324,9 +3441,9 @@
     "2820 718 3971"
    ],
    "id": "f245ccfb-65cf-53d1-8f42-71b19bed33ff",
-   "court": "El Paso (ELP)",
-   "city": "El Paso",
-   "state": "TX",
+   "court": "Adelanto (ADL)",
+   "city": "Adelanto",
+   "state": "CA",
    "bio": {
     "judge_name": "Rebecca C. Duffin",
     "name_key": "duffin|rebecca",
@@ -3342,7 +3459,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Dufresne, Jill H.",
@@ -3378,7 +3496,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Duncan, Randall W.",
@@ -3396,9 +3515,9 @@
     "2831 518 1270"
    ],
    "id": "b27c6333-8db7-5bad-91c7-abd5307c0dad",
-   "court": "Hartford (HAR)",
-   "city": "Hartford",
-   "state": "CT",
+   "court": "Chelmsford (CHE)",
+   "city": "Chelmsford",
+   "state": "MA",
    "bio": {
     "judge_name": "Rebecca Dunn",
     "name_key": "dunn|rebecca",
@@ -3414,7 +3533,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Durden, Todd A.",
@@ -3426,7 +3546,7 @@
     "2828 321 4843"
    ],
    "id": "e865978e-7b04-5e5d-a53b-4cc128695d45",
-   "court": "Houston - Greenspoint Park Immigration Court",
+   "court": "Houston (HGP)",
    "bio": {
     "judge_name": "Todd A. Durden",
     "name_key": "durden|todd",
@@ -3442,7 +3562,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Houston",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Durkin, Jennifer",
@@ -3538,7 +3661,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Ellison, Sarah M.",
@@ -3786,7 +3910,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Ferguson, Jason D.",
@@ -3876,7 +4001,7 @@
     "2826 623 0983"
    ],
    "id": "7fe72b92-09bf-54c6-9073-884232b0d84a",
-   "court": "New York - Federal Plaza Immigration Court",
+   "court": "New York (NYC)",
    "bio": {
     "judge_name": "Tyler A. Fleming",
     "name_key": "fleming|tyler",
@@ -3892,7 +4017,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "New York City",
+   "state": "NY",
+   "court_basis": "directory"
   },
   {
    "name": "Flesch, Kenneth",
@@ -3914,7 +4042,7 @@
     "2820 209 6780"
    ],
    "id": "ef95ecee-3afd-58f0-b5af-5ca01bc70c43",
-   "court": "Laredo Immigration Court",
+   "court": "Laredo (LRO)",
    "bio": {
     "judge_name": "Katrina A. Florez",
     "name_key": "florez|katrina",
@@ -3930,7 +4058,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Laredo",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Floyd, Charles Neil",
@@ -4090,7 +4221,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "French, Kathleen",
@@ -4124,7 +4256,12 @@
    "name": "Furlong, John M., JR.",
    "src": "Furlong, John M., JR.",
    "code": "JMF",
-   "link": null
+   "link": [
+    "Boston Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Furlong",
+    "199 352 0991"
+   ],
+   "hearing_name": "John Furlong Jr. (JMF)"
   },
   {
    "name": "Futcher, Mary A.",
@@ -4192,7 +4329,7 @@
     "2823 031 1324"
    ],
    "id": "7f2c0290-6a2a-5916-8f99-2a42d9501e1b",
-   "court": "Baton Rouge Immigration Court",
+   "court": "Baton Rouge (BTR)",
    "bio": {
     "judge_name": "Joseph H. Garbarino",
     "name_key": "garbarino|joseph",
@@ -4208,7 +4345,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Baton Rouge",
+   "state": "LA",
+   "court_basis": "directory"
   },
   {
    "name": "Garcia, Emmanuel",
@@ -4340,7 +4480,7 @@
     "2820 674 8463"
    ],
    "id": "e807fe8f-037e-5fbe-9943-c8c4fa8c7bce",
-   "court": "San Antonio Immigration Court",
+   "court": "San Antonio (SNA)",
    "bio": {
     "judge_name": "Tyler S. George",
     "name_key": "george|tyler",
@@ -4356,7 +4496,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "San Antonio",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Gerry, Niles",
@@ -4472,7 +4615,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Golovnin, Lena",
@@ -4552,7 +4696,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Goodman, Cynthia",
@@ -4606,7 +4751,8 @@
     "source_url": "https://www.justice.gov/eoir/media/1459376/dl",
     "source_date": "2026-08-27",
     "employment_event": "appointment"
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Gordon, Cynthia",
@@ -4696,8 +4842,8 @@
     "2823 824 3129"
    ],
    "id": "f5b0bced-b0fa-5c90-95ee-93c23eae06d9",
-   "court": "Denver (DEN)",
-   "city": "Denver",
+   "court": "Aurora (AUR)",
+   "city": "Aurora",
    "state": "CO",
    "bio": {
     "judge_name": "Jackie G. Grau",
@@ -4714,7 +4860,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Graulich, James C.",
@@ -4754,7 +4901,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Green, David",
@@ -4808,7 +4956,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Falls Church",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Greenstein, Saul E.",
@@ -4968,7 +5119,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Habib, Fayaz",
@@ -5038,7 +5190,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Haer, Amy Fairchild",
@@ -5092,9 +5245,9 @@
     "2821 295 5156"
    ],
    "id": "b7ded6d0-e7c2-5995-b70d-25575bac06f8",
-   "court": "Hyattsville (HYA)",
-   "city": "Hyattsville",
-   "state": "MD",
+   "court": "Falls Church Immigration Adjudication Center",
+   "city": "Falls Church",
+   "state": "VA",
    "bio": {
     "judge_name": "Alexander R. Hallman",
     "name_key": "hallman|alexander",
@@ -5110,7 +5263,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Halperin, Ravit R.",
@@ -5150,7 +5304,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Han, Lora",
@@ -5162,7 +5317,7 @@
     "2818 349 9616"
    ],
    "id": "1e25da17-1108-54ec-a80f-c88e646dc593",
-   "court": "Concord Immigration Court",
+   "court": "Concord (CCC)",
    "bio": {
     "judge_name": "Lora Han",
     "name_key": "han|lora",
@@ -5178,7 +5333,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Concord",
+   "state": "CA",
+   "court_basis": "directory"
   },
   {
    "name": "Handke, Melissa",
@@ -5208,7 +5366,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Hansell, Renae M.",
@@ -5336,7 +5495,7 @@
     "2818 085 6277"
    ],
    "id": "24effc7a-6855-5204-af86-6df1e95b8234",
-   "court": "Denver Immigration Court",
+   "court": "Denver (DEN)",
    "bio": {
     "judge_name": "Jack R. Hatfield II",
     "name_key": "hatfield|jack",
@@ -5352,7 +5511,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Denver",
+   "state": "CO",
+   "court_basis": "directory"
   },
   {
    "name": "Hawkes, Joshua",
@@ -5392,8 +5554,8 @@
     "2828 421 7795"
    ],
    "id": "2d6e4ce6-a36f-5279-94cc-329b65e1d01b",
-   "court": "Annandale (ANN)",
-   "city": "Arlington",
+   "court": "Falls Church Immigration Adjudication Center",
+   "city": "Falls Church",
    "state": "VA",
    "bio": {
     "judge_name": "Cortney N. Hellard",
@@ -5410,7 +5572,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Hempel, Nicholle M.",
@@ -5474,9 +5637,9 @@
     "2818 956 1939"
    ],
    "id": "5306f4e2-14c1-52a0-bc71-da964d97d41e",
-   "court": "Hartford (HAR)",
-   "city": "Hartford",
-   "state": "CT",
+   "court": "Orlando (ORL)",
+   "city": "Orlando",
+   "state": "FL",
    "bio": {
     "judge_name": "Hector Hernandez Jr.",
     "name_key": "hernandez|hector",
@@ -5492,7 +5655,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Herndon, Megan B.",
@@ -5572,9 +5736,9 @@
     "2818 876 0302"
    ],
    "id": "6e5437ec-c7bd-58c3-9555-29da4cf13cf7",
-   "court": "Conroe (CIC)",
-   "city": "Conroe",
-   "state": "TX",
+   "court": "New York (NYC)",
+   "city": "New York City",
+   "state": "NY",
    "bio": {
     "judge_name": "Kevin L. Hoffman",
     "name_key": "hoffman|kevin",
@@ -5590,7 +5754,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Holden, James R.",
@@ -5658,7 +5823,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Holloway, Richard",
@@ -5820,7 +5986,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Hristova, Linda",
@@ -5956,7 +6123,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Illingworth, Katherine",
@@ -5968,9 +6136,9 @@
     "2829 463 4056"
    ],
    "id": "90b9a781-fd90-563f-b023-e6cea03f0caf",
-   "court": "Dallas (DAL)",
-   "city": "Dallas",
-   "state": "TX",
+   "court": "Memphis (MEM)",
+   "city": "Memphis",
+   "state": "TN",
    "bio": {
     "judge_name": "Katie Illingworth",
     "name_key": "illingworth|katie",
@@ -5986,7 +6154,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Imbacuan, Bruce",
@@ -6042,7 +6211,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Irwin, Cait",
@@ -6138,7 +6308,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Jaimes-Salgado, Maria",
@@ -6212,7 +6383,12 @@
    "name": "Jenkins, Arkesia",
    "src": "Jenkins, Arkesia",
    "code": "AAJ",
-   "link": null
+   "link": [
+    "Houston - S. Gessner Road Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Jenkins",
+    "199 664 7731"
+   ],
+   "hearing_name": "Arkesia Jenkins-Dargan (AAJ)"
   },
   {
    "name": "Jergovic, Nicole",
@@ -6384,7 +6560,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Jones, Michael L.",
@@ -6396,7 +6573,7 @@
     "2824 641 3823"
    ],
    "id": "e7c0f77e-b5dd-5e69-b182-8322a54ea15e",
-   "court": "Annandale Immigration Court",
+   "court": "Annandale (ANN)",
    "bio": {
     "judge_name": "Michael L. Jones",
     "name_key": "jones|michael",
@@ -6412,7 +6589,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Arlington",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Jones, Paul N.",
@@ -6440,9 +6620,9 @@
     "2829 951 1623"
    ],
    "id": "e9167629-70da-5537-a53c-34e2a03354b8",
-   "court": "Atlanta (ATL)",
-   "city": "Atlanta",
-   "state": "GA",
+   "court": "Conroe (CIC)",
+   "city": "Conroe",
+   "state": "TX",
    "bio": {
     "judge_name": "Nicholas M. Jorge",
     "name_key": "jorge|nicholas",
@@ -6458,7 +6638,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Josephsen, Brandon J.",
@@ -6562,7 +6743,7 @@
     "2826 177 0295"
    ],
    "id": "df8c68c7-308c-5b35-8b04-0a0be01f53b5",
-   "court": "Laredo Immigration Court",
+   "court": "Laredo (LRO)",
    "bio": {
     "judge_name": "Amy C. Kaminski",
     "name_key": "kaminski|amy",
@@ -6578,7 +6759,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Laredo",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Kane, Alison R.",
@@ -6624,7 +6808,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Kaplan, Elliot M.",
@@ -6764,9 +6949,9 @@
     "2827 287 1477"
    ],
    "id": "1c1eec8c-2380-56e6-8468-ad35e94e4936",
-   "court": "Hyattsville (HYA)",
-   "city": "Hyattsville",
-   "state": "MD",
+   "court": "Chelmsford (CHE)",
+   "city": "Chelmsford",
+   "state": "MA",
    "bio": {
     "judge_name": "Fahimeh Kennedy",
     "name_key": "kennedy|fahimeh",
@@ -6782,7 +6967,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Kennedy, Jared",
@@ -6822,7 +7008,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Kenny, Allen",
@@ -6882,7 +7069,7 @@
     "2831 981 3532"
    ],
    "id": "afd3bd99-6726-5b36-95d5-25db15d7bf45",
-   "court": "Memphis Immigration Court",
+   "court": "Memphis (MEM)",
    "bio": {
     "judge_name": "Keith W. Kidd",
     "name_key": "kidd|keith",
@@ -6898,7 +7085,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Memphis",
+   "state": "TN",
+   "court_basis": "directory"
   },
   {
    "name": "Kilker, Jean M.",
@@ -6920,7 +7110,12 @@
    "name": "Kim, Morgan C.",
    "src": "Kim, Morgan C.",
    "code": "CIK",
-   "link": null
+   "link": [
+    "Miami Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Morgan.Kim",
+    "2826 011 6014"
+   ],
+   "hearing_name": "C. Morgan Kim (CIK)"
   },
   {
    "name": "Kim, Peter A.",
@@ -6998,7 +7193,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Kitchen, James",
@@ -7086,7 +7282,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Kolbe, Margaret",
@@ -7200,7 +7397,7 @@
     "2823 102 6165"
    ],
    "id": "efdb918f-0eef-569b-9f8f-f7d838ce2c09",
-   "court": "LaSalle Immigration Court",
+   "court": "Jena (JNA)",
    "bio": {
     "judge_name": "Van H. Kyzar",
     "name_key": "kyzar|van",
@@ -7216,7 +7413,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Jena",
+   "state": "LA",
+   "court_basis": "directory"
   },
   {
    "name": "La Rocca, Joseph B.",
@@ -7266,7 +7466,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Lackey, Meghan",
@@ -7376,9 +7577,9 @@
     "2830 084 1150"
    ],
    "id": "43852b7b-dc13-5717-a3f8-956e0c383fa9",
-   "court": "Atlanta (ATL)",
-   "city": "Atlanta",
-   "state": "GA",
+   "court": "Kansas City (KAN)",
+   "city": "Kansas City",
+   "state": "MO",
    "bio": {
     "judge_name": "Robert K. Lang",
     "name_key": "lang|robert",
@@ -7394,13 +7595,19 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Laragy, W. Scott",
    "src": "Laragy, W. Scott",
    "code": "WSL",
-   "link": null
+   "link": [
+    "Baton Rouge Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Laragy",
+    "199 365 1185"
+   ],
+   "hearing_name": "Scott Laragy (WSL)"
   },
   {
    "name": "Larsen, Alexandra R.",
@@ -7574,7 +7781,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Fort Worth",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Lee, Wilbur",
@@ -7688,8 +7898,8 @@
     "2830 347 1451"
    ],
    "id": "92bac140-b1fa-55fe-9ce4-132db88e4235",
-   "court": "Jena (JNA)",
-   "city": "Jena",
+   "court": "Oakdale (OAK)",
+   "city": "Oakdale",
    "state": "LA",
    "bio": {
     "judge_name": "Courtney E. Lewis",
@@ -7706,7 +7916,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Lewis, Michael A.",
@@ -7725,11 +7936,11 @@
    "link": [
     "Falls Church Immigration Adjudication Center",
     "https://eoir.webex.com/meet/IJ.Priscilla.Lewis",
-    "2826 269 926"
+    null
    ],
    "id": "c385ca55-581f-5369-871c-4bc7a42e816a",
-   "court": "Annandale (ANN)",
-   "city": "Arlington",
+   "court": "Falls Church Immigration Adjudication Center",
+   "city": "Falls Church",
    "state": "VA",
    "bio": {
     "judge_name": "Priscilla M. Lewis",
@@ -7746,7 +7957,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Libeu, Heather",
@@ -7850,7 +8062,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Lohr, Brandi",
@@ -7890,7 +8103,7 @@
     "2827 063 2780"
    ],
    "id": "ec818827-53b6-5bf8-b8be-60c47548b25e",
-   "court": "Fort Snelling Immigration Court",
+   "court": "Fort Snelling (BLM)",
    "bio": {
     "judge_name": "Tara C. F. Lopez",
     "name_key": "lopez|tara",
@@ -7906,7 +8119,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Bloomington",
+   "state": "MN",
+   "court_basis": "directory"
   },
   {
    "name": "Lopez-Carr, Debbie",
@@ -7918,8 +8134,8 @@
     "2818 636 9387"
    ],
    "id": "cbfd154e-df91-5093-acff-0bdea36e6c96",
-   "court": "Houston (HGP)",
-   "city": "Houston Greenspoint",
+   "court": "Fort Worth Immigration Adjudication Center",
+   "city": "Fort Worth",
    "state": "TX",
    "bio": {
     "judge_name": "Debbie López-Carr",
@@ -7936,7 +8152,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Lopez-Enriquez, Maria",
@@ -7948,7 +8165,12 @@
    "name": "Loprest, F. James, JR.",
    "src": "Loprest, F. James, JR.",
    "code": "JLP",
-   "link": null
+   "link": [
+    "New York - Federal Plaza Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Loprest",
+    "199 911 7726"
+   ],
+   "hearing_name": "F. James Loprest Jr. (JLP)"
   },
   {
    "name": "Lovett, Justin",
@@ -7960,7 +8182,7 @@
     "2824 458 1233"
    ],
    "id": "f10375f1-d24c-59bf-a11e-06201afbccfa",
-   "court": "New York - Broadway Immigration Court",
+   "court": "New York (NYB)",
    "bio": {
     "judge_name": "Justin Lovett",
     "name_key": "lovett|justin",
@@ -7976,7 +8198,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "New York Broadway",
+   "state": "NY",
+   "court_basis": "directory"
   },
   {
    "name": "Luba, Louis J.",
@@ -8310,7 +8535,12 @@
    "name": "Martinez Joseph",
    "src": "Martinez Joseph",
    "code": "JHM",
-   "link": null
+   "link": [
+    "Miami Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Joseph.Martinez",
+    "2824 483 0985"
+   ],
+   "hearing_name": "Joseph Martinez (JHM)"
   },
   {
    "name": "Martinez Soler, Dianna Michelle.",
@@ -8456,8 +8686,8 @@
     "2818 341 4828"
    ],
    "id": "597e6972-2679-5699-add0-062f2d8bf99e",
-   "court": "Jena (JNA)",
-   "city": "Jena",
+   "court": "Baton Rouge (BTR)",
+   "city": "Baton Rouge",
    "state": "LA",
    "bio": {
     "judge_name": "Jared L. Matte",
@@ -8474,7 +8704,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Maury, Carlos E.",
@@ -8515,7 +8746,7 @@
    ],
    "id": "98765ef5-0672-56bb-b8c6-e20ad27add0d",
    "court": "Miami (KRO)",
-   "city": "Krome",
+   "city": "Miami",
    "state": "FL",
    "bio": {
     "judge_name": "Lauren Mayo",
@@ -8532,7 +8763,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Mazza, Jennifer L.",
@@ -8594,7 +8826,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "McCarver, Shawn",
@@ -8632,9 +8865,9 @@
     "2825 529 3164"
    ],
    "id": "27581a3f-6739-5c85-87b0-2155b8bc23bd",
-   "court": "Chelmsford (CHE)",
-   "city": "Chelmsford",
-   "state": "MA",
+   "court": "New Orleans (NOL)",
+   "city": "New Orleans",
+   "state": "LA",
    "bio": {
     "judge_name": "Matt D. McConnell",
     "name_key": "mcconnell|matt",
@@ -8650,7 +8883,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "McCool, Joseph P.",
@@ -8662,7 +8896,7 @@
     "2824 064 7996"
    ],
    "id": "27b8bfc8-4d82-5dc9-9135-6ad3c9b9c87f",
-   "court": "Denver Immigration Court",
+   "court": "Denver (DEN)",
    "bio": {
     "judge_name": "Joseph P. McCool",
     "name_key": "mccool|joseph",
@@ -8678,7 +8912,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Denver",
+   "state": "CO",
+   "court_basis": "directory"
   },
   {
    "name": "McCray, Jeffrey W.",
@@ -8708,13 +8945,19 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "McDonald, Kristofer R.",
    "src": "McDonald, Kristofer R.",
    "code": "KRM",
-   "link": null
+   "link": [
+    "Los Angeles - West Los Angeles Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Kristofer.McDonald",
+    "2825 661 3079"
+   ],
+   "hearing_name": "Kristopher McDonald (KRM)"
   },
   {
    "name": "McEwen, Justin",
@@ -8770,13 +9013,19 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "McLeod, Matt",
    "src": "McLeod, Matt",
    "code": "MAM",
-   "link": null
+   "link": [
+    "Memphis Immigration Court",
+    "https://eoir.webex.com/meet/IJ.McLeod",
+    "2831 770 6091"
+   ],
+   "hearing_name": "Matthew A. McLeod (MAM)"
   },
   {
    "name": "McNary, Christopher D.",
@@ -9028,9 +9277,9 @@
     "2818 063 9065"
    ],
    "id": "479bf79a-0738-5a88-b150-c5ea1a914561",
-   "court": "Otay Mesa (OTM)",
-   "city": "Otay Mesa",
-   "state": "CA",
+   "court": "Seattle (SEA)",
+   "city": "Seattle",
+   "state": "WA",
    "bio": {
     "judge_name": "Jacob E. Meusch",
     "name_key": "meusch|jacob",
@@ -9046,7 +9295,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Meyer, Abby L.",
@@ -9100,7 +9350,12 @@
    "name": "Miller, Jr. James J.",
    "src": "Miller, Jr. James J.",
    "code": "JMJ",
-   "link": null
+   "link": [
+    "El Paso Immigration Court",
+    "https://eoir.webex.com/meet/IJ.James.Miller",
+    "199 465 3448"
+   ],
+   "hearing_name": "James Miller Jr. (JMJ)"
   },
   {
    "name": "Miller, Mark",
@@ -9196,7 +9451,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Richmond",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Moore, Carol",
@@ -9228,7 +9486,7 @@
     "2821 479 5095"
    ],
    "id": "ca4e05cd-2f28-5582-8fab-36e9a9cd3f4e",
-   "court": "Harlingen Immigration Court",
+   "court": "Harlingen (HLG)",
    "bio": {
     "judge_name": "Robert H. Moore",
     "name_key": "moore|robert",
@@ -9244,7 +9502,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Harlingen",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Moriarty, John",
@@ -9266,8 +9527,8 @@
     "2819 035 9594"
    ],
    "id": "f902a37c-52d8-5552-8943-b2c5601467fa",
-   "court": "Houston (HGP)",
-   "city": "Houston Greenspoint",
+   "court": "Fort Worth Immigration Adjudication Center",
+   "city": "Fort Worth",
    "state": "TX",
    "bio": {
     "judge_name": "Reynaldo Padilla Morin",
@@ -9284,7 +9545,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Morley, Steven A.",
@@ -9342,7 +9604,7 @@
     "2826 606 8923"
    ],
    "id": "3cd1707f-aa95-552a-bb3c-97ad9dafb33b",
-   "court": "Fort Snelling Immigration Court",
+   "court": "Fort Snelling (BLM)",
    "bio": {
     "judge_name": "Kathryn Moryl",
     "name_key": "moryl|kathryn",
@@ -9358,7 +9620,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Bloomington",
+   "state": "MN",
+   "court_basis": "directory"
   },
   {
    "name": "Moscowitz, Jason A.",
@@ -9370,7 +9635,7 @@
     "2828 118 4484"
    ],
    "id": "c05d7369-ea66-5220-bc0f-3bf8d9aefb4e",
-   "court": "Las Vegas Immigration Court",
+   "court": "Las Vegas (LVG)",
    "bio": {
     "judge_name": "Jason A. Moscowitz",
     "name_key": "moscowitz|jason",
@@ -9386,7 +9651,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Las Vegas",
+   "state": "NV",
+   "court_basis": "directory"
   },
   {
    "name": "Moskow, Robert",
@@ -9514,7 +9782,7 @@
     "2825 912 5839"
    ],
    "id": "7044624e-6556-5c72-9a58-89031209ae74",
-   "court": "Kansas City Immigration Court",
+   "court": "Kansas City (KAN)",
    "bio": {
     "judge_name": "Andrew D. Murray",
     "name_key": "murray|andrew",
@@ -9530,7 +9798,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Kansas City",
+   "state": "MO",
+   "court_basis": "directory"
   },
   {
    "name": "Murray, Winfield W.",
@@ -9718,7 +9989,7 @@
     "2819 088 2223"
    ],
    "id": "28a1e20a-57a8-5433-b258-8b56b019c862",
-   "court": "LaSalle Immigration Court",
+   "court": "Jena (JNA)",
    "bio": {
     "judge_name": "Justin H. Nelson",
     "name_key": "nelson|justin",
@@ -9734,7 +10005,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Jena",
+   "state": "LA",
+   "court_basis": "directory"
   },
   {
    "name": "Nelson, Kristi",
@@ -9862,9 +10136,9 @@
     "2827 276 1622"
    ],
    "id": "2a9cf88f-74d9-52db-8d67-cb5367b92ad3",
-   "court": "Sacramento (SMO)",
-   "city": "Sacramento",
-   "state": "CA",
+   "court": "Fort Worth Immigration Adjudication Center",
+   "city": "Fort Worth",
+   "state": "TX",
    "bio": {
     "judge_name": "David Nichoff",
     "name_key": "nichoff|david",
@@ -9880,7 +10154,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Nierva, Julian R.",
@@ -10246,7 +10521,12 @@
    "name": "Parker, Martinique",
    "src": "Parker, Martinique",
    "code": "MTP",
-   "link": null
+   "link": [
+    "Houston - Jefferson Street Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Parker",
+    "199 571 4940"
+   ],
+   "hearing_name": "Martinque Parker (MTP)"
   },
   {
    "name": "Parrino, Kathy W.",
@@ -10276,7 +10556,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Parson, John C.",
@@ -10288,7 +10569,7 @@
     "2829 159 4728"
    ],
    "id": "8b200803-9e4b-511a-80b2-5b2f99416105",
-   "court": "Boston Immigration Court",
+   "court": "Boston (BOS)",
    "bio": {
     "judge_name": "John C. Parson",
     "name_key": "parson|john",
@@ -10304,7 +10585,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Boston",
+   "state": "MA",
+   "court_basis": "directory"
   },
   {
    "name": "Partida, Ana",
@@ -10434,7 +10718,12 @@
    "name": "Pelletier, Dan",
    "src": "Pelletier, Dan",
    "code": "DAP",
-   "link": null
+   "link": [
+    "Atlanta - Ted Turner Drive Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Pelletier",
+    "2818 045 4003"
+   ],
+   "hearing_name": "Jonathan Daniel Pelletier (DAP)"
   },
   {
    "name": "Pember, Matthew",
@@ -10574,7 +10863,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Pettigrew, Bayleigh",
@@ -10766,7 +11056,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Poarch, Jaime",
@@ -10862,7 +11153,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Powell, Robert L.",
@@ -10894,7 +11186,7 @@
     "2818 496 6109"
    ],
    "id": "305f4b82-38f4-514c-b3d9-2e57e6553215",
-   "court": "Harlingen Immigration Court",
+   "court": "Harlingen (HLG)",
    "bio": {
     "judge_name": "Jhiela “Gigi” Poynter",
     "name_key": "poynter|jhiela",
@@ -10910,7 +11202,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Harlingen",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Poyurs, Yeshaya",
@@ -10980,7 +11275,7 @@
     "2818 169 9545"
    ],
    "id": "7f8ae2a9-8042-5c09-aac8-cf2a2d0279f8",
-   "court": "Otero Immigration Court",
+   "court": "Otero (OTO)",
    "bio": {
     "judge_name": "Jose G. Puentes",
     "name_key": "puentes|jose",
@@ -10996,7 +11291,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Otero",
+   "state": "NM",
+   "court_basis": "directory"
   },
   {
    "name": "Purnell, Charles N.",
@@ -11035,7 +11333,7 @@
    ],
    "id": "6a89e1fe-eee2-5b24-8b96-693ca874030f",
    "court": "Houston (HSG)",
-   "city": "Houston South",
+   "city": "Houston",
    "state": "TX",
    "bio": {
     "judge_name": "Veronika N. Rabon",
@@ -11052,7 +11350,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Racine, Xavier Francois Nicola.",
@@ -11068,7 +11367,12 @@
    "name": "Radin, William K.",
    "src": "Radin, William K.",
    "code": "WKR",
-   "link": null
+   "link": [
+    "Cleveland Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Radin",
+    "2826 291 7386"
+   ],
+   "hearing_name": "Bill Radin (WKR)"
   },
   {
    "name": "Rainey, Zol",
@@ -11108,7 +11412,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Ramos, Maritza S.",
@@ -11206,7 +11511,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Reid, Dara",
@@ -11264,9 +11570,9 @@
     "2818 532 6987"
    ],
    "id": "b219b0bd-5b03-5879-aca2-b10c1466176c",
-   "court": "Adelanto (ADL)",
-   "city": "Adelanto",
-   "state": "CA",
+   "court": "San Antonio (SNA)",
+   "city": "San Antonio",
+   "state": "TX",
    "bio": {
     "judge_name": "Michele M. Renteria",
     "name_key": "renteria|michele",
@@ -11282,7 +11588,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Rey Caldas, Carmen",
@@ -11390,7 +11697,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Riner, Phoebe",
@@ -11406,7 +11714,12 @@
    "name": "Rivera, Jose",
    "src": "Rivera, Jose",
    "code": "JRA",
-   "link": null
+   "link": [
+    "Miami Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Rivera",
+    "199 682 3914"
+   ],
+   "hearing_name": "Jose Rivera-Ortiz (JRA)"
   },
   {
    "name": "Rivera, Tamaira",
@@ -11472,9 +11785,9 @@
     "2819 575 9742"
    ],
    "id": "e2541926-6ba2-5ad6-be3e-33c778e619f2",
-   "court": "Baltimore (BAL)",
-   "city": "Baltimore",
-   "state": "MD",
+   "court": "Chelmsford (CHE)",
+   "city": "Chelmsford",
+   "state": "MA",
    "bio": {
     "judge_name": "Jose G. Rodriguez-Rosado",
     "name_key": "rodriguez-rosado|jose",
@@ -11490,7 +11803,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Rodriguez, Adam",
@@ -11546,7 +11860,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Rojas, Raphael",
@@ -11956,7 +12271,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Schaefer, Jesse",
@@ -11968,9 +12284,9 @@
     "2818 787 2718"
    ],
    "id": "cba1e6ad-36af-58b4-82fa-c2cd8a6088f9",
-   "court": "Conroe (CIC)",
-   "city": "Conroe",
-   "state": "TX",
+   "court": "New York (NYC)",
+   "city": "New York City",
+   "state": "NY",
    "bio": {
     "judge_name": "Jesse Schaefer",
     "name_key": "schaefer|jesse",
@@ -11986,7 +12302,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Schaefer, Robert",
@@ -12016,7 +12333,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Schaeffer, Julina",
@@ -12224,7 +12542,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Sharda, Munish",
@@ -12269,12 +12588,12 @@
    "link": [
     "Fort Snelling Immigration Court",
     "https://eoir.webex.com/meet/RDCIJ.Tracy.Short",
-    "2828 809 4202"
+    null
    ],
    "id": "5378d3f3-6d76-5b5c-9dc2-a0b86207beb1",
-   "court": "New York (NYC)",
-   "city": "New York City",
-   "state": "NY",
+   "court": "Central Region",
+   "city": null,
+   "state": null,
    "bio": {
     "judge_name": "Tracy Short",
     "name_key": "short|tracy",
@@ -12288,7 +12607,8 @@
     "source_url": "https://www.justice.gov/eoir/media/1459376/dl",
     "source_date": "2026-08-27",
     "employment_event": "appointment"
-   }
+   },
+   "court_basis": "appointment"
   },
   {
    "name": "Shusted, Thomas",
@@ -12374,7 +12694,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Fort Worth",
+   "state": "TX",
+   "court_basis": "directory"
   },
   {
    "name": "Simons, Anita L.",
@@ -12406,7 +12729,7 @@
     "2824 822 4841"
    ],
    "id": "ded1be75-c8a7-5e40-960a-f22d659f9922",
-   "court": "Chicago Immigration Court",
+   "court": "Chicago (CHI)",
    "bio": {
     "judge_name": "Erika Simpson",
     "name_key": "simpson|erika",
@@ -12422,7 +12745,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Chicago",
+   "state": "IL",
+   "court_basis": "directory"
   },
   {
    "name": "Simpson, Scott",
@@ -12754,7 +13080,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Stransky, Brian",
@@ -13024,7 +13351,7 @@
     "2821 557 5501"
    ],
    "id": "3709be47-fccf-51f1-a116-a14e60f70fc8",
-   "court": "Sterling Immigration Court",
+   "court": "Sterling (STE)",
    "bio": {
     "judge_name": "Heidi Thompson",
     "name_key": "thompson|heidi",
@@ -13040,7 +13367,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Sterling",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Thompson, Kenley",
@@ -13108,7 +13438,7 @@
     "2824 320 7062"
    ],
    "id": "4742f774-ac50-51d8-a412-1ead1f5ad99c",
-   "court": "Salt Lake City Immigration Court",
+   "court": "West Valley (SLC)",
    "bio": {
     "judge_name": "Joseph J. Tolman",
     "name_key": "tolman|joseph",
@@ -13124,7 +13454,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Salt Lake City",
+   "state": "UT",
+   "court_basis": "directory"
   },
   {
    "name": "Tomicich, Mark A.",
@@ -13266,7 +13599,7 @@
     "2820 170 5041"
    ],
    "id": "b640e3bb-a127-5cf1-92e5-16b4cb395853",
-   "court": "Chicago Immigration Court",
+   "court": "Chicago (CHI)",
    "bio": {
     "judge_name": "Beth Usry",
     "name_key": "usry|beth",
@@ -13282,7 +13615,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Chicago",
+   "state": "IL",
+   "court_basis": "directory"
   },
   {
    "name": "Vahid-Tehrani, Gita",
@@ -13318,7 +13654,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Vandenberg, David D.",
@@ -13348,7 +13685,8 @@
     "source_date": "2026-10-22",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Vanveldhuisen, Richard W.",
@@ -13380,7 +13718,7 @@
     "2829 539 6401"
    ],
    "id": "3ab9302f-69e8-5a24-bbd8-8be72457a303",
-   "court": "Chelmsford Immigration Court",
+   "court": "Chelmsford (CHE)",
    "bio": {
     "judge_name": "Ginger K. Vaudrey",
     "name_key": "vaudrey|ginger",
@@ -13396,7 +13734,10 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Chelmsford",
+   "state": "MA",
+   "court_basis": "directory"
   },
   {
    "name": "Velez-Quinones, William",
@@ -13466,7 +13807,12 @@
    "name": "Vincent, Gordon S.",
    "src": "Vincent, Gordon S.",
    "code": "GSV",
-   "link": null
+   "link": [
+    "Baltimore Immigration Court",
+    "https://eoir.webex.com/meet/IJ.Vincent",
+    "2827 423 5485"
+   ],
+   "hearing_name": "Gordan S. Vincent (GSV)"
   },
   {
    "name": "Virchis, Bridget",
@@ -13710,7 +14056,7 @@
     "2819 635 3462"
    ],
    "id": "3509c6b8-03db-5463-a804-e5bb84666b70",
-   "court": "Annandale Immigration Court",
+   "court": "Annandale (ANN)",
    "bio": {
     "judge_name": "John Waters",
     "name_key": "waters|john",
@@ -13726,7 +14072,10 @@
     "source_date": "2026-12-16",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "city": "Arlington",
+   "state": "VA",
+   "court_basis": "directory"
   },
   {
    "name": "Watson, Bryan D.",
@@ -13760,9 +14109,9 @@
     "2819 715 6878"
    ],
    "id": "640a300a-a54e-554a-867c-fe3c75ce2373",
-   "court": "West Valley (SLC)",
-   "city": "Salt Lake City",
-   "state": "UT",
+   "court": "Denver (DEN)",
+   "city": "Denver",
+   "state": "CO",
    "bio": {
     "judge_name": "Matthew C. Watts",
     "name_key": "watts|matthew",
@@ -13778,7 +14127,8 @@
     "source_date": "2026-11-19",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Wedderburn, Wendy",
@@ -13972,7 +14322,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Williams, Benjamin D.",
@@ -14104,7 +14455,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Wood, Ryan R.",
@@ -14170,7 +14522,8 @@
     "source_date": "2026-09-24",
     "employment_event": "appointment",
     "departure_status": null
-   }
+   },
+   "court_basis": "directory"
   },
   {
    "name": "Wright, Virna A.",

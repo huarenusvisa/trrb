@@ -113,14 +113,36 @@ assert.equal(directory.count,roster.length);
 for (const month of release.months) {
   const events=directory.results.flatMap(j=>j.monthly).filter(m=>m.month===month.month);
   for (const field of ['total_asylum_decisions','grants','denials','other_decisions'])
-    assert.equal(events.reduce((n,r)=>n+r[field],0),month[field],month.month+' '+field);
+    assert.equal(events.reduce((n,r)=>n+r[field],0)+(month.unassigned_before_appointment?.[field]||0),month[field],month.month+' '+field);
   assert.ok(events.every(r=>r.adjudicated_decisions>=50 || r.approval_rate===null));
+}
+assert.deepEqual(release.months.map(m=>m.unassigned_before_appointment?.total_asylum_decisions||0),[1,0,0]);
+assert.equal(release.months[0].unassigned_before_appointment.other_decisions,1);
+assert.equal(directory.results.filter(j=>j.webex?.links?.length).length,840);
+for (const row of roster.filter(r=>r.hearing_name)) {
+  const judge=directory.results.find(j=>j.eoir_code===row.code);
+  assert.equal(judge.judge_name,row.name);
+  assert.ok(row.hearing_name.endsWith('('+row.code+')'));
+  assert.equal(judge.webex.links[0].webex_url,row.link[1]);
 }
 for(const row of incoming){
   const record=await liveBackup({mode:'detail',id:row.id});
   assert.equal(record.judge.judge_name,row.name);
+  assert.equal(record.judge.court_name,row.court);
+  assert.equal(record.judge.court_basis,row.court_basis);
+  const start=new Date(row.bio.appointment_date+' UTC').toISOString().slice(0,7);
+  if(row.src) assert.ok(record.judge.data_start_date.slice(0,7)>=start,row.name+' before appointment');
+  for(const m of record.judge.monthly) assert.ok(m.month>=start);
   assert.equal(record.background.source_url,row.bio.source_url);
   assert.equal(record.judge.webex?.links?.[0]?.webex_url,row.link?.[1]);
   if(!row.src)assert.equal(record.judge.approval_rate,null);
 }
+const babbin=await readFile(output+'judges/dana-babbin--db159f47503b/index.html','utf8');
+assert.match(babbin,/data-court-basis="appointment"/);
+assert.match(babbin,/Chelmsford \(CHE\)/);
+assert.doesNotMatch(babbin,/eoir\.webex\.com\/meet\/|Hyattsville|2025-09-25/);
+assert.match(babbin,/data-missing-months>2026-09/);
+const beach=await readFile(output+'judges/jackson-beach--41cb748c6041/index.html','utf8');
+assert.match(beach,/data-missing-months>2026-09 · 2026-11/);
+assert.doesNotMatch(beach,/eoir\.webex\.com\/meet\//);
 console.log('Verified all new judge identities, sources, Webex links and three monthly outcome totals');

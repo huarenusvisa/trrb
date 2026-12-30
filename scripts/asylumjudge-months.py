@@ -1,6 +1,7 @@
 """Export public judge-level aggregates only. Run with the pinned DDP cases.parquet."""
 from pathlib import Path
 import json,sys,hashlib,gzip,duckdb
+from datetime import datetime
 from collections import defaultdict
 
 # EOIR November 2026 extract, https://github.com/deportationdata/eoir/commit/3d5499fdd9d83bb14e75ad4e20f627e70824ad64
@@ -12,14 +13,13 @@ if sha!='8844ba0a234b574be79d562766e3bb414080689c723547f99bcd981ee4a86aca':
 out=Path(__file__).resolve().parents[1]/'data'
 roster=json.loads((out/'asylumjudge-roster.json').read_text())['roster']
 allowed={r['src']:r['code'] for r in roster if r['src']}
-con=duckdb.connect()
 # Mirror the mutually exclusive relief categories used by generate-eoir-state-and-judge-periods.py.
 GRANTS = {"FULL GRANT","GRANT","CONDITIONAL GRANT","IN COURT STIPULATED GRANT","PAPER STIPULATED GRANT"}
 PARQUET_PATH=path
 SCOPE_START,SCOPE_END='2020-01-01','2026-11-30'
 grants_sql = ",".join("'" + value.replace("'", "''") + "'" for value in sorted(GRANTS))
 path_sql = str(PARQUET_PATH).replace("'", "''")
-con = duckdb.connect()
+con = duckdb.connect(config={'threads':4,'memory_limit':'2200MB'})
 con.execute(f"""
   create temp view outcomes as with source as (
     select trim(judge_last) judge_name,trim(judge_code_last) ij_code, trim(court_last) court_name,
@@ -56,10 +56,25 @@ sums = """count(*)::bigint total, sum((outcome='grant')::integer)::bigint grants
 con.execute("create temp table valid as select * from outcomes where outcome is not null")
 for name,code in con.sql("select distinct judge_name,ij_code from valid").fetchall():
     if name in allowed and allowed[name]!=code: raise ValueError('Identity conflict '+name)
+# The last judge recorded for a case need not have entered every earlier
+# decision. Keep pre-appointment dates in the national series only. These
+# reviewed new appointments have month precision, so use the first of the month.
+con.execute('create temp table appointments (judge_name varchar primary key, start_month date)')
+con.executemany('insert into appointments values (?,?)',[
+    (r['src'],datetime.strptime(r['bio']['appointment_date'],'%B %Y').date())
+    for r in roster if r.get('id') and r.get('src')
+])
+con.execute('''create temp view attributed as
+  select valid.*, (start_month is null or decision_date>=start_month) as eligible
+  from valid left join appointments using (judge_name)''')
+unassigned=con.sql(f'''select strftime(decision_date,'%Y-%m'),{sums}
+  from attributed where not eligible and decision_date>='2026-09-01'
+  group by 1 order by 1''').fetchall()
+print('Excluded pre-appointment dates from profiles', con.sql('select count(*),count(distinct judge_name) from attributed where not eligible').fetchall(),unassigned)
 data=defaultdict(lambda:{'y':[],'m':[],'n':[]})
 for label,group,clause in [('y','fiscal_year',''),('m',"strftime(decision_date,'%Y-%m')","and decision_date >= '2026-09-01'"),('n','fiscal_year,nationality,nationality_code','and fiscal_year >= 2024')]:
     rows=con.sql(f"""select judge_name,{group},{sums},min(decision_date),max(decision_date)
-        from valid where judge_name is not null {clause} group by all order by 1,2,3,4""").fetchall()
+        from attributed where eligible and judge_name is not null {clause} group by all order by 1,2,3,4""").fetchall()
     for name,*vals in rows:
         if name not in allowed: continue
         count,g,d,o,*other=vals[-12:-2]
@@ -76,6 +91,7 @@ months=con.sql(f"select strftime(decision_date,'%Y-%m'),{sums} from valid where 
 print(months)
 if len(months)!=3 or min(v[1] for v in months)<30000:raise ValueError('Incomplete reporting period')
 for month,*totals in months:
-    if any(sum(r[i+1] for p in data.values() for r in p['m'] if r[0]==month)!=n for i,n in enumerate(totals)):raise ValueError('Missing judge '+month)
-raw=json.dumps(dict(sha=sha,scope_end=SCOPE_END,months=months,profiles=data),separators=(',',':'),sort_keys=True,default=str).encode()
+    held=next((row[1:] for row in unassigned if row[0]==month),[0]*len(totals))
+    if any(held[i]+sum(r[i+1] for p in data.values() for r in p['m'] if r[0]==month)!=n for i,n in enumerate(totals)):raise ValueError('Missing judge '+month)
+raw=json.dumps(dict(sha=sha,scope_end=SCOPE_END,months=months,unassigned=unassigned,profiles=data),separators=(',',':'),sort_keys=True,default=str).encode()
 (out/'asylumjudge-decisions.json.gz').write_bytes(gzip.compress(raw,mtime=0))

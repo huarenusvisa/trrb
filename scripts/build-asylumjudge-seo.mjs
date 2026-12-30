@@ -414,7 +414,7 @@ function judgeSchema(locale, canonical, judge, title, description) {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: locale.code, dateModified: lastmod(background?.source_date || judge.source_updated_at), mainEntity: { '@id': `${canonical}#judge` }, isPartOf: { '@id': `${ORIGIN}/#website` } },
-      { '@type': 'Person', '@id': `${canonical}#judge`, name, jobTitle: background?.appointment_type || 'U.S. Immigration Judge', description: background?.biography || undefined, identifier: judge.id, worksFor: judge.court_name ? { '@type': 'GovernmentOrganization', name: judge.court_name } : undefined, sameAs: background?.source_url ? [background.source_url] : undefined },
+      { '@type': 'Person', '@id': `${canonical}#judge`, name, jobTitle: background?.appointment_type || 'U.S. Immigration Judge', description: background?.biography || undefined, identifier: judge.id, worksFor: judge.court_name && judge.court_basis!=='appointment' ? { '@type': 'GovernmentOrganization', name: judge.court_name } : undefined, sameAs: background?.source_url ? [background.source_url] : undefined },
       { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: 'AsylumJudge.com', url: `${ORIGIN}/` }
     ]
   };
@@ -481,7 +481,8 @@ function renderJudge(template, judge, locale) {
   let title = strings.judgeTitle(name);
   if (title.length>68) title=title.replace(/ *[|｜] *AsylumJudge$/i,'');
   if (title.length>68) title=name+' | AsylumJudge';
-  const description = strings.judgeDescription(name, judge.court_name, total);
+  const listedCourt=judge.court_basis==='appointment'?null:judge.court_name;
+  const description = strings.judgeDescription(name, listedCourt, total);
   const canonical = localizedUrl(locale, relative);
   const background = judge.background || judge.background_summary;
   let html = template
@@ -490,14 +491,14 @@ function renderJudge(template, judge, locale) {
     .replace('<div id="detail" hidden>', '<div id="detail">')
     .replace('<h1 id="judge-name">—</h1>', `<h1 id="judge-name">${escapeHtml(name)}</h1>`)
     .replace('<p id="judge-court" class="lead">—</p>', `<p id="judge-court" class="lead">${escapeHtml([judge.court_name, [judge.court_city, judge.court_state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</p>`)
-    .replace('<p id="judge-source" class="source">数据来源：EOIR</p>', `<p id="judge-source" class="source">${escapeHtml(strings.summary(name, judge.court_name, total, grants, denials, other))}</p>`)
+    .replace('<p id="judge-source" class="source">数据来源：EOIR</p>', `<p id="judge-source" class="source">${escapeHtml(strings.summary(name, listedCourt, total, grants, denials, other))}</p>`)
     .replace('<strong id="m-rate">—</strong>', `<strong id="m-rate">${escapeHtml(rate(judge))}</strong>`)
     .replace('<strong id="m-all-rate">—</strong>', `<strong id="m-all-rate">${judge.grant_share_all == null ? '—' : `${Number(judge.grant_share_all).toFixed(1)}%`}</strong>`)
     .replace('<strong id="m-total">—</strong>', `<strong id="m-total">${escapeHtml(total)}</strong>`)
     .replace('<small id="m-adjudicated">—</small>', `<small id="m-adjudicated">${escapeHtml(`${grants} / ${denials} / ${other}`)}</small>`)
     .replace('<strong id="m-grant-deny">—</strong>', `<strong id="m-grant-deny">${escapeHtml(`${grants} / ${denials} / ${other}`)}</strong>`)
     .replace('<p id="background-source-wrap" class="background-source">', '<p id="background-source-wrap" class="background-source" hidden>');
-  html = fillElement(html, 'judge-source', `${escapeHtml(strings.summary(name, judge.court_name, total, grants, denials, other))} · ${escapeHtml([judge.data_start_date, judge.data_end_date].filter(Boolean).join(' – '))}`);
+  html = fillElement(html, 'judge-source', `${escapeHtml(strings.summary(name, listedCourt, total, grants, denials, other))} · ${escapeHtml([judge.data_start_date, judge.data_end_date].filter(Boolean).join(' – '))}`);
   if (n(judge.grants) + n(judge.denials) < 50) {
     html = fillElement(html, 'sample-warning', '少于50件，不显示').replace(/(id="sample-warning"[^>]*) hidden/, '$1');
   }

@@ -1,17 +1,20 @@
 import XCTest
 final class NavigationTests: XCTestCase {
-    func testGuestNavigationAndPrivacy() {
-        let app = XCUIApplication(); app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]; app.launch()
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]
+        app.launch()
         XCTAssertTrue(app.textFields["job-keyword"].waitForExistence(timeout: 15))
+        return app
+    }
+    func testGuestSearchFiltersAndBookmarks() {
+        let app = launch()
         XCTAssertTrue(app.buttons["search-jobs"].exists)
         XCTAssertFalse(app.staticTexts["在美国，找到适合你的工作"].exists)
         XCTAssertLessThan(app.textFields["job-keyword"].frame.maxY - app.navigationBars.firstMatch.frame.maxY, 160)
-
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "个已加载岗位")).count, 0)
         XCTAssertTrue(app.buttons["home-publish-job"].exists)
-        app.buttons["home-publish-job"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["job-filters"].tap()
         XCTAssertTrue(app.buttons["应用筛选"].waitForExistence(timeout: 5))
         app.buttons["应用筛选"].tap()
@@ -19,39 +22,57 @@ final class NavigationTests: XCTestCase {
         app.tabBars.buttons["我的收藏"].tap()
         XCTAssertTrue(app.staticTexts["还没有收藏岗位"].waitForExistence(timeout: 5))
         capture("02-saved")
+    }
+    func testGuestMessagesLoginInsideApp() {
+        let app = launch()
+        app.tabBars.buttons["账户与招聘"].tap()
+        XCTAssertTrue(app.buttons["service-messages"].waitForExistence(timeout: 5))
+        app.buttons["service-messages"].tap()
+        assertGuestLogin(app, screenshot: "04-embedded-messages")
+    }
+    func testGuestPublishingLoginInsideApp() {
+        let app = launch()
+        app.buttons["home-publish-job"].tap()
+        assertGuestLogin(app, screenshot: "05-embedded-publishing")
+    }
+    func testGuestAccountPublishingEntry() {
+        let app = launch()
         app.tabBars.buttons["账户与招聘"].tap()
         XCTAssertTrue(app.buttons["service-manage"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["service-messages"].exists)
-        app.buttons["service-messages"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.webViews.secureTextFields.firstMatch.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["Done"].exists)
-        capture("04-embedded-messages")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["service-publish"].exists)
         app.buttons["service-publish"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.webViews.secureTextFields.firstMatch.waitForExistence(timeout: 30))
-        capture("05-embedded-publishing")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        capture("03-account-services")
+        assertGuestLogin(app, screenshot: "03-account-services")
+    }
+    func testSettingsSignOutAndPrivacy() {
+        let app = launch()
         app.tabBars.buttons["设置与帮助"].tap()
         XCTAssertTrue(app.buttons["退出登录"].exists)
         app.buttons["退出登录"].tap()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.webViews.staticTexts["退出登录"].firstMatch.waitForExistence(timeout: 40))
         capture("06-sign-out")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.tabBars.buttons["工作圈"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
-        capture("07-work-circle")
-        app.tabBars.buttons["设置与帮助"].tap()
         app.buttons["隐私政策"].tap()
         XCTAssertTrue(app.staticTexts["本机收藏与屏蔽"].waitForExistence(timeout: 5))
         capture("03-privacy")
     }
+    func testWorkCircleFeedInsideApp() {
+        let app = launch()
+        app.tabBars.buttons["工作圈"].tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.webViews.links["我的主页"].firstMatch.waitForExistence(timeout: 40))
+        capture("07-work-circle")
+    }
+    private func assertGuestLogin(_ app: XCUIApplication, screenshot: String) {
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        let loaded = app.webViews.secureTextFields.firstMatch.waitForExistence(timeout: 40)
+        capture(screenshot)
+        if !loaded { print("Guest account screen diagnostics: \(app.debugDescription)") }
+        XCTAssertTrue(loaded, "The embedded account page must render its login form")
+        XCTAssertFalse(app.buttons["Done"].exists)
+    }
     func testLiveSearchDetailAndSavedJob() {
-        let app = XCUIApplication()
-        app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]
-        app.launch()
+        let app = launch()
         XCTAssertTrue(app.textFields["job-place"].waitForExistence(timeout: 15))
         app.textFields["job-place"].tap()
         app.textFields["job-place"].typeText("11354")

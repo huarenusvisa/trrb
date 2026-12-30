@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: huaren-jobs-ios-arm-${{ github.head_ref || github.ref }}
+  group: huaren-jobs-ios-${{ github.head_ref || github.ref }}
   cancel-in-progress: false
 jobs:
   validate:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
@@ -24,13 +24,20 @@ jobs:
           xcodebuild -version
       - name: Generate independent Huaren Jobs project
         run: |
-          command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+          curl --fail --location --retry 2 --max-time 120 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec apps/huarengongzuo-ios/project.yml
           plutil -lint apps/huarengongzuo-ios/Info.plist apps/huarengongzuo-ios/Resources/PrivacyInfo.xcprivacy
       - name: Select available iPhone simulator
         run: |
           SIMULATOR_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for runtime,devices in d["devices"].items() if "iOS" in runtime for x in devices if "iPhone" in x["name"]))')
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+      - name: Boot simulator before running tests
+        timeout-minutes: 6
+        run: |
+          xcrun simctl boot "$SIMULATOR_ID"
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
       - name: Run native unit and interface tests
         run: |
           mkdir -p ios-artifacts

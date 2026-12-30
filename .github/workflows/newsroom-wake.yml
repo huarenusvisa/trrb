@@ -30,4 +30,4 @@ jobs:
           fi
           gh api -X POST "$api/dispatches" -f ref=main
           echo "Dispatched rolling-news.yml"
-# Requested window: 2026-12-30-5
+# Requested window: 2026-12-30-6

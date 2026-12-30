@@ -8,6 +8,8 @@ export const registry = source('permalinks');
 export const historic = source('legacy-history');
 export const queryAliases = source('query-aliases');
 export const keyOf = value => {
+  // ERS was relabeled by EOIR. Keep the original public address.
+  if(value==='Stransky, Eric')return 'brian-stransky';
   const [last, ...given] = String(value || '').trim().split(',');
   return (given.join(' ').trim() + ' ' + last.trim()).normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

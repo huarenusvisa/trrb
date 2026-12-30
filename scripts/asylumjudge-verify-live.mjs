@@ -44,7 +44,10 @@ for(const locale of languages){
 }
 for(const [key,old] of Object.entries(historic)){
   const archived=local('_redirects').includes('/judges/'+key+'--/ /judge-history/visiting-judges/');
-  for(const suffix of ['',...old])pairs.set('/en/judges/'+key+'--'+suffix+'/','/en/judge-history/'+(archived?'visiting-judges':key)+'/');
+  const promoted=registry[key]?.[0];
+  const target=promoted?'/en/judges/'+key+'--'+promoted+'/':'/en/judge-history/'+(archived?'visiting-judges':key)+'/';
+  if(promoted)pairs.set('/en/judge-history/'+key+'/',target);
+  for(const suffix of ['',...old])pairs.set('/en/judges/'+key+'--'+suffix+'/',target);
 }
 for(const id of queryAliases){
   const target=aliases.get(id.replaceAll('-','').slice(0,12));

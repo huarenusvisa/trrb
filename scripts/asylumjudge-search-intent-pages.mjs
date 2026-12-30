@@ -30,7 +30,7 @@ const CORE_KEYWORD_PAGES = [
     relative: 'en/asylum-judge-rating',
     canonical: `${ORIGIN}/en/asylum-judge-rating/`,
     alternate: `${ORIGIN}/asylum-judge-approval-rate/`,
-    title: 'Asylum Judge Rating & Immigration Judge Approval Rate Lookup | AsylumJudge',
+    title: 'Asylum Judge Ratings & Approval Rates | AsylumJudge',
     description: 'Look up U.S. asylum judge ratings, immigration judge approval rates, denial rates, case samples, court assignments, and historical EOIR asylum decision data.',
     h1: 'Asylum Judge Rating and Approval Rate Lookup',
     eyebrow: 'ASYLUMJUDGE · IMMIGRATION JUDGE DATA',

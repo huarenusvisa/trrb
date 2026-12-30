@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import {metadata as judgePeriod} from './asylumjudge-release.mjs';
 import { gzipSync } from 'node:zlib';
 
 // Keep public, read-only records with the very build that generated the HTML.
@@ -17,11 +18,11 @@ export async function writeSnapshot(root, output, rows, courtData, stateData, na
     // Year aggregates may include the original profile. Strip it before packing.
     const yearly = prerender_yearly?.map(({fiscal_year,grants,denials,total_asylum_decisions,other_decisions}) =>
       ({fiscal_year,grants,denials,total_asylum_decisions,other_decisions}));
-    return {judge, background, yearly, nationality_yearly:prerender_nationalities};
+    return {judge, background, yearly, nationality_yearly:prerender_nationalities?.map(r=>Object.fromEntries(Object.entries(r).filter(([k])=>/^(fiscal_year|nationality|nationality_code|grants|denials|total_asylum_decisions|other_.*|data_.*)$/.test(k))))};
   });
   const {scope_start,scope_end,source_snapshot_date,years,latest_fiscal_year,latest_period_status,
     courts,states,national,court_judges} = src;
-  const snapshot = {profiles,scope_start,scope_end,source_snapshot_date,years,latest_fiscal_year,
+  const snapshot = {profiles,judgePeriod,scope_start,scope_end,source_snapshot_date,years,latest_fiscal_year,
     latest_period_status,courts,states,national,court_judges,monthlyStates:monthly('states'),
     monthlyCourts:monthly('courts'),locations:courtData.courts.map(({prerender_judges,prerender_period,...row})=>row),
     attribution:stateData.attribution,countries:nationalityData.countries};

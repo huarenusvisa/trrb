@@ -92,16 +92,16 @@ const nationalityTableLabels = {
   tr: { first: 'Mali yıl / Uyruk', total: 'Toplam karar', grants: 'Kabuller', denials: 'Retler', other: 'Diğer', otherTitle: 'Düşürülen davalar, A10, sınır dışı kararının iptali veya ertelenmesi, gönüllü ayrılış ve diğer sonuçları içerir', rate: 'Karara bağlanan dosyalarda kabul oranı' }
 };
 const yearlyMessages = {
-  en: { first: 'Fiscal year', empty: 'No yearly trend data for 2024–2026.', chartLabel: 'Annual grants, denials, and other decisions for this judge', chartTitle: 'Decision outcomes for 2026, 2025, and 2024', chartAria: 'Horizontal comparison of annual decision outcomes' },
-  es: { first: 'Año fiscal', empty: 'No hay datos de tendencias anuales para 2024–2026.', chartLabel: 'Aprobaciones, denegaciones y otras decisiones anuales de este juez', chartTitle: 'Resultados de decisiones de 2026, 2025 y 2024', chartAria: 'Comparación horizontal de resultados de decisiones anuales' },
-  fr: { first: 'Exercice', empty: 'Aucune tendance annuelle disponible pour 2024–2026.', chartLabel: 'Accords, refus et autres décisions annuelles de ce juge', chartTitle: 'Décisions rendues en 2026, 2025 et 2024', chartAria: 'Comparaison horizontale des décisions annuelles' },
-  'pt-BR': { first: 'Ano fiscal', empty: 'Não há dados de tendência anual para 2024–2026.', chartLabel: 'Aprovações, negações e outras decisões anuais deste juiz', chartTitle: 'Resultados das decisões de 2026, 2025 e 2024', chartAria: 'Comparação horizontal dos resultados anuais das decisões' },
-  hi: { first: 'वित्त वर्ष', empty: '2024–2026 के लिए वार्षिक रुझान डेटा उपलब्ध नहीं है।', chartLabel: 'इस न्यायाधीश के वार्षिक स्वीकृत, अस्वीकृत और अन्य निर्णय', chartTitle: '2026, 2025 और 2024 के निर्णय परिणाम', chartAria: 'वार्षिक निर्णय परिणामों की क्षैतिज तुलना' },
-  'zh-Hans': { first: '财政年度', empty: '2024–2026 暂无年度趋势数据。', chartLabel: '该法官年度批准、拒绝与其他裁决', chartTitle: '2026、2025、2024 年裁决结果', chartAria: '横向年度裁决结果对比图' },
-  'zh-Hant': { first: '財政年度', empty: '2024–2026 暫無年度趨勢資料。', chartLabel: '該法官年度批准、拒絕與其他裁決', chartTitle: '2026、2025、2024 年裁決結果', chartAria: '橫向年度裁決結果比較圖' },
-  ru: { first: 'Финансовый год', empty: 'Нет данных о годовой динамике за 2024–2026 годы.', chartLabel: 'Годовые одобрения, отказы и другие решения этого судьи', chartTitle: 'Решения за 2026, 2025 и 2024 годы', chartAria: 'Горизонтальное сравнение ежегодных решений' },
-  ar: { first: 'السنة المالية', empty: 'لا تتوفر بيانات الاتجاه السنوي للأعوام 2024–2026.', chartLabel: 'الموافقات والرفض والقرارات الأخرى السنوية لهذا القاضي', chartTitle: 'نتائج القرارات للأعوام 2026 و2025 و2024', chartAria: 'مقارنة أفقية لنتائج القرارات السنوية' },
-  tr: { first: 'Mali yıl', empty: '2024–2026 için yıllık eğilim verisi yok.', chartLabel: 'Bu hâkimin yıllık kabul, ret ve diğer kararları', chartTitle: '2026, 2025 ve 2024 karar sonuçları', chartAria: 'Yıllık karar sonuçlarının yatay karşılaştırması' }
+  en: { first: 'Fiscal year', empty: 'No yearly trend data for 2024–2027.', chartLabel: 'Annual grants, denials, and other decisions for this judge', chartTitle: 'Decision outcomes for 2026, 2025, and 2024', chartAria: 'Horizontal comparison of annual decision outcomes' },
+  es: { first: 'Año fiscal', empty: 'No hay datos de tendencias anuales para 2024–2027.', chartLabel: 'Aprobaciones, denegaciones y otras decisiones anuales de este juez', chartTitle: 'Resultados de decisiones de 2026, 2025 y 2024', chartAria: 'Comparación horizontal de resultados de decisiones anuales' },
+  fr: { first: 'Exercice', empty: 'Aucune tendance annuelle disponible pour 2024–2027.', chartLabel: 'Accords, refus et autres décisions annuelles de ce juge', chartTitle: 'Décisions rendues en 2026, 2025 et 2024', chartAria: 'Comparaison horizontale des décisions annuelles' },
+  'pt-BR': { first: 'Ano fiscal', empty: 'Não há dados de tendência anual para 2024–2027.', chartLabel: 'Aprovações, negações e outras decisões anuais deste juiz', chartTitle: 'Resultados das decisões de 2026, 2025 e 2024', chartAria: 'Comparação horizontal dos resultados anuais das decisões' },
+  hi: { first: 'वित्त वर्ष', empty: '2024–2027 के लिए वार्षिक रुझान डेटा उपलब्ध नहीं है।', chartLabel: 'इस न्यायाधीश के वार्षिक स्वीकृत, अस्वीकृत और अन्य निर्णय', chartTitle: '2026, 2025 और 2024 के निर्णय परिणाम', chartAria: 'वार्षिक निर्णय परिणामों की क्षैतिज तुलना' },
+  'zh-Hans': { first: '财政年度', empty: '2024–2027 暂无年度趋势数据。', chartLabel: '该法官年度批准、拒绝与其他裁决', chartTitle: '2026、2025、2024 年裁决结果', chartAria: '横向年度裁决结果对比图' },
+  'zh-Hant': { first: '財政年度', empty: '2024–2027 暫無年度趨勢資料。', chartLabel: '該法官年度批准、拒絕與其他裁決', chartTitle: '2026、2025、2024 年裁決結果', chartAria: '橫向年度裁決結果比較圖' },
+  ru: { first: 'Финансовый год', empty: 'Нет данных о годовой динамике за 2024–2027 годы.', chartLabel: 'Годовые одобрения, отказы и другие решения этого судьи', chartTitle: 'Решения за 2026, 2025 и 2024 годы', chartAria: 'Горизонтальное сравнение ежегодных решений' },
+  ar: { first: 'السنة المالية', empty: 'لا تتوفر بيانات الاتجاه السنوي للأعوام 2024–2027.', chartLabel: 'الموافقات والرفض والقرارات الأخرى السنوية لهذا القاضي', chartTitle: 'نتائج القرارات للأعوام 2026 و2025 و2024', chartAria: 'مقارنة أفقية لنتائج القرارات السنوية' },
+  tr: { first: 'Mali yıl', empty: '2024–2027 için yıllık eğilim verisi yok.', chartLabel: 'Bu hâkimin yıllık kabul, ret ve diğer kararları', chartTitle: '2026, 2025 ve 2024 karar sonuçları', chartAria: 'Yıllık karar sonuçlarının yatay karşılaştırması' }
 };
 const yearlyCopy = () => {
   const locale = window.AsylumI18n?.locale || 'zh-Hans';
@@ -369,7 +369,7 @@ function nationalityPeriodLabel(year) {
   const locale = window.AsylumI18n?.locale || 'zh-Hans';
   const template = nationalityPeriodMessages[locale] || nationalityPeriodMessages['zh-Hans'];
   const start = `${Number(year) - 1}-10-01`;
-  const end = Number(year) === 2026 ? (nationalitySource?.scope_end || '2026-07-01') : `${year}-09-30`;
+  const end = [nationalitySource?.scope_end || '2026-09-30', `${year}-09-30`].sort()[0];
   return template
     .replace('{year}', String(year))
     .replace('{start}', start)
@@ -418,7 +418,7 @@ async function load() {
     if (!courtLink || courtLink.textContent.trim() !== judge.court_name) {
       $('#judge-court').textContent = [judge.court_name, [judge.court_city, judge.court_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
     }
-    if (!hasPrerenderedData || String($('#m-total').textContent).replace(/\D/g,'') !== String(judge.total_asylum_decisions)) {
+    if (!judge.no_published_cases && (!hasPrerenderedData || String($('#m-total').textContent).replace(/\D/g,'') !== String(judge.total_asylum_decisions))) {
       $('#judge-source').textContent = `${fill(summary.source, { source: judge.source || 'EOIR' })}${judge.data_start_date || judge.data_end_date ? ` · ${fill(summary.range, { start: judge.data_start_date || '—', end: judge.data_end_date || '—' })}` : ''}`;
     }
     if (data.source_mode === 'verified_snapshot') $('#judge-source').append(' · EOIR ' + data.source_snapshot_date);
@@ -436,7 +436,7 @@ async function load() {
     warning.className = `sample-warning ${judge.sample_level}`;
     warning.hidden = false;
     const yearly = (data.yearly || [])
-      .filter((row) => ['2026', '2025', '2024'].includes(String(row.fiscal_year)))
+      .filter((row) => ['2027', '2026', '2025', '2024'].includes(String(row.fiscal_year)))
       .sort((a, b) => Number(b.fiscal_year) - Number(a.fiscal_year));
     renderYearlyChart(yearly);
     const yearlyMessages = yearlyCopy();
@@ -444,6 +444,12 @@ async function load() {
     nationality = data.nationality || [];
     nationalityYearly = data.nationality_yearly || [];
     nationalitySource = data.nationality_yearly_source || null;
+    const fy = document.querySelector('[data-nationality-fy="2027"]');
+    if (fy) {
+      fy.hidden = !(nationalitySource?.scope_end >= '2026-10-01');
+      nationalityFiscalYear = Math.max(...nationalityYearly.map(r=>Number(r.fiscal_year)),fy.hidden?2026:2024);
+      if(!nationalityYearly.length) nationalityFiscalYear=fy.hidden?2026:2027;
+    }
     renderCountries();
     detailLoading.hidden = true;
     $('#detail').hidden = false;

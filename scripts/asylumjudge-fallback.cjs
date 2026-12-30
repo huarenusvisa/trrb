@@ -20,7 +20,7 @@ function get(p, s) {
     const x=s.profiles.find(row=>row.judge.id.toLowerCase()===p.id.toLowerCase());
     if (!x) return;
     return {...x,yearly:(x.yearly||[]).map(metrics),nationality_yearly:(x.nationality_yearly||[]).map(metrics),
-      nationality_yearly_source:{source_snapshot_date:s.source_snapshot_date,scope_start:s.scope_start,scope_end:s.scope_end}};
+      nationality_yearly_source:s.judgePeriod||{source_snapshot_date:s.source_snapshot_date,scope_start:s.scope_start,scope_end:s.scope_end}};
   }
   if (['all','directory'].includes(p.mode)) {
     const results=s.profiles.map(x=>p.mode==='all'?{...x.judge,background:x.background}:x.judge);
@@ -69,5 +69,5 @@ function get(p, s) {
 }
 exports.lookup = (params,s=snapshot()) => {
   const result=get(params,s);
-  return result ? {...result,source_snapshot_date:s.source_snapshot_date||s.scope_end,source_mode:'verified_snapshot'} : null;
+  return result ? {...result,source_snapshot_date:(['detail','directory','all'].includes(params.mode)&&s.judgePeriod?.source_snapshot_date)||s.source_snapshot_date||s.scope_end,source_mode:'verified_snapshot'} : null;
 };

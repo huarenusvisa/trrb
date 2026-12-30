@@ -27,6 +27,9 @@ exports.handler = async (event) => {
     return { statusCode: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'invalid_judge_id' }) };
   }
 
+  // This site's release includes profiles not yet present on the shared site.
+  const release = ['directory','detail','all'].includes(params.mode) && typeof require==='function' ? fallback(params) : null;
+  if (release && (params.mode!=='detail' || JSON.parse(release.body).judge.standalone_record)) return release;
   try {
     const url = new URL(UPSTREAM);
     for (const [key, value] of Object.entries(event.queryStringParameters || {})) {
@@ -48,6 +51,7 @@ exports.handler = async (event) => {
         ? String(data.judge?.id || '').toLowerCase() === String(params.id).toLowerCase()
         : data.court?.court_name === params.court && (!params.state || data.court?.court_state === params.state.trim().toUpperCase());
       if (!matches) throw new Error('Upstream profile identity mismatch');
+      if (release && params.mode==='detail' && (data.judge.source_updated_at || '').slice(0,10)<='2026-12-01') return release;
     }
     return {
       statusCode: response.status,

@@ -152,3 +152,9 @@ console.log(
   manifest.counts.delete + ' delete/noindex, ' +
   manifest.counts.redirects + ' redirects; no external submission performed.'
 );
+
+// Produce the deployment-local fingerprint file. Only the verified live release is submitted.
+if (process.env.GITHUB_WORKFLOW==='AsylumJudge Verified Production Bundle' || process.env.AJ_BUILD_INDEX==='1') {
+  const {execFileSync}=await import('node:child_process');
+  execFileSync(process.execPath,['scripts/asylumjudge-indexnow.mjs','--build'],{stdio:'inherit'});
+}

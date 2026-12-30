@@ -1,0 +1,39 @@
+name: AsylumJudge independent IndexNow
+on:
+  workflow_run:
+    workflows: ['AsylumJudge Verified Production Bundle']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asylumjudge-indexnow-live
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .aj-indexnow/accepted.json
+          key: aj-indexnow-live-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: aj-indexnow-live-v1-
+      - name: Verify production and notify only changed URLs
+        env:
+          AJ_DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+        run: |
+          mkdir -p .aj-indexnow
+          node scripts/asylumjudge-indexnow.mjs --submit
+      - uses: actions/cache/save@v4
+        with:
+          path: .aj-indexnow/accepted.json
+          key: aj-indexnow-live-v1-${{ github.run_id }}-${{ github.run_attempt }}

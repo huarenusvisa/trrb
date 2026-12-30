@@ -37,7 +37,7 @@ const copy = {
     judgeDescription: (name, court, total) => `View ${name}'s asylum decisions, approval and denial data, ${total} recorded outcomes, court assignment, data period, and official background${court ? ` at ${court}` : ''}.`,
     courtTitle: (name) => `${name} Asylum Approval Rate & Judges | AsylumJudge`,
     courtDescription: (name, total) => `View ${name} immigration judges, ${total} asylum decisions, approvals, denials, other outcomes, and decision approval rate.`,
-    nationalityTitle: (name) => `${name} Asylum Approval Rate & Outcomes | AsylumJudge`,
+    nationalityTitle: (name) => `${name} Asylum Grant Rate | AsylumJudge`,
     nationalityDescription: (name, total) => `View ${total} U.S. immigration court asylum outcomes for applicants from ${name}, including approvals, denials, other results, and historical trends.`,
     summary: (name, court, total, grants, denials, other) => `${name} is listed with ${court || 'a U.S. immigration court'}. The database records ${total} asylum outcomes: ${grants} approved, ${denials} denied, and ${other} other outcomes. Historical statistics are informational and cannot predict an individual case.`
   },
@@ -49,7 +49,7 @@ const copy = {
     compare: ['Compare jueces de inmigración de EE. UU. | AsylumJudge', 'Compare entre 2 y 4 jueces por tasa de aprobación, denegación, muestra, tendencia anual, nacionalidad y antecedentes oficiales.'],
     tools: ['Herramientas oficiales de inmigración de EE. UU. | EOIR, ICE y USCIS', 'Acceda a herramientas oficiales para tribunales, casos EOIR, detenidos de ICE, cambio de dirección, estado USCIS y pagos EOIR.'],
     methodology: ['Fuentes y metodología de AsylumJudge', 'Conozca el cálculo de las tasas, el tratamiento de otros resultados, las muestras pequeñas y las fuentes oficiales de EOIR.'],
-    judgeTitle: (name) => `${name}: tasa de aprobación del juez de inmigración | AsylumJudge`,
+    judgeTitle: (name) => `${name}: tasa de asilo | AsylumJudge`,
     judgeDescription: (name, court, total) => `Consulte las decisiones de asilo de ${name}, aprobaciones, denegaciones, ${total} resultados, tribunal, período y antecedentes oficiales${court ? ` en ${court}` : ''}.`,
     courtTitle: (name) => `${name}: tasa de asilo y jueces | AsylumJudge`,
     courtDescription: (name, total) => `Consulte los jueces de ${name}, ${total} decisiones de asilo, aprobaciones, denegaciones y otros resultados.`,
@@ -208,9 +208,10 @@ const cleanName = (value) => {
   const [last, ...rest] = name.split(',');
   return `${rest.join(' ').trim()} ${last.trim()}`.trim();
 };
-const slugify = (value) => cleanName(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile';
-import { judgeRoutes, legacyRules } from './asylumjudge-permalinks.mjs';
+const slugify = (value) => value === 'Stransky, Eric' ? 'brian-stransky' : cleanName(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile';
+import { judgeRoutes, legacyRules, historic } from './asylumjudge-permalinks.mjs';
 import { buildHistory } from './asylumjudge-archive.mjs';
+import {updateDirectory,attachRelease,renderRelease,monthlySummary,metadata} from './asylumjudge-release.mjs';
 import { writeSnapshot } from './asylumjudge-snapshot.mjs';
 const n = (value) => Number(value || 0);
 const localeNumber = (value, locale) => n(value).toLocaleString(locale);
@@ -477,7 +478,9 @@ function renderJudge(template, judge, locale) {
   const denials = localeNumber(judge.denials, locale.code);
   const other = localeNumber(judge.other_decisions, locale.code);
   const relative = `judges/${slugify(judge.judge_name)}--${judge.permalinkSuffix}`;
-  const title = strings.judgeTitle(name);
+  let title = strings.judgeTitle(name);
+  if (title.length>68) title=title.replace(/ *[|｜] *AsylumJudge$/i,'');
+  if (title.length>68) title=name+' | AsylumJudge';
   const description = strings.judgeDescription(name, judge.court_name, total);
   const canonical = localizedUrl(locale, relative);
   const background = judge.background || judge.background_summary;
@@ -504,13 +507,13 @@ function renderJudge(template, judge, locale) {
     html = fillElement(html, 'judge-court', `<a href="${localizedPath(locale, `courts/${slugify(court.court_name)}--${String(court.court_code || slugify(court.court_state)).toLowerCase()}`)}">${escapeHtml(court.court_name)}</a> · ${escapeHtml([court.court_city, court.court_state].filter(Boolean).join(', '))}`);
   }
   html = fillElement(html, 'yearly', judge.prerender_yearly?.length
-    ? profileTable(judge.prerender_yearly, locale.code, labels[0], row => `<b>FY ${row.fiscal_year}</b>`)
+    ? profileTable(judge.prerender_yearly.filter(r=>r.fiscal_year>=2024), locale.code, labels[0], row => `<b>FY ${row.fiscal_year}</b>`)
     : `<p class="empty">${escapeHtml(labels[10])}</p>`);
   if (judge.prerender_nationalities?.length) {
-    const year = Number(judge.prerender_snapshot.scope_end.slice(0, 4));
+    const year = Math.max(...judge.prerender_nationalities.map(r=>r.fiscal_year));
     const rows = judge.prerender_nationalities.filter(row => row.fiscal_year === year).sort((a,b) => b.total_asylum_decisions - a.total_asylum_decisions);
     html = fillElement(html, 'nationality', profileTable(rows, locale.code, labels[1], row => `<b>FY ${year} · ${escapeHtml(row.nationality)}</b><small>${escapeHtml([row.data_start_date,row.data_end_date].filter(Boolean).join(' – '))}</small>`));
-    html = fillElement(html, 'nationality-period-label', `FY ${year} · ${year - 1}-10-01 – ${escapeHtml(judge.prerender_snapshot.scope_end)} · EOIR`);
+    html = fillElement(html, 'nationality-period-label', `FY ${year} · ${year - 1}-10-01 – ${escapeHtml(year===2027 ? metadata.scope_end : year+'-09-30')} · EOIR`);
   }
   if (background?.biography || background?.biography_excerpt) {
     const biography = background.biography || background.biography_excerpt;
@@ -526,6 +529,7 @@ function renderJudge(template, judge, locale) {
       .replace('<p id="background-source-wrap" class="background-source" hidden>', `<p id="background-source-wrap" class="background-source"${background.source_url ? '' : ' hidden'}>`)
       .replace('<a id="background-source" href="#" target="_blank" rel="noopener">查看 DOJ/EOIR 官方来源 →</a>', `<a id="background-source" href="${escapeHtml(background.source_url || '#')}" target="_blank" rel="noopener">${escapeHtml(sourceLabel)}</a>`);
   }
+  html=renderRelease(html,judge,locale.code);
   return injectSeoHead(html, { locale, relative, title, description, schema: judgeSchema(locale, canonical, judge, title, description) });
 }
 
@@ -559,7 +563,8 @@ function renderNationality(template, country, locale, modified) {
   const localizedCountry = locale.code.startsWith('zh') && country.nationality_zh ? `${country.nationality_zh} · ${country.nationality}` : country.nationality;
   const total = localeNumber(country.total_asylum_decisions, locale.code);
   const relative = `nationalities/${slugify(country.nationality)}${country.nationality_code ? `--${String(country.nationality_code).toLowerCase()}` : ''}`;
-  const title = strings.nationalityTitle(localizedCountry);
+  let title = strings.nationalityTitle(localizedCountry);
+  if (title.length>68) title=title.replace(/ *[|｜] *AsylumJudge$/i,'');
   const description = strings.nationalityDescription(localizedCountry, total);
   const canonical = localizedUrl(locale, relative);
   let html = template
@@ -653,14 +658,18 @@ export async function buildAsylumJudgeSeo({ root, output }) {
     throw new Error('AsylumJudge build requires complete judge, court, nationality and state data');
   }
 
+  updateDirectory(judgeData);
   const { paths, shortId } = judgeRoutes(judgeData.results);
   for (const judge of judgeData.results) judge.permalinkSuffix = shortId(judge.id);
   const courtAlias = await buildHistory(root, output, paths, SEO_LOCALES, courtData.courts);
   const domainFile = join(output,'asylumjudge','domain-brand.js');
   const brand = await readFile(domainFile,'utf8');
   if (!brand.includes('/*ASYLUMJUDGE_ROUTES*/null')) throw new Error('Missing judge route map placeholder');
-  await writeFile(domainFile,brand.replace('/*ASYLUMJUDGE_ROUTES*/null', () => JSON.stringify(paths)));
+  await writeFile(domainFile,brand.replace('/*ASYLUMJUDGE_ROUTES*/null', () => JSON.stringify({...paths,'eric-stransky':paths['brian-stransky']})));
   const aliases = legacyRules(paths,judgeData.results);
+  for (const key of Object.keys(historic)) if(paths[key]?.startsWith('judges/')) {
+    for(const p of ['/','/:lang/']) aliases.push(p+'judge-history/'+key+'/ '+p+paths[key]+'/ 301!');
+  }
   if (courtAlias) for (const p of ['/','/:lang/']) aliases.push(p+'courts/los-fresnos-pis--pis/ '+p+courtAlias+'/ 301!');
 
   const staticDefinitions = [
@@ -701,10 +710,12 @@ export async function buildAsylumJudgeSeo({ root, output }) {
 
   await Promise.all(SEO_LOCALES.map(async (locale) => {
     await writePage(output, locale, 'judge-backgrounds', renderBackgroundDirectory(backgroundTemplate, judgeData.results, locale));
-    staticRows.push({ loc: localizedUrl(locale, 'judge-backgrounds'), lastmod: backgroundData.generated_at || TODAY });
+    staticRows.push({ loc: localizedUrl(locale, 'judge-backgrounds'), lastmod: TODAY });
   }));
 
   await attachProfileContent(root, judgeData.results, courtData.courts, courtData);
+  attachRelease(judgeData.results);
+  await writeFile(join(output,'eoir-monthly.json'), JSON.stringify({...metadata,months:monthlySummary})+'\n');
   await writeSnapshot(root, output, judgeData.results, courtData, stateData, nationalityData);
 
   const judgeRows = [];

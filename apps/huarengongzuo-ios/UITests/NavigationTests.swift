@@ -73,7 +73,15 @@ final class NavigationTests: XCTestCase {
         app.tabBars.buttons["工作圈"].tap()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.webViews.links["我的主页"].firstMatch.waitForExistence(timeout: 40))
+        let populated = app.webViews.links["评论 / 回复"].firstMatch
+        let empty = app.webViews.staticTexts["暂无内容，欢迎分享第一条真实经历。"].firstMatch
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            populated.exists || empty.exists
+        }, object: nil)
+        let result = XCTWaiter.wait(for: [ready], timeout: 60)
         capture("07-work-circle")
+        XCTAssertEqual(result, .completed, "Work circle must render content or its completed empty state")
+        XCTAssertFalse(app.webViews.textViews.firstMatch.exists, "The feed must not display the composer")
     }
     private func assertGuestLogin(_ app: XCUIApplication, screenshot: String) {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))

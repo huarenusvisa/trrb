@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: huaren-jobs-ios-${{ github.head_ref || github.ref }}
+  group: huaren-jobs-ios-arm-${{ github.head_ref || github.ref }}
   cancel-in-progress: false
 jobs:
   validate:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5

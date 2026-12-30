@@ -109,7 +109,20 @@ assert.equal(incoming.length,141);
 assert.ok(incoming.every(r=>r.bio?.source_url?.startsWith('https://www.justice.gov/') && r.bio.appointment_date));
 assert.equal(incoming.filter(r=>r.link).length,139);
 const directory=await liveBackup({mode:'directory'});
-assert.equal(directory.count,roster.length);
+assert.equal(directory.count,roster.filter(r=>r.name!=='Test IJ for OIT YYY').length);
+assert.ok(!directory.results.some(r=>r.judge_name==='Test IJ for OIT YYY'));
+assert.equal(directory.results.filter(j=>j.no_published_cases).length,51);
+const fixtureId='53315661-5120-4ebb-9740-38a1e9aae115';
+assert.equal((await request({mode:'detail',id:fixtureId})).statusCode,404);
+const fixturePath='judges/test-ij-for-oit-yyy--533156615120/';
+assert.ok(!(await readFile(output+'sitemap-judges.xml','utf8')).includes(fixturePath));
+for (const lang of ['','en/','es/','fr/','pt-br/','hi/','zh-hant/','ru/','ar/','tr/']) {
+  const notice=await readFile(output+lang+fixturePath+'index.html','utf8');
+  assert.ok(notice.includes('name="robots" content="noindex,follow"'));
+  assert.ok(notice.includes('href="/'+lang+'"'));
+  assert.doesNotMatch(notice,/data-judge-id=|application\/ld\+json|Webex/);
+  assert.doesNotMatch(await readFile(output+lang+'index.html','utf8'),/test-ij-for-oit-yyy|Test IJ for OIT YYY/i);
+}
 for (const month of release.months) {
   const events=directory.results.flatMap(j=>j.monthly).filter(m=>m.month===month.month);
   for (const field of ['total_asylum_decisions','grants','denials','other_decisions'])

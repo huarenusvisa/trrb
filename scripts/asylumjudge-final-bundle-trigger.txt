@@ -55,3 +55,4 @@
 2026-12-30: publish verified judge roster, hearing directory, monthly decisions and multilingual SEO pages with permanent URLs preserved.
 2026-12-30: complete DOJ appointment records for the two August appointees before the release.
 2026-12-30: verify hearing directory, separate appointment locations and exclude earlier outcomes from individual records while preserving national totals and permanent paths.
+2026-12-30: exclude the OIT test record from public directories and sitemaps, preserving all real judge URLs and reserving the 10 test addresses.

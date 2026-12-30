@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { profileLabels, profileTable } from './asylumjudge-profile-content.mjs';
+import { testRecordName } from './asylumjudge-permalinks.mjs';
 
 const read = file => readFileSync(new URL('../data/asylumjudge-'+file,import.meta.url));
 const book = JSON.parse(read('roster.json'));
@@ -19,6 +20,10 @@ const calc = (values,ids=[]) => {
     minimum_reportable_decisions:50,rate_reliable:n>=50};
 };
 const roster=new Map(book.roster.map(r=>[r.name,r]));
+const publicRows=book.roster.filter(r=>r.name!==testRecordName);
+const fixture=roster.get(testRecordName);
+if (fixture && (fixture.src || fixture.code || fixture.link || fixture.bio || fixture.id))
+  throw Error('Unexpected source data attached to OIT test record');
 const origin='https://www.justice.gov/eoir/foia-library-0';
 export const metadata={source_snapshot_date:'2026-12-01',scope_start:'2020-01-01',scope_end:release.scope_end,source_url:origin};
 export const monthlySummary=release.months.map(row=>{
@@ -31,8 +36,8 @@ export const monthlySummary=release.months.map(row=>{
 const named = r=>r.name==='Stransky, Brian'?'Stransky, Eric':r.name; // EOIR code ERS, same permanent route
 export function updateDirectory(directory) {
   const old=new Map(directory.results.map(j=>[j.judge_name,j]));
-  if (old.size<1240 || [...old.keys()].some(k=>!roster.has(k))) throw Error('Review changed upstream identities before refreshing EOIR snapshot');
-  const results=book.roster.map(r=>{
+  if (old.size<publicRows.filter(r=>!r.id).length || [...old.keys()].some(k=>!roster.has(k))) throw Error('Review changed upstream identities before refreshing EOIR snapshot');
+  const results=publicRows.map(r=>{
     const prior=old.get(r.name);
     if (!prior && !r.id) throw Error('Missing existing judge '+r.name);
     const item=release.profiles[r.src];
@@ -55,7 +60,7 @@ export function updateDirectory(directory) {
     }
     return judge;
   });
-  if (new Set(results.map(r=>r.id)).size!==results.length || results.length!==book.roster.length) throw Error('Duplicate EOIR profile');
+  if (new Set(results.map(r=>r.id)).size!==results.length || results.length!==publicRows.length) throw Error('Duplicate EOIR profile');
   directory.results=results;
   directory.count=results.length;
 }

@@ -4,7 +4,14 @@ import { createHash } from 'node:crypto';
 const source = name => JSON.parse(readFileSync(new URL('../data/asylumjudge-' + name + '.json', import.meta.url), 'utf8'));
 // Each entry is [permanent public suffix, ...historical suffixes]. Never rotate
 // the first entry on a data refresh. The UUID remains the live API record key.
-export const registry = source('permalinks');
+// Reserve the OIT test address for a notice. It must not appear in the
+// public judge registry or be reassigned to a new judge.
+const permanent = source('permalinks');
+export const testRecordName = 'Test IJ for OIT YYY';
+const testKey = 'test-ij-for-oit-yyy';
+if (permanent[testKey]?.join(',') !== '533156615120') throw Error('Review reserved OIT test address');
+export const testRecordPath = 'judges/' + testKey + '--' + permanent[testKey][0];
+export const registry = Object.fromEntries(Object.entries(permanent).filter(([k])=>k!==testKey));
 export const historic = source('legacy-history');
 export const queryAliases = source('query-aliases');
 export const keyOf = value => {
@@ -16,11 +23,11 @@ export const keyOf = value => {
 };
 export const prefix = id => String(id || '').replace(/-/g, '').slice(0,12).toLowerCase();
 export function stableSuffix(key) {
-  return Object.hasOwn(registry, key) ? registry[key][0]
+  return Object.hasOwn(permanent, key) ? permanent[key][0]
     : createHash('sha256').update('asylumjudge-profile-v1/' + key).digest('hex').slice(0,12);
 }
 export function judgeRoutes(judges) {
-  const byId = new Map(), paths = Object.create(null), used = new Set();
+  const byId = new Map(), paths = Object.create(null), used = new Set(permanent[testKey]);
   for (const { judge_name, id } of judges) {
     const key = keyOf(judge_name);
     if (!key || !id || byId.has(id) || Object.hasOwn(paths, key))
@@ -52,6 +59,7 @@ export function legacyRules(paths, judges) {
     if (ids.has(suffix) && ids.get(suffix) !== target) ids.set(suffix, null);
     else ids.set(suffix,target);
   };
+  add('judges/' + testKey + '--', testRecordPath);
   for (const [key,target] of Object.entries(paths)) {
     const history = registry[key] || historic[key] || [];
     add('judges/' + key + '--', target);

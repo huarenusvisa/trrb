@@ -23,6 +23,10 @@ exports.handler = async (event) => {
   }
 
   const params = event.queryStringParameters || {};
+  // Never repopulate the validation fixture from the shared upstream.
+  if (params.mode === 'detail' && String(params.id).toLowerCase() === '53315661-5120-4ebb-9740-38a1e9aae115') {
+    return {statusCode:404,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'},body:JSON.stringify({error:'judge_not_found'})};
+  }
   if (params.mode === 'detail' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id || '')) {
     return { statusCode: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'invalid_judge_id' }) };
   }

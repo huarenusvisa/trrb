@@ -24,6 +24,8 @@ for(const version of (await get(`apps/${appId}/appStoreVersions?limit=10`)).data
 }
 const builds=await get(`builds?filter[app]=${appId}&include=preReleaseVersion&sort=-uploadedDate&limit=10`);
 report.builds=builds.data.map(x=>({build:x.attributes.version,processingState:x.attributes.processingState,expired:x.attributes.expired,uploadedDate:x.attributes.uploadedDate,version:builds.included?.find(v=>v.type==='preReleaseVersions'&&v.id===x.relationships.preReleaseVersion.data.id)?.attributes.version}));
+const uploads=await get(`apps/${appId}/buildUploads?limit=10`);
+report.buildUploads=uploads.data.map(x=>({id:x.id,version:x.attributes.cfBundleShortVersionString,build:x.attributes.cfBundleVersion,uploadedDate:x.attributes.uploadedDate,state:x.attributes.state}));
 fs.mkdirSync('ios-store-audit',{recursive:true});
 fs.writeFileSync('ios-store-audit/status.json',JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));

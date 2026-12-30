@@ -1,0 +1,33 @@
+name: Huaren Jobs read-only App Store audit
+on:
+  push:
+    branches: ['audit/huaren-store-readonly-20261230']
+    paths: ['scripts/huarengongzuo-ios/audit-store.mjs', '.github/workflows/huarengongzuo-store-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Reuse existing confirmed team API access
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          TANG_DAILY_APPLE_API_KEY: ${{ secrets.TANG_DAILY_APPLE_API_KEY }}
+        run: node scripts/macos/credentials.mjs
+      - name: Read independent app release state
+        run: node scripts/huarengongzuo-ios/audit-store.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huaren-jobs-readonly-store-audit
+          path: ios-store-audit/
+          retention-days: 14
+      - name: Remove temporary key material
+        if: always()
+        run: node scripts/huarengongzuo-ios/cleanup.mjs

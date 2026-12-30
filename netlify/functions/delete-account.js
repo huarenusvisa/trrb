@@ -1,4 +1,5 @@
 const { SUPABASE_URL, SERVICE_KEY, requestJson, rest, safeText } = require('./_shared/supabase-admin');
+const { deleteOwnedStorage } = require('./_shared/delete-owned-storage.cjs');
 
 const json = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 
@@ -28,6 +29,8 @@ exports.handler = async (event) => {
         prefer: 'return=minimal'
       });
     });
+
+    await deleteOwnedStorage({userId:user.id,rest,requestJson,baseUrl:SUPABASE_URL,serviceKey:SERVICE_KEY});
 
     await requestJson(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
       method: 'DELETE',

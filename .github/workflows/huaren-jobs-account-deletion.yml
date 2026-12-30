@@ -1,10 +1,10 @@
-name: Huaren Jobs account deletion UI
+name: Huaren Jobs account deletion regression
 on:
   pull_request:
-    paths: ['jobs/delete-account.*', 'jobs/manage.html', 'scripts/jobs-account-deletion-runtime.test.mjs', '.github/workflows/huaren-jobs-account-deletion.yml']
+    paths: ['netlify/functions/delete-account.js', 'netlify/functions/_shared/delete-owned-storage.cjs', 'scripts/account-deletion-storage-runtime.test.mjs', 'jobs/delete-account.*', 'jobs/manage.html', 'scripts/jobs-account-deletion-runtime.test.mjs', '.github/workflows/huaren-jobs-account-deletion.yml']
   push:
     branches: [main]
-    paths: ['jobs/delete-account.*', 'jobs/manage.html', 'scripts/jobs-account-deletion-runtime.test.mjs', '.github/workflows/huaren-jobs-account-deletion.yml']
+    paths: ['netlify/functions/delete-account.js', 'netlify/functions/_shared/delete-owned-storage.cjs', 'scripts/account-deletion-storage-runtime.test.mjs', 'jobs/delete-account.*', 'jobs/manage.html', 'scripts/jobs-account-deletion-runtime.test.mjs', '.github/workflows/huaren-jobs-account-deletion.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: '24'
       - run: node --check jobs/delete-account.js
-      - run: node --test scripts/jobs-account-deletion-runtime.test.mjs
+      - run: node --test scripts/jobs-account-deletion-runtime.test.mjs scripts/account-deletion-storage-runtime.test.mjs

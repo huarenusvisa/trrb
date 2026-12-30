@@ -1,8 +1,5 @@
 name: Tang Daily Android native acceptance
 on:
-  push:
-    branches: ['test/tang-daily-android-20261230']
-    paths: ['.github/workflows/tang-daily-android-native.yml', 'scripts/android-native-smoke.py']
   pull_request:
     paths: ['.github/workflows/tang-daily-android-native.yml', 'scripts/android-native-smoke.py']
   workflow_dispatch:
@@ -34,11 +31,12 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --no-install
       - name: Build embedded-bundle emulator APK
+        timeout-minutes: 35
         working-directory: apps/mobile/android
         run: |
           mkdir -p ../../../android-native-artifacts
           set -o pipefail
-          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 2>&1 | tee ../../../android-native-artifacts/build.log
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError" -Dkotlin.daemon.jvm.options=-Xmx1g --no-daemon --max-workers=2 2>&1 | tee ../../../android-native-artifacts/build.log
           cp app/build/outputs/apk/release/*.apk ../../../android-native-artifacts/tang-daily-x86_64-test.apk
       - name: Enable runner access to the emulator accelerator
         run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm

@@ -12,8 +12,8 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 40
     env:
-      VALIDATED_APP_COMMIT: 2d3ec12171b1899fe2760c1b9b0e3a9fd21e04b5
-      VALIDATED_RUN_ID: '47570334609'
+      VALIDATED_APP_COMMIT: c66ede420e7d638f980d5aafef4044602dae0bbe
+      VALIDATED_RUN_ID: '52789481444'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,7 +30,7 @@ jobs:
           const fs = require('node:fs');
           (async () => {
             const meta = JSON.parse(fs.readFileSync('apps/huarengongzuo-ios/store/zh-Hans.json'));
-            if (meta.name !== '华人工作' || meta.bundleIdentifier !== 'com.huarengongzuo.ios' || meta.ascAppId !== '6843123249' || meta.appleTeamId !== 'ZJ2LNXPXH3') throw Error('Independent app identity mismatch.');
+            if (meta.version !== '1.0.1' || meta.name !== '华人工作' || meta.bundleIdentifier !== 'com.huarengongzuo.ios' || meta.ascAppId !== '6843123249' || meta.appleTeamId !== 'ZJ2LNXPXH3') throw Error('Independent app identity mismatch.');
             const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.VALIDATED_RUN_ID}`, {headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json'}});
             const run = await r.json();
             if (!r.ok || run.head_sha !== process.env.VALIDATED_APP_COMMIT || run.conclusion !== 'success') throw Error('The exact native app revision has not passed iOS validation.');
@@ -42,8 +42,10 @@ jobs:
           XCODE_PATH=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_*.app") if re.search(r"Xcode_[0-9.]+\.app$",p)]; print(max(paths,key=lambda p:tuple(map(int,re.search(r"Xcode_([0-9.]+)\.app",p)[1].split(".")))))')
           sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
           xcodebuild -version
-          command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+          curl --fail --location --retry 2 --max-time 120 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec apps/huarengongzuo-ios/project.yml
       - name: Reuse existing confirmed Apple team API access
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -68,6 +70,7 @@ jobs:
           const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
           const info=path.join(process.env.RUNNER_TEMP,'HuarenJobs.xcarchive/Products/Applications/HuarenJobs.app/Info.plist');
           const read=k=>cp.execFileSync('/usr/libexec/PlistBuddy',['-c',`Print :${k}`,info],{encoding:'utf8'}).trim();
+          if(read('CFBundleShortVersionString')!=='1.0.1')throw Error('Archive marketing version mismatch.');
           if(read('CFBundleIdentifier')!=='com.huarengongzuo.ios'||read('CFBundleDisplayName')!=='华人工作')throw Error('Archive identity mismatch.');
           const dir=path.join(process.env.RUNNER_TEMP,'huaren-ipa');const ipa=fs.readdirSync(dir).find(n=>n.endsWith('.ipa'));if(!ipa)throw Error('Signed IPA missing.');
           const keys=path.join(process.env.HOME,'.appstoreconnect/private_keys');fs.mkdirSync(keys,{recursive:true,mode:0o700});fs.copyFileSync(process.env.ASC_KEY_PATH,path.join(keys,`AuthKey_${process.env.ASC_KEY_ID}.p8`));

@@ -131,13 +131,15 @@ exports.handler = async (event) => {
     opts.q_terms=searchTerms(keyword);
     if(requestedIds.length)opts.ids=requestedIds;
     let recommendation=null;
-    opts.radius=origins.length?boundedInteger(event.queryStringParameters?.nearby||event.queryStringParameters?.radius,zipCenter?10:0,0,250):0;
+    const explicitRadius=event.queryStringParameters?.nearby ?? event.queryStringParameters?.radius;
+    const radiusRequested=explicitRadius!=null && explicitRadius!=='';
+    opts.radius=origins.length?boundedInteger(explicitRadius,zipCenter?10:0,0,250):0;
     if(opts.radius)recommendation={type:'nearby',radius_miles:opts.radius,places:zip?[`ZIP ${zip}`]:places};
     const queryFeed=()=>rest('rpc/search_public_job_feed',{method:'POST',body:{p_options:opts}});
     const facetMode=safeQuery(event.queryStringParameters?.facets);
     if(['states','categories'].includes(facetMode)){opts.facets=facetMode;return json(200,{counts:await queryFeed()});}
     let page=await queryFeed();
-    if(!requestedIds.length && offset===0 && !page?.length && origins.length) {
+    if(!radiusRequested && !requestedIds.length && offset===0 && !page?.length && origins.length) {
       for(const radius of (zipCenter?[25,50,100,250]:[50,100,250]).filter(r=>r>opts.radius)) {
         opts.radius=radius;recommendation={type:'nearby',radius_miles:radius,places:zip?[`ZIP ${zip}`]:places};page=await queryFeed();if(page?.length)break;
       }

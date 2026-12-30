@@ -18,3 +18,12 @@ test('reviewed Chinese/English occupation aliases produce the same query terms a
 test('only user-owned listings offer platform messaging without exposing the employer ID',async()=>{const data=await runWith(async()=>[{...job,listing_origin:'user'}])({});assert.equal(data.items[0].can_message,true);assert.equal(data.items[0].employer_user_id,undefined);const external=await runWith(async()=>[{...job,listing_origin:'external',employer_user_id:null}])({});assert.equal(external.items[0].can_message,false);});
 
 test('salary lower bounds retain a validated period across pages; legacy clients default to hourly',async()=>{let opts;const run=runWith(async(_,args)=>{opts=args.body.p_options;return [job];});await run({salary:'4000',salary_period:'month',offset:'30'});assert.equal(opts.salary_period,'month');assert.equal(opts.salary,'4000');assert.equal(opts.offset,30);await run({salary:'20'});assert.equal(opts.salary_period,'hour');const result=await run({salary:'20',salary_period:'bogus'});assert.equal(result.error,'Invalid salary period');});
+
+
+test('an explicit nearby radius is never expanded when the first page is empty',async()=>{
+ for(const field of ['nearby','radius']){
+  const radii=[];const run=runWith(async(_,args)=>{radii.push(args.body.p_options.radius);return [];});
+  const data=await run({zip:'11354',[field]:'25',q:'Participant Care Associate'});
+  assert.deepEqual(radii,[25]);assert.equal(data.recommendation.radius_miles,25);assert.equal(data.items.length,0);assert.equal(data.nextOffset,null);
+ }
+});

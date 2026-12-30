@@ -48,6 +48,26 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["本机收藏与屏蔽"].waitForExistence(timeout: 5))
         capture("03-privacy")
     }
+    func testLiveSearchDetailAndSavedJob() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-huarenJobs.language", "zh-Hans"]
+        app.launch()
+        XCTAssertTrue(app.textFields["job-place"].waitForExistence(timeout: 15))
+        app.textFields["job-place"].tap()
+        app.textFields["job-place"].typeText("11354")
+        app.buttons["search-jobs"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "job-row-")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "Nearby search must return a usable job")
+        row.tap()
+        XCTAssertTrue(app.buttons["detail-save-job"].waitForExistence(timeout: 15))
+        app.buttons["detail-save-job"].tap()
+        XCTAssertEqual(app.buttons["detail-save-job"].label, "取消收藏")
+        capture("08-job-detail-and-save")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["我的收藏"].tap()
+        XCTAssertFalse(app.staticTexts["还没有收藏岗位"].exists)
+        capture("09-saved-live-job")
+    }
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)

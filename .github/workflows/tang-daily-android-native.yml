@@ -1,0 +1,59 @@
+name: Tang Daily Android native acceptance
+on:
+  push:
+    branches: ['test/tang-daily-android-20261230']
+    paths: ['.github/workflows/tang-daily-android-native.yml', 'scripts/android-native-smoke.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_GIT_STATUS: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install locked app dependencies
+        working-directory: apps/mobile
+        run: npm ci
+      - name: Generate native Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Build embedded-bundle emulator APK
+        working-directory: apps/mobile/android
+        run: |
+          mkdir -p ../../../android-native-artifacts
+          set -o pipefail
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2 2>&1 | tee ../../../android-native-artifacts/build.log
+          cp app/build/outputs/apk/release/*.apk ../../../android-native-artifacts/tang-daily-x86_64-test.apk
+      - name: Enable runner access to the emulator accelerator
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Install and exercise real native Android app
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install android-native-artifacts/tang-daily-x86_64-test.apk
+            python3 scripts/android-native-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tang-daily-android-native-acceptance
+          path: android-native-artifacts/
+          retention-days: 14

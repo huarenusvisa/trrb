@@ -56,6 +56,18 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["本机收藏与屏蔽"].waitForExistence(timeout: 5))
         capture("03-privacy")
     }
+    func testGuestAccountDeletionEntryInsideApp() {
+        let app = launch()
+        app.tabBars.buttons["设置与帮助"].tap()
+        XCTAssertTrue(app.buttons["settings-delete-account"].waitForExistence(timeout: 5))
+        app.buttons["settings-delete-account"].tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 10))
+        let login = app.webViews.links["登录账户"].firstMatch
+        let loaded = login.waitForExistence(timeout: 40)
+        capture("10-account-deletion-guest")
+        XCTAssertTrue(loaded, "Guests must sign in before deleting an account")
+        XCTAssertFalse(app.webViews.buttons["永久删除账户"].exists)
+    }
     func testWorkCircleFeedInsideApp() {
         let app = launch()
         app.tabBars.buttons["工作圈"].tap()

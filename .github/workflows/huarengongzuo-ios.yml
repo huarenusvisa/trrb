@@ -14,7 +14,7 @@ concurrency:
 jobs:
   validate:
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Select newest stable Xcode
@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p ios-artifacts
           set -o pipefail
-          NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios-artifacts/test.log
+          NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios-artifacts/test.log
       - name: Build unsigned iPhone release
         run: |
           set -o pipefail

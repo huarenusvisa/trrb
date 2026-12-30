@@ -372,6 +372,9 @@ struct SettingsView: View {
                     NavigationLink("退出登录") {
                         ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/logout.html")!, title: "退出登录")
                     }
+                    NavigationLink("删除账户") {
+                        ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/delete-account.html?source=ios")!, title: "删除账户")
+                    }.accessibilityIdentifier("settings-delete-account")
                 }
                 Section("显示与语言") {
                     Picker("语言", selection: $preferences.language) {

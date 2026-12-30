@@ -196,3 +196,33 @@ test('a newly detected risk also removes the previously published source row fro
  const hold=calls.find(c=>c.table==='job_listings');assert.match(hold.query,/moderation_hold=eq.false/);assert.equal(hold.options.body.status,'unlisted');assert.equal(hold.options.body.moderation_hold,true);
  assert.equal(calls.find(c=>c.table==='job_ingest_raw'&&c.options).options.body.stage,'rejected');
 });
+
+
+test('distributor client worksite and hourly pay override a regional ATS label',()=>{
+ const item=normalizeAtsCandidate({type:'lever',key:'lever_distro',board:'distro'},{id:'client-hour',text:'Participant Care Associate (CNA)',descriptionPlain:'Location: Glens Falls, NY Client: Care provider Pay: $22.50/hour Employment Type: Full-Time',hostedUrl:'https://jobs.lever.co/distro/client-hour',categories:{location:'New York, NY',commitment:'Full-time'}});
+ assert.equal(item.payload.city,'Glens Falls');assert.equal(item.payload.state_code,'NY');assert.equal(item.payload.salary_min,22.5);assert.equal(item.payload.salary_max,22.5);assert.equal(item.payload.salary_period,'hour');
+});
+test('distributor explicit annual salary preserves its pay period',()=>{
+ const item=normalizeAtsCandidate({type:'lever',key:'lever_distro',board:'distro'},{id:'client-year',text:'Social Worker',descriptionPlain:'Location: Glens Falls, NY 12801 Salary: $70,000 annually Schedule: Full-Time',hostedUrl:'https://jobs.lever.co/distro/client-year',categories:{location:'New York, NY'}});
+ assert.equal(item.payload.city,'Glens Falls');assert.equal(item.payload.salary_min,70000);assert.equal(item.payload.salary_period,'year');
+});
+test('ambiguous sites and pay ranges are not reduced to a single inferred value',()=>{
+ const job={id:'multi',text:'Worker',descriptionPlain:'Location: Glens Falls, NY Location: Albany, NY Pay: $22.50-$25/hour',hostedUrl:'https://jobs.lever.co/distro/multi',categories:{location:'New York, NY'}};
+ const item=normalizeAtsCandidate({type:'lever',key:'lever_distro',board:'distro'},job);
+ assert.equal(item.payload.city,'New York');assert.equal(item.payload.salary_min,undefined);
+ const ordinary=normalizeAtsCandidate({type:'lever',key:'lever_other',board:'other'},{...job,descriptionPlain:'Location: Glens Falls, NY Pay: $22.50/hour'});
+ assert.equal(ordinary.payload.city,'New York');assert.equal(ordinary.payload.salary_min,undefined);
+});
+
+test('normalized compensation is persisted on insertion and refresh',async()=>{
+ for(const existing of [false,true]){
+  const writes=[];
+  const item=normalizeAtsCandidate({type:'lever',key:'lever_distro',board:'distro'},{id:'pay-persist',text:'Care Worker',descriptionPlain:'Location: Glens Falls, NY Pay: $22.50/hour',hostedUrl:'https://jobs.lever.co/distro/pay-persist',categories:{location:'New York, NY'}});
+  await storeCandidate(item,async(table,query,options)=>{
+   if(!options)return table==='job_ingest_raw'?[{id:1}]:existing?[{id:'job-1',status:'open',moderation_hold:false}]:[];
+   writes.push({table,...options});return table==='job_listings'?[{id:'job-1',status:'open',moderation_hold:false}]:[{id:1}];
+  });
+  const body=writes.find(w=>w.table==='job_listings').body;
+  assert.equal(body.city,'Glens Falls');assert.equal(body.salary_min,22.5);assert.equal(body.salary_max,22.5);assert.equal(body.salary_period,'hour');
+ }
+});

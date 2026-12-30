@@ -99,3 +99,28 @@ try {
   assert.equal((await bundled.handler({httpMethod:'GET',queryStringParameters:{mode:'detail',id:judge.id}})).statusCode,404);
 } finally {globalThis.fetch=savedFetch}
 console.log('Verified bundled snapshot fallback, identity, years, small samples and genuine 404 handling.');
+
+// The AsylumJudge public release must remain usable when the older shared API
+// has not yet received the new profiles, and must not attach results by surname.
+const roster=JSON.parse(await readFile('data/asylumjudge-roster.json','utf8')).roster;
+const release=JSON.parse(await readFile(output+'eoir-monthly.json','utf8'));
+const incoming=roster.filter(r=>r.id);
+assert.equal(incoming.length,141);
+assert.ok(incoming.every(r=>r.bio?.source_url?.startsWith('https://www.justice.gov/') && r.bio.appointment_date));
+assert.equal(incoming.filter(r=>r.link).length,139);
+const directory=await liveBackup({mode:'directory'});
+assert.equal(directory.count,roster.length);
+for (const month of release.months) {
+  const events=directory.results.flatMap(j=>j.monthly).filter(m=>m.month===month.month);
+  for (const field of ['total_asylum_decisions','grants','denials','other_decisions'])
+    assert.equal(events.reduce((n,r)=>n+r[field],0),month[field],month.month+' '+field);
+  assert.ok(events.every(r=>r.adjudicated_decisions>=50 || r.approval_rate===null));
+}
+for(const row of incoming){
+  const record=await liveBackup({mode:'detail',id:row.id});
+  assert.equal(record.judge.judge_name,row.name);
+  assert.equal(record.background.source_url,row.bio.source_url);
+  assert.equal(record.judge.webex?.links?.[0]?.webex_url,row.link?.[1]);
+  if(!row.src)assert.equal(record.judge.approval_rate,null);
+}
+console.log('Verified all new judge identities, sources, Webex links and three monthly outcome totals');

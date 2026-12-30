@@ -53,3 +53,4 @@
 2026-12-28: lock public judge paths across data refreshes, repair historical URLs and restore verified ten-language sitemap coverage and judge discovery.
 2026-12-28: protect public judge and court requests against upstream outages and check historical redirects on production.
 2026-12-30: publish verified judge roster, hearing directory, monthly decisions and multilingual SEO pages with permanent URLs preserved.
+2026-12-30: complete DOJ appointment records for the two August appointees before the release.

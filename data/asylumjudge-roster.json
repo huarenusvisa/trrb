@@ -4592,7 +4592,21 @@
    "id": "1922637e-f75f-51d3-92cd-83d71d87b0a8",
    "court": "Adelanto (ADL)",
    "city": "Adelanto",
-   "state": "CA"
+   "state": "CA",
+   "bio": {
+    "judge_name": "Bledar Gora",
+    "name_key": "gora|bledar",
+    "appointment_type": "Immigration Judge",
+    "appointment_court": "Adelanto Immigration Court",
+    "appointment_date": "August 2026",
+    "education": "Azusa Pacific University (BA, 2000) and Southern New England School of Law (JD, 2010).",
+    "bar_membership": "Connecticut and Massachusetts",
+    "biography": "Bledar Gora joined the Adelanto Immigration Court in August 2026. From 2019 until his appointment, he served as counsel in the Office of the Principal Legal Advisor at ICE in Adelanto, California.",
+    "source_title": "EOIR · Biographical Information",
+    "source_url": "https://www.justice.gov/eoir/media/1459376/dl",
+    "source_date": "2026-08-27",
+    "employment_event": "appointment"
+   }
   },
   {
    "name": "Gordon, Cynthia",
@@ -12260,7 +12274,21 @@
    "id": "5378d3f3-6d76-5b5c-9dc2-a0b86207beb1",
    "court": "New York (NYC)",
    "city": "New York City",
-   "state": "NY"
+   "state": "NY",
+   "bio": {
+    "judge_name": "Tracy Short",
+    "name_key": "short|tracy",
+    "appointment_type": "Regional Deputy Chief Immigration Judge",
+    "appointment_court": "Central Region",
+    "appointment_date": "August 2026",
+    "education": "Texas Christian University (BA, 1990) and Louisiana State University Law Center (JD, 1995).",
+    "bar_membership": "Louisiana and Texas",
+    "biography": "Tracy Short became regional deputy chief immigration judge for the Central Region in August 2026. He previously served as chief immigration judge at EOIR from June 2020 to July 2022 and then worked at the Louisiana Department of Justice.",
+    "source_title": "EOIR · Biographical Information",
+    "source_url": "https://www.justice.gov/eoir/media/1459376/dl",
+    "source_date": "2026-08-27",
+    "employment_event": "appointment"
+   }
   },
   {
    "name": "Shusted, Thomas",

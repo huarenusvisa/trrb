@@ -1,4 +1,12 @@
 [[edge_functions]]
+  function = "huarengongzuo-feed-prerender"
+  path = "/"
+
+[[edge_functions]]
+  function = "huarengongzuo-feed-prerender"
+  path = "/jobs/"
+
+[[edge_functions]]
   function = "huarengongzuo-job-prerender"
   path = "/jobs/listing.html"
 

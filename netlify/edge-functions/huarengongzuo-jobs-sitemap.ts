@@ -35,6 +35,7 @@ async function jobs() {
   url.searchParams.set("status", "eq.open");
   url.searchParams.set("moderation_hold", "eq.false");
   url.searchParams.set("deleted_at", "is.null");
+  url.searchParams.set("or", `(expires_at.is.null,expires_at.gt.${new Date().toISOString()})`);
   url.searchParams.set("order", "id.asc");
   url.searchParams.set("limit", String(PAGE_SIZE));
   const jobs: any[] = [];

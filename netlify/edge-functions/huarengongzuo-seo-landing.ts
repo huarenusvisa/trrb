@@ -161,9 +161,11 @@ async function loadJobs() {
   url.searchParams.set("select", "id,title,company_name,city,state_code,county,borough,neighborhood,category_slug,employment_type,updated_at");
   url.searchParams.set("status", "eq.open");
   url.searchParams.set("moderation_hold", "eq.false");
+  url.searchParams.set("deleted_at", "is.null");
+  url.searchParams.set("or", `(expires_at.is.null,expires_at.gt.${new Date().toISOString()})`);
   url.searchParams.set("order", "updated_at.desc");
   url.searchParams.set("limit", "300");
-  const response = await fetch(url, { headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store" });
   if (!response.ok) return [];
   const rows = await response.json();
   return Array.isArray(rows) ? rows : [];
@@ -213,7 +215,9 @@ export default async (request: Request, context: any) => {
   const landing = (kind === "location" ? LOCATIONS : CATEGORIES)[match[2]];
   if (!landing) return context.next();
   const canonical = `${SITE}/jobs/${match[1]}/${match[2]}/`;
-  const jobs = (await loadJobs()).filter(landing.match).slice(0, 30);
+  let jobs: any[];
+  try { jobs = (await loadJobs()).filter(landing.match).slice(0, 30); }
+  catch { return context.next(); }
   const html = page(landing, canonical, kind, jobs);
   return new Response(request.method === "HEAD" ? null : html, { status: 200, headers: {
     "content-type": "text/html; charset=UTF-8", "cache-control": "public, max-age=300, stale-while-revalidate=900",

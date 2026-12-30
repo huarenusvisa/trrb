@@ -47,7 +47,7 @@ async function getJob(id: string) {
   url.searchParams.set("moderation_hold", "eq.false");
   url.searchParams.set("deleted_at", "is.null");
   url.searchParams.set("limit", "1");
-  const response = await fetch(url, { headers: headers(key), cache: "no-store" });
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000), headers: headers(key), cache: "no-store" });
   if (!response.ok) throw new Error(`job_listings ${response.status}`);
   const rows = await response.json();
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -139,10 +139,10 @@ function page(job: any, canonical: string, richResultEligible: boolean) {
   const company = clean(job.company_name);
   const description = String(job.description || "");
   const place = [job.neighborhood, job.borough || job.county, job.city, job.state_code].map(clean).filter(Boolean).join(" · ");
-  const action = publicAction(job);
+  const expired = new Date(String(job.expires_at || "")).getTime() <= Date.now();
+  const action = expired ? null : publicAction(job);
   const robots = "index,follow,max-image-preview:large,max-snippet:-1";
   const schema = richResultEligible ? `<script type="application/ld+json" data-hg-jobposting>${escJson(schemaFor(job, canonical))}</script>` : "";
-  const expired = new Date(String(job.expires_at || "")).getTime() <= Date.now();
   return `<!doctype html>
 <html lang="zh-Hans"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

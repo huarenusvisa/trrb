@@ -87,6 +87,7 @@ struct SearchView: View {
                     }
                     ForEach(rows) { job in
                         NavigationLink { JobDetailView(snapshot: job) } label: { JobRow(job: job) }
+                            .accessibilityIdentifier("job-row-\(job.id)")
                     }
                     if search.loading {
                         HStack { Spacer(); ProgressView("正在加载岗位…"); Spacer() }
@@ -261,6 +262,13 @@ struct JobDetailView: View {
             }
         }
         .navigationTitle("岗位详情").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { store.toggle(job) } label: {
+                    Label(LocalizedStringKey(store.isSaved(job) ? "取消收藏" : "收藏岗位"), systemImage: store.isSaved(job) ? "bookmark.fill" : "bookmark")
+                }.accessibilityIdentifier("detail-save-job")
+            }
+        }
         .task { await verify() }
         .sheet(isPresented: $showReport) { ReportView(job: job) }
         .sheet(isPresented: $showMessages) { NavigationStack { ServiceScreen(url: job.messageURL, title: "站内信") } }
@@ -357,13 +365,16 @@ struct SettingsView: View {
             Form {
                 Section {
                     Label("华人工作", systemImage: "briefcase.fill").font(.title2.bold())
-                    Text("美国华人招聘求职 · 1.0.0").foregroundStyle(.secondary)
+                    Text(localizedJobText("美国华人招聘求职 · 1.0.0").replacingOccurrences(of: "1.0.0", with: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1")).foregroundStyle(.secondary)
                     Link("访问华人工作网", destination: URL(string: "https://huarengongzuo.com")!)
                 }
                 Section("账户") {
                     NavigationLink("退出登录") {
                         ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/logout.html")!, title: "退出登录")
                     }
+                    NavigationLink("删除账户") {
+                        ServiceScreen(url: URL(string: "https://huarengongzuo.com/jobs/delete-account.html?source=ios")!, title: "删除账户")
+                    }.accessibilityIdentifier("settings-delete-account")
                 }
                 Section("显示与语言") {
                     Picker("语言", selection: $preferences.language) {

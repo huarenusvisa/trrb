@@ -5,6 +5,7 @@ import { jobDescriptionHtml } from '../assets/job-description-layout.mjs';
   const employmentNames = {full_time:'全职',part_time:'兼职',contract:'合同',temporary:'临时',internship:'实习',unspecified:''};
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
   let allJobs = [];
+  let initialJobsHTML = document.querySelector('#jobs-list [data-hg-ssr]') ? document.getElementById('jobs-list').innerHTML : '';
   let visible = 60;
   let searchGeneration = 0;
   let selectedCategory = '';
@@ -222,7 +223,9 @@ import { jobDescriptionHtml } from '../assets/job-description-layout.mjs';
     state.textContent = `当前筛选：${[selectedCategory && `类别“${categoryNames[selectedCategory]}”`, q && `工作“${q}”`, place && `地区“${place}”`].filter(Boolean).join('，')}`;
     if (recommendation) state.textContent += `。所选地区暂无匹配岗位，已自动扩大至 ${recommendation.radius_miles} 英里内，按距离推荐（城市中心距离为估算）`;
     if (!state.hidden) state.insertAdjacentHTML('beforeend', ' <button type="button" data-clear-filters>清除筛选</button>');
-    if (loading && !shown.length) {
+    if (!shown.length && initialJobsHTML && !q && !place && !selectedCategory) {
+      list.innerHTML = initialJobsHTML;
+    } else if (loading && !shown.length) {
       list.innerHTML = '<div class="empty">正在查找匹配岗位…</div>';
     } else if (!shown.length) {
       list.innerHTML = `<div class="empty">${recommendation ? `所选地区及周边 ${recommendation.radius_miles} 英里内暂无匹配岗位。` : '暂时没有匹配岗位。'} 可缩短关键词，或点击“选城市”选择更多地区。</div>`;
@@ -253,6 +256,7 @@ import { jobDescriptionHtml } from '../assets/job-description-layout.mjs';
       const payload = await feed({limit:'60', offset:String(offset),q:$('job-q').value.trim(),category:selectedCategory,place:isZip ? '' : place,zip:isZip ? place : '',nearby:recommendation?.radius_miles || ''});
       if (generation !== searchGeneration) return;
       recommendation = payload.recommendation || null;
+      initialJobsHTML = '';
       const fresh = remember(payload.items);
       const existing = new Set(allJobs.map((job) => job.id));
       allJobs.push(...fresh.filter((job) => !existing.has(job.id)));

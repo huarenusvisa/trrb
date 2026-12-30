@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import pageHandler from '../netlify/edge-functions/huarengongzuo-job-prerender.ts';
 import sitemapHandler from '../netlify/edge-functions/huarengongzuo-jobs-sitemap.ts';
+import feedHandler from '../netlify/edge-functions/huarengongzuo-feed-prerender.ts';
 import {buildTasks} from './build-huarengongzuo-seo-tasks.mjs';
 const id='2ce6c398-ae70-438f-8703-c1659bb44b39';
 const job={id,title:'仓库招聘',description:'短描述',company_name:'未公开雇主',published_at:'2026-09-01',updated_at:'2026-09-01',expires_at:'2026-09-01',city:'',state_code:'',status:'open',moderation_hold:false};
@@ -81,4 +82,28 @@ test('server-rendered job details format paragraphs while preserving source fact
   assert.ok(!body.includes('&lt;img'));
   assert.ok(!html.includes('<img src=x'));
  }finally{globalThis.fetch=original;}
+});
+
+test('expired job archives never retain an application action or JobPosting', async t => {
+ t.mock.method(globalThis,'fetch',async()=>Response.json([{...job,contact_public:true,contact_method:'phone',contact_value:'+12125550100'}]));
+ const html=await(await pageHandler(new Request(`https://huarengongzuo.com/jobs/listing.html?id=${id}`),context)).text();
+ assert.match(html,/不再接受申请/);assert.ok(!html.includes('href="tel:'));assert.ok(!html.includes('data-hg-jobposting'));
+});
+test('sitemap filters expired jobs before scanning pages',async t=>{
+ t.mock.method(globalThis,'fetch',async url=>{assert.match(url.searchParams.get('or'),/expires_at.is.null,expires_at.gt./);return Response.json([])});
+ assert.equal((await sitemapHandler(new Request('https://huarengongzuo.com/sitemap.xml'),context)).status,200);
+});
+test('feed server rendering provides real escaped links and fails open on timeout',async t=>{
+ const template='<div id="jobs-list" class="jobs-list"><div class="loading">正在读取最新岗位…</div></div>';
+ const next=async()=>new Response(template,{headers:{'content-type':'text/html'}});
+ t.mock.method(globalThis,'fetch',async(_url,opts)=>{assert.ok(opts.signal instanceof AbortSignal);assert.equal(JSON.parse(opts.body).p_options.limit,12);return Response.json([{id,title:'工作 <script>bad</script>',city:'纽约',state_code:'NY',employer_user_id:'private-user'}]);});
+ const r=await feedHandler(new Request('https://huarengongzuo.com/'),{next});const html=await r.text();
+ assert.equal(r.headers.get('x-hg-feed-prerender'),'1');assert.ok(html.includes(`listing.html?id=${id}`));assert.ok(!html.includes('<script>'));assert.ok(!html.includes('private-user'));assert.ok(!html.includes('正在读取'));
+ t.mock.restoreAll();t.mock.method(globalThis,'fetch',async()=>{throw new DOMException('timeout','TimeoutError')});
+ assert.equal(await(await feedHandler(new Request('https://huarengongzuo.com/'),{next})).text(),template);
+});
+test('filtered and other-domain pages retain their own search content',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>{throw Error('must not query')});
+ const next=async()=>new Response('unchanged');
+ for(const url of ['https://trrb.net/','https://huarengongzuo.com/?q=driver']) assert.equal(await(await feedHandler(new Request(url),{next})).text(),'unchanged');
 });

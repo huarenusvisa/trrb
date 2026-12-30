@@ -432,13 +432,27 @@ function normalizeEmploymentType(value) {
   return "unspecified";
 }
 
+// This distributor uses a regional ATS label while describing the actual client worksite.
+// Only one explicit city/state and an unambiguous labelled pay value override its metadata.
+function distributorFields(description) {
+  const places=[...description.matchAll(/\bLocation\s*:\s*([A-Za-z][A-Za-z .'-]{1,70}),\s*([A-Z]{2})\b/g)]
+    .map(m=>pickEnglishLocation(`${m[1].trim()}, ${m[2]}`)).filter(Boolean);
+  const unique=new Map(places.map(p=>[`${p.state_code}:${p.city.toLowerCase()}`,p]));
+  const pay=description.match(/\b(?:Pay|Salary)\s*:\s*\$\s*([\d,]+(?:\.\d{1,2})?)\s*(?:\/\s*(hour|hr|day|week|month|year)|\s+(hourly|daily|weekly|monthly|annually|annual|yearly))\b/i);
+  const period={hour:'hour',hr:'hour',hourly:'hour',day:'day',daily:'day',week:'week',weekly:'week',month:'month',monthly:'month',year:'year',annually:'year',annual:'year',yearly:'year'}[(pay?.[2]||pay?.[3]||'').toLowerCase()];
+  const amount=pay?Number(pay[1].replaceAll(',','')):null;
+  const salary=period&&Number.isFinite(amount)&&amount>0?{salary_min:amount,salary_max:amount,salary_period:period}:{};
+  return {location:unique.size===1?[...unique.values()][0]:null,salary};
+}
+
 function normalizeAtsCandidate(source, job) {
   const greenhouse = source.type === "greenhouse";
   const title = decodeHtml(greenhouse ? job.title : job.text).slice(0, 120);
   const fullDescription = decodeHtml(greenhouse ? job.content : (job.descriptionPlain || job.description || ""));
   const description = fullDescription.slice(0, 4000);
   const locationText = greenhouse ? job.location?.name : job.categories?.location;
-  const location = pickEnglishLocation(locationText);
+  const explicit = source.key === "lever_distro" ? distributorFields(fullDescription) : null;
+  const location = explicit?.location || pickEnglishLocation(locationText);
   const category = pickCategory(title, description);
   const applicationUrl = greenhouse ? job.absolute_url : job.hostedUrl;
   const sourceDate = greenhouse ? job.updated_at : (job.createdAt ? new Date(job.createdAt).toISOString() : null);
@@ -449,6 +463,7 @@ function normalizeAtsCandidate(source, job) {
     work_mode: /remote/i.test(`${locationText} ${job.workplaceType || ""}`) ? "remote" : "onsite",
     company_name: source.board, contact_method: null, contact_value: null, contact_public: false,
     application_url: applicationUrl, source_published_at: sourceDate,
+    ...(explicit?.salary || {}),
   };
   const errors = [];
   // Public listings require a state and city even for remote work. Keep
@@ -545,6 +560,8 @@ export async function storeCandidate(candidate, request = rest) {
     return "rejected";
   }
 
+  const salaryFields = candidate.payload.salary_min != null && candidate.payload.salary_period
+    ? { salary_min:candidate.payload.salary_min, salary_max:candidate.payload.salary_max, salary_period:candidate.payload.salary_period } : {};
   const existingListing = await request("job_listings", `${sourceFilter}&listing_origin=eq.external&select=id,status,status_reason,moderation_hold&limit=1`);
   if (existingListing?.[0]) {
     const repairHeldListing = !existingListing[0].moderation_hold && existingListing[0].status === "unlisted" && existingListing[0].status_reason === "auto_ingest_parser_quality_hold";
@@ -565,6 +582,7 @@ export async function storeCandidate(candidate, request = rest) {
       contact_public: candidate.payload.contact_public,
       expires_at: EXPIRES_ISO,
       source_published_at: candidate.payload.source_published_at,
+      ...salaryFields,
     });
     if (repairHeldListing) Object.assign(body, { status: "open", status_reason: null, published_at: NOW_ISO });
     const saved = await request("job_listings", `id=eq.${existingListing[0].id}`, { method: "PATCH", body });
@@ -582,6 +600,7 @@ export async function storeCandidate(candidate, request = rest) {
     title: candidate.payload.title,
     description: candidate.payload.description,
     employment_type: candidate.payload.employment_type,
+    ...salaryFields,
     country_code: "US",
     state_code: candidate.payload.state_code,
     city: candidate.payload.city,

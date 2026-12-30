@@ -1,11 +1,11 @@
 // Distribute only an already uploaded independent 华人工作 build to its existing internal group.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { projectMarketingVersion } from './version.mjs';
 const APP='6843123249', BUNDLE='com.huarengongzuo.ios', ISSUER='8447d05f-b28c-4c69-95c4-9cfc13763c78';
 const GROUP='08bcfd4a-9a98-4cc9-9986-4b4c68dffc49';
 const number=process.env.HUAREN_BUILD_NUMBER;
-const expectedVersion=fs.readFileSync('apps/huarengongzuo-ios/project.yml','utf8').match(/^\s*MARKETING_VERSION:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/m)?.[1];
-if(!expectedVersion)throw Error('A valid project marketing version is required.');
+const expectedVersion=projectMarketingVersion(fs.readFileSync('apps/huarengongzuo-ios/project.yml','utf8'));
 if(!/^\d+$/.test(number||''))throw Error('A numeric existing build is required.');
 if(process.env.ASC_ISSUER_ID!==ISSUER)throw Error('Unexpected Apple issuer.');
 const privateKey=fs.readFileSync(process.env.ASC_KEY_PATH,'utf8');

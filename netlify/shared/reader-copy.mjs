@@ -1,16 +1,15 @@
 // Reader-facing copy only. Never write this projection back to evidence or CMS records.
-const account='(?:[XxＸ]|[Tt]witter|推特|社交媒体|社交平台|社交網站|社媒|短视频|抖音|微博|脸书|臉書)(?:上的?|平台)?[ \\t]*(?:个人|官方|认证)?(?:[账帐帳賬][号號]|用户|用戶|博主)';
-const byline=new RegExp(account+'[ \\t]*(?:[“「『"‘][^”」』"’<>\\n]{1,55}[”」』"’]|[@＠]?[A-Za-z_][A-Za-z_0-9.\\x27’-]{0,45}(?: [A-Za-z_][A-Za-z_0-9.\\x27’-]{0,30}){0,5}|[\\p{Script=Han}]{2,16}?(?=(?:于|在|此前|当天|今日|近日|曾|所附|转发|发布|发文|发帖|表示|说|指出|透露|称|报道|披露|转述|提供|分享|上传|记录|评论|曝光)))','gu');
+const account='(?:小红书|小紅書|RedNote|Xiaohongshu|快手|微信|知乎|豆瓣|哔哩哔哩|Facebook|Instagram|Threads|TikTok|YouTube|Reddit|Telegram|微博|抖音|推特|Twitter|脸书|社交平台|社交媒体|[XＸ]|[XxＸ]|[Tt]witter|推特|社交媒体|社交平台|社交網站|社媒|短视频|抖音|微博|脸书|臉書)(?:上的?|平台)?[ \\t]*(?:个人|认证)?(?:[账帐帳賬][号號]|用户|用戶|博主)';
+const byline=new RegExp(account+'[ \\t]*(?:[“「『"‘][^”」』"’<>\\n]{1,55}[”」』"’]|[@＠]?[A-Za-z_][A-Za-z_0-9.\\x27’-]{0,45}(?: [A-Za-z_][A-Za-z_0-9.\\x27’-]{0,30}){0,5}|[\\p{Script=Han}]{2,16}?(?=(?:于|在|此前|当天|今日|近日|曾|贴出|晒出|写道|所附|转发|发布|发文|发帖|表示|说|指出|透露|称|报道|披露|转述|提供|分享|上传|记录|评论|曝光)))','giu');
 const handle=/(?<![A-Za-z0-9._+\-])[@＠][A-Za-z0-9_]{1,30}(?![A-Za-z0-9_])/g;
 const li=/(?:转发|投稿)?(?:账号|帐号|帳號|用户)?[“「"‘]?(?:李老师不是你老师|李老師不是你老師|whyyoutouzhele)[”」"’]?(?:账号|帐号)?/gi;
 const xLink=/(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,30}(?:\/status\/\d+)?(?:\?[-A-Za-z0-9_=&%]+)?/gi;
 const caption=/[；;，,]?\s*(?:原帖(?:所附)?配图(?:或视频画面)?[，, ]*)?(?:图片来源|图源|来源|截图来源|配图来源|资料来源|视频来源|转自)[：: \t]*[@＠][a-zA-Z_0-9]{1,30}/g;
 const textKeys=['title','en','summary','excerpt','body','content','publication_html','author','seo_title','seo_description','seo_keywords','image_alt','image_caption','cover_caption','caption','description','headline','lead','title_en','summary_en','content_en','text','body_html','tags','keywords'];
-const hedge=/((?:^|[\n])\s*)(?:有帖文称|网传消息称|推文称|有网友发帖称?|有用户发帖称?|据帖文称|网传)[，,：:\s]*/g;
-function direct(s){return s.replace(hedge,'$1').replace(/网传消息称[，,：:\s]*/g,'');}
-const sign=/[@＠]|\b(?:twitter|x)\.com\/|李老师不是你老师|李老師不是你老師|whyyoutouzhele|账号|帐号|帳號|賬號|原帖|该帖|据帖|帖文|推特|推文|发帖|[XＸ]平台|[XＸ]用户|社交(?:平台|媒体)|微博用户|抖音用户|发布者称|(?:x|twitter) (?:account|user)|据博主|据用户/i;
+function direct(s){return s.replace(/有(?:网友|用户)发帖称/g,'有网友称').replace(/据帖文称/g,'据网友称').replace(/(?:有帖文|推文|网传消息)称/g,'有网友称');}
+const sign=/(?:小红书|小紅書|RedNote|Xiaohongshu|快手|微信|知乎|豆瓣|哔哩哔哩|Facebook|Instagram|Threads|TikTok|YouTube|Reddit|Telegram|微博|抖音|推特|Twitter|脸书|社交平台|社交媒体|[XＸ])(?:上的?|平台)?(?:用户|用戶|博主|账号|帐号|发文|发帖|发布|分享|表示|称)|[@＠]|\b(?:twitter|x)\.com\/|李老师不是你老师|李老師不是你老師|whyyoutouzhele|账号|帐号|帳號|賬號|原帖|该帖|据帖|帖文|推特|推文|发帖|[XＸ]平台|[XＸ]用户|社交(?:平台|媒体)|微博用户|抖音用户|发布者称|(?:x|twitter) (?:account|user)|据博主|据用户/i;
 function prose(s){
- return s.replace(caption,'').replace(/(?:本次线索|最新线索|讨论原帖|原帖链接|原帖|来源|原文链接)[：: \t]*(?=https?:\/\/(?:www\.)?(?:x|twitter)\.com\/)/gi,'')
+ return s.replace(caption,'').replace(/在(?:小红书|小紅書|RedNote|Xiaohongshu|快手|微信|知乎|豆瓣|哔哩哔哩|Facebook|Instagram|Threads|TikTok|YouTube|Reddit|Telegram|微博|抖音|推特|Twitter|脸书|社交平台|社交媒体|[XＸ])(?:平台)?上?(?=发文|发帖|发布|表示|分享|称)/gi,'').replace(/(?:本次线索|最新线索|讨论原帖|原帖链接|原帖|来源|原文链接)[：: \t]*(?=https?:\/\/(?:www\.)?(?:x|twitter)\.com\/)/gi,'')
   .replace(xLink,'').replace(/(?:通过|在|经由)(?:其|自己的)?(?:官方)?(?:推特|Twitter|X|社交媒体|社交平台)(?:平台)?[账帐帳][号號]上?(?=发布|发文|回顾|宣布|表示|公开|正式|回应|指出|披露|证实|通报|分享|称)/gi,'')
   .replace(/官方(?:推特|Twitter|X|社交媒体|社交平台)(?:平台)?[账帐帳][号號](?=发布|声明|发文|宣布|表示|公开|回应|指出|披露|通报|称|\d)/gi,'官方')
   .replace(/向(?:X|社交平台|社交媒体)账号[“「"‘][^”」"’<>\n]{1,32}[”」"’]投稿/g,'投稿')
@@ -18,7 +17,7 @@ function prose(s){
   .replace(/(?:[XＸ]|推特|微博|Twitter|社交平台|社交媒体)(?:平台)?(?:[账帐帳][号號]|用户)(?=号召|称|发布|转发|透露|表示|披露|声称)/gi,'发布者')
   .replace(/(?:据|根据|来自|由)(?:[账帐帳][号號]|博主|推主|用户)[“「'"][^”」'"\n<>]{1,40}[”」'"](?=的|称|发布|转发|表示|提供|披露|说|透露|发文|分享)/g,part=>part.slice(0,/^(?:根据|来自)/.test(part)?2:1)+'发布者')
   .replace(/(?:[Xx]|[Tt]witter) (?:account|user) (?:[“"][^”"\n]{1,45}[”"]|@?[\w_]{1,30})/g,'a contributor')
-  .replace(byline,'发布者').replace(li,'发布者')
+  .replace(byline,'网友').replace(li,'发布者')
   .replace(/([（(])\s*[@＠][A-Za-z0-9_]{1,30}\s*[)）]/g,'')
   .replace(/(?:账号|帐号|帳號|推特|X平台|社交平台|用户|网友|博主|推主|发布者)\s*[@＠][\w]{1,30}/g,'发布者')
   .replace(handle,'发布者')
@@ -26,7 +25,7 @@ function prose(s){
   .replace(/(?:X|推特|社交平台|社交媒体)账号发布者|该账号(?=转发|发布|把|分享|称)|发帖人|发帖者|原帖作者|发布者发布者/g,'发布者')
   .replace(/(?:该帖|原帖)所附/g,'').replace(/原帖配图(?:或视频画面)?/g,'相关影像')
   .replace(/原帖|该帖/g,'相关材料').replace(/(?:详细|更多)?来源[：:]?\s*发布者(?=\s*$)/g,'')
-  .replace(/发布者发布了/g,'有人公开了').replace(/发布者发布(?=一|了|相关|视频|现场|的)/g,'发布者公开');
+  .replace(/发布者发布了/g,'有人公开了').replace(/发布者发布(?=一|了|相关|视频|现场|的)/g,'发布者公开').replace(/发布者(?=称|表示|说|贴出|晒出|分享|发文|透露|公开|指出|，|的)/g,'网友').replace(/网友发帖称/g,'网友称');
 }
 export function readerText(value){
  if(typeof value!=='string')return value;
@@ -55,7 +54,7 @@ export function readerArticle(row){
 }
 export function publicCopyViolation(d,t){
  const s=textKeys.flatMap(k=>d?.[k]??[]).join('\n').normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g,'');
- if(/(?<![a-z0-9._+\-])@[a-z0-9_]+|李老师不是你老师|李老師不是你老師|whyyoutouzhele|(?:twitter|x)\.com\/|(?:推特|Twitter|社交平台|社交媒体|[XＸ])(?:平台)?(?:用户|帳號|帐号|账号)|原帖|据该帖|发帖者|据帖文|推文称|来源\s*[:：]/i.test(s))return true;
+ if(/(?<![a-z0-9._+\-])@[a-z0-9_]+|李老师不是你老师|李老師不是你老師|whyyoutouzhele|(?:twitter|x)\.com\/|(?:小红书|小紅書|RedNote|Xiaohongshu|快手|微信|知乎|豆瓣|哔哩哔哩|Facebook|Instagram|Threads|TikTok|YouTube|Reddit|Telegram|微博|抖音|推特|Twitter|脸书|社交平台|社交媒体|[XＸ])(?:平台)?(?:用户|帳號|帐号|账号)|原帖|据该帖|发帖者|据帖文|推文称|来源\s*[:：]/i.test(s))return true;
  const name=String(t?.user||'').replace(/^@/,'');
  return /^[a-z0-9_]{4,20}$/i.test(name)&&! /^(?:reuters|whitehouse|politico|propublica|newsweek|bloomberg|axios)$/i.test(name)&&new RegExp('(?:^|[^a-z0-9_])'+name+'(?![a-z0-9_])','i').test(s);
 }

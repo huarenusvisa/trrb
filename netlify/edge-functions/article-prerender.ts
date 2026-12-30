@@ -430,7 +430,7 @@ function storyGallery(article: any): string {
   const rows = Array.isArray(meta.gallery) ? meta.gallery : [];
   const captions = Array.isArray(meta.gallery_captions) ? meta.gallery_captions : [];
   const cover = clean(article?.cover_image);
-  const allowed = /^https:\/\/(?:pbs\.twimg\.com\/media\/[A-Za-z0-9_]+\.jpg|fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[A-Za-z0-9._~%-]+)$/;
+  const allowed = /^https:\/\/(?:pbs\.twimg\.com\/media\/[A-Za-z0-9_-]+\.jpg|ci\.xiaohongshu\.com\/notes_pre_post\/[A-Za-z0-9_-]+\?imageView2\/2\/w\/1100\/format\/jpg|fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[A-Za-z0-9._~%-]+)$/;
   return rows.filter((src: unknown) => typeof src === "string" && allowed.test(src) && src !== cover).map((src: string, index: number) => {
     const caption = clean(captions[index]).slice(0, 80);
     return `<figure class="article-shot"><img class="article-image" src="${esc(src)}" alt="${esc(caption || clean(article.title))}" loading="lazy" decoding="async" /><figcaption>${esc(caption)}</figcaption></figure>`;
@@ -462,6 +462,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       </header>
       ${topicTimeline}
       ${image && !inlineCover ? `<img class="article-image" src="${esc(image)}" loading="eager" fetchpriority="high" alt="${esc(title)}" />` : ""}
+      ${image && article.metadata?.news_style === "net-photo-v1" && !/^网图/.test(clean(article.content)) ? `<div class="article-photo-credit">网图</div>` : ""}
       ${storyGallery(article)}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${renderArticleTags(article.seo_keywords, esc)}

@@ -3,6 +3,8 @@ on:
   push:
     branches: ['test/tang-daily-android-20261230']
     paths: ['.github/workflows/tang-daily-android-native.yml', 'scripts/android-native-smoke.py']
+  pull_request:
+    paths: ['.github/workflows/tang-daily-android-native.yml', 'scripts/android-native-smoke.py']
   workflow_dispatch:
 permissions:
   contents: read

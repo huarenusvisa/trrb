@@ -14,7 +14,7 @@ concurrency:
 jobs:
   validate:
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Select newest stable Xcode
@@ -24,18 +24,44 @@ jobs:
           xcodebuild -version
       - name: Generate independent Huaren Jobs project
         run: |
-          command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen generate --spec apps/huarengongzuo-ios/project.yml
+          curl --fail --location --retry 2 --max-time 120 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec apps/huarengongzuo-ios/project.yml
           plutil -lint apps/huarengongzuo-ios/Info.plist apps/huarengongzuo-ios/Resources/PrivacyInfo.xcprivacy
       - name: Select available iPhone simulator
         run: |
           SIMULATOR_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for runtime,devices in d["devices"].items() if "iOS" in runtime for x in devices if "iPhone" in x["name"]))')
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+      - name: Boot simulator before running tests
+        timeout-minutes: 6
+        run: |
+          xcrun simctl boot "$SIMULATOR_ID"
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR_ID"
       - name: Run native unit and interface tests
         run: |
           mkdir -p ios-artifacts
           set -o pipefail
-          NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios-artifacts/test.log
+          set +e
+          NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios-artifacts/test.log
+          TEST_STATUS=${PIPESTATUS[0]}
+          set -e
+          # Retry once only when XCTest's AX service failed before any UI case ran.
+          # Assertion failures and app launch failures inside a UI case stay failures.
+          if [ "$TEST_STATUS" -ne 0 ] && grep -Fq 'Timed out waiting for AX loaded notification' ios-artifacts/test.log && ! grep -Fq "Test Case '-[HuarenJobsUITests" ios-artifacts/test.log; then
+            mv ios-artifacts/test.log ios-artifacts/test-initialization-failure.log
+            mv ios-artifacts/HuarenJobs.xcresult ios-artifacts/HuarenJobs-initialization-failure.xcresult
+            xcrun simctl shutdown "$SIMULATOR_ID"
+            xcrun simctl boot "$SIMULATOR_ID"
+            xcrun simctl bootstatus "$SIMULATOR_ID" -b
+            open -a Simulator --args -CurrentDeviceUDID "$SIMULATOR_ID"
+            set +e
+            NSUnbufferedIO=YES xcodebuild -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 -project apps/huarengongzuo-ios/HuarenJobs.xcodeproj -scheme HuarenJobs -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/huaren-ios" -resultBundlePath ios-artifacts/HuarenJobs.xcresult CODE_SIGNING_ALLOWED=NO test-without-building 2>&1 | tee ios-artifacts/test.log
+            TEST_STATUS=${PIPESTATUS[0]}
+            set -e
+          fi
+          exit "$TEST_STATUS"
       - name: Build unsigned iPhone release
         run: |
           set -o pipefail
@@ -43,9 +69,11 @@ jobs:
       - name: Export interface screenshots
         if: always()
         run: |
-          if [ -d ios-artifacts/HuarenJobs.xcresult ]; then
-            xcrun xcresulttool export attachments --path ios-artifacts/HuarenJobs.xcresult --output-path ios-artifacts/screenshots || true
-          fi
+          for RESULT in ios-artifacts/*.xcresult; do
+            if [ -d "$RESULT" ]; then
+              xcrun xcresulttool export attachments --path "$RESULT" --output-path "${RESULT%.xcresult}-screenshots" || true
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

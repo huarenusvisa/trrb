@@ -1,6 +1,5 @@
 const { SUPABASE_URL, SERVICE_KEY } = require("./_shared/supabase-admin");
 const { isIceEnforcementText } = require("./_shared/ice-enforcement");
-const { REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT, isChinaHotEligibleRow } = require("./_shared/china-hot-headlines");
 
 const CATEGORY_DEFINITIONS = new Map([
   ["重要新闻", { path: "/important-news" }],
@@ -48,42 +47,6 @@ function asylumOrFilter() {
   return `(${clauses.join(",")})`;
 }
 
-async function readUsLeadershipPage(baseUrl, page, pageSize) {
-  const { isUsLeadership } = await import("../shared/editorial-topics.mjs");
-  const batchSize = 80;
-  const needed = page * pageSize;
-  const matched = [];
-  let cursor = 0;
-  let exhausted = false;
-  for (let batch = 0; batch < 15 && matched.length <= needed; batch += 1) {
-    const url = new URL(baseUrl);
-    url.searchParams.set("limit", String(batchSize));
-    url.searchParams.set("offset", String(cursor));
-    const response = await fetch(url, {
-      headers: {
-        apikey: SERVICE_KEY,
-        Authorization: `Bearer ${SERVICE_KEY}`,
-        Accept: "application/json"
-      }
-    });
-    if (!response.ok) {
-      const text = await response.text();
-      console.error("Public category page query failed", response.status, text.slice(0, 300));
-      return { error: json(502, { error: "Category query failed" }) };
-    }
-    const rows = await response.json();
-    if (!Array.isArray(rows)) return { error: json(502, { error: "Category query failed" }) };
-    for (const row of rows) if (isUsLeadership(row)) matched.push(row);
-    cursor += rows.length;
-    if (rows.length < batchSize) {
-      exhausted = true;
-      break;
-    }
-  }
-  const start = (page - 1) * pageSize;
-  return { rows: matched.slice(start, start + pageSize), has_more: matched.length > start + pageSize || !exhausted };
-}
-
 function applyCategoryFilter(url, name, definition) {
   if (definition.mode === "china-hot") {
     url.searchParams.set("or", '(category_name.eq.热门头条,category_name.eq.中国热门头条)');
@@ -120,38 +83,18 @@ exports.handler = async (event) => {
   try {
     const { readerArticle } = await import('../shared/reader-copy.mjs');
     const url = new URL(`${SUPABASE_URL}/rest/v1/articles`);
-    const includeContent = ["ice", "china-hot"].includes(definition.mode);
-    const select = "id,title,slug,publication_path,summary,category_id,category_name,related_sections,topic_key,cover_image,author,status,visibility,published_at,created_at"
-      + (category === "中国政治" ? ",politics_editor_pick:metadata->politics_editor_pick" : "")
-      + (includeContent ? ",content" : "")
-      + (definition.mode === "china-hot" ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT},${REVIEW_SELECT}` : "");
+    const select = "id,title,slug,publication_path,summary,category_id,category_name,related_sections,topic_key,cover_image,author,status,visibility,published_at,created_at";
     url.searchParams.set("select", select);
     url.searchParams.set("status", "eq.published");
     url.searchParams.set("visibility", "eq.public");
-    url.searchParams.set("order", "published_at.desc.nullslast,created_at.desc");
+    url.searchParams.set("hidden_at", "is.null");
+    url.searchParams.set("archived_at", "is.null");
+    url.searchParams.set("published_at", "lte." + new Date().toISOString());
+    url.searchParams.set("order", "published_at.desc.nullslast,created_at.desc,id.desc");
     url.searchParams.set("limit", String(pageSize));
     url.searchParams.set("offset", String(offset));
     if (category === '美国警情') url.searchParams.set('or',(await import('../shared/editorial-topics.mjs')).CRIME_FILTER);
     else applyCategoryFilter(url, category, definition);
-
-    if (category === '美国时政') {
-      const scanned = await readUsLeadershipPage(url, page, pageSize);
-      if (scanned.error) return scanned.error;
-      const articles = scanned.rows.map(({ content: _content, section_review: _review, review_title: _title, human_category_override: _override, metadata: _metadata, ...row }) => row);
-      return json(200, {
-        generated_at: new Date().toISOString(),
-        category,
-        canonical_path: definition.path,
-        page,
-        page_size: pageSize,
-        count: articles.length,
-        total: null,
-        total_pages: null,
-        has_previous: page > 1,
-        has_more: scanned.has_more,
-        articles: articles.map(readerArticle)
-      });
-    }
 
     const response = await fetch(url, {
       headers: {
@@ -172,11 +115,7 @@ exports.handler = async (event) => {
     const totalMatch = contentRange.match(/\/(\d+|\*)$/);
     const total = totalMatch && totalMatch[1] !== "*" ? Number(totalMatch[1]) : null;
     const rawArticles = Array.isArray(rows) ? rows : [];
-    const contentFilter = category === '中国政治' ? (await import('../shared/editorial-topics.mjs')).isChinaPolitical : category === '美国时政' ? (await import('../shared/editorial-topics.mjs')).isUsLeadership : definition.mode === "ice"
-      ? (row) => isIceEnforcementText(row.title, row.summary)
-      : definition.mode === "china-hot"
-          ? isChinaHotEligibleRow
-        : null;
+    const contentFilter = definition.mode === "ice" ? (row) => isIceEnforcementText(row.title, row.summary) : null;
     const eligibleArticles = contentFilter ? rawArticles.filter(contentFilter) : rawArticles;
     const articles = eligibleArticles.map(({ content: _content, section_review: _review, review_title: _title, human_category_override: _override, metadata: _metadata, ...row }) => row);
     const filtered = Boolean(contentFilter) && eligibleArticles.length !== rawArticles.length;

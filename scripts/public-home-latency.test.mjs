@@ -63,3 +63,26 @@ test('mobile gets crime subtype and reviewed local news without private review f
  assert.equal(result.articles.find(row=>row.id==='h').category_name,'中国热门头条');
  assert.doesNotMatch(JSON.stringify(result),/section_review|review_title|human_category_override/);
 });
+
+test('published sections survive topic mismatch and respect visibility predicates',async()=>{
+ const rows=['中国政治','美国时政','中国热门头条','重要新闻'].map((category_name,i)=>({
+   id:String(i),category_name,title:['反间谍法实施条例公布','旅客在旧金山接受检查','日美半导体产业回顾','纽约短租纠纷'][i],
+   published_at:'2025-01-01T00:00:00Z'
+ }));
+ const run=await handler('bundle',async(table,{query})=>{
+   assert.equal(query.status,'eq.published');
+   assert.equal(query.visibility,'eq.public');
+   assert.equal(query.hidden_at,'is.null');
+   assert.equal(query.archived_at,'is.null');
+   assert.match(query.published_at,/^lte\./);
+   return query.or || query.category_name ? [] : rows;
+ });
+ const result=await (await run(new Request('https://trrb.net/'))).json();
+ assert.deepEqual(result.articles.map(row=>row.category_name),rows.map(row=>row.category_name));
+});
+test('explicit politics membership survives pagination without admitting unrelated candidates',async()=>{
+ const {readPoliticalPage}=await import('../netlify/shared/political-page.mjs');
+ const rows=[{title:'美国电影节开幕',category_name:'重要新闻'},{title:'反间谍法实施条例公布',category_name:'中国政治'}];
+ const result=await readPoliticalPage(async()=>rows,{limit:1});
+ assert.deepEqual(result.rows,[rows[1]]);
+});

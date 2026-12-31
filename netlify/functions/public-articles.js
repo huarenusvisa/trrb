@@ -1,6 +1,5 @@
 const { rest } = require("./_shared/supabase-admin");
 const { isIceEnforcementText } = require("./_shared/ice-enforcement");
-const { REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT, isChinaHotCategory, isChinaHotEligibleRow } = require("./_shared/china-hot-headlines");
 
 function json(statusCode, body) {
   return {
@@ -67,12 +66,11 @@ exports.handler = async (event) => {
       return json(200,{...result,articles:result.articles.map(readerArticle),generated_at:new Date().toISOString(),count:result.articles.length,offset,limit:result.page_size,next_offset:result.has_more?offset+result.page_size:null,category:category||null,q});
     }
     const query = {
-      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at,source_url,source_name,source_account,source_platform" + (category === "中国政治" ? ",politics_editor_pick:metadata->politics_editor_pick" : "")
-        + (isChinaHotCategory(category) ? `,${HUMAN_CATEGORY_OVERRIDE_SELECT},${REVIEW_SELECT}` : ""),
+      select: "id,title,slug,publication_path,summary,content,category_name,cover_image,author,status,visibility,published_at,created_at",
       status: "eq.published",
       visibility: "eq.public",
       hidden_at: "is.null", archived_at: "is.null", published_at: `lte.${new Date().toISOString()}`,
-      order: "published_at.desc.nullslast,created_at.desc",
+      order: "published_at.desc.nullslast,created_at.desc,id.desc",
       limit: String(limit),
       offset: String(offset)
     };
@@ -86,12 +84,8 @@ exports.handler = async (event) => {
 
     const rows = await rest("articles", { query });
     const rawArticles = Array.isArray(rows) ? rows : [];
-    const topics = category === '中国政治' || category === '美国时政' ? await import('../shared/editorial-topics.mjs') : null;
-    const political = category === '中国政治' ? topics.isChinaPolitical : category === '美国时政' ? topics.isUsLeadership : null;
     const articles = rawArticles
-      .filter(row=>!political || political(row))
       .filter((row) => !isIceCategory || isIceEnforcementText(row.title, row.summary))
-      .filter((row) => !isChinaHotCategory(category) || isChinaHotEligibleRow(row))
       .map(({ content: _content, section_review: _review, review_title: _title, human_category_override: _override, metadata: _metadata, ...row }) => readerArticle(row));
     return json(200, {
       generated_at: new Date().toISOString(),

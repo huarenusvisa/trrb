@@ -196,7 +196,7 @@ function canonicalArticleUrl(article) {
   return `${SITE}/${encodeURIComponent(articleSection(article))}/${encodeURIComponent(slug)}`;
 }
 
-const retiredListing = slug => ['ice/news','us-crime','us-society','important-news','china-officialdom','chinese-community'].includes(slug);
+const retiredListing = slug => ['ice/news','us-crime','us-society','china-officialdom','chinese-community'].includes(slug);
 const categoryUrl = (category) => ['immigrate','community'].includes(category?.slug) ? `${SITE}/${category.slug}/` : `${SITE}/${encodeURIComponent(canonicalSection(category?.slug || ''))}`;
 
 if (categories.length) {

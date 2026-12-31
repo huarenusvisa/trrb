@@ -8,7 +8,7 @@ const ROUTES: Record<string, any> = {
   "/bia": {name:"BIA判例实时解析", eyebrow:"移民裁决 · BIA", intro:"汇集BIA裁决及相关联邦法院判决解读，追踪庇护、上诉和重审进展。", description:"唐人日报BIA判例实时解析，按发布时间汇集移民上诉委员会裁决、相关联邦法院判决和移民法律解读。查看原审结果、上诉处理与后续进展，继续阅读历史报道。",filter:BIA_FILTER,views:{}},
   "/midterm-elections": {name:"2026中期选举实时动态", eyebrow:"美国选举 · MIDTERMS 2026", intro:"追踪国会席位争夺、关键州选情、党内初选与投票规则。按时间阅读相关新闻，了解竞选进展与事件背景。", description:"唐人日报2026美国中期选举专题，汇集参众两院席位争夺、关键州竞选、党内初选、选区划分与投票规则报道。按发布时间浏览相关新闻摘要，通过原文查看来源和背景，使用分页继续阅读本轮选举的历史报道。", filter:ELECTION_FILTER, views:{}},
   "/xijinping": {name:"习近平专题", eyebrow:"人物专题 · XI JINPING", intro:"追踪相关新闻、公开活动、政策动向与事件后续。结合报道摘要与原文，了解事件的来龙去脉。", description:"唐人日报习近平专题，汇集与习近平直接相关的已发布新闻、公开活动、政策动向与事件后续。按发布时间浏览报道摘要，进入原文了解背景与来源，并通过分页继续阅读历史报道。", filter:XI_FILTER, views:{}},
-  "/china-politics": {name:"中国政治", eyebrow:"中国政治 · CHINA POLITICS", intro:"追踪官员接受审查调查、受到处分、移送起诉和法院判决的进展。", description:"唐人日报中国政治栏目报道中央和地方官员案件，跟进纪律审查、监察调查、党纪政务处分和司法进展。", filter:POLITICS_FILTER, views:POLITICS_VIEWS},
+  "/china-politics": {name:"中国政治", eyebrow:"中国政治 · CHINA POLITICS", intro:"报道中国政治、政策法规与人事变动，追踪官员案件进展。", description:"唐人日报中国政治栏目报道政策法规、中央和地方人事变动、纪律审查与司法进展。", filter:POLITICS_FILTER, views:POLITICS_VIEWS},
   "/iceandpolice": {name:"ICE执法与警情", eyebrow:"美国执法 · PUBLIC SAFETY", intro:"汇集ICE执法、移民拘留与遣返，以及美国警方执法和案件进展。按领域浏览相关新闻与后续报道。", description:"唐人日报美国执法与警情，汇集ICE执法、拘留、遣返及美国警方执法和案件进展。分别浏览ICE执法和美国警情，查看新闻摘要、发布时间及事件后续，并从原文了解来源与背景。", filter:ENFORCEMENT_FILTER, views:{ice:{label:"ICE执法"},crime:{label:"美国警情"}}}
 };
 export const config = { path: ["/bia", "/bia/", "/bia/index.html", "/xijinping", "/xijinping/", "/xijinping/index.html", "/iceandpolice", "/iceandpolice/", "/iceandpolice/index.html", "/midterm-elections", "/midterm-elections/", "/midterm-elections/index.html", "/china-politics", "/china-politics/", "/china-politics/index.html", "/topic/xi-jinping", "/topic/xi-jinping/", "/topic/xi-jinping/index.html", "/us-enforcement", "/us-enforcement/", "/us-enforcement/index.html", "/topic/midterm-elections", "/topic/midterm-elections/", "/topic/midterm-elections/index.html"] };
@@ -94,6 +94,7 @@ export default async (request: Request, context: any) => {
     Object.entries({
       select: path === "/bia" ? BIA_FIELDS : "id,title,slug,summary,content,cover_image,category_name,topic_key,publication_path,published_at,created_at" + (path === "/china-politics" ? ",politics_editor_pick:metadata->politics_editor_pick" : ""),
       status: "eq.published", visibility: "eq.public",
+      hidden_at: "is.null", archived_at: "is.null", published_at: `lte.${new Date().toISOString()}`,
       or: route.filter,
       order: "published_at.desc.nullslast,created_at.desc,id.desc",
       limit: String(PAGE_SIZE + 1), offset: String((page - 1) * PAGE_SIZE)

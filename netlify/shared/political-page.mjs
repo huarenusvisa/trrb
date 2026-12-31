@@ -9,7 +9,8 @@ export async function readPoliticalPage(readBatch,{limit=20,offset=0,skip=0,batc
   if(!Array.isArray(candidates)) throw new Error('Invalid political article response');
   for(let i=0;i<candidates.length;i++) {
    const row=candidates[i];
-   if(!isChinaPolitical(row)) continue;
+   // Only inferred cross-listings need topic matching. The assigned section is authoritative.
+   if(row.category_name !== "中国政治" && !isChinaPolitical(row)) continue;
    if(remaining>0) {remaining--;continue;}
    if(rows.length===limit) return {rows,has_more:true,next_offset:nextOffset};
    rows.push(row);nextOffset=cursor+i+1;

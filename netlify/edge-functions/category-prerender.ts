@@ -183,7 +183,6 @@ export default async (request: Request, context: any) => {
     if (page > 1) destination.searchParams.set("page", String(page));
     return Response.redirect(destination.href, 301);
   }
-  if (path === "/important-news") return Response.redirect(SITE + "/",301);
   const route = ROUTES[path];
   if (!route) return context.next();
   if (path === "/immigration") return Response.redirect(`${SITE}/immigrate/`, 301);

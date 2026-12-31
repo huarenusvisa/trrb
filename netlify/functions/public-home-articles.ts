@@ -5,7 +5,6 @@ import { rest } from "./_shared/supabase-admin.js";
 import { isIceEnforcementText } from "./_shared/ice-enforcement.js";
 import { CRIME_FILTER } from "../shared/editorial-topics.mjs";
 
-import { isChinaHotCategory, isChinaHotEligibleRow, REVIEW_SELECT, HUMAN_CATEGORY_OVERRIDE_SELECT } from "./_shared/china-hot-headlines.js";
 
 function json(statusCode, body) {
   return new Response(statusCode === 204 ? null : JSON.stringify(body), {
@@ -31,16 +30,16 @@ export default async (event: Request) => {
 
   try {
     await loadChinaPeople(()=>rest('china_political_people',{query:CHINA_PEOPLE_QUERY}));
-    const { isChinaPolitical, isUsLeadership, editorialTopics } = await import("../shared/editorial-topics.mjs");
+    const { editorialTopics } = await import("../shared/editorial-topics.mjs");
     const requested = Number(new URL(event.url).searchParams.get("limit") || 120);
     const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 120, 1), 200);
     const category = String(new URL(event.url).searchParams.get("category") || "").trim().slice(0, 80);
     const query = {
-      select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope," + HUMAN_CATEGORY_OVERRIDE_SELECT + "," + REVIEW_SELECT,
+      select: "id,title,slug,publication_path,summary,content,category_id,category_name,topic_key,cover_image,author,status,visibility,published_at,created_at,publication_scope:metadata->>publication_scope",
       status: "eq.published",
-      visibility: "eq.public",
+      visibility: "eq.public", hidden_at: "is.null", archived_at: "is.null",
       published_at: `lte.${new Date().toISOString()}`,
-      order: "published_at.desc.nullslast,created_at.desc",
+      order: "published_at.desc.nullslast,created_at.desc,id.desc",
       limit: String(limit)
     };
     if (category === "ICE执法动态") {
@@ -53,13 +52,8 @@ export default async (event: Request) => {
     const rows = await rest("articles", { query });
 
     const articles = (Array.isArray(rows) ? rows : []).filter((row) => {
-        if (row.category_name === "中国政治" && !isChinaPolitical(row)) return false;
-      if (row.category_name === "美国时政" && !isUsLeadership(row)) return false;
       if (articleTime(row) > Date.now()) return false;
       if (category === "ICE执法动态") return isIceEnforcementText(row.title, row.summary);
-      if (isChinaHotCategory(category) || isChinaHotCategory(row.category_name)) {
-        return isChinaHotEligibleRow(row);
-      }
       return true;
     });
     return json(200, {

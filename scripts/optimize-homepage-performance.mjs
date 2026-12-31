@@ -45,7 +45,7 @@ if (!html.includes('article-route-runtime.js')) {
 const coreVersions = new Map([
   ['article-live-neighbors.js', '20261003-public-presentation'],
   ['homepage-secondary-hubs.bundle.js', '20260916-jobs-green-5'],
-  ['homepage-topic-runtime.bundle.js', '20261003-public-presentation'],
+  ['homepage-topic-runtime.bundle.js', '20261230-sections'],
   ['article-route-runtime.js', '20260916-category-alias'],
   ['homepage-ranking.js', '20260916-placement-1'],
   ['articles-home.js', '20261230-sections'],

@@ -61,3 +61,13 @@ test('production bundle contains the updated category and channel sources', () =
   const bundle = read('homepage-topic-runtime.bundle.js');
   for (const source of ['category-runtime-v3.js', 'topic-config.js']) assert.ok(bundle.includes(read(source).trim()), source);
 });
+
+test('Important News remains reachable after late channel configuration',()=>{
+ const {context,root,events}=homepage([row('story','重要新闻')]);
+ vm.runInContext(read('topic-config.js'),context);
+ assert.match(root.innerHTML,/href="\/important-news"/);
+ vm.runInContext(read('config/channels.js'),context);
+ events['trrb:categories-ready']();
+ assert.match(root.innerHTML,/href="\/important-news"/);
+ assert.match(root.innerHTML,/文章story/);
+});

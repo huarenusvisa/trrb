@@ -166,6 +166,7 @@ window.TRRB_TOPIC_CONFIG={trump:{title:'特朗普实时动态'},ice:{title:'ICE�
 (function installUnifiedHomepageChannels() {
   const fallbackChannels = [
     { name: "中国热门头条", slug: "hot-headlines", priority: 1, enabled: true },
+    { name: "重要新闻", slug: "important-news", priority: 1.5, enabled: true },
     { name: "美国时政", slug: "us-politics", priority: 2, enabled: true },
     { name: "ICE执法与警情", slug: "iceandpolice", priority: 3, enabled: true },
     { name: "中国政治", slug: "china-politics", priority: 4, enabled: true },
@@ -186,7 +187,7 @@ window.TRRB_TOPIC_CONFIG={trump:{title:'特朗普实时动态'},ice:{title:'ICE�
   }
   function canInstall(){return typeof window.renderCategorySection==="function"&&typeof window.renderExposureWallCard==="function";}
   function installRenderer(){if(!canInstall())return false;window.renderSections=function renderUnifiedSections(articles){const normalized=normalizeHomepageArticles(articles);window.TRRB_LAST_HOME_ARTICLES=normalized;const sections=activeNewsCategories().map(category=>window.renderCategorySection(category,normalized));sections.push(window.renderExposureWallCard());const root=document.querySelector("#sections-grid");if(root)root.innerHTML=sections.join("");};const current=Array.isArray(window.TRRB_LAST_HOME_ARTICLES)?window.TRRB_LAST_HOME_ARTICLES:(typeof window.localArticleIndex==="function"?window.localArticleIndex():[]);if(current.length)window.renderSections(current);return true;}
-  function loadChannelConfig(){if(Array.isArray(window.TRRB_CHANNELS)&&window.TRRB_CHANNELS.length){installRenderer();return;}const existing=document.querySelector('script[data-trrb-channel-config="true"]');if(existing)return;const script=document.createElement("script");script.src="./config/channels.js?v=20260923-collections";script.async=true;script.dataset.trrbChannelConfig="true";script.addEventListener("load",()=>installRenderer());script.addEventListener("error",()=>installRenderer());document.head.appendChild(script);}
+  function loadChannelConfig(){if(Array.isArray(window.TRRB_CHANNELS)&&window.TRRB_CHANNELS.length){installRenderer();return;}const existing=document.querySelector('script[data-trrb-channel-config="true"]');if(existing)return;const script=document.createElement("script");script.src="./config/channels.js?v=20261230-sections";script.async=true;script.dataset.trrbChannelConfig="true";script.addEventListener("load",()=>installRenderer());script.addEventListener("error",()=>installRenderer());document.head.appendChild(script);}
 
   window.TRRB_inferArticleCategory=inferArticleCategory;
   window.addEventListener("trrb:categories-ready",()=>installRenderer());

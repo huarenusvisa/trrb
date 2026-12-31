@@ -61,11 +61,6 @@
     });
   }
 
-  function removeImportantNewsNavigation(root = document) {
-    if (!root?.querySelectorAll) return;
-    root.querySelectorAll('a[href="/important-news"],a[href="/important-news/"]').forEach((node) => node.remove());
-  }
-
   function markHeroAsDailyFocus(root = document) {
     root.querySelectorAll?.('#hero .hero-overlay .tag').forEach((tag) => {
       if (!["首页置顶", "自动推荐"].includes(tag.textContent)) tag.textContent = "自动推荐";
@@ -169,7 +164,6 @@
     if (!current.length) return false;
     enhanced = true;
     removeRetiredPeopleSurface(document);
-    removeImportantNewsNavigation(document);
     markHeroAsDailyFocus(document);
     if (document.documentElement.dataset.homeFocusAtomic !== "true") fetchHomepageFocus(true);
     document.documentElement.dataset.homeEnhancementsStable = "true";
@@ -206,7 +200,6 @@
 
   function boot() {
     removeRetiredPeopleSurface(document);
-    removeImportantNewsNavigation(document);
     waitForInitialRender();
   }
 

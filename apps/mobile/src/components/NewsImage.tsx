@@ -6,10 +6,15 @@ import { imageFailureKeysToPrune, imageRetryDelay, nextImageFailure, type ImageF
 type Props = {
   uri?: string;
   hidePlaceholder?: boolean;
+  thumbnail?: boolean;
   style?: StyleProp<ImageStyle>;
   testID?: string;
   priority?: 'low' | 'normal' | 'high';
 };
+
+export function newsThumbnail(uri: string) {
+  return uri.replace(/(\/article-images\/press\/[a-f0-9]{64})\.webp$/, '$1-384.webp');
+}
 
 const sharedFailures = new Map<string, ImageFailureState>();
 
@@ -28,10 +33,12 @@ export async function prefetchNewsImages(uris: Array<string | undefined>, limit 
     ...new Set(uris.filter((uri): uri is string => typeof uri === 'string' && uri.length > 0 && sharedRetryDelay(uri) === 0)),
   ].slice(0, limit);
   if (!unique.length) return false;
-  return ExpoImage.prefetch(unique, 'memory-disk').catch(() => false);
+  return ExpoImage.prefetch(unique, 'disk').catch(() => false);
 }
 
-export const NewsImage = memo(function NewsImage({ uri, style, testID, hidePlaceholder, priority = 'normal' }: Props) {
+export const NewsImage = memo(function NewsImage({ uri: original, thumbnail, style, testID, hidePlaceholder, priority = 'normal' }: Props) {
+  const [fallbackFor, setFallbackFor] = useState<string>();
+  const uri = original && thumbnail && fallbackFor !== original ? newsThumbnail(original) : original;
   const [failed, setFailed] = useState(() => Boolean(uri && sharedRetryDelay(uri)));
   const [retryCount, setRetryCount] = useState(0);
 
@@ -70,7 +77,8 @@ export const NewsImage = memo(function NewsImage({ uri, style, testID, hidePlace
       testID={testID}
       source={{ uri }}
       style={style}
-      contentFit="cover"
+      contentFit={testID === 'article-cover-image' ? 'contain' : 'cover'}
+      contentPosition="top center"
       cachePolicy="memory-disk"
       priority={priority}
       allowDownscaling
@@ -80,6 +88,10 @@ export const NewsImage = memo(function NewsImage({ uri, style, testID, hidePlace
       accessible={false}
       onLoad={() => sharedFailures.delete(uri)}
       onError={() => {
+        if (uri !== original) {
+          setFallbackFor(original);
+          return;
+        }
         recordSharedFailure(uri);
         setFailed(true);
       }}
@@ -91,3 +103,4 @@ const styles = StyleSheet.create({
   placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4e7ec' },
   mark: { color: '#98a2b3', fontSize: 18, fontWeight: '900' },
 });
+

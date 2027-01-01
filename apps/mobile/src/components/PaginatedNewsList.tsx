@@ -8,7 +8,7 @@ import { localeDateTag } from '../i18n/i18n-core';
 import { useForegroundRetry } from '../hooks/useForegroundRetry';
 import { cacheNewsPage, readCachedNewsPageEnvelope } from '../storage/newsFeedCache';
 import { isNewsFeedCacheStale } from '../storage/news-feed-cache-core';
-import { NewsImage, prefetchNewsImages } from './NewsImage';
+import { NewsImage, newsThumbnail, prefetchNewsImages } from './NewsImage';
 import { nextNewsImagePrefetchWindow } from './news-image-prefetch-core';
 import { NewsPageRequestGate } from './news-page-request-core';
 
@@ -47,7 +47,7 @@ export function PaginatedNewsList({ title, category, q, emptyText }: Props) {
     );
     if (!next) return;
     prefetchedThroughRef.current = next.prefetchedThrough;
-    void prefetchNewsImages(next.uris, 4);
+    void prefetchNewsImages(next.uris.map(uri => uri ? newsThumbnail(uri) : uri), 4);
   }).current;
 
   const load = useCallback(async (reset = false) => {
@@ -158,7 +158,7 @@ export function PaginatedNewsList({ title, category, q, emptyText }: Props) {
       style={[styles.card, compact && styles.compactCard, largeText && styles.largeTextCard]}
       onPress={() => router.push({ pathname: '/article/[id]', params: { id: String(item.id) } })}
     >
-      <NewsImage uri={item.cover_image} style={styles.thumb} testID={`category-article-image-${index}`} priority="low" />
+      <NewsImage uri={item.cover_image} thumbnail style={styles.thumb} testID={`category-article-image-${index}`} priority="low" />
       <View style={styles.body}>
         <Text style={styles.articleTitle} numberOfLines={largeText ? undefined : 3}>{item.title}</Text>
         <Text style={styles.meta}>{item.published_at ? new Date(item.published_at).toLocaleString(localeDateTag(locale)) : ''}</Text>

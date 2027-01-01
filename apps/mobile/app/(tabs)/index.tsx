@@ -564,7 +564,7 @@ export default function HomeScreen() {
               {key === 'us-enforcement' ? <Pressable accessibilityRole="link" style={styles.iceMapLink} onPress={() => openTopic('https://trrb.net/ice', t('home.iceMap'))}><Text style={styles.iceMapText}>{t('home.iceMap')} →</Text></Pressable> : null}
               {rest.map((item) => (
                 <Pressable key={String(item.id)} style={styles.textNewsRow} onPress={() => openArticle(item)}>
-                  <NewsImage uri={showDeferredImages ? item.cover_image : undefined} style={styles.rowThumbnail} testID={`home-story-image-${key}-${item.id}`} priority="low" hidePlaceholder />
+                  <NewsImage uri={showDeferredImages ? item.cover_image : undefined} thumbnail style={styles.rowThumbnail} testID={`home-story-image-${key}-${item.id}`} priority="low" hidePlaceholder />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.textNewsTitle} numberOfLines={3}>{titleFor(item)}</Text>
                     <Text style={styles.textNewsDate}>{articleDate(item, localeDateTag(locale))}</Text>

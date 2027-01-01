@@ -57,6 +57,11 @@
     const original = normalizeUrl(raw);
     try {
       const url = new URL(original, location.origin);
+      if (url.hostname === "fwiznbpsqkfgkvyznebz.supabase.co" && /\/article-images\/press\/[a-f0-9]{64}\.webp$/.test(url.pathname)) {
+        const small = width <= 256;
+        const src = small ? original.replace(/\.webp$/, "-384.webp") : original;
+        return { original, src, srcset: src + " 1x", sizes: small ? "118px" : "100vw" };
+      }
       const local = url.origin === location.origin;
       const repo = url.hostname === "raw.githubusercontent.com" && url.pathname.startsWith("/huarenusvisa/trrb/");
       if (url.protocol !== "https:" || /\.svg$/i.test(url.pathname) || url.pathname.startsWith("/.netlify/images") || (!local && !repo && !CDN_ORIGINS.has(url.hostname))) return null;

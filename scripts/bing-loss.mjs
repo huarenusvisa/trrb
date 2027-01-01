@@ -56,10 +56,17 @@ export async function bingReport(api,siteUrl,stats,rest,report){
  const dates=stats.map(r=>dateOf(r.Date)).filter(d=>d&&d<new Date().toISOString().slice(0,10)).sort();
  const day=dates.at(-1);
  if(!day)throw Error('missing site dates');
- const keys=[...queries.get(query.day)].sort((a,b)=>b[1].clicks-a[1].clicks||b[1].imp-a[1].imp).slice(0,15).map(x=>x[0]);
+ const old=await rest('trrb_bing_reports?select=report&day=eq.'+day);
+ const previous=old[0]?.report;
+ if(previous?.version===2&&previous.query?.day===query.day&&!previous.errors?.length&&previous.daily?.rows?.length>=Math.min(query.size,100)){
+  report('Bing report already stored for '+day);return;
+ }
+ result.version=2;
+ const keys=[...queries.get(query.day)].sort((a,b)=>b[1].clicks-a[1].clicks||b[1].imp-a[1].imp).slice(0,100).map(x=>x[0]);
  const selected=[...new Set([...keys,...(query.loss||[]).slice(0,5).map(x=>x.key)])];
- const daily=[];
+ const daily=[],deadline=Date.now()+170000;
  for(const key of selected){
+  if(Date.now()>deadline){result.errors.push('日数据采集超时');break}
   try{
    const rows=await api('GetQueryTrafficStats',{siteUrl,query:key});
    const points=new Map(rows.map(r=>[dateOf(r.Date),r]));
@@ -71,8 +78,8 @@ export async function bingReport(api,siteUrl,stats,rest,report){
  }
  result.daily={dates:dates.slice(-8),rows:daily};
  result.errors=[...new Set(result.errors)];
- const old=await rest('trrb_bing_reports?select=report&day=eq.'+day);
- if(old[0]&&result.errors.length)throw Error('incomplete update');
+ if(old[0]&&(!previous||result.errors.length)&&(!previous?.errors?.length||previous?.daily?.rows?.length>=daily.length))throw Error('incomplete update');
+ if(!daily.some(x=>x.values.some(Boolean)))throw Error('missing daily sample');
  await rest('trrb_bing_reports',[{day,captured_at:new Date().toISOString(),report:result}]);
  report('Bing weekly '+query.day+' terms '+query.size+' matched '+(query.matched??0)+' daily samples '+daily.filter(x=>x.values.some(Boolean)).length);
  if(result.errors.length)throw Error('partial coverage');

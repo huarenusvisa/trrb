@@ -21,11 +21,11 @@ revoke all on public.news_images_pending from public,anon,authenticated;
 grant select on public.news_images_pending to service_role;
 create or replace function public.apply_news_image(p_id uuid,p_src text)
 returns boolean language plpgsql security invoker set search_path=public,pg_temp as $$
-declare target text; rec record; meta jsonb; k text; body text;
+declare finalrow record; target text; rec record; meta jsonb; k text; body text;
 begin
  select display_url into target from news_image_archive where src=p_src;
  if target is null or not starts_with(target,'https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/press/') then return false; end if;
- select metadata,content,cover_image into rec from articles where id=p_id and status='published' and visibility='public' and hidden_at is null and archived_at is null for update;
+ select * into rec from articles where id=p_id and status='published' and visibility='public' and hidden_at is null and archived_at is null for update;
  if not found then return false; end if;
  meta:=rec.metadata;
  foreach k in array array['images','gallery'] loop
@@ -40,8 +40,25 @@ begin
  body:=left(body,-1);
  end if;
  if rec.cover_image is distinct from p_src and meta is not distinct from rec.metadata and body is not distinct from rec.content then return false; end if;
- update articles set cover_image=case when cover_image=p_src then target else cover_image end,metadata=meta,content=body where id=p_id;
+ if body is distinct from rec.content then
+   update articles set cover_image=case when cover_image=p_src then target else cover_image end,metadata=meta,content=body where id=p_id;
+ elsif meta is distinct from rec.metadata then
+   update articles set cover_image=case when cover_image=p_src then target else cover_image end,metadata=meta where id=p_id;
+ else
+   update articles set cover_image=target where id=p_id;
+ end if;
+ select * into finalrow from articles where id=p_id;
+ if finalrow.status is distinct from rec.status or finalrow.visibility is distinct from rec.visibility
+ or finalrow.title is distinct from rec.title or finalrow.content is distinct from body
+ or finalrow.category_name is distinct from rec.category_name or finalrow.published_at is distinct from rec.published_at
+ or finalrow.hidden_at is distinct from rec.hidden_at or finalrow.archived_at is distinct from rec.archived_at
+ or (rec.cover_image=p_src and finalrow.cover_image is distinct from target) then
+    raise exception 'Publication guard';
+ end if;
  return true;
+exception when others then
+ update news_image_archive set last_error='apply_'||sqlstate,retry_at=now()+interval '1 day' where src=p_src;
+ return false;
 end $$;
 revoke all on function public.apply_news_image(uuid,text) from public,anon,authenticated;
 grant execute on function public.apply_news_image(uuid,text) to service_role;

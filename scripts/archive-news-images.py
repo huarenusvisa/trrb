@@ -89,15 +89,20 @@ if __name__=='__main__':
     b=next((x for x in buckets if x['id']=='news-originals'),None)
     if not b: api('/storage/v1/bucket',dict(id='news-originals',name='news-originals',public=False))
     elif b['public']: raise RuntimeError('private bucket required')
+    recent=''
+    if os.getenv('RECENT_ONLY'):
+        cutoff=dt.datetime.now(dt.timezone.utc)-dt.timedelta(hours=6)
+        recent='&published_at=gte.'+cutoff.strftime('%Y-%m-%dT%H:%M:%SZ')
     end=time.monotonic()+int(sys.argv[1])
     from collections import Counter
     stats=Counter()
     with cf.ThreadPoolExecutor(max_workers=5) as pool:
         while time.monotonic()<end:
-            rows=api('/rest/v1/news_images_pending?select=*&order=published_at.desc.nullslast,id&limit=150')
+            rows=api('/rest/v1/news_images_pending?select=*&order=published_at.desc.nullslast,id&limit=150'+recent)
             if not rows: break
+            before=stats['updated']+stats['unavailable']
             for i in range(0,len(rows),10):
                 if time.monotonic()>=end: break
                 stats.update(pool.map(handle,rows[i:i+10]))
             print(stats,flush=True)
-            if len(rows)<150: break
+            if len(rows)<150 or stats['updated']+stats['unavailable']==before: break

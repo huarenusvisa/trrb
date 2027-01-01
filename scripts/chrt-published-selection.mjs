@@ -3,6 +3,7 @@ export function chrtPublishedQuery(since) {
   return {
     select:'id,title,summary,content,category_name,source_url,source_account,source_platform,source_post_id,source_created_at,published_at,created_at,updated_at,primary_section,topic_key,metadata',
     category_name:'in.(中国热门头条,热门头条,中国政治,中国官场)',status:'eq.published',visibility:'eq.public',
+    archived_at:'is.null',hidden_at:'is.null',published_at:'lte.'+new Date().toISOString(),
     ...(since?{or:`(created_at.gte.${since},updated_at.gte.${since})`}:{}),
     order:'created_at.asc,id.asc',
   };

@@ -9,7 +9,7 @@ async function db(path,body){
 const enabled=await db('automation_controls?select=enabled&control_key=eq.global');
 if(!enabled[0]?.enabled) process.exit(0);
 const lanes=new Map([['中国热门头条','hot'],['美国时政','us'],['中国政治','politics'],...['美国警情','ICE执法动态','ICE执法与警情','ICE'].map(x=>[x,'ice'])]);
-const rows=await db('articles?'+new URLSearchParams({select:'id,title,category_name,updated_at',status:'eq.published',visibility:'eq.public',archived_at:'is.null',hidden_at:'is.null',published_at:'lt.'+new Date(Date.now()-96*3600000).toISOString(),or:'(cover_image.is.null,cover_image.eq."")',and:'(or(metadata->>no_cover.is.null,metadata->>no_cover.neq.true),or(metadata->>publication_scope.is.null,metadata->>publication_scope.neq.topic_only))',category_name:'in.('+[...lanes.keys()].join(',')+')',order:'published_at.desc,id',limit:'100'}));
+const rows=await db('trrb_art_queue?'+new URLSearchParams({select:'id,title,category_name,updated_at',category_name:'in.('+[...lanes.keys()].join(',')+')',order:'published_at.desc,id',limit:'100'}));
 let saved=0,errors=0;
 for(const r of rows){
  if(!r.title?.trim()||!r.updated_at||!lanes.has(r.category_name))continue;
@@ -20,5 +20,5 @@ for(const r of rows){
  }catch(e){console.warn('Artwork rejected',r.id,/^database \d+$/.test(e.message)?e.message:e.name);if(++errors>=3&&!saved)break}
  if(saved%10===0)console.log({saved,errors});
 }
-console.log({selected:rows.length,saved,errors});
+console.log({selected:rows.length,saved,errors,skipped:rows.length-saved-errors});
 if(errors)process.exitCode=1;

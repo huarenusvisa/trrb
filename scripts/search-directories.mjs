@@ -52,7 +52,7 @@ export function newsDirectory(root, entries) {
       changes.push([u.href,revision([title,article.publication_updated_at||published.value])]);
     }
     const sectionRows = recent[section] ??= [];
-    if (sectionRows.length < 12) sectionRows.push(rec);
+    if (sectionRows.length < 120) sectionRows.push(rec);
     const month = published.dateOnly.slice(0,7);
     if(!/^\d{4}-\d{2}$/.test(month)) continue;
     if (!months.has(month)) months.set(month,[]);

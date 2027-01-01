@@ -131,6 +131,13 @@ function legacyPathVariants(pathname: string): string[] {
   return [...values];
 }
 
+function publicOnly(query:URL) {
+  query.searchParams.set("visibility","eq.public");
+  query.searchParams.set("archived_at","is.null");
+  query.searchParams.set("hidden_at","is.null");
+  query.searchParams.set("published_at","lte."+new Date().toISOString());
+}
+
 async function resolveStoredRedirect(url: URL): Promise<Response | null> {
   const { base, key } = supabaseConfig();
   if (!base || !key) return null;
@@ -138,13 +145,18 @@ async function resolveStoredRedirect(url: URL): Promise<Response | null> {
 
   for (const oldPath of legacyPathVariants(url.pathname)) {
     const lookup = new URL(`${base}/rest/v1/url_redirects`);
-    lookup.searchParams.set("select", "new_path");
+    lookup.searchParams.set("select", "new_path,articles(publication_path)");
+    // A left join distinguishes a retired destination from an unmapped slug.
+    for (const [column,filter] of Object.entries({status:"eq.published",visibility:"eq.public",hidden_at:"is.null",archived_at:"is.null",published_at:"lte."+new Date().toISOString()}))
+      lookup.searchParams.set("articles."+column,filter);
     lookup.searchParams.set("old_path", `eq.${oldPath}`);
     lookup.searchParams.set("limit", "1");
     const response = await fetchRead(lookup, { headers });
     if (!response.ok) throw new Error(`stored redirect lookup failed ${response.status}`);
     const rows = await response.json();
-    const destination = Array.isArray(rows) ? String(rows[0]?.new_path || "") : "";
+    if (!Array.isArray(rows) || !rows.length) continue;
+    const destination = String(rows[0]?.articles?.publication_path || "");
+    if (!/^\/[a-z0-9-]+\/[^/?#\\]+$/.test(destination)) return gone("retired-article");
     if (!destination || destination === oldPath) continue;
     const absolute = destination.startsWith("/") ? `${SITE_ORIGIN}${destination}` : destination;
     const canonical = safeCanonical(absolute);
@@ -168,7 +180,7 @@ async function resolveLegacyWpArticle(url: URL): Promise<Response | null> {
     const lookup = new URL(`${base}/rest/v1/articles`);
     lookup.searchParams.set("select", "id,canonical_url");
     lookup.searchParams.set("legacy_id", `eq.${legacyId}`);
-    lookup.searchParams.set("status", "eq.published");
+    lookup.searchParams.set("status", "eq.published"); publicOnly(lookup);
     lookup.searchParams.set("limit", "1");
     const response = await fetchRead(lookup, {
       headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
@@ -180,7 +192,7 @@ async function resolveLegacyWpArticle(url: URL): Promise<Response | null> {
       const aliasLookup = new URL(`${base}/rest/v1/articles`);
       aliasLookup.searchParams.set("select", "id,canonical_url");
       aliasLookup.searchParams.set("metadata->legacy_alias_ids", `cs.["${legacyId.toLowerCase()}"]`);
-      aliasLookup.searchParams.set("status", "eq.published");
+      aliasLookup.searchParams.set("status", "eq.published"); publicOnly(aliasLookup);
       aliasLookup.searchParams.set("limit", "1");
       const aliasResponse = await fetchRead(aliasLookup, {
         headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
@@ -227,7 +239,7 @@ async function fetchCandidates(title: string): Promise<ArticleCandidate[]> {
   const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
   const exact = new URL(`${base}/rest/v1/articles`);
   exact.searchParams.set("select", "id,title,canonical_url");
-  exact.searchParams.set("status", "eq.published");
+  exact.searchParams.set("status", "eq.published"); publicOnly(exact);
   exact.searchParams.set("title", `eq.${title}`);
   exact.searchParams.set("limit", "2");
   const exactResponse = await fetchRead(exact, { headers });
@@ -248,7 +260,7 @@ async function fetchCandidates(title: string): Promise<ArticleCandidate[]> {
     if (probe.length < 6) continue;
     const fuzzy = new URL(`${base}/rest/v1/articles`);
     fuzzy.searchParams.set("select", "id,title,canonical_url");
-    fuzzy.searchParams.set("status", "eq.published");
+    fuzzy.searchParams.set("status", "eq.published"); publicOnly(fuzzy);
     fuzzy.searchParams.set("title", `ilike.*${probe}*`);
     fuzzy.searchParams.set("order", "published_at.desc.nullslast,created_at.desc");
     fuzzy.searchParams.set("limit", "20");
@@ -394,6 +406,10 @@ export default async (request: Request, context: any) => {
   if (systemDestination === GONE) return gone("wordpress-system-page");
   if (systemDestination) return redirect(systemDestination, "wordpress-system-page");
 
+  if (/^\/chinese-community\/[^/]+\/?$/i.test(url.pathname)) {
+    try { return (await resolveStoredRedirect(url)) || context.next(); }
+    catch { return temporaryUnavailable(); }
+  }
   const legacyCandidate = isLegacyCandidate(url.pathname);
   if (!legacyCandidate) {
     if (isCcHost) return redirect(canonicalSamePath(url), "cc-domain-migration-path");

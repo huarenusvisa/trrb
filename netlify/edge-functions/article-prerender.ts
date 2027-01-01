@@ -72,7 +72,8 @@ function buildDescription(article: any): string {
   const summary = visibleArticleText(article.summary);
   const content = visibleArticleText(article.content);
   let description = summary;
-  if (description.length < 90 && content) {
+  if (description.length < 90 && content && description && content.startsWith(description)) description = content.slice(0,165);
+  if (description.length < 90 && content && !description.includes(content)) {
     const remaining = Math.max(0, 165 - description.length - (description ? 1 : 0));
     description = clean(`${description}${description ? " " : ""}${content.slice(0, remaining)}`);
   }
@@ -188,7 +189,7 @@ function omitArticleSourceBlocks(html: string): string {
   });
 }
 
-const ARTICLE_SELECT = "publication_path,publication_html,publication_revision,publication_updated_at,id,title,slug,summary,content,category_id,category_name,topic_key,cover_image,source_url,seo_keywords,author,status,visibility,published_at,created_at,metadata";
+const ARTICLE_SELECT = "publication_path,publication_html,publication_revision,publication_updated_at,id,title,slug,summary,content,category_id,category_name,topic_key,cover_image,image_alt,source_url,seo_keywords,author,status,visibility,published_at,created_at,metadata";
 
 async function getArticleById(id: string) {
   const { base, key } = supabaseConfig();
@@ -312,6 +313,14 @@ function authorSchema(value: unknown) {
     : { "@type": organization ? "Organization" : "Person", name };
 }
 
+function coverUrl(article:any) {
+  const raw=clean(article.cover_image);
+  if (!raw) return "";
+  try {
+    const u=new URL(raw,SITE);
+    return /^https?:$/.test(u.protocol)&&!u.username&&!u.password ? u.href : "";
+  } catch {return ""}
+}
 function injectHead(html: string, article: any, canonical: string, prettyRoute: boolean, indexable: boolean) {
   const title = clean(article.title) || "唐人日报新闻";
   const summary = buildDescription(article);
@@ -319,7 +328,7 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
   const category = section.label;
   const displayCategory = section.label;
   const published = isoDate(article.published_at || article.created_at);
-  const image = clean(article.cover_image) || `${SITE}/trrb-logo-cropped.webp`;
+  const image = coverUrl(article) || `${SITE}/trrb-logo-cropped.webp`;
   const socialImage = image.startsWith("https://pbs.twimg.com/")
     ? `${SITE}/.netlify/images?url=${encodeURIComponent(image)}&w=1200&h=630&fit=cover&fm=jpg`
     : image;
@@ -333,7 +342,10 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     "@id": `${canonical}#article`,
     headline: title,
     description: summary,
-    image: [image],
+    ...(coverUrl(article) ? { image: [image], thumbnailUrl: image } : {}),
+    url: canonical,
+    isAccessibleForFree: true,
+    ...(article.seo_keywords ? {keywords:clean(article.seo_keywords)} : {}),
     datePublished: published,
     dateModified: isoDate(article.publication_updated_at || article.published_at || article.created_at),
     articleSection: category,
@@ -372,6 +384,8 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     <meta property="og:url" content="${esc(canonical)}" />
     <meta property="og:image" content="${esc(socialImage)}" />
     <meta property="article:published_time" content="${published}" />
+    <meta property="article:modified_time" content="${esc(schema.dateModified)}" />
+    <meta property="og:image:alt" content="${esc(clean(article.image_alt)||title)}" />
     <meta property="article:section" content="${esc(displayCategory)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@tangrenribao" />
@@ -391,19 +405,37 @@ function injectHead(html: string, article: any, canonical: string, prettyRoute: 
     .replace(/<\/head>/i, `${seo}\n  </head>`);
 }
 
-export function directoryStories(canonical: string, groups: Record<string, any[]> = sectionLinks) {
+// Rank within the already-public archive, keeping recent section links as fallback.
+function terms(value:string) {
+  const words=new Set<string>();
+  for (const part of value.toLowerCase().match(/[a-z][a-z0-9-]{2,}|[\u3400-\u9fff]{2,}/g)||[]) {
+    if (/^[a-z]/.test(part)) words.add(part);
+    else for(let i=0;i<part.length-1;i++) {
+      const pair=part.slice(i,i+2);
+      if(!/^(网友|美国|中国|表示|发布|男子|女子|当地|警方|一名|消息|根据|事件|报道)$/.test(pair)) words.add(pair);
+      if(i+3<=part.length) words.add(part.slice(i,i+3));
+    }
+  }
+  return words;
+}
+export function directoryStories(canonical: string, groups: Record<string, any[]> = sectionLinks, title="") {
   const current = new URL(canonical);
   const section = current.pathname.split('/')[1];
   const seen = new Set([current.href]);
+  const keys=terms(title);
   return (Object.hasOwn(groups,section) ? groups[section] : []).filter(row => {
     try {
       const target = new URL(row.canonical_url);
       if (target.origin !== SITE || target.username || target.password || target.hash || target.search ||
-          target.pathname.split('/')[1] !== section || !row.title || seen.has(target.href)) return false;
+          target.pathname.split('/')[1] !== section || (title && row.title===title) || !row.title || seen.has(target.href)) return false;
       seen.add(target.href);
       return true;
     } catch {return false}
-  }).slice(0, 5);
+  }).map(row=>{
+    let score=0;
+    for(const k of terms(row.title)) if(keys.has(k))score+=k.length>2?4:1;
+    return {row,score};
+  }).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.row);
 }
 
 // Deterministic archive neighbors without a per-page database query.
@@ -449,13 +481,13 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
   const publishedLabel = new Intl.DateTimeFormat("zh-CN", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(published));
   const content = String(visibleArticleText(article.content) ? article.content : article.summary || "").trim();
   const paragraphs = content.split(/\n{2,}|\r?\n/).map((p) => clean(p)).filter(Boolean);
-  const image = clean(article.cover_image);
+  const image = coverUrl(article);
   const topic = clean(article.topic_key).toLowerCase();
   const topicTimeline = topic === "ren-zhengfei"
     ? `<aside class="article-topic-timeline"><a href="/ren-zhengfei"><b>任正非新闻时间线</b><span>按时间查看全部相关新闻 →</span></a></aside>`
     : "";
   const inlineCover = image && article.publication_revision &&
-    article.publication_html?.includes('<img src="' + esc(image) + '"');
+    article.publication_html?.includes('<img src="' + esc(clean(article.cover_image)) + '"');
   const prerender = `<a class="back-link" href="/">返回首页</a>
       <header class="article-header">
         <a class="tag" href="${esc(sectionHref)}">${esc(displayCategory)}</a>
@@ -468,7 +500,7 @@ function injectBody(html: string, article: any, canonical: string, stories: any[
       ${storyGallery(article)}
       <div class="article-body">${omitArticleSourceBlocks(article.publication_revision && article.publication_html != null ? article.publication_html : paragraphs.map((p) => `<p>${esc(p)}</p>`).join(""))}</div>
       ${renderArticleTags(article.seo_keywords, esc)}
-      ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目近期报道</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
+      ${stories.length ? `<nav class="article-section-stories" aria-label="同栏目报道"><h2>同栏目延伸阅读</h2><ul>${stories.map((row) => `<li><a href="${esc(row.canonical_url)}">${esc(row.title)}</a></li>`).join("")}</ul></nav>` : ""}
       <p class="archive-browse"><a href="/archive/news/">按月份浏览往期新闻</a></p>
       <nav class="article-neighbors" aria-label="上一篇和下一篇">${neighborLinks(canonical)}</nav>
       <section class="related-news" hidden><h2>延伸阅读</h2><div class="related-carousel" aria-label="延伸阅读文章"><div class="related-track"></div></div></section>`;
@@ -582,6 +614,7 @@ export default async (request: Request, context: any) => {
     const parts = routeParts(url.pathname);
     if (!parts) return context.next();
 
+    if(parts.section==="chinese-community") return context.next();
     const shortRoute = parts.section === 'a';
     if (shortRoute && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(parts.slug)) {
       return new Response(notFoundHtml(), {status: 404, headers: {'content-type':'text/html; charset=UTF-8', 'cache-control':'no-store', 'x-robots-tag':'noindex'}});
@@ -615,7 +648,7 @@ export default async (request: Request, context: any) => {
     }
 
     // Use build-time public links, never a same-section query during a page view.
-    const stories = directoryStories(canonical);
+    const stories = directoryStories(canonical, sectionLinks, article.title);
     const eligibility = articleSearchSubmission(article);
     // Resolve canonical routes and editorial eligibility against the stored row.
     // Use the same reader-facing copy for markup, schema and page hydration.

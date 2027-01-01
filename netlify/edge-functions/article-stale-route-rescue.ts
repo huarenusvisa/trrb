@@ -59,8 +59,12 @@ async function findPublishedArticleBySuffix(slug: string) {
   if (!suffix) return null;
 
   const url = new URL(`${base}/rest/v1/articles`);
-  url.searchParams.set("select", "id,slug,category_id,category_name,topic_key,status");
+  url.searchParams.set("select", "id,slug,publication_path,category_id,category_name,topic_key,status");
   url.searchParams.set("status", "eq.published");
+  url.searchParams.set("visibility","eq.public");
+  url.searchParams.set("hidden_at","is.null");
+  url.searchParams.set("archived_at","is.null");
+  url.searchParams.set("published_at","lte."+new Date().toISOString());
   url.searchParams.set("slug", `like.*-${suffix}`);
   url.searchParams.set("limit", "2");
 
@@ -116,9 +120,14 @@ export default async (request: Request, context: any) => {
   if (!parts) return context.next();
 
   try {
+    if (parts.section === "chinese-community") return context.next();
     const article = await findPublishedArticleBySuffix(parts.slug);
     if (!article) return context.next();
 
+    if (/^\/[a-z0-9-]+\/[^/?#\\]+$/.test(article.publication_path||"")) {
+      if (url.pathname.replace(/\/$/,"") === article.publication_path) return context.next();
+      return redirect(SITE+article.publication_path);
+    }
     const section = await getCategorySlug(article);
     const currentSlug = clean(article.slug) || clean(article.id);
     if (!currentSlug) return context.next();

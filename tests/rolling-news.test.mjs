@@ -497,3 +497,13 @@ assert(!datedAction(officialAudit,{...officialPost,id:'1'},[],wireNow));
  assert(!datedAction(review,source,[{...page,context_only:true}],Date.parse('2026-12-20T03:36:00Z')));
  assert(!datedAction(review,source,[page],Date.parse('2026-12-20T15:00:00Z')));
 }
+
+{
+ const {newStage}=await import('../scripts/rolling-news.mjs');
+ const iowa='爱荷华州两名洪都拉斯籍男子因谋杀案被ICE逮捕';
+ for(const other of ['新奥尔良警方年底通报谋杀案从上年同期124起降至74起','加州一名印度男子因虐待儿童等罪获刑半年，出狱后被ICE拘押等候递解程序','旧金山大学护理项目负责人遭ICE拘押三个多月','得州一男子被控在马厩内性侵马匹，ICE要求县方在放人前移交羁押'])assert.equal(sameDayRetell(iowa,other),false);
+ assert(sameDayRetell(iowa,iowa));
+ assert(sameDayRetell(iowa,'爱荷华州洪都拉斯籍嫌犯遭逮捕'));
+ assert(newStage('南城工厂爆炸案开庭','南城工厂爆炸案嫌疑人被捕'));
+ assert(!newStage('南城工厂爆炸案开审','南城工厂爆炸案开庭'));
+}

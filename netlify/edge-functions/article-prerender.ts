@@ -418,11 +418,14 @@ function terms(value:string) {
   }
   return words;
 }
-export function directoryStories(canonical: string, groups: Record<string, any[]> = sectionLinks, title="") {
+export function directoryStories(canonical: string, groups: Record<string, any[]> = sectionLinks, title="", lead="") {
   const current = new URL(canonical);
   const section = current.pathname.split('/')[1];
   const seen = new Set([current.href]);
   const keys=terms(title);
+  const prefix=visibleArticleText(lead).slice(0,165).replace(/^唐人日报\d+月\d+日讯[：:]/,'');
+  const contextKeys=terms(prefix);
+
   return (Object.hasOwn(groups,section) ? groups[section] : []).filter(row => {
     try {
       const target = new URL(row.canonical_url);
@@ -433,7 +436,11 @@ export function directoryStories(canonical: string, groups: Record<string, any[]
     } catch {return false}
   }).map(row=>{
     let score=0;
-    for(const k of terms(row.title)) if(keys.has(k))score+=k.length>2?4:1;
+    for(const k of terms(row.title)){
+      if(keys.has(k))score+=k.length>2?4:1;
+      if(contextKeys.has(k))score+=k.length>2?3:0.4;
+    }
+    if(row.pair===current.pathname)score+=1000;
     return {row,score};
   }).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.row);
 }
@@ -649,7 +656,7 @@ export default async (request: Request, context: any) => {
     }
 
     // Use build-time public links, never a same-section query during a page view.
-    const stories = directoryStories(canonical, sectionLinks, article.title);
+    const stories = directoryStories(canonical, sectionLinks, article.title,article.content||article.summary||"");
     const eligibility = articleSearchSubmission(article);
     // Resolve canonical routes and editorial eligibility against the stored row.
     // Use the same reader-facing copy for markup, schema and page hydration.

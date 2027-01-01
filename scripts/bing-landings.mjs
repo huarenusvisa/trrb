@@ -14,7 +14,7 @@ export async function audit(api,siteUrl,stats,rest,report){
  const day=dates.at(-1);
  if(!day)return;
  const existing=await rest('trrb_bing_probes?select=day&day=eq.'+day);
- if(existing.length)return;
+ if(existing.length&&process.env.GITHUB_EVENT_NAME!=='push')return;
  const entries=await rest('trrb_bing_entries?and=(day.gte.'+dates[0]+',day.lte.'+day+')&order=reads.desc&limit=150');
  const pages=new Map(),terms=new Set();
  for(const r of entries){
@@ -35,10 +35,10 @@ export async function audit(api,siteUrl,stats,rest,report){
  if(pages.size===5)break;
  }
  // Directly test variants of the incident terms only during the affected report window.
- if(dates.includes('2026-12-28'))for(const q of ['西安出租车','西安出租车撞人','西安出租车事件','西安出租车事故','西安出租车连撞','西安车祸','西安出租车撞人事件','西安出租车连撞4.3公里','西安','杭州撞人','杭州延安路撞人','杭州车祸'])terms.add(q);
+ if(dates.includes('2026-12-28'))for(const q of ['西安撞人','西安撞人事件','西安出租车撞人事件最新消息','西安雁塔区出租车','西安出租车撞人39人','西安雁塔区撞人','西安青龙寺','西安出租车司机','西安出租车连撞事件','西安出租车撞死人','西安出租车新闻','西安出租车冲撞','西安出租车冲撞事件','西安出租车撞人事故','西安出租车司机撞人','西安12月24日','西安交通事故','西安车祸最新消息','西安出租车案','西安出租车撞人最新消息','西安撞人事件最新消息','西安出租车','西安出租车撞人','西安出租车事件','西安出租车事故','西安出租车连撞','西安车祸','西安出租车撞人事件','西安出租车连撞4.3公里','西安','杭州撞人','杭州延安路撞人','杭州车祸'])terms.add(q);
  const queries=[],deadline=Date.now()+100000;
  let errors=0;
- for(const q of [...terms].slice(0,50)){
+ for(const q of [...terms].slice(0,72)){
  if(Date.now()>deadline||errors>=4)break;
  try{
  const rows=await api('GetQueryTrafficStats',{siteUrl,query:q});
@@ -47,6 +47,6 @@ export async function audit(api,siteUrl,stats,rest,report){
  if(values.some(Boolean))queries.push({key:q,values});
  }catch{errors++}
  }
- if(pages.size&&!errors)await rest('trrb_bing_probes',[{day,checked_at:new Date().toISOString(),results:{dates,pages:[...pages.values()],queries}}]);
+ if(pages.size&&!errors&&Date.now()<=deadline)await rest('trrb_bing_probes',[{day,checked_at:new Date().toISOString(),results:{dates,pages:[...pages.values()],queries}}]);
  report('Bing landing checks '+pages.size+' observed terms '+queries.length+' errors '+errors);
 }

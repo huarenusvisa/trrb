@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {readerText} from '../netlify/shared/reader-copy.mjs';
 
+// Pairs are applied only when both paths survive the public sitemap selection.
+const linkedReports = [
+ ['rolling-hot-2137199763304931608','rolling-hot-2137990462472601647'],
+ ['rolling-hot-2137432585970344419','rolling-hot-hangzhou-yanan-20261228']
+].map(pair=>pair.map(slug=>'/hot-headlines/'+slug));
 const origin = 'https://trrb.net';
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const anchor = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;
@@ -57,6 +62,17 @@ export function newsDirectory(root, entries) {
     if(!/^\d{4}-\d{2}$/.test(month)) continue;
     if (!months.has(month)) months.set(month,[]);
     months.get(month).push({...rec,date:published.dateOnly});
+  }
+  for(const pair of linkedReports){
+    const records=pair.map(path=>chronological.find(([p])=>p===path));
+    if(!records.every(Boolean))continue;
+    const group=recent['hot-headlines'];
+    for(const [i,[path,title]] of records.entries()){
+      const url=origin+path;
+      let row=group.find(r=>r.canonical_url===url);
+      if(!row){row={title,canonical_url:url};group.push(row)}
+      row.pair=pair[1-i];
+    }
   }
   fs.mkdirSync(path.join(root,'netlify/shared'),{recursive:true});
   fs.writeFileSync(path.join(root,'netlify/shared/news-links.mjs'), 'export const sectionLinks = '+JSON.stringify(recent)+';\nexport const chronological = '+JSON.stringify(chronological)+';\n');

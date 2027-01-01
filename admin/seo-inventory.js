@@ -22,7 +22,10 @@
       '<h4>热门词每日点击与展示</h4><div id="bing-days"></div>';
   }
   function dailyCompare(out,data,table){
-    const d=data.bing?.report?.daily;
+    const raw=data.bing?.report?.daily;
+    if(!raw)return;
+    const extra=data.probes?.dates?.join()===raw.dates.join()?data.probes.queries:[];
+    const d={...raw,rows:[...new Map([...extra,...raw.rows].map(r=>[r.key,r])).values()]};
     if(!d?.dates?.length)return;
     const box=out.querySelector('#bing-days');
     if(!box)return;
@@ -41,8 +44,23 @@
       if(i>=j){body.textContent='请选择晚于基准日的对比日。';return}
       const rows=d.rows.filter(r=>r.values[i]&&r.values[j]).map(r=>[r.key,r.values[i][0],r.values[j][0],r.values[j][0]-r.values[i][0],r.values[i][1],r.values[j][1]]).sort((x,y)=>x[3]-y[3]);
       const x=clicks(d.dates[i]),y=clicks(d.dates[j]);
-      body.innerHTML='<p>'+esc('全站点击 '+(x??'—')+' → '+(y??'—')+'，样本中有 '+rows.length+' / '+d.rows.length+' 个词两天都有记录。日数据不含排名，不能代表全站跌幅。')+'</p>'+
-        table(['关键词','基准点击','对比点击','点击变化','基准展示','对比展示'],rows)+
+      const articles=new Map();
+      for(const r of data.entries||[]){
+        if(r.day!==d.dates[i]&&r.day!==d.dates[j])continue;
+        const v=articles.get(r.path)||{title:r.title,a:0,b:0};
+        if(r.day===d.dates[i])v.a+=Number(r.reads);else v.b+=Number(r.reads);
+        articles.set(r.path,v);
+      }
+      const pageRows=[...articles.entries()].map(([path,v])=>[v.title,v.a,v.b,v.b-v.a,data.probes?.pages?.find(p=>p.path===path)?.crawl||'—']).sort((a,b)=>a[3]-b[3]);
+      const sum=k=>pageRows.reduce((n,r)=>n+r[k],0);
+      const parts=(data.traffic||[]).filter(t=>t.engine==='Bing');
+      const before=parts.find(t=>t.day===d.dates[i]),after=parts.find(t=>t.day===d.dates[j]);
+      const volume=before?.impressions&&after?.impressions?Math.round((after.impressions-before.impressions)*before.clicks/before.impressions):null;
+      const landing=(volume!==null?'<p>'+esc('按基准日点击率计算，展示量变化对应 '+volume+' 次点击，点击率变化对应 '+(y-x-volume)+' 次。此为算术拆分，不能判断排名原因。')+'</p>':'')+
+        '<h4>站内可识别的 Bing 来源文章阅读</h4><p>'+esc('太平洋时间，当前公开文章样本 '+sum(1)+' → '+sum(2)+'。受浏览器隐私设置和来源丢失影响，不能与 Bing 点击相加。仅列降幅最大的 15 篇。')+'</p>'+
+        table(['文章','基准阅读','对比阅读','变化','Bing 最近抓取'],pageRows.filter(r=>r[3]<0).slice(0,15));
+      body.innerHTML='<p>'+esc('全站点击 '+(x??'—')+' → '+(y??'—')+'，样本中有 '+rows.length+' / '+d.rows.length+' 个词两天都有记录，点击合计变化 '+rows.reduce((n,r)=>n+r[3],0)+' 次。日数据含额外查询的搜索词，不代表全站跌幅。')+'</p>'+
+        landing+'<h4>两日都有记录的关键词</h4>'+table(['关键词','基准点击','对比点击','点击变化','基准展示','对比展示'],rows)+
         '<details><summary>查看全部样本，每格为点击 / 展示</summary>'+table(['关键词',...d.dates],d.rows.map(r=>[r.key,...r.values.map(v=>v?v.join(' / '):'—')]))+'</details>';
     };
     a.onchange=b.onchange=render;render();

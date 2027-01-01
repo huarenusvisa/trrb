@@ -51,3 +51,10 @@ test('archive links only to current public reports and preserves monthly links',
  assert.match(body,/monthly.*href="https:\/\/trrb.net\/hot-headlines\/today"/);
  assert.doesNotMatch(body,/older|<test>/);
 });
+test('a verified follow-up precedes generic matches and never bypasses origin checks',()=>{
+ const original='/hot-headlines/original';
+ const items=['汽车','杭州','后续'].map((title,i)=>({title,canonical_url:'https://trrb.net/hot-headlines/'+i}));
+ items[2].pair=original;
+ const result=directoryStories('https://trrb.net'+original,{'hot-headlines':[...items,{...items[2],canonical_url:'https://example.org/hot-headlines/a'}]},'杭州汽车','杭州汽车事故');
+ assert.equal(result[0].title,'后续');assert.equal(result.length,3);
+});

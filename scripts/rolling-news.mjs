@@ -1,4 +1,4 @@
-import {storedQuotes,sameSubject,backgroundLinks} from './rolling-source-recovery.mjs';
+import {storedQuotes,sameSubject,backgroundLinks,appointmentNote} from './rolling-source-recovery.mjs';
 import {lossSignals,verifiedParent,enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
@@ -1341,7 +1341,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   depthMaterial=!!(bios.length&&bios.some(p=>referenceKey(p.url)!==referenceKey(t.url))&&new Set(bios.flatMap(p=>p.text.match(/(?:19|20)\d{2}年/g)||[])).size>=2);
  }
  const notes=JSON.stringify({source:raw,research:context});
- const scope=(shortForm?assignment+(us?'美国正式移民政策变动与移民上诉委员会新先例属于topic=1，ICE执法属于topic=0。':''):'')+'广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
+ const scope=(us?appointmentNote(t):"")+(shortForm?assignment+(us?'美国正式移民政策变动与移民上诉委员会新先例属于topic=1，ICE执法属于topic=0。':''):'')+'广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
  const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治topic=1。美国政治包括总统、副总统、国务卿、联邦最高法院、州长、白宫幕僚长、司法部长和内阁各部部长本人的行动，以及涉及政府监管的公共利益问责。众议院领袖本人、不涉及移民政策变化或新先例且不点名部长的部门动态、普通社会新闻不归美国政治。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除无新裁决的旧案、普通庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传或推文称开头，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(biaDeep?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
  const prior=row.ai_payload?.draft;
@@ -1379,7 +1379,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(!xiOpen(todayRows()))return;
  }
  const conflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
- if(conflict)return update(row,'review_required',conflict,{ai_payload:{draft:d,research_urls:context.refs}});
+ if(conflict&&us&&d.topic===1&&conflict.startsWith('美国时政只收')&&appointmentNote(t)&&!row.ai_payload?.editor_supplied_copy){
+  const head=await ask(standard.TITLE_INSTRUCTIONS+appointmentNote(t)+'只根据原帖和正文修订遗漏任命主体的标题，返回JSON {title}。'+JSON.stringify({source:t.text,body:d.body}),false,360);
+  if(typeof head?.title==='string'&&/特朗普|川普/.test(head.title))d.title=head.title;
+ }
+ const afterRepair=conflict&&deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
+ if(afterRepair)return update(row,'review_required',afterRepair,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(!allowed(d.topic))return update(row,'review_required','不在本采编线路开放范围');
  if(!shortForm&&officialCase(t.text)?.stage!=='传言'){
  d.level=depthMaterial?2:0;
@@ -1645,6 +1650,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   cover=['https://pbs.twimg.com/media/HaYQwHZXEAAJSBJ.jpg','业主群12月7日9时52分出现投诉工单，电话和门牌不写入正文'];
  }
  if(!cover&&shortForm)cover=[null,'唐人日报编辑部制作的新闻题图，非现场照片'];
+ if(us&&/\bLee (?:M\. )?Zeldin\b/i.test(t.text)&&/齐默尔|齊默爾/.test([d.title,d.summary,d.body,...(d.tags||[])].join(' ')))return update(row,'review_required','译名与原文不一致');
  if(!cover)return deferCopy(row,lastImageReason,{draft:d,research_urls:context.refs});
  const indexedQuotes=shortForm?passages(t,pages):[];
  const indexRule=shortForm?'datedSources中带eventDate的英文周几仅指本句当日动作，如官员周六透露计划不代表已执行。若该动作正是导语新进展，请选该整段编号、原文URL、完整段落和YYYY-MM-DD日期。补充输出event_index为直接证明导语最新进展的原文段落编号，无匹配返回null。event_kind为statement（本次公开声明）或action（事件）。日期仅精确到日就用YYYY-MM-DD。一次通报涉及的多家企业可合并报道，但必须分别归因。比对相关已发报道全文，已发内容即使标题不同也不能重发。':'';
@@ -1952,6 +1958,19 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(us&&!full()){
   const misc=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:100});
   const safe=r=>readyLead(r.raw_payload)&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review;
+  for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&appointmentNote(r.raw_payload)&&!r.ai_payload?.editor_supplied_copy&&!r.ai_payload?.appointment_recheck&&r.ai_payload?.draft?.topic===1).slice(0,2)){
+   const p=row.ai_payload;
+   try{
+    const pages=(await evidencePages(p.research_urls||[])).filter(x=>sameSubject(row.raw_payload.text,x.text));
+    const t=row.raw_payload;
+    const next={...p,appointment_recheck:true};
+    if(!pages.length){await update(row,'review_required',row.decision_reason,{ai_payload:next});continue}
+    next.previous_appointment_draft=p.draft;delete next.draft;
+    next.evidence={url:t.url,id:t.id,source:t.text,at:iso(),pages,text:pages.map(x=>x.url+'\n'+x.text).join('\n').slice(0,15000),refs:pages.map(x=>x.url)};
+    await update(row,'pending','核对原始任命公告后按实际任命主体重编',{ai_payload:next});
+    log.details.appointmentRecheck=(log.details.appointmentRecheck||0)+1;
+   }catch(e){if(e.message!=='candidate changed')err(e)}
+  }
   for(const row of misc.filter(r=>safe(r)&&r.decision_reason==='缺少明确的美国移民执法主体或行动'&&publicAccountabilityLead(r.raw_payload)&&!r.ai_payload?.public_route_rework).slice(0,3)){
    try{await update(row,'pending','公共利益投诉归入美国公共事务并重新审核',{ai_payload:{...row.ai_payload,public_route_rework:true,draft:row.ai_payload?.draft?{...row.ai_payload.draft,topic:1}:undefined}});log.details.publicRouteRework=(log.details.publicRouteRework||0)+1;}catch(e){if(e.message!=='candidate changed')err(e)}
   }

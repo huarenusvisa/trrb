@@ -97,3 +97,9 @@ test('only new source material can reopen a recent automated length hold once',a
  for(const delta of [{article_id:'1'},{decision:'duplicate'},{decision_reason:'缺少证据'}])assert.deepEqual(backgroundLinks({...row,...delta},now),[]);
  assert.deepEqual(backgroundLinks(row,now+86400000),[]);
 });
+test('appointment instructions require the actual appointing authority and preserve acting status',async()=>{
+ const {appointmentNote}=await import('./rolling-source-recovery.mjs');
+ assert.equal(appointmentNote({text:'A governor named a state official.'}),'');
+ const note=appointmentNote({text:'President Trump announced Lee Zeldin will become acting US ambassador.'});
+ assert.match(note,/特朗普/);assert.match(note,/代理任命/);assert.match(note,/泽尔丁/);
+});

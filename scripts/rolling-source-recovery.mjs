@@ -31,3 +31,10 @@ export function backgroundLinks(row,now=Date.now()){
  const known=new Set(e.pages.map(x=>x.url));
  return [...new Set(e.refs)].filter(url=>typeof url==='string'&&url!==t.url&&!known.has(url)).slice(0,12);
 }
+
+export function appointmentNote(t){
+ const text=String(t?.text||'');
+ if(!/\bPresident Trump\b/i.test(text)||!/\b(appoint\w*|nominat\w*|named|will (?:serve|become))\b/i.test(text))return '';
+ return '总统任命或提名新闻，标题明确写特朗普、当事人和新职务。区分提名、代理任命、正式任命、兼任。人名首次出现保留原文拼写，统一译名。写清宣布日期，跨年保留年份，不能把任命日期写成发稿日。仅引用与该任命相关的可核实履历，删除宣传和重复表态。'+
+ (/\bLee (?:M\. )?Zeldin\b/i.test(text)?'Lee Zeldin 译为李·泽尔丁，简称泽尔丁。':'');
+}

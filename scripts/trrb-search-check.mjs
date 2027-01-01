@@ -51,6 +51,25 @@ if(env.GITHUB_EVENT_NAME==='push'||new Date().getUTCHours()%6===0){
  const siteUrl=(await api('GetUserSites')).find(x=>[site,site+'/'].includes(x.Url))?.Url||site;
  const stats=await api('GetRankAndTrafficStats',{siteUrl});
  await daily('Bing',stats.map(x=>({day:new Date(Number(x.Date.match(/\d{12,}/)[0])).toISOString().slice(0,10),clicks:x.Clicks,impressions:x.Impressions,position:x.AvgImpressionPosition??null})));
+ // Bing supplies a limited top-pages sample. Compare only two populated days.
+ try{
+  const pages=await api('GetPageStats',{siteUrl}), series=new Map();
+  for(const p of pages){
+   const value=String(p.Date).match(/\d{12,}/)?.[0];
+   if(!value)continue;
+   const d=new Date(Number(value)).toISOString().slice(0,10);
+   let u;try{u=new URL(p.Query||p.Url)}catch{continue}
+   if(!['trrb.net','www.trrb.net'].includes(u.hostname))continue;
+   const group=u.pathname==='/'?'home':u.pathname.split('/')[1];
+   const k=/^[a-z0-9-]{1,36}$/.test(group)?group:'other';
+   if(!series.has(d))series.set(d,new Map());
+   const row=series.get(d);row.set(k,(row.get(k)||0)+Number(p.Clicks||0));
+  }
+  for(const d of [...series.keys()].sort().slice(-8)){
+   report('Bing top page sample '+d+' '+JSON.stringify([...series.get(d)].sort((a,b)=>b[1]-a[1]).slice(0,10)));
+  }
+  if(!series.size)report('Bing page sample unavailable '+pages.length);
+ }catch{warn('Bing page sample unavailable')}
  }catch(e){warn('Bing daily unavailable '+(/^Bing \d+$/.test(e.message)?e.message:''))}
 }
 const xml=await (await fetch(site+'/news-sitemap.xml',{signal:AbortSignal.timeout(18000)})).text();

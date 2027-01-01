@@ -1,3 +1,4 @@
+import {policy,precedent} from './rolling-followup.mjs';
 // No network or model calls here. Publication still requires the independent
 // date, evidence, image and editorial checks in rolling-news.
 // Quotas are New York calendar-day totals. A post may be discovered across
@@ -135,6 +136,7 @@ export function intakeReason(lane,t,now=Date.now()){
   if(publicAccountabilityLead(t)||cabinetBrief(t)||stateAttorneyStatement(t)&&officialStatementLead(t))return '';
   if(t?.discovery==='x-public-accountability')return 'not_public_accountability';
   if(/^(?:\d+ days of |year in review|closing out a record|throwback|on this day in )/i.test(text))return 'retrospective';
+  if(process.env.NEWS_ROLLING_CLOCK==='1'&&(policy(text)||precedent(text)))return '';
   if(Number(process.env.NEWS_SUPPLEMENT_BIA)>0&&/\bBIA\b|Board of Immigration Appeals|Matter of [A-Z]/i.test(text)&&/\b(?:precedent|asylum|withholding|decision|ruled|ruling|holding|designated|designates)\b|先例|裁决|裁定/i.test(text))return '';
   const attributableUpdate=/\b(?:thune|schumer|johnson|jeffries|trump|white house|senate|congress|senator|representative|house speaker|majority leader|justice department)\b/i.test(text)&&/\b(?:responds?|responded|fires? back|hit(?:s)? back|calls?|criticiz(?:es|ed)|rejects?)\b/i.test(text);
   if(!attributableUpdate&&!usChange.test(text)&&!incident.test(text)&&!action.test(text)&&

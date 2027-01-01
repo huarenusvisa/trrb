@@ -1,3 +1,4 @@
+import {assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
 import {readerText,publicCopyViolation} from '../netlify/shared/reader-copy.mjs';
@@ -224,7 +225,7 @@ export function deskConflict(lane,topic,title,summary='',source=''){
     const acted=/拘捕|逮捕|抓捕|拘留|拘押|羁押|递解|遣返|驱逐出境|移民执法|探员|特工|执法人员|突袭|搜捕|移民监狱|arrest|detained|detention|deport|removal|custody|enforcement|smuggl/i.test(blob);
     if(!named||!acted)return '缺少明确的美国移民执法主体或行动';
    }
-   if(topic===1&&!isUsLeadership({title,summary}))return '美国时政只收总统、副总统、国务卿、最高法院、州长、白宫幕僚长和内阁部长';
+   if(topic===1&&!isUsLeadership({title,summary})&&!precedent(lead)&&!policy(lead))return '美国时政只收总统、副总统、国务卿、最高法院、州长、白宫幕僚长和内阁部长';
    if(topic===1&&(usIncident||/购物商圈|客流统计|悼念集会/.test(title))
      && !/白宫|美国国会|议员|州长|市长|特朗普|川普|法案|立法|行政令|政策/.test(title))return '普通刑案或社区生活不属于美国时政';
  }
@@ -990,6 +991,15 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const burst=supplementOrder();
  const clock=process.env.NEWS_ROLLING_CLOCK==='1'&&!burst;
  if(clock&&mode==='collect')log.details.intakeSlot=intakeSlot(started);
+ let tracking=[];
+ if(clock&&shortForm){
+  try{
+   const headlines=await get('articles',{select:'title,seo_keywords,category_name,published_at,status,visibility,hidden_at,archived_at',status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null',published_at:'gte.'+new Date(started-7*day).toISOString(),order:'published_at.desc',limit:1000});
+   tracking=watch(headlines,started).filter(w=>w.cn===hot);
+  }catch(e){err(e)}
+ }
+ const followQuery=clock&&mode==='collect'&&shortForm&&!refill?search(lane,tracking,started):null;
+ if(followQuery)log.details.followUp={watched:tracking.length,attempted:false};
  const urgent=t=>t?.is_breaking===true||/^(?:突发|快讯|BREAKING\b)/i.test(String(t?.text||'').trim());
  const behindPlan=()=>shortForm&&todayRows().length<plan(h,m);
  const released=()=>!behindPlan()&&todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
@@ -1039,6 +1049,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  };
  let accountNames;
  async function collect(i,limit,history,extra=''){
+ const follow=!!followQuery&&extra===followQuery;
+ if(follow)log.details.followUp.attempted=true;
  const url=new URL('https://api.x.com/2/tweets/search/recent');
  url.search=new URLSearchParams({query:'('+(extra||(hot?xDeskQueries.hotPrimary:feeds[i]))+') -is:retweet -is:reply',max_results:String(limit),'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys',start_time:new Date(Date.now()-day).toISOString()});
  // Separate post reads from user reads on the high-volume domestic desk.
@@ -1063,7 +1075,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
     const stats=log.details.intakeSkipped??={};stats.duplicate=(stats.duplicate||0)+1;return false;
    }
    const text=x.note_tweet?.text||x.text;
-   const tentative={text,created_at:x.created_at,topic:i,discovery:keywordGroups.has(extra)?'x-keyword':'x-account'};
+   const tentative={text,created_at:x.created_at,topic:i,discovery:(hot&&follow)||keywordGroups.has(extra)?'x-keyword':'x-account'};
    const reason=xKeywordReason(tentative)||screeningReason('hot',tentative)||
      (queuedText.has(copyKey(text))?'duplicate':'');
    if(!reason)return true;
@@ -1077,7 +1089,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const batch=candidates.flatMap(t=>{
  const user=hot?names.get(t.author_id):p.includes?.users?.find(a=>a.id===t.author_id)?.username;if(!user||(!hot&&/^whyyoutouzhele$/i.test(user)))return [];
  const img=(t.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
- return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,linked_urls:xPostEvidenceLinks(t),references:(t.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>x.id).slice(0,2),topic:i,discovery:extra===xDeskQueries.usChinesePublic?'x-public-accountability':keywordGroups.has(extra)?'x-keyword':'x-account'}]
+ return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,linked_urls:xPostEvidenceLinks(t),references:(t.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>x.id).slice(0,2),topic:i,discovery:extra===xDeskQueries.usChinesePublic?'x-public-accountability':(hot&&follow)||keywordGroups.has(extra)?'x-keyword':'x-account'}]
  });
  if(p.errors?.length||batch.length!==candidates.length||(!p.data&&p.meta?.result_count!==0))complete=false;
  const label=extra||(hot?xDeskQueries.hotPrimary:feeds[i]);
@@ -1085,6 +1097,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  counts.read+=(p.data||[]).length;
  await enqueue(batch);
  counts.added+=log.fetched-before;
+ if(follow)Object.assign(log.details.followUp,{read:counts.read,added:counts.added});
   oldest=Math.min(oldest,...(p.data||[]).map(t=>Date.parse(t.created_at)).filter(Number.isFinite));
   if(!p.meta?.next_token)break;
   if(page===pageLimit-1){partial=true;break}
@@ -1202,7 +1215,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
 
  async function edit(row){
  const t=row.raw_payload;
- const biaDeep=us&&!!burst?.bia&&(biaLead(t)||officialBiaPost(t));
+ const biaDeep=us&&((!!burst?.bia&&(biaLead(t)||officialBiaPost(t)))||(clock&&precedent(t.text)));
  if(!xOriginLead(t)||!fresh(t)||row.article_id||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected||row.ai_payload?.backlog_review)return;
  const [active]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
  if(!active||active.updated_at!==row.updated_at||active.article_id||active.ai_payload?.manual_editor_lock||active.ai_payload?.editor_rejected||active.ai_payload?.backlog_review||!['pending','retry'].includes(active.decision))return;
@@ -1306,21 +1319,23 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   depthMaterial=!!(bios.length&&bios.some(p=>referenceKey(p.url)!==referenceKey(t.url))&&new Set(bios.flatMap(p=>p.text.match(/(?:19|20)\d{2}年/g)||[])).size>=2);
  }
  const notes=JSON.stringify({source:raw,research:context});
- const scope='广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
+ const scope=(shortForm?assignment+(us?'美国正式移民政策变动与移民上诉委员会新先例属于topic=1，ICE执法属于topic=0。':''):'')+'广告、产品推介、地方形象宣传、日常典型人物宣传一律跳过，审核不通过。'+caseDesk+'按主要事件发生地、当事主体和行动归类。普通刑案、商圈客流、悼念活动不算美国政治。美国网红到中国旅游属于中国社会。城市宣传、楼市零售统计、村民安置、灯饰天气不算中国政治。涉及华人不等于发生在中国。ICE必须属于实际美国移民执法。';
  const firstPersonPolicy=readerPolicy+(publicAccountabilityLead(t)?'本稿为普通稿，标题与导语均用“举报人称”或“投诉人称”明确归因。不得虚构身份，不能宣称主管机构已立案或资金已被挪用。':'');
- const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治topic=1。美国政治包括总统、副总统、国务卿、联邦最高法院、州长、白宫幕僚长、司法部长和内阁各部部长本人的行动，以及涉及政府监管的公共利益问责。众议院领袖本人、不点名部长的部门动态、普通社会新闻不归美国政治。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除BIA判例、庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传或推文称开头，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(us&&burst?.bia?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
+ const rule=firstPersonPolicy+scope+disclosure+commissionedNote(t)+(us?'只允许美国ICE移民执法topic=0，或美国政治topic=1。美国政治包括总统、副总统、国务卿、联邦最高法院、州长、白宫幕僚长、司法部长和内阁各部部长本人的行动，以及涉及政府监管的公共利益问责。众议院领袖本人、不涉及移民政策变化或新先例且不点名部长的部门动态、普通社会新闻不归美国政治。公开陈述已向具名美国监管机关提出正式公共利益投诉的线索可采集；报道必须明确是发帖者的公开说法，不能把举报写成政府已立案或指控已证实，不披露私人信息，不刊载无证据的恶意指控或呼吁骚扰。排除无新裁决的旧案、普通庇护个案法律解析、普通社会治安、外国国内新闻和中国境内新闻。特朗普内容与美国政治共同计数，不另计一篇。普通新闻level=0正文400至1500汉字，事实写完即停，达到400且事实已经写完就停止，不得为凑字加段，不写1500至3500的扩展稿。单独指定的深度稿和BIA判例分析level=2，正文3500至5500汉字。移民法官和巡回法院判决未指定深度时按普通稿。不得凑字数。':hot?'只写中国境内社会热点，topic必须为6。优先最新且有新闻价值的独立事件，保持领域和来源多样；普通报道使用可信原帖及直接原文，按已有事实归因，不做无必要的反复追查。已发布新闻不得修改；同一事件有真实新公告、决定、行动或回应时，另写跟踪稿，导语写本次新进展，只简述必要背景，不复写昨日正文。排除外国国内事件、体育花絮和商业广告。普通稿统一level=0，正文400至1500个汉字，事实写完即停，达到400就停止，不得为凑字加段。重大事件也按已有材料写，不以题材强行加长，有充足资料可深挖level=2正文3500至5500汉字。':policy+'只允许topic=2，习近平本人涉案才用topic=3。仅写有新进展的独立新闻。已检索到同一人至少两段可核对的任职年份，并能独立支撑背景时，level=2，正文3500至5500个纯汉字，不得用空话凑到3500。材料不够支撑深度稿时不要退稿，level=0，按已有事实写普通稿，400至1500个纯汉字，事实写完即停，写到哪停在哪，不得为了靠近800或1500加长，不得编造简历、争议或因果。不写1501至3499字。')+(officialCase(String(t.text||''))?.stage==='传言'?'传言稿按普通稿，level=0，正文400至1500个汉字，事实写完即停。标题和导语直接写职务、姓名和所说的措施，不要以有帖文称、网传或推文称开头，不得写成中央纪委已经通报，不得编造简历和罪名。':'')+(biaDeep?biaDeepCopy:'')+(officialBiaPost(t)?'这是EOIR官方公布帖。正文必须写美国移民上诉委员会，并写明裁决作出的年月日，不得写成今天或今日作出。当事人国籍只作案件事实。':'')+(us&&(burst?.ice||burst?.trump)?wireWriting:'');
  const prior=row.ai_payload?.draft;
  const resume=shortForm&&prior&&typeof prior.body==='string'&&prior.body.length>0&&allowed(prior.topic)&&
   !deskConflict(lane,prior.topic,prior.title,prior.summary)&&(cached||row.ai_payload?.rework_length===true||(biaDeep&&han(prior.body)>=3500))&&
   (!publicAccountabilityLead(t)||attributedClaim(prior))&&!row.ai_payload?.disclosure_rework&&!row.ai_payload?.dateline_rewrite&&!(biaDeep&&han(prior.body)<3500);
  const hotNotes=hot?datelineWritingNote(t)+chinaLinkNote(t):'';
  const coverage=shortForm?relatedCoverage(t,live):[];
+ const priorStory=followMatch(t,tracking);
+ if(priorStory&&!coverage.some(c=>c.title===priorStory.title))coverage.unshift({title:priorStory.title,body:''});
  if(shortForm&&/^(?:年底副业避坑|避坑指南|经验分享|防骗攻略)/.test(t.text.trim())&&!/警方通报|公安局发布|法院判决|立案调查/.test(t.text))return update(row,'review_required','个人经验分享不能作为今日发生事件');
  const locked=verifiedDisciplineDraft(t.id);
  const indexed=!locked&&!biaDeep&&shortForm&&prior?.level!==2&&!row.ai_payload?.editor_supplied_copy&&((row.ai_payload?.indexed_rework&&!row.ai_payload?.omission_repair)||!resume||han(prior.body)<400)?
   await composeStandard(t,pages,withMedia,standard.TITLE_INSTRUCTIONS+style+firstPersonPolicy+scope+disclosure+hotNotes+
    '报道已证实的动作。不要把拟议、筹备或指控当成已实施或已证实。对英文星期按纽约日历计算，不补造时间。不要在文中写来源序号，不在结尾重复导语。保护隐私。举报与事实分开。旧稿已有进展不重发。相关已发报道如下，均不可用作新证据。'+JSON.stringify(coverage),prior):null;
- let d=locked?structuredClone(locked):(indexed||(resume?structuredClone(prior):await withMedia(standard.TITLE_INSTRUCTIONS+style+rule+hotNotes+(shortForm&&!biaDeep?'普通稿按纯汉字计算，数字、标点和英文均不计。正文400至1500个纯汉字，事实写完即停，达到400就停止，不要为了接近上限加长。按事实自然分段，每段围绕一个新事实展开。区分计划和已经执行的行动，预报和实况不得混淆。':biaDeep?biaDeepCopy:'')+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑、地标英文名或材料明确实名的公众人物英文全名加 official portrait（仅官方公共领域肖像，不能凭画面猜身份）。tags五个精确中文关键词数组。标题直接写谁、在哪里、做了什么，不要以有帖文称、网传、推文称、网传消息称或当事人称开头。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。'+(biaDeep?'本条是先例深度稿，按案由、委员会判决、移民法庭理由、后期影响四段写满3500至5500个纯汉字，禁止返回skip。':commissionedNote(t)?'这是编辑指定的普通稿，禁止返回skip。':'不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。')+'近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500)));
+ let d=locked?structuredClone(locked):(indexed||(resume?structuredClone(prior):await withMedia(standard.TITLE_INSTRUCTIONS+style+rule+hotNotes+(priorStory?'仅供比对的已发标题：'+JSON.stringify(priorStory.title):'')+(shortForm&&!biaDeep?'普通稿按纯汉字计算，数字、标点和英文均不计。正文400至1500个纯汉字，事实写完即停，达到400就停止，不要为了接近上限加长。按事实自然分段，每段围绕一个新事实展开。区分计划和已经执行的行动，预报和实况不得混淆。':biaDeep?biaDeepCopy:'')+'根据资料写唐人日报报道，篇幅按所选稿型要求。返回JSON {title,en,summary,body,tags,level,topic,photo}。topic为最匹配的栏目数字下标从0开始，'+JSON.stringify(topics)+'。photo是适合资料图检索的准确建筑、地标英文名或材料明确实名的公众人物英文全名加 official portrait（仅官方公共领域肖像，不能凭画面猜身份）。tags五个精确中文关键词数组。标题直接写谁、在哪里、做了什么，不要以有帖文称、网传、推文称、网传消息称或当事人称开头。标题主体动作事实，不用为何、为什么、争议、引发关注、问号。en英文标题，正文自然分段，空行间隔，日期数字用阿拉伯数字，禁止Markdown、网址、编辑话术、无依据推断或套话。首段交代谁在何地做了什么。涉及指控须在标题正文清楚归因，未成年人及受害者隐私须保护。不得把旧闻写成新事，不把评论写成事实。'+(biaDeep?'本条是先例深度稿，按案由、委员会判决、移民法庭理由、后期影响四段写满3500至5500个纯汉字，禁止返回skip。':commissionedNote(t)?'这是编辑指定的普通稿，禁止返回skip。':'不值得报道、与已发相同、证据不足或无法足字只返回{"skip":true}。')+'近期已发标题：'+JSON.stringify(live.slice(0,120).map(x=>x.title))+'材料：'+notes,false,12500)));
  if(biaDeep&&d&&(d.skip||han(String(d.body||''))<3500||han(String(d.body||''))>5500)){
  const body=await writeBiaDeep(ask,notes,String(d?.body||''));
  if(body&&han(body)>=400){if(!d||d.skip)Object.assign(d,{title:d?.title||biaHeadline(''),en:d?.en||'BIA precedent',summary:d?.summary||'移民上诉委员会公布先例裁决',tags:d?.tags||['移民上诉委员会','先例裁决','移民法庭','庇护','递解'],photo:d?.photo||'Executive Office for Immigration Review official building'});d.body=body;d.skip=false;d.level=2;d.topic=1;}
@@ -1330,7 +1345,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  normalizeDraft(d,t);
  if(shortForm&&d.level===1)d.level=0;
  if(us&&publicAccountabilityLead(t)){d.topic=1;d.level=0;}
- if(us&&burst?.bia&&biaLead(t)){d.topic=1;d.level=2;}
+ if(biaDeep){d.topic=1;d.level=2;}
  if(us&&!biaDeep&&/关税|tariff/i.test(d.title+' '+d.summary)&&!/移民执法|拘留|拘押|遣返|驱逐/.test(d.title))d.topic=1;
  if(!shortForm&&!sameCase(t.text,d.title))return update(row,'review_required','标题与通报的职务、姓名或措施不一致');
  if(!shortForm&&d.topic===3&&!xiTitle(d.title)&&isChinaPolitical(d))d.topic=2;
@@ -1701,6 +1716,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(audit.pass===true&&audit.inScope===true&&audit.duplicate===false&&!proofOfTime&&audit.commissioned_record!==true&&audit.post_clock!==true){
   log.drafted++;return update(row,'review_required','缺少可追溯的24小时新事实及原文日期',{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}});
  }
+ if(priorStory&&audit.new_development!==true){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required','跟踪报道缺少已核实的新进展',{ai_payload:{...row.ai_payload,review:audit,draft:d}})}
  if(audit.inScope!==true||audit.pass!==true||audit.duplicate!==false){log.drafted++;return update(row,audit.duplicate?'duplicate':'review_required',String(audit.reason).slice(0,400),{ai_payload:{...row.ai_payload,review:audit,draft:d,research_urls:context.refs}})}
  const proof=shortForm?null:officialCase(t.text)?.stage==='传言'?rumorProof(t,d):d.level===0?bulletinProof(t,d):caseProof(t,d,audit,pages);
  if(!shortForm&&!proof)return update(row,'review_required',d.level===0?'正省部级普通稿未核对上同一人、同一职务和同一措施':'职级、案件阶段、简历或争议证据不全',{ai_payload:{...row.ai_payload,draft:d,case_review:audit.case_review}});
@@ -1804,9 +1820,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(teacherPending)log.details.liTeacherFirst=true;
  if(!urlOnly&&mode!=='edit'&&shortForm&&hot&&openTopics().length){
   try{
-   const rotation=rotateFeeds(hotSupplementGroups,last,started,burst?.hot?8:4,false);
+   const rotation=rotateFeeds(hotSupplementGroups,last,started,burst?.hot?8:(followQuery?3:4),false);
+   if(followQuery)rotation.unshift(followQuery);
    for(const query of rotation){
-    if(Date.now()>deadline-120000)break;
+    if(Date.now()>deadline-120000||log.details.budgetDeferred)break;
     await collect(6,10,last,query);
    }
    log.details.parallelSources=rotation.length;
@@ -1823,10 +1840,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
        }
      }else{
       const groups=[...(burst?.ice||burst?.trump?[{topic:burst.ice?0:1,q:xDeskQueries.usWireToday}]:[]),...(burst?.bia?[{topic:1,q:xDeskQueries.biaPrecedent}]:[]),{topic:1,q:xDeskQueries.usWireLead},{topic:0,q:xDeskQueries.icePress},{topic:1,q:xDeskQueries.usPolicy},{topic:0,q:xDeskQueries.iceFederal},{topic:1,q:xDeskQueries.usStatements},{topic:1,q:xDeskQueries.usFederalCases},{topic:1,q:xDeskQueries.usLegislative},{topic:1,q:xDeskQueries.usDecisions},{topic:0,q:xDeskQueries.iceLocalNews},{topic:0,q:xDeskQueries.immigrationCourt},{topic:1,q:xDeskQueries.usChinesePublic},{topic:0,q:xDeskQueries.iceExtra},{topic:0,q:xDeskQueries.iceRegional},{topic:1,q:xDeskQueries.usExtra},{topic:1,q:xDeskQueries.usCongress},{topic:1,q:xDeskQueries.usAgency}].filter(x=>order.includes(x.topic)||x.q===xDeskQueries.biaPrecedent||x.q===xDeskQueries.usWireToday);
-      const rotation=rotateFeeds(groups.map(x=>x.q),last,started,burstExtra?8:(refill?2:4),refill);
+      const rotation=rotateFeeds(groups.map(x=>x.q),last,started,burstExtra?8:(refill?2:followQuery?3:4),refill);
+      if(followQuery)rotation.unshift(followQuery);
       for(const q of rotation){
+       if(log.details.budgetDeferred)break;
        if(((!clock||q!==rotation[0])&&log.fetched+readyCount>=(burstExtra?48:12))||Date.now()>deadline-120000)break;
-       await collect(groups.find(x=>x.q===q).topic,10,last,q);
+       await collect(q===followQuery?1:groups.find(x=>x.q===q).topic,10,last,q);
       }
      }
     log.details.xCuratedAt=iso();
@@ -2124,7 +2143,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  limit=Math.max(0,ceiling-totals().length);
  if(clock){
    if(released())pool=pool.filter(r=>urgent(r.raw_payload));
-   pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload)));
+   const rank=r=>shortForm?followPriority(r.raw_payload,tracking):0;
+   pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload))||rank(b)-rank(a));
    const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
    limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
  }

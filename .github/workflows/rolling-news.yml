@@ -68,6 +68,21 @@ concurrency:
   group: rolling-news-cycle
   cancel-in-progress: false
 jobs:
+  followup-check:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[followup-check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --test scripts/rolling-followup.test.mjs
+          node tests/rolling-news.test.mjs
+          node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-news-cycle.test.mjs scripts/rolling-priority.test.mjs
   cover-repair:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cover-repair]')
     runs-on: ubuntu-latest
@@ -109,7 +124,7 @@ jobs:
       - run: |
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
-          node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs
+          node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs scripts/rolling-followup.test.mjs
           node --test scripts/rolling-disclosure.test.mjs scripts/rolling-priority.test.mjs scripts/rolling-seo.test.mjs scripts/reader-copy.test.mjs scripts/rolling-pool-stream.test.mjs
           node --experimental-strip-types --test scripts/reader-output.test.mjs
       - id: switch

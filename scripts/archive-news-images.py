@@ -35,13 +35,13 @@ def download(url):
         ip=socket.gethostbyname(p.hostname)
         if not ipaddress.ip_address(ip).is_global or ipaddress.ip_address(ip).is_multicast: raise ValueError()
         r=subprocess.run(['curl','-q','-g','-s','--proto','=http,https','--resolve',f'{p.hostname}:{port}:{ip}',
-           '--max-time','18','--max-filesize',str(LIMIT),'-A','Mozilla/5.0 (compatible; TangrenDaily/1.0)',
+           '--max-time','18','--max-filesize',str(LIMIT),'-A','TangrenDaily/1.0 (https://trrb.net/; article image archive)',
            '-w','%{stderr}%{http_code} %{redirect_url}','--url',url],
            capture_output=True,env={'PATH':'/usr/bin:/bin'},timeout=21)
         if r.returncode: raise ValueError('curl'+str(r.returncode))
         status,_,redirect=r.stderr.partition(b' ')
         if status==b'200': return r.stdout
-        if not status.startswith(b'3'): raise ValueError('http')
+        if not status.startswith(b'3'): raise ValueError('http'+status.decode())
         url=urljoin(url,redirect.decode())
     raise ValueError('redirect')
 
@@ -66,12 +66,19 @@ def handle(row):
     src=row['src']
     if not row['display_url']:
         try:
-            raw=download(src)
+            try:
+                raw=download(src)
+            except ValueError:
+                u=urlsplit(src)
+                if u.hostname!='pbs.twimg.com' or not u.path.startswith('/media/') or '.' not in u.path: raise
+                stem,fmt=u.path.rsplit('.',1)
+                if fmt.lower() not in ('jpg','jpeg','png','webp'): raise
+                raw=download('https://pbs.twimg.com'+stem+'?format='+fmt+'&name=orig')
             ext,full,thumb=encode(raw)
         except Exception as e:
             n=row['tries']+1
             retry=dt.datetime.now(dt.timezone.utc)+dt.timedelta(hours=min(168,3*2**min(n-1,6)))
-            api('/rest/v1/news_image_archive',dict(src=src,tries=n,last_error=type(e).__name__,retry_at=retry.isoformat()))
+            api('/rest/v1/news_image_archive',dict(src=src,tries=n,last_error=str(e) if isinstance(e,ValueError) and str(e).startswith(('http','curl')) and str(e)[4:].isdigit() else type(e).__name__,retry_at=retry.isoformat()))
             return 'unavailable'
         digest=hashlib.sha256(raw).hexdigest()
         key='news-originals/'+digest+'.'+ext
@@ -103,6 +110,12 @@ if __name__=='__main__':
             before=stats['updated']+stats['unavailable']
             for i in range(0,len(rows),10):
                 if time.monotonic()>=end: break
-                stats.update(pool.map(handle,rows[i:i+10]))
+                for future in [pool.submit(handle,r) for r in rows[i:i+10]]:
+                    try:
+                        stats.update([future.result()])
+                    except Exception as err:
+                        stats['transient']+=1
+                        print('::warning::Archive operation deferred:',type(err).__name__,flush=True)
+                        if stats['transient']>=30 and stats['transient']>stats['updated']/5: raise RuntimeError('Archive service unhealthy') from None
             print(stats,flush=True)
             if len(rows)<150 or stats['updated']+stats['unavailable']==before: break

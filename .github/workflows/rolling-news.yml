@@ -68,29 +68,6 @@ concurrency:
   group: rolling-news-cycle
   cancel-in-progress: false
 jobs:
-  restore-expired-art:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[expired-art]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk python3-pil
-      - name: Render and check replacement title art for expired photo
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          node --experimental-strip-types --input-type=module <<'JS'
-          import {titleArt} from './scripts/rolling-standard.mjs';
-          console.log((await titleArt('摊主称听见三声呼救，杭州否认当地29日8时发生女孩被害案','hot',1))[0]);
-          JS
   cover-repair:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cover-repair]')
     runs-on: ubuntu-latest

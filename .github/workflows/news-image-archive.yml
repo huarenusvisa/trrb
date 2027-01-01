@@ -14,13 +14,13 @@ concurrency:
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 250
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/img-env && /tmp/img-env/bin/pip install 'pillow>=11.3,<15'
-      - run: /tmp/img-env/bin/python scripts/archive-news-images.py 2880
+      - run: /tmp/img-env/bin/python scripts/archive-news-images.py ${{ github.event_name == 'push' && '14100' || '2880' }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -48,7 +48,7 @@ const coreVersions = new Map([
   ['homepage-topic-runtime.bundle.js', '20270101-nav'],
   ['article-route-runtime.js', '20260916-category-alias'],
   ['homepage-ranking.js', '20260916-placement-1'],
-  ['articles-home.js', '20270101-nav'],
+  ['articles-home.js', '20270101-covers'],
   ['site-common.js', '20261006-responsive-images'],
   ['image-cdn-optimizer.js', '20261006-home-payload'],
   ['ice-home-unify.js', '20260916-editorial-1'],

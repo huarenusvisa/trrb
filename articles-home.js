@@ -359,7 +359,7 @@ function renderTopList(articles) {
   root.innerHTML = `<div class="top-list-track">${items}${items}</div>`;
 }
 function hasRealImage(item) {
-  const image = String(item?.image || "").trim();
+  const image = String(item?.image || item?.cover_image || "").trim();
   return Boolean(image) && !image.includes("image-placeholder.svg") && !image.includes("/assets/category-placeholders/");
 }
 function normalizeCategory(value) {
@@ -368,16 +368,24 @@ function normalizeCategory(value) {
   return category === "热门头条" ? "中国热门头条" : category;
 }
 window.TRRB_homeCategoryName = normalizeCategory;
-function findLeadArticle(categoryArticles) { return categoryArticles.find(hasRealImage) || categoryArticles[0] || null; }
+function findLeadArticle(categoryArticles) { return categoryArticles.find(item => hasRealImage(item) && !String(item.image || item.cover_image).includes('/article-images/newsroom/')) || categoryArticles.find(hasRealImage) || categoryArticles[0] || null; }
 
 function renderCategorySection(category, articles) {
   category = normalizeCategory(category);
   const isPolitics = category === "中国政治";
   const isEnforcement = category === "ICE执法与警情";
   const displayCategory = isPolitics ? "中国政治" : isEnforcement ? "ICE执法与警情" : category === "热门头条" ? "中国热门头条" : category === "移民美国" ? "移民美国知识库" : category;
+  const seenIds = new Set();
   const categoryArticles = articles
     .filter((item) => isPolitics ? normalizeCategory(item.category || item.category_name) === "中国政治" || (item.editorial_topics || []).includes("china-politics") : isEnforcement ? normalizeCategory(item.category || item.category_name) === "ICE执法与警情" || item.topic_key === "ice" : normalizeCategory(item.category || item.category_name) === category)
-    .sort((a, b) => articleTimestamp(b) - articleTimestamp(a));
+    .sort((a, b) => articleTimestamp(b) - articleTimestamp(a))
+    .filter(item => {
+      if (!item.id) return true;
+      const id = String(item.id);
+      if (seenIds.has(id)) return false;
+      seenIds.add(id);
+      return true;
+    });
   const article = findLeadArticle(categoryArticles);
   const more = isPolitics ? "/china-politics" : isEnforcement ? "/iceandpolice" : categoryUrl(category);
   const tabs = isEnforcement ? '<div class="home-collection-tabs"><a href="/iceandpolice?view=ice">ICE执法</a><a href="/iceandpolice?view=crime">美国警情</a></div>' : "";
@@ -386,8 +394,9 @@ function renderCategorySection(category, articles) {
     return `<article class="news-box category-empty" id="${categoryIds[category] || ""}"><header><h2>${escapeHtml(displayCategory)}</h2><a href="${more}">更多</a></header><div class="category-empty-state"><strong>暂无该分类内容</strong><span>新内容发布后将在这里显示</span></div></article>`;
   }
 
+  const photo = hasRealImage(article) ? imageAttrs({ ...article, image: article.image || article.cover_image }, { width: 512, height: 288 }).replace(/ onerror="[^"]*"/g, '') : '';
   const subItems = categoryArticles.filter((item) => String(item.id) !== String(article.id)).slice(0, 6);
-  return `<article class="news-box" id="${categoryIds[category] || ""}"><header><h2>${escapeHtml(displayCategory)}</h2><a href="${more}">更多</a></header>${tabs}<a class="section-lead" href="${articleUrl(article)}"><img ${imageAttrs(article, { width: 512, height: 288 })} alt="" /><h3>${escapeHtml(article.title)}</h3></a><ul class="section-news-list">${subItems.map((item) => `<li><a href="${articleUrl(item)}">${escapeHtml(item.title)}</a><time>${escapeHtml(shortDate(item.time || item.date || ""))}</time></li>`).join("")}</ul></article>`;
+  return `<article class="news-box" id="${categoryIds[category] || ""}"><header><h2>${escapeHtml(displayCategory)}</h2><a href="${more}">更多</a></header>${tabs}<a class="section-lead"${photo ? '' : ' style="display:block"'} href="${articleUrl(article)}">${photo ? `<img ${photo} alt="" onerror="if(this.dataset.trrbOriginal&&!this.dataset.retried){this.dataset.retried='1';this.removeAttribute('srcset');this.src=this.dataset.trrbOriginal}else{this.parentElement.style.display='block';this.remove()}" />` : ''}<h3>${escapeHtml(article.title)}</h3></a><ul class="section-news-list">${subItems.map((item) => `<li><a href="${articleUrl(item)}">${escapeHtml(item.title)}</a><time>${escapeHtml(shortDate(item.time || item.date || ""))}</time></li>`).join("")}</ul></article>`;
 }
 function renderExposureWallCard() {
   return `<article class="news-box expose-wall-box" id="exposure-wall"><header><h2>曝光墙</h2><a href="/expose.html">我要曝光</a></header><a class="expose-wall-main" href="/expose.html" aria-label="提交曝光材料"><span class="expose-wall-symbol" aria-hidden="true">!</span><h3>匿名曝光 · 证据直达编辑部</h3><p>支持提交文字、图片和视频。公开展示可匿名，但必须留下电话或邮箱，方便编辑核实。</p><strong>提交曝光材料</strong></a><ul class="expose-wall-points"><li>身份信息不会在前台公开</li><li>材料审核后决定是否报道</li><li>严禁捏造、诽谤和非法内容</li></ul></article>`;

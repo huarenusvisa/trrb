@@ -80,3 +80,17 @@ test('legacy archive is absent from initial, fallback, configured and cached hom
  events['trrb:categories-ready']();
  check();
 });
+
+test('section lead prefers photo, then title card, then text without a placeholder',()=>{
+ const {context}=homepage();
+ const section='中国政治';
+ const plain=row('plain',section,{image:'/image-placeholder.svg'});
+ const card=row('card',section,{image:'https://example.com/article-images/newsroom/title.png'});
+ const pic=row('pic',section,{cover_image:'https://example.com/portrait.jpg'});
+ const render=(...rows)=>context.renderCategorySection(section,rows);
+ const html=render(plain,card,pic,plain);
+ assert.match(html, /portrait.jpg.*<h3>文章pic/);
+ assert.equal(html.split('文章plain').length,2);
+ assert.match(render(plain,card),/title.png.*<h3>文章card/);
+ assert.doesNotMatch(render(plain),/<img/);
+});

@@ -125,3 +125,11 @@ test('cross-midnight rolling release enforces actual 24h, timestamp, source and 
  for(const x of [{source_created_at:'2027-01-01T23:00Z'},{source_post_id:'124'},{automation_source:'other'}])assert(!rollingRelease({...body,...x},review,at));
  assert(!rollingRelease(body,null,at));
 });
+
+import {retryDelayMs} from './rolling-source-recovery.mjs';
+test('shorten transport retry only near expiry, never for editorial errors or assigned articles',()=>{
+ const row={ai_payload:{tries:2},decision_reason:'The operation was aborted due to timeout',raw_payload:{created_at:new Date(now-23.75*3600000).toISOString()}};
+ assert.equal(retryDelayMs(row,now),60000);
+ for(const change of [{article_id:'a'},{decision_reason:'duplicate'},{raw_payload:{created_at:new Date(now).toISOString()}}])assert.equal(retryDelayMs({...row,...change},now),3600000);
+ assert.equal(retryDelayMs(row,now+3600000),3600000);
+});

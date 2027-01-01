@@ -80,7 +80,7 @@ jobs:
           node --test scripts/rolling-followup.test.mjs scripts/rolling-news-cycle.test.mjs
           node --check scripts/rolling-news.mjs
           node --check scripts/search-directories.mjs
-          node --check scripts/rolling-source-recovery.mjs
+          node --check scripts/rolling-source-recovery.mjs && node --check scripts/rolling-evidence.mjs
           node --check scripts/china-hot-li-teacher-ingest.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs
@@ -128,7 +128,7 @@ jobs:
       - run: |
           node --check scripts/rolling-news.mjs
           node --check scripts/search-directories.mjs
-          node --check scripts/rolling-source-recovery.mjs
+          node --check scripts/rolling-source-recovery.mjs && node --check scripts/rolling-evidence.mjs
           node --check scripts/china-hot-li-teacher-ingest.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs

@@ -1,4 +1,4 @@
-import {storedQuotes,sameSubject,backgroundLinks,appointmentNote,appointmentHeadline} from './rolling-source-recovery.mjs';
+import {retryDelayMs,storedQuotes,sameSubject,backgroundLinks,appointmentNote,appointmentHeadline} from './rolling-source-recovery.mjs';
 import {lossSignals,verifiedParent,enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
@@ -883,7 +883,7 @@ export function recoverableDateHold(row,now=Date.now()){
 export function retryReady(row,now=Date.now()){
  if(row.decision!=='retry')return true;
  const at=Date.parse(row.processed_at);
- return !Number.isFinite(at)||now-at>=((row.ai_payload?.tries||1)>1?60:30)*60000;
+ return !Number.isFinite(at)||now-at>=retryDelayMs(row,now);
 }
 export function searchStart(history,key,now,windowMs){
  const prev=history.map(r=>r.details?.feeds?.[key]||(r.details?.feedKey===key?r.details:null)).find(Boolean);
@@ -1209,7 +1209,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   return sources;
  }
  let recentPosts;
- const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
+ const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0]);

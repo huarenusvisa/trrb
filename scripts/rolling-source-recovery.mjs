@@ -67,3 +67,10 @@ export function rollingRelease(body,review,now=Date.now()){
  const ny=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
  return [ny.format(Date.parse(body.source_created_at)),ny.format(now)].includes(stamp);
 }
+
+export function retryDelayMs(row,now){
+ const normal=(Number(row.ai_payload?.tries)>1?60:30)*60000;
+ const left=Date.parse(row.raw_payload?.created_at)+86400000-now;
+ if(!row.article_id && left>0 && left<=normal+900000 && /^(The operation was aborted due to timeout|fetch failed|ETIMEDOUT)$/i.test(row.decision_reason||''))return 60000;
+ return normal;
+}

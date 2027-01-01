@@ -9,6 +9,16 @@ export function isPromotion(value,url='') {
   const text=String(value||'').normalize('NFKC').replace(/\s+/g,' ').slice(0,4000);
   if (/chinanews\.com\.cn\/sh\/2026\/12-18\/10751(?:176|224)\.shtml/i.test(url+' '+text))return true;
   const lead=text.slice(0,240);
+  // Keep public incidents and enforcement reports even if they quote an ad.
+  const incident=/取消|停办|停辦|退票|退款|维权|維權|投诉|投訴|踩踏|冲突|衝突|受伤|受傷|遇难|伤亡|火灾|事故|欠薪|诈骗|詐騙|骗局|被查|查处|起诉|判决|罚款|处罚|被罚|立案|调查|涉嫌|冻结|被盗|挤兑|破产|fraud|scam|cancelled|canceled|lawsuit|arrested/i;
+  if (!incident.test(withoutSafetySlogan(lead))) {
+    const exchange=/币安|幣安|欧易|歐易|binance|okx|bybit|bitget|加密货币|交易所|crypto/i;
+    const referral=/返[佣傭]|反佣|手续费返[还現现]|手續費返還|邀请码|邀請碼|注册优惠|注册奖励|referral (code|link)|fee rebate/i;
+    if (exchange.test(text) && referral.test(text)) return true;
+    const holiday=/元旦|新年|过年|春节|春節|迎春|新春|跨年|元宵|国庆|中秋|假期|节庆|假日|佳节|文旅|holiday|new year|spring festival/i;
+    const program=/文化活动|文艺活动|演出|展演|演艺|演唱会|游园|灯会|逛集市|庙会|文化节|旅游攻略|这样玩|去哪玩|live performances?|festival performances?|holiday events/i;
+    if (holiday.test(lead) && program.test(lead)) return true;
+  }
   if (/召回|事故|立案|被查|被捕|遭查|被罚|调查|起诉|开庭|判决|曝光|死亡|伤亡|受伤|被困|投诉|维权|火灾|失踪|遇难|破产|裁员|泄露|被指|涉嫌|诈骗|侵权|罢工|停运|罚款|禁令|recall|lawsuit|charged with/i.test(withoutSafetySlogan(lead)))return false;
   if (/广告合作|商业推广|品牌推广|赞助内容|推广链接|限时优惠|扫码下单|立即购买|点击购买|优惠码|招商加盟|#(?:ad|sponsored)\b|paid partnership|promo code|shop now/i.test(lead))return true;
   if (/安吉.{0,32}(?:人与青山两不负|生态警长)|(?:吉林|造雪机).{0,70}(?:全链崛起|冰雪装备全链)|(?:生态警长|最美警察|最美基层|先进典型).{0,70}(?:几乎每天|每日|巡护|坚守|守护)|(?:城市|文旅|旅游|招商|产业)推介(?:会|活动|片)|(?:公司|企业|品牌|产业|产品|装备).{0,60}(?:重磅推出|全链崛起|赋能发展|打造标杆|引领潮流|匠心打造|焕发活力|再创辉煌|全新亮相)|(?:打造|建设).{0,18}(?:样板城市|城市名片|文旅名片)|(?:造雪机|滑雪板).{0,40}全链发展/.test(lead))return true;

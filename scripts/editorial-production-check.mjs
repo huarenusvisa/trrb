@@ -19,7 +19,7 @@ for (const [path,title] of checks) {
   assert.match(html, /"@type":"CollectionPage"/);
   assert.match(html, /rel="canonical"/);
   assert.doesNotMatch(result.headers.get('x-robots-tag') || '', /noindex/);
-  assert.match(html, /href="\/(?:hot-headlines|us-politics|us-crime|ice|trump|news|china-officialdom|important-news)\//);
+  assert.match(html, /href="\/(?:hot-headlines|us-politics|us-crime|ice|trump|news|china-politics|iceandpolice|china-officialdom|important-news)\//);
   console.log(`Accepted ${path}`);
 }
 

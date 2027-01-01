@@ -90,20 +90,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-        run: |
-          node --input-type=module <<'NODE'
-          import {createHash} from 'node:crypto';
-          const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
-          for(const [url,sha] of [["https://oss-kbw.hbjt.com.cn/front-upload/image/jpeg/d1cf09af-6c6c-4e73-8be2-bdd80a815083.jpg?5712*4284&x-oss-process=style/tb_720","b2f9ea0291224563f975ebb63dd2830593dfdc544b37694a32535bf9a7d25bf5"],["https://oss-kbw.hbjt.com.cn/front-upload/image/jpeg/7a2a6289-250f-42ad-9508-1d1000e95688.jpg?5712*4284&x-oss-process=style/tb_720","48b0cab40cadb3cdd5f6fb0ed1ded77e11ab165315956c7ea85c890c4094d1db"],["https://oss-kbw.hbjt.com.cn/article/2026/11/4671e639-4920-4ee2-be9b-fb61e743eeb0.jpg?1702*1276&x-oss-process=style/tb_720","da073aeb7126a7ef8c206a50e519446e47ef4a807eb1588a22ecd0f39ad0a699"]]){
-            const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000)});
-            const data=Buffer.from(await r.arrayBuffer());
-            if(!r.ok||createHash('sha256').update(data).digest('hex')!==sha)throw Error('Original changed '+r.status);
-            const file='article-images/'+sha+'.jpg';
-            const res=await fetch(new URL('/storage/v1/object/'+file,process.env.SUPABASE_URL),{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'image/jpeg'},body:data,redirect:'error'});
-            if(!res.ok&&res.status!==409)throw Error('Storage '+res.status);
-            console.log('Stored',file);
-          }
-          NODE
+        run: node --experimental-strip-types scripts/repair-news-covers.mjs
   gate:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[newsroom-recovery]')
     runs-on: ubuntu-latest

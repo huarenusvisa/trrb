@@ -1,0 +1,25 @@
+import {sourceWithinRollingWindow,xOriginLead} from './rolling-intake.mjs';
+
+// A saved quote is context only. Never promote a repost's timestamp to an event date.
+export function storedQuotes(t,rows=[],now=Date.now()){
+ const ids=new Set((Array.isArray(t.references)?t.references:[]).map(String).slice(0,2));
+ const out=[];
+ for(const r of rows){
+  const p=r.raw_payload;
+  if(!p||!ids.has(String(p.id))||p.id===t.id||r.manual||r.rejected||r.backlog||r.article_id||!['pending','retry','review_required'].includes(r.decision))continue;
+  if(!xOriginLead(p)||!sourceWithinRollingWindow(p.created_at,now)||Date.parse(p.created_at)>Date.parse(t.created_at)||p.text.length<80)continue;
+  ids.delete(String(p.id));
+  out.push({url:p.url,text:p.text.slice(0,3500),x_source_created_at:p.created_at,context_only:true});
+ }
+ return out;
+}
+// Require distinctive names or places present in both the source and the retrieved page.
+// A retrieval match permits editorial comparison only, not automatic publication.
+export function sameSubject(source,body){
+ const text=String(body||'').toLowerCase(),raw=String(source||'').replace(/https?:\/\/\S+/g,'');
+ const names=[...new Set(raw.match(/\b[A-Z][a-z]{3,}(?:-[A-Z][a-z]+)*\b/g)||[])].filter(k=>!/^(?:They|After|Before|Today|This|That|Officials|Police|Authorities|Friday|Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday|United|States|Department|Justice|Court|January|February|March|April|June|July|August|September|October|November|December)$/.test(k));
+ if(names.filter(k=>text.includes(k.toLowerCase())).length>=3)return true;
+ const phrases=(raw.match(/[\u3400-\u9fff]{5,}/g)||[]).flatMap(w=>Array.from({length:w.length-4},(_,i)=>w.slice(i,i+5)));
+ const first=phrases.find(k=>text.includes(k));
+ return !!first&&phrases.some(k=>text.includes(k)&&Math.abs(raw.indexOf(k)-raw.indexOf(first))>=5);
+}

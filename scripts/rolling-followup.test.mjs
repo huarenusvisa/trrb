@@ -73,3 +73,16 @@ test('only public same-section follow-ups get reciprocal directory links',async(
   assert.doesNotMatch(fs.readFileSync(file,'utf8'),/pairs|\/base|\/draft|\/hidden|\/secret/);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
+test('stored exact quotes are usable between collection windows but cannot reset freshness',async()=>{
+ const {storedQuotes,sameSubject}=await import('./rolling-source-recovery.mjs');
+ const source={user:'ICEgov',url:'https://x.com/ICEgov/status/123',id:'123',created_at:new Date(now-120000).toISOString(),text:'Iowa investigators identified Carlos Tercero Giron. An earlier announcement described different charges.'};
+ const row={raw_payload:source,decision:'review_required'};
+ const t={id:'456',references:['123'],created_at:new Date(now-30000).toISOString()};
+ assert.equal(storedQuotes(t,[row,row],now).length,1);
+ assert.equal(storedQuotes(t,[row],now)[0].context_only,true);
+ for(const delta of [{manual:true},{backlog:true},{rejected:true},{article_id:'a'},{decision:'private'}])assert.deepEqual(storedQuotes(t,[{...row,...delta}],now),[]);
+ assert.deepEqual(storedQuotes(t,[row],now+86400000),[]);
+ assert.deepEqual(storedQuotes({...t,references:['124']},[row],now),[]);
+ assert(sameSubject(source.text,'Carlos Tercero-Giron was identified in Iowa'));
+ assert(!sameSubject(source.text,'Other arrests in Iowa'));
+});

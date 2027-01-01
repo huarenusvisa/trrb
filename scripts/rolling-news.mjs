@@ -1,3 +1,4 @@
+import {storedQuotes,sameSubject} from './rolling-source-recovery.mjs';
 import {lossSignals,verifiedParent,enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
@@ -1252,7 +1253,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const disclosure=release&&visuals.length?disclosureInstructions(t):'';
  const withMedia=(prompt,search,tokens)=>ask((visuals.length?visualPolicy:'')+prompt,search,tokens,[],visuals);
  if(visuals.length)log.details.xImagesRead=(log.details.xImagesRead||0)+visuals.length;
- const quotes=existingCache?.pages?.some(p=>p.context_only)||row.ai_payload?.quote_check_used?[]:await quotedX(t);
+ const localQuotes=storedQuotes(t,recentPosts).filter(x=>relatedQuote(t,x));
+ const quotes=existingCache?.pages?.some(p=>p.context_only)?[]:localQuotes.length?localQuotes:row.ai_payload?.quote_check_used?[]:await quotedX(t);
+ if(localQuotes.length)log.details.localQuoteHits=(log.details.localQuoteHits||0)+1;
  if(!log.details.xSupplementPaused&&((t.references||[]).length||publicAccountabilityLead(t)))row.ai_payload={...row.ai_payload,quote_check_used:true};
  const supplied=[t.comments,t.replies,row.raw_payload?.comments,row.raw_payload?.commentData?.comments].find(a=>Array.isArray(a)&&a.length)||[];
  const comments=supplied.slice(0,40).map(c=>({role:c?.isAuthor===true?'原作者补述':'网友评论',text:String(typeof c==='string'?c:c?.text||c?.content||'').slice(0,240)})).filter(c=>c.text&&!/广告|加微信|扫码|点击购买/.test(c.text)).slice(0,12);
@@ -1301,6 +1304,16 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    context.refs=[...new Set([...context.refs,t.url])];
    context.text+='\n直接资料：'+t.url+'\n'+t.text;
  }
+ if(shortForm&&recentPosts?.length){
+  const existing=new Set([t.url,...(context.pages||[]).map(p=>p.url)]);
+  const paired=companionPosts(t,recentPosts.filter(r=>!r.article_id&&['pending','retry','review_required'].includes(r.decision))).filter(p=>!existing.has(p.url)&&sameSubject(t.text,p.text));
+  if(paired.length){
+   context.pages=[...(context.pages||[]),...paired];
+   context.refs=[...new Set([...context.refs,...paired.map(p=>p.url)])];
+   context.text+='\n同题X原帖，只作背景，核对主体并分别归属：'+JSON.stringify(paired);
+   log.details.sameEventPosts=(log.details.sameEventPosts||0)+paired.length;
+  }
+ }
  if(!shortForm&&!context.refs.length)return update(row,'review_required','未找到可追溯的简历和独立报道');
  if(!context.refs.length&& !hot){
   const second=await ask('仅核验这条X原帖涉及的同一事件，不得补采站外新闻线索；请查找相关官方文件、主流媒体和当日已有事实，必须标注可访问原始链接。'+raw,true,3200);
@@ -1314,16 +1327,6 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
  }
  if(!cached&&context.refs.length)row.ai_payload={...row.ai_payload,evidence:{url:t.url,id:t.id,source:t.text,at:iso(),pages:context.pages,text:context.text.slice(0,15000),refs:context.refs.slice(0,20)}};
- if(shortForm&&recentPosts?.length){
-  const existing=new Set([t.url,...(context.pages||[]).map(p=>p.url)]);
-  const paired=companionPosts(t,recentPosts).filter(p=>!existing.has(p.url));
-  if(paired.length){
-   context.pages=[...(context.pages||[]),...paired];
-   context.refs=[...new Set([...context.refs,...paired.map(p=>p.url)])];
-   context.text+='\n同题X原帖，只作背景，核对主体并分别归属：'+JSON.stringify(paired);
-   log.details.sameEventPosts=(log.details.sameEventPosts||0)+paired.length;
-  }
- }
  const pages=context.pages||[];
  delete context.pages;
  const dayMarkers=us?pages.map(p=>weekdayLead(t,p)).filter(Boolean):[];
@@ -1386,6 +1389,20 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(rumorCase)d.level=0;
  const [lower,upper]=copyBounds(shortForm||rumorCase,rumorCase?0:d.level);
  let ordinary=(shortForm||rumorCase)&&d.level===0;
+ if(ordinary&&shortForm&&han(d.body)<400&&han(d.body)>=200&&!row.ai_payload?.source_repair_at&&Date.now()<deadline-120000){
+  row.ai_payload={...row.ai_payload,source_repair_at:iso()};
+  try{
+   const extra=await ask('核实同一事件。根据原文出现的地名、人名或案号查找主管机关、法院、当地新闻机构的具体报道。只给出带出处的同一事件资料，不采集别的选题，不把旧事当新事。'+raw,true,1800);
+   const known=new Set([t.url,...pages.map(p=>p.url)]);
+   const more=(await evidencePages((extra.refs||[]).filter(url=>!known.has(url)))).filter(p=>sameSubject(t.text,p.text)).slice(0,2);
+   if(more.length){
+    pages.push(...more.map(p=>({...p,context_only:true})));
+    context.refs=[...new Set([...context.refs,...more.map(p=>p.url)])];
+    if(row.ai_payload.evidence)row.ai_payload.evidence={...row.ai_payload.evidence,pages,refs:context.refs.slice(0,20)};
+    log.details.extraBackground=(log.details.extraBackground||0)+more.length;
+   }
+  }catch(e){if(isBudgetDeferred(e))throw e;log.details.backgroundUnavailable=(log.details.backgroundUnavailable||0)+1}
+ }
  if(ordinary&&han(d.body)<400&&han(d.body)>=200){
   const expanded=await addOmissions(d.body,t,pages,ask);
   if(!repetitive(expanded)&&!repeatedClaims(expanded)&&!unsupported.test(expanded)&&han(expanded)<=1500)d.body=expanded;
@@ -2145,7 +2162,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   });
  }
  if(shortForm&&pool.length){
-  const list=await get('news_candidates',{select:'raw_payload,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
+  const list=await get('news_candidates',{select:'raw_payload,decision,article_id,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
   recentPosts=list.filter(r=>!r.manual&&!r.rejected&&!r.backlog);
  }
  if(urlOnly){

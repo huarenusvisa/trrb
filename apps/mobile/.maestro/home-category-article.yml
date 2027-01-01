@@ -4,10 +4,10 @@ appId: net.trrb.mobile
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: "home-nav-important"
+      id: "home-nav-hot"
     timeout: 30000
 - tapOn:
-    id: "home-nav-important"
+    id: "home-nav-hot"
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:

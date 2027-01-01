@@ -15,22 +15,21 @@ import { cacheHomeFeed, readCachedHomeFeedEnvelope } from '../../src/storage/new
 import { isNewsFeedCacheStale } from '../../src/storage/news-feed-cache-core';
 
 const HOME_NAV_ITEMS = [
-  { category: '重要新闻', labelKey: 'home.navImportant' },
   { category: '中国热门头条', labelKey: 'home.navHot' },
   { category: '美国时政', labelKey: 'home.navUsPolitics' },
+  { category: '美国执法与警情', labelKey: 'home.navEnforcement' },
   { category: '中国政治', labelKey: 'home.navChinaPolitics' },
   { category: '移民法官通过率', labelKey: 'home.portalJudgesTitle', route: '/(tabs)/legal' },
-  { category: '移民美国', labelKey: 'home.portalImmigrationTitle', route: '/knowledge', params: { kind: 'immigration' } },
-  { category: '移民社区', labelKey: 'home.portalCommunityTitle', route: '/community' },
+  { category: '美国判例与新规', labelKey: 'home.portalLegalTitle', route: '/knowledge', params: { kind: 'legal' } },
   { category: '招聘求职', labelKey: 'home.navJobs', route: '/(tabs)/immigration' },
-  { category: '美国执法与警情', labelKey: 'home.navEnforcement' },
+  { category: '移民社区', labelKey: 'home.portalCommunityTitle', route: '/community' },
 ] as const satisfies ReadonlyArray<{ category: string; labelKey: MessageKey; route?: '/(tabs)/legal' | '/(tabs)/immigration' | '/knowledge' | '/community'; params?: { kind: 'immigration' | 'legal' }; url?: string }>;
 const ONBOARDING_LANGUAGES: { locale: SupportedLocale; label: string }[] = [
   { locale: 'zh-CN', label: '简体' },
   { locale: 'zh-TW', label: '繁體' },
   { locale: 'en', label: 'EN' },
 ];
-const rankCategories = new Set(['中国热门头条', '美国时政', '美国警情', 'ICE执法动态', 'ICE执法', 'ICE执法追踪', 'ICE新闻', '驱逐快报']);
+const rankCategories = new Set(['中国政治', 'ICE执法与警情', '美国执法与警情', '中国热门头条', '美国时政', '美国警情', 'ICE执法动态', 'ICE执法', 'ICE执法追踪', 'ICE新闻', '驱逐快报']);
 
 const newsSections = [
   { key: 'china-hot', titleKey: 'home.sectionChinaHot', category: '中国热门头条', aliases: ['中国热门头条', '热门头条'] },
@@ -418,7 +417,7 @@ export default function HomeScreen() {
           {HOME_NAV_ITEMS.map((item) => (
             <Pressable
               key={item.category}
-              testID={item.category === '重要新闻' ? 'home-nav-important' : undefined}
+              testID={item.category === '中国热门头条' ? 'home-nav-hot' : undefined}
               style={styles.navItem}
               onPress={() => {
                 if ('params' in item) router.push({ pathname: item.route, params: item.params });
@@ -554,20 +553,22 @@ export default function HomeScreen() {
           const rest = items.slice(1);
           return (
             <View key={key} testID={`home-news-${key}`} style={styles.sectionCard}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>{t(titleKey)}</Text>
+              <View style={[styles.sectionHead, {borderBottomWidth: 0}]}>
+                <Text style={[styles.sectionTitle, {borderLeftWidth: 4, borderLeftColor: "#c8211e", paddingLeft: 8}]}>{t(titleKey)}</Text>
                 <Pressable onPress={() => openCategory(category)}><Text style={styles.more}>{t('home.more')} ›</Text></Pressable>
               </View>
               <Pressable style={styles.categoryLead} onPress={() => openArticle(first)}>
                 <NewsImage uri={showDeferredImages ? first.cover_image : undefined} style={styles.categoryLeadImage} testID={`home-category-image-${key}`} priority="low" hidePlaceholder />
-                <Text style={styles.categoryLeadTitle} numberOfLines={3}>{titleFor(first)}</Text>
+                <Text style={styles.categoryLeadTitle}>{titleFor(first)}</Text>
               </Pressable>
               {key === 'us-enforcement' ? <Pressable accessibilityRole="link" style={styles.iceMapLink} onPress={() => openTopic('https://trrb.net/ice', t('home.iceMap'))}><Text style={styles.iceMapText}>{t('home.iceMap')} →</Text></Pressable> : null}
               {rest.map((item) => (
                 <Pressable key={String(item.id)} style={styles.textNewsRow} onPress={() => openArticle(item)}>
-                  <View style={styles.newsDot} />
-                  <Text style={styles.textNewsTitle} numberOfLines={2}>{titleFor(item)}</Text>
-                  <Text style={styles.textNewsDate}>{articleDate(item, localeDateTag(locale))}</Text>
+                  <NewsImage uri={showDeferredImages ? item.cover_image : undefined} style={styles.rowThumbnail} testID={`home-story-image-${key}-${item.id}`} priority="low" hidePlaceholder />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.textNewsTitle} numberOfLines={3}>{titleFor(item)}</Text>
+                    <Text style={styles.textNewsDate}>{articleDate(item, localeDateTag(locale))}</Text>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -576,7 +577,7 @@ export default function HomeScreen() {
 
         {showDeferredServices ? (
           <>
-            {portalSections.map((section) => (
+            {portalSections.filter(item => item.key !== 'immigration').map((section) => (
               <View key={section.key} testID={`home-portal-${section.key}`} style={[styles.portalCard, ['judges', 'jobs'].includes(section.key) && styles.judgeCard]}>
                 <View style={styles.portalHead}>
                   <View style={styles.portalTitleWrap}><View style={[styles.portalAccent, ['judges', 'jobs'].includes(section.key) && styles.judgeAccent]} /><Text accessibilityRole={['jobs', 'judges'].includes(section.key) ? 'link' : undefined} onPress={['jobs', 'judges'].includes(section.key) ? () => openPortal(section) : undefined} style={styles.portalTitle}>{t(section.titleKey)}</Text></View>
@@ -687,13 +688,13 @@ const styles = StyleSheet.create({
   focusStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ea2347', marginRight: 5 },
   focusStatus: { color: '#667085', fontSize: 9, fontWeight: '700' },
   focusLatest: { color: '#98a2b3', fontSize: 9, marginTop: 4 },
-  categoryLead: { marginBottom: 7, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  categoryLeadImage: { width: '33%', aspectRatio: 16 / 9, borderRadius: 6 },
-  categoryLeadTitle: { flex: 1, color: '#101828', fontSize: 16, lineHeight: 22, fontWeight: '800' },
-  textNewsRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#eaecf0' },
-  newsDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#c8211e', marginRight: 7 },
-  textNewsTitle: { flex: 1, color: '#344054', fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  textNewsDate: { color: '#98a2b3', fontSize: 9, marginLeft: 8 },
+  categoryLead: { marginBottom: 10, gap: 8 },
+  categoryLeadImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 6 },
+  categoryLeadTitle: { color: '#101828', fontSize: 18, lineHeight: 25, fontWeight: '800' },
+  textNewsRow: { minHeight: 44, paddingVertical: 10, gap: 10, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#eaecf0' },
+  rowThumbnail: { width: '33%', maxWidth: 118, aspectRatio: 16 / 9, borderRadius: 5 },
+  textNewsTitle: { color: '#374151', fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  textNewsDate: { color: '#667085', fontSize: 12, lineHeight: 16, marginTop: 3 },
   iceMapLink: { minHeight: 44, justifyContent: 'center', backgroundColor: '#eef5ff', borderRadius: 7, paddingHorizontal: 10, marginBottom: 6 },
   iceMapText: { color: '#19538e', fontSize: 13, fontWeight: '700' },
   portalCard: { backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: '#e4e7ec' },

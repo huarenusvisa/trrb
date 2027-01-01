@@ -75,11 +75,11 @@ test('keeps category labels at the page level and rotates important news on the 
   assert.match(home, /pagingEnabled/);
   assert.match(home, /importantCarousel\.map/);
   assert.match(home, /setInterval[\s\S]*carouselRef\.current\?\.scrollTo/);
-  assert.match(home, /testID=\{item\.category === '重要新闻' \? 'home-nav-important' : undefined\}/);
-  assert.match(categoryFlow, /id: "home-nav-important"/);
+  assert.match(home, /testID=\{item\.category === '中国热门头条' \? 'home-nav-hot' : undefined\}/);
+  assert.match(categoryFlow, /id: "home-nav-hot"/);
   assert.match(categoryFlow, /id: "category-screen-title"/);
   assert.doesNotMatch(categoryFlow, /visible: "重要新闻"|text: "重要新闻"/);
-  for (const category of ['重要新闻', '中国热门头条', '美国时政', '中国政治', '招聘求职', '美国执法与警情']) {
+  for (const category of ['中国热门头条', '美国时政', '美国执法与警情', '中国政治', '移民法官通过率', '美国判例与新规', '招聘求职', '移民社区']) {
     assert.match(home, new RegExp(`category: '${category}'`));
   }
 });
@@ -124,4 +124,11 @@ test('Each focus topic opens its canonical webpage inside the App', () => {
  assert.ok(home.includes("router.push({ pathname: '/knowledge', params: { kind: topic.key } })"));
 
  assert.ok(screen.includes('knowledgePortalUrl(portal, item)'));
+});
+
+test('news cards use a full width lead, linked row pictures and the live navigation',()=>{
+ const home=read('app/(tabs)/index.tsx');
+ assert.match(home,/categoryLeadImage: \{ width: '100%'/);
+ assert.ok(home.includes('style={styles.rowThumbnail}'));
+ assert.doesNotMatch(home.split('const HOME_NAV_ITEMS = [')[1].split('] as const')[0],/重要新闻|移民美国/);
 });

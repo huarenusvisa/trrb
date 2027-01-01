@@ -37,7 +37,8 @@ export function categoryStories(rows: readonly NewsArticle[]): NewsArticle[] {
   const usable = (r: NewsArticle) => Boolean(r.cover_image?.trim()) && !/image-placeholder\.svg|\/assets\/category-placeholders\//i.test(r.cover_image || '');
   const lead = ordered.find(r => usable(r) && !r.cover_image?.includes('/article-images/newsroom/')) || ordered.find(usable);
   if (!lead) return ordered.slice(0,7).map(r => ({...r,cover_image:''}));
-  const uri = lead.cover_image!.trim();
-  return [{...lead, cover_image:uri.startsWith('/') && !uri.startsWith('//') ? 'https://trrb.net'+uri : uri},
-    ...ordered.filter(r=>r!==lead).slice(0,6)];
+  return [lead,...ordered.filter(r=>r!==lead).slice(0,6)].map(r=>{
+    const uri = usable(r) ? r.cover_image!.trim() : '';
+    return {...r,cover_image:uri.startsWith('/') && !uri.startsWith('//') ? 'https://trrb.net'+uri : uri};
+  });
 }

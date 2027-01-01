@@ -2,7 +2,7 @@ name: 唐人日报新闻收录与流量监测
 on:
   push:
     branches: [main]
-    paths: ['scripts/bing-loss.mjs','scripts/trrb-search-check.mjs','.github/workflows/trrb-search-watch.yml']
+    paths: ['scripts/bing-landings.mjs','scripts/bing-loss.mjs','scripts/trrb-search-check.mjs','.github/workflows/trrb-search-watch.yml']
   workflow_dispatch:
   schedule:
     - cron: '17 * * * *'

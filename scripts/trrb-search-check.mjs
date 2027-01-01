@@ -1,3 +1,4 @@
+import {audit} from './bing-landings.mjs';
 import {bingReport} from './bing-loss.mjs';
 import {appendFileSync} from 'node:fs';
 import {google} from 'googleapis';
@@ -52,6 +53,7 @@ if(env.GITHUB_EVENT_NAME==='push'||new Date().getUTCHours()%6===0){
  const siteUrl=(await api('GetUserSites')).find(x=>[site,site+'/'].includes(x.Url))?.Url||site;
  const stats=await api('GetRankAndTrafficStats',{siteUrl});
  await daily('Bing',stats.map(x=>({day:new Date(Number(x.Date.match(/\d{12,}/)[0])).toISOString().slice(0,10),clicks:x.Clicks,impressions:x.Impressions,position:x.AvgImpressionPosition??null})));
+ try{await audit(api,siteUrl,stats,rest,report)}catch{warn("Bing landing audit unavailable")}
  try{await bingReport(api,siteUrl,stats,rest,report)}
  catch(e){warn('Bing keyword diagnostics unavailable '+(/^(Bing |Database |missing |incomplete |partial )/.test(e.message)?e.message.slice(0,65):''));process.exitCode=1}
  }catch(e){warn('Bing daily unavailable '+(/^Bing \d+$/.test(e.message)?e.message:''))}

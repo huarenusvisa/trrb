@@ -2150,6 +2150,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   async failed(row,e){
    if(e.code==='DESK_DEADLINE')return;
    if(stopAll(e)){err(e);return}
+   if(!row.article_id&&/POST [^\s]+\/rest\/v1\/articles(?:\?[^\s]*)? → 400: 采编范围不符[:：]/u.test(String(e.message))){
+    log.details.scopeExcluded=(log.details.scopeExcluded||0)+1;
+    return update(row,'review_required','采编范围不符，第三国国内事件缺少经核实的中美关联',{ai_payload:{...row.ai_payload,scope_excluded:true}});
+   }
    if(editorialFailure(e))return deferCopy(row,e.message);
    err(e);
    if(!row.article_id){
@@ -2258,6 +2262,7 @@ export async function runNewsroom([target,mode='both',...selected]){
   }
  });
  const {processed,published,verified,zero,paused}=result;
+ if(process.env.GITHUB_OUTPUT&&verified.length>0)appendFileSync(process.env.GITHUB_OUTPUT,'verified_public=true\n');
  const summary='本轮处理 '+processed+' 条，入库 '+published+' 篇，公开页验证通过 '+verified.length+' 篇。'+(paused?'费用或接口受限。':zero?'尚无新增发布，已记录告警。':'');
  console.log(JSON.stringify({event:'newsroom-result',run:runId,trigger:process.env.GITHUB_EVENT_NAME,...result}));
  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n\n'+verified.map(u=>'- '+u).join('\n')+'\n');

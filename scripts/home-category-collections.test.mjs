@@ -94,3 +94,14 @@ test('section lead prefers photo, then title card, then text without a placehold
  assert.match(render(plain,card),/title.png.*<h3>文章card/);
  assert.doesNotMatch(render(plain),/<img/);
 });
+
+test('all four news desks render one lead and six linked article thumbnails',()=>{
+ const {context}=homepage();
+ for(const category of ['中国政治','中国热门头条','美国时政','ICE执法与警情']){
+   const rows=Array.from({length:8},(_,i)=>row(String(i),category,{image:'/assets/news-images/'+i+'.jpg'}));
+   const html=context.renderCategorySection(category,rows);
+   assert.equal((html.match(/<img /g)||[]).length,7);
+   assert.equal((html.match(/class="story-copy"/g)||[]).length,6);
+   for(let i=1;i<=6;i++)assert.ok(html.includes(i+'.jpg')&&html.includes('<strong>文章'+i+'</strong>'));
+ }
+});

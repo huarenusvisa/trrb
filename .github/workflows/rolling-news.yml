@@ -126,7 +126,7 @@ jobs:
         continue-on-error: true
         run: |
           /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)" || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil fonts-noto-cjk)
-      - name: Collect, edit backlog within quotas and verify publication
+      - name: Collect, edit and verify
         id: newsroom
         if: steps.budget.outputs.recent != 'true'
         env:

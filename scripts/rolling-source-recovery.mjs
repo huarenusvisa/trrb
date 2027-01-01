@@ -51,3 +51,19 @@ export function appointmentHeadline(t,d){
  const plain=m[1]+'宣布'+action;
  return [...plain].length<22?plain:m[1]+'宣布新任命，'+action;
 }
+
+// The shared publisher normally uses NY calendar days. Only newly created,
+// independently reviewed X stories use their original rolling 24-hour window.
+export function rollingRelease(body,review,now=Date.now()){
+ if(!review||review.pass!==true||review.duplicate!==false||review.inScope!==true||review.new_development!==true)return false;
+ const m=body.metadata||{};
+ const id=String(body.source_post_id||'');
+ if(body.source_platform!=='x'||!['rolling-us','rolling-hot'].includes(body.automation_source)||body.external_id!=='rolling:'+id||m.category_policy_version!=='rolling-reviewed-v1'||!m.source_category_qualified)return false;
+ if(!/^https:\/\/x\.com\/\w{1,15}\/status\/\d+$/.test(body.source_url)||!body.source_url.endsWith('/'+id)||!sourceWithinRollingWindow(body.source_created_at,now))return false;
+ if(!review.freshness_source_url||review.freshness_source_url!==m.freshness_source_url||review.freshness_event_date!==m.freshness_event_date)return false;
+ const stamp=review.freshness_event_date;
+ if(!stamp)return false;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(stamp))return sourceWithinRollingWindow(stamp,now);
+ const ny=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+ return [ny.format(Date.parse(body.source_created_at)),ny.format(now)].includes(stamp);
+}

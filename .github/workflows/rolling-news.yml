@@ -81,6 +81,7 @@ jobs:
           node --check scripts/rolling-news.mjs
           node --check scripts/search-directories.mjs
           node --check scripts/rolling-source-recovery.mjs
+          node --check scripts/china-hot-li-teacher-ingest.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs
           node --check netlify/functions/_shared/news-title.js
@@ -128,6 +129,7 @@ jobs:
           node --check scripts/rolling-news.mjs
           node --check scripts/search-directories.mjs
           node --check scripts/rolling-source-recovery.mjs
+          node --check scripts/china-hot-li-teacher-ingest.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs
           node --check netlify/functions/_shared/news-title.js

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {rollingRelease} from './rolling-source-recovery.mjs';
 import '../netlify/functions/_shared/paid-api-preload.cjs';
 import {chinaEditorialContinuationEligible} from './news-china-continuation.mjs';
 import {composeDepthDraft} from './news-depth-compose.mjs';
@@ -1436,7 +1437,7 @@ export function buildReviewDraft(tweet, reason, createdAt = new Date().toISOStri
   };
 }
 
-export async function publishArticle(body, prior = null) {
+export async function publishArticle(body, prior = null, rollingAudit = null) {
   if (body.status === "published" && (isPromotion(body.title, body.source_url) || isPromotion(body.title+' '+(body.summary||'')) || (departmentCircular(body.title) && !isChinaPolitical(body)))) throw qualityError("宣传或部门例行通知不予发布");
   const assignedPolitics=body.metadata?.editor_commissioned===true && String(body.external_id)==='rolling:2136837592293204161';
   if (body.status === "published" && !assignedPolitics && (body.category_name === "中国政治" || body.primary_section === "china-politics")) {
@@ -1453,7 +1454,8 @@ export async function publishArticle(body, prior = null) {
   const sourceAge=Date.now()-Date.parse(body.source_created_at||'');
   const commissionedWindow=/^rolling:(?:2135986499581862273|2135869307993125017)$/.test(String(body.external_id||''))?48*3600000:36*3600000;
   const editorAssigned = body.metadata?.editor_commissioned === true && Number.isFinite(Date.parse(body.source_created_at)) && sourceAge < commissionedWindow;
-  if (body.status === "published" && !assignedChinaBatchSourceAllowed(body.source_created_at,
+  const rollingAllowed = !prior && rollingRelease(body,rollingAudit);
+  if (body.status === "published" && !rollingAllowed && !assignedChinaBatchSourceAllowed(body.source_created_at,
     body.external_id && body.external_id===body.metadata?.commissioned_candidate?.external_id ? body.metadata.commissioned_candidate : null)
     && !editorAssigned
     && !(body.metadata?.official_bia_notice===true && /^rolling:(?:2134011424720789844|2133288323284348996|2131094874753728598)$/.test(String(body.external_id||'')) && /移民上诉委员会/.test(String(body.title||'')+String(body.content||'')))) throw qualityError("原始来源已超过24小时，停止自动发布");

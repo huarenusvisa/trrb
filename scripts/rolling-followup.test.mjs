@@ -113,3 +113,15 @@ test('restore appointing president only from matching explicit source and lead',
  assert.equal(appointmentHeadline({text:'Rumour of an appointment'},d),'');
  assert.equal(appointmentHeadline(t,{body:'这是一则有关任命的报道'}),'');
 });
+test('cross-midnight rolling release enforces actual 24h, timestamp, source and independent review',async()=>{
+ const {rollingRelease}=await import('./rolling-source-recovery.mjs');
+ const at=Date.parse('2027-01-01T21:44Z');
+ const m={freshness_event_date:'2026-12-31',freshness_source_url:'https://example.org/news',category_policy_version:'rolling-reviewed-v1',source_category_qualified:true};
+ const review={...m,pass:true,duplicate:false,inScope:true,new_development:true};
+ const body={metadata:m,source_platform:'x',source_created_at:'2026-12-31T22:17Z',external_id:'rolling:123',source_post_id:'123',source_url:'https://x.com/ABC/status/123',automation_source:'rolling-us'};
+ assert(rollingRelease(body,review,at));
+ assert(!rollingRelease(body,review,Date.parse('2027-01-01T22:17Z')));
+ for(const x of [{duplicate:true},{pass:false},{new_development:false},{inScope:false},{freshness_event_date:'2026-12-30'}])assert(!rollingRelease(body,{...review,...x},at));
+ for(const x of [{source_created_at:'2027-01-01T23:00Z'},{source_post_id:'124'},{automation_source:'other'}])assert(!rollingRelease({...body,...x},review,at));
+ assert(!rollingRelease(body,null,at));
+});

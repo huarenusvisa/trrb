@@ -90,20 +90,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-        run: |
-          node --input-type=module <<'NODE'
-          import {createHash} from 'node:crypto';
-          const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
-          for(const [url,sha] of [["https://np-newspic.dfcfw.com/download/D22138978014329511936_w1080h566.jpg","b63be4504b705dadc341889956a2c03c74c9626079b1049b3e8d302f30c8c567"],["https://np-newspic.dfcfw.com/download/D22138978014962851840_w1080h552.jpg","833316eac13e9cc6221e859056090f77a85875396e4c30bb02be2487ee0589fa"]]){
-            const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000)});
-            const data=Buffer.from(await r.arrayBuffer());
-            if(!r.ok||createHash('sha256').update(data).digest('hex')!==sha)throw Error('Original changed '+r.status);
-            const file='article-images/'+sha+'.jpg';
-            const res=await fetch(new URL('/storage/v1/object/'+file,process.env.SUPABASE_URL),{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'image/jpeg'},body:data,redirect:'error'});
-            if(!res.ok&&res.status!==409)throw Error('Storage '+res.status);
-            console.log('Stored',file);
-          }
-          NODE
+        run: node --experimental-strip-types scripts/repair-news-covers.mjs
   gate:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[newsroom-recovery]')
     runs-on: ubuntu-latest

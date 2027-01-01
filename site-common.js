@@ -73,6 +73,11 @@
     img.hidden = true;
     img.style.setProperty("display", "none", "important");
 
+    const single = img.closest(".article-shot,.section-news-list li");
+    if (single) {
+      if (single.classList.contains("article-shot")) single.hidden = true;
+      return true;
+    }
     const card = img.closest(".article-page,.archive-card,.listing-card,.news-box,.section-lead,.hero-slide,.top-list,.related-item,.trump-item,.topic-news-thumb,.article-card,article");
     if (card) card.classList.add("has-no-image", "no-image");
 

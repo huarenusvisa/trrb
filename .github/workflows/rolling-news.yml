@@ -121,6 +121,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Prepare optional newspaper headline artwork
+        timeout-minutes: 2
         if: steps.budget.outputs.recent != 'true'
         continue-on-error: true
         run: |

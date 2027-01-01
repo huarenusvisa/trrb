@@ -37,3 +37,17 @@ test('rank the same case before recency, never link self or off-site',()=>{
  assert.equal(result.length,5);assert.equal(result[0].title,rows[5].title);
  assert.ok(result.every(r=>rows.slice(0,6).includes(r)));
 });
+import news from '../netlify/edge-functions/news-sitemap-live.ts';
+test('archive links only to current public reports and preserves monthly links',async t=>{
+ const now=Date.now(), base={title:'法院通报 <test>',slug:'today',publication_path:'/hot-headlines/today',content:'法院通报'+('美国当地法院公布了最新的审理情况。'.repeat(28)),source_url:'https://www.justice.gov/example',status:'published',visibility:'public',published_at:new Date(now-60000).toISOString()};
+ t.mock.method(globalThis,'fetch',async u=>{
+ const url=new URL(u);
+ if(url.pathname.endsWith('categories'))return Response.json([]);
+ for(const [k,v] of Object.entries({status:'eq.published',visibility:'eq.public',hidden_at:'is.null',archived_at:'is.null'}))assert.equal(url.searchParams.get(k),v);
+ return Response.json([base,{...base,slug:'older',publication_path:'/hot-headlines/older',published_at:new Date(now-72*3600000).toISOString()}]);
+ });
+ const page=await news(new Request('https://trrb.net/archive/news/'),{next:()=>new Response('<main>monthly</main>',{headers:{'content-type':'text/html'}})});
+ const body=await page.text();
+ assert.match(body,/monthly.*href="https:\/\/trrb.net\/hot-headlines\/today"/);
+ assert.doesNotMatch(body,/older|<test>/);
+});

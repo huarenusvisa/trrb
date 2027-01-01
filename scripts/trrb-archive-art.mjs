@@ -17,7 +17,7 @@ for(const r of rows){
  try{
  const [url]=await titleArt(chars.length>64?chars.slice(0,63).join('')+'…':chars.join(''),lane,lane==='ice'?0:1);
  if(await db('rpc/trrb_archive_art',{p_id:r.id,p_at:r.updated_at,p_url:url}))saved++;
- }catch(e){console.warn('Artwork rejected',r.id,/^database \d+$/.test(e.message)?e.message:e.name);if(++errors>=3)break}
+ }catch(e){console.warn('Artwork rejected',r.id,/^database \d+$/.test(e.message)?e.message:e.name);if(++errors>=3&&!saved)break}
  if(saved%10===0)console.log({saved,errors});
 }
 console.log({selected:rows.length,saved,errors});

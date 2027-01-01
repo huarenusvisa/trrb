@@ -2,7 +2,7 @@ import { readerText } from "../shared/reader-copy.mjs";
 import { publicationUrl } from "../shared/publication.mjs";
 import { articleSearchSubmission, ARTICLE_SEARCH_SUBMISSION_POLICY } from "../shared/article-indexability.mjs";
 const SITE = "https://trrb.net";
-export const config = { path: "/news-sitemap.xml" };
+export const config = { path: ["/news-sitemap.xml","/archive/news/"] };
 
 const FALLBACK: Record<string,string> = {
   "重要新闻":"important-news",
@@ -40,7 +40,7 @@ export default async(request:Request,context:any)=>{
     const cutoff=now-48*60*60*1000;
     const [cats,articles]=await Promise.all([
       rows("categories",{select:"id,name,slug,is_active,include_in_google_news",limit:"500"}),
-      rows("articles",{select:"publication_path,publication_updated_at,id,title,slug,summary,content,source_url,category_id,category_name,topic_key,status,visibility,published_at,created_at",status:"eq.published",visibility:"eq.public",hidden_at:"is.null",archived_at:"is.null",published_at:`lte.${new Date().toISOString()}`,order:"published_at.desc.nullslast,created_at.desc,id.desc",limit:"1000"})
+      rows("articles",{select:"publication_path,publication_updated_at,id,title,slug,summary,content,source_url,category_id,category_name,topic_key,status,visibility,published_at,created_at",status:"eq.published",visibility:"eq.public",hidden_at:"is.null",archived_at:"is.null",published_at:`lte.${new Date(now).toISOString()}`,and:`(published_at.gte.${new Date(cutoff).toISOString()})`,order:"published_at.desc.nullslast,created_at.desc,id.desc",limit:"1000"})
     ]);
     const ids=new Set(cats.filter((x:any)=>x.include_in_google_news!==false).map((x:any)=>String(x.id)));
     const names=new Set(cats.filter((x:any)=>x.include_in_google_news!==false).map((x:any)=>clean(x.name)));
@@ -80,6 +80,19 @@ export default async(request:Request,context:any)=>{
       selected.push({a,ts,loc});
     }
 
+    if(new URL(request.url).pathname==='/archive/news/'){
+      const page=await context.next();
+      if(!page.ok||request.method==='HEAD'||!page.headers.get('content-type')?.includes('text/html'))return page;
+      const html=await page.text();
+      const links=selected.filter(({loc})=>loc.startsWith(SITE+'/')).slice(0,240).map(({a,loc,ts})=>
+        '<li><small>'+new Date(ts).toISOString().slice(0,10)+'</small><a href="'+esc(loc)+'">'+esc(readerText(a.title))+'</a></li>').join('');
+      const headers=new Headers(page.headers);
+      for(const key of ['etag','content-length','content-encoding','last-modified'])headers.delete(key);
+      headers.set('cache-control','no-store');
+      headers.set('netlify-cdn-cache-control','no-store');
+      const body=links?html.replace('</main>',()=>'<ul data-recent-articles="48h">'+links+'</ul></main>'):html;
+      return new Response(body,{status:page.status,headers});
+    }
     const blocks=selected.slice(0,1000).map(({a,ts,loc})=>`  <url>\n    <loc>${esc(loc)}</loc>\n    <news:news>\n      <news:publication><news:name>唐人日报</news:name><news:language>zh-cn</news:language></news:publication>\n      <news:publication_date>${new Date(ts).toISOString()}</news:publication_date>\n      <news:title>${esc(readerText(a.title))}</news:title>\n    </news:news>\n  </url>`);
 
     const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${blocks.join("\n")}\n</urlset>\n`;

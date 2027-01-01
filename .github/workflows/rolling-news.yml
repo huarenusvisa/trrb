@@ -217,8 +217,7 @@ jobs:
           fi
 
       - name: Fill missing recent covers before social sync
-        if: steps.newsroom.outcome == 'success'
-        continue-on-error: true
+        if: always() && !cancelled() && steps.newsroom.outcome == 'success'
         timeout-minutes: 3
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -228,8 +227,7 @@ jobs:
           NEWS_BUDGET_PIPELINE: china-hot
         run: node --experimental-strip-types scripts/repair-news-covers.mjs
       - name: Archive fresh article images before social delivery
-        if: steps.newsroom.outcome == 'success'
-        continue-on-error: true
+        if: always() && !cancelled() && steps.newsroom.outcome == 'success'
         timeout-minutes: 4
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -238,7 +236,7 @@ jobs:
         run: /usr/bin/python3 scripts/archive-news-images.py 150
       - name: Select pending social destinations for this New York intake window
         id: after_news
-        if: steps.newsroom.outcome == 'success' && !inputs.verify_pending_only && !inputs.supplement_url && (inputs.supplement_hot || '0') == '0' && (inputs.supplement_trump || '0') == '0' && (inputs.supplement_bia || '0') == '0' && (inputs.supplement_ice || '0') == '0'
+        if: always() && !cancelled() && steps.newsroom.outcome == 'success' && !inputs.verify_pending_only && !inputs.supplement_url && (inputs.supplement_hot || '0') == '0' && (inputs.supplement_trump || '0') == '0' && (inputs.supplement_bia || '0') == '0' && (inputs.supplement_ice || '0') == '0'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

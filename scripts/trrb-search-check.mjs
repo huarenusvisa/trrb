@@ -56,7 +56,7 @@ if(env.GITHUB_EVENT_NAME==='push'||new Date().getUTCHours()%6===0){
 const xml=await (await fetch(site+'/news-sitemap.xml',{signal:AbortSignal.timeout(18000)})).text();
 const urls=new Set(Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1]));
 if(!urls.size)warn('新闻站点地图为空或请求异常');
-const queue=await rest('trrb_search_due?order=published_at.desc&limit=55');
+const queue=await rest('trrb_search_due?order=published_at.desc&limit='+(env.GITHUB_EVENT_NAME==='push'?220:55));
 const older=await rest('trrb_archive_due?order=checked_at.asc.nullsfirst,published_at.desc&limit=100');
 let googleErrors=0;
 async function inspect(a){

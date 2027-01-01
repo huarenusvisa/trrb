@@ -620,6 +620,7 @@ export default async (request: Request, context: any) => {
       return new Response(notFoundHtml(), {status: 404, headers: {'content-type':'text/html; charset=UTF-8', 'cache-control':'no-store', 'x-robots-tag':'noindex'}});
     }
     let article = shortRoute ? await getArticleById(parts.slug.toLowerCase()) : await getArticleBySlug(parts.slug);
+    if (!article && parts.section==='hot-headlines' && parts.slug==='rolling-hot-213511870225331824') article=await getArticleById('9a600a71-77ee-45e6-a2a1-71bbaf9f23fd');
     // Older links used the source account name. Resolve only the same public
     // post after the original slug has missed; never redirect by title similarity.
     const oldPost=!article && parts.section==="hot-headlines" && parts.slug.match(/^li-teacher-x-(\d{17,20})$/);

@@ -998,7 +998,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    tracking=watch(headlines,started).filter(w=>w.cn===hot);
   }catch(e){err(e)}
  }
- const followQuery=clock&&mode==='collect'&&shortForm&&!refill?search(lane,tracking,started):null;
+ const intakePart=clock?process.env.NEWS_INTAKE_PLAN?.split(',').find(x=>x.startsWith(lane+':'))?.split(':')[1]:null;
+ const followQuery=clock&&mode==='collect'&&shortForm&&!refill&&intakePart!=='primary'?search(lane,tracking,started):null;
  if(followQuery)log.details.followUp={watched:tracking.length,attempted:false};
  const urgent=t=>t?.is_breaking===true||/^(?:突发|快讯|BREAKING\b)/i.test(String(t?.text||'').trim());
  const behindPlan=()=>shortForm&&todayRows().length<plan(h,m);
@@ -1097,7 +1098,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  counts.read+=(p.data||[]).length;
  await enqueue(batch);
  counts.added+=log.fetched-before;
- if(follow)Object.assign(log.details.followUp,{read:counts.read,added:counts.added});
+ if(follow)Object.assign(log.details.followUp,{read:counts.read,added:counts.added,complete});
   oldest=Math.min(oldest,...(p.data||[]).map(t=>Date.parse(t.created_at)).filter(Number.isFinite));
   if(!p.meta?.next_token)break;
   if(page===pageLimit-1){partial=true;break}
@@ -1804,6 +1805,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    }
   }
  }
+ if(intakePart==='follow'&&followQuery){
+  log.details.followUp.recovery=true;
+  try{await collect(hot?6:1,10,last,followQuery);}catch(e){err(e)}
+  return;
+ }
  // X is the sole intake channel. External evidence may only verify an already collected X post.
  if(!urlOnly&&mode!=='edit'&&!refill&&(clock||hot||burst||collectionDue(readyCount,elapsed('collected')))){
   const order=openTopics();
@@ -2259,7 +2265,10 @@ export async function runNewsroom([target,mode='both',...selected]){
  const deadline=Date.now()+(supplementOrder()?40:scheduled?10:24)*60000;
  const run=async (phase,refill=false)=>{
   const results=[];
-  try{await runDesks(lanes.map(lane=>prepareDesk(lane,phase,serialize,{results,refill,deadline})));}catch(e){console.error('newsroom phase',phase,String(e.message).slice(0,160));process.exitCode=1;}
+  const plan=scheduled&&phase==='collect'?process.env.NEWS_INTAKE_PLAN:'';
+  const active=plan?lanes.filter(l=>plan.split(',').some(x=>x.startsWith(l+':'))):lanes;
+  if(!active.length)return results;
+  try{await runDesks(active.map(lane=>prepareDesk(lane,phase,serialize,{results,refill,deadline})));}catch(e){console.error('newsroom phase',phase,String(e.message).slice(0,160));process.exitCode=1;}
   return results;
  };
  const manual=mode==='edit';

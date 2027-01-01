@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCycle,collectionAllowed,intakeDue,intakeSlot} from './rolling-news-cycle.mjs';
+import {createCycle,collectionAllowed,pendingIntake,intakeDue,intakeSlot} from './rolling-news-cycle.mjs';
 import {readFileSync} from 'node:fs';
 function fixture({failBudget}){
  const calls=[];
@@ -42,9 +42,9 @@ test('New York calendar has eight collection windows even across DST',async()=>{
   const log=[];
   for(let tick=0;tick<hours*5;tick++){
    const now=Date.parse(start)+tick*720000;
-   if(await intakeDue(async()=>log,now))log.push({slot:intakeSlot(now)});
+   if(await intakeDue(async()=>log,now))log.push(...['hot','us','regular'].map(l=>({pipeline:'rolling-'+l+'-collect',slot:intakeSlot(now),collected:'ok',follow:{read:0}})));
   }
-  assert.equal(log.length,8);
+  assert.equal(log.length,8*3);
  }
 });
 test('manual order bypasses intake interval but respects X spend guard',async()=>{
@@ -70,4 +70,18 @@ test('social delivery follows newsroom and retries only incomplete destinations'
  const workflow=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
  assert.match(workflow('rolling-news'),/social:\n    needs: desk/);
  for(const w of ['operations-control-plane','social-news-publish'])assert.doesNotMatch(workflow(w),/social_news_publish\.py/);
+});
+
+test('resume only missing desks or follow-up searches, including pre-upgrade slots',async()=>{
+ const now=Date.now(),slot=intakeSlot(now);
+ const rows=[{slot,pipeline:'rolling-hot-collect',collected:'ok'}];
+ const rest=async()=>rows;
+ assert.deepEqual(await pendingIntake(rest,now),['hot:follow','regular:primary','us:all']);
+ rows.push({slot,pipeline:'rolling-hot-collect',follow:{read:0,complete:true}},
+  {slot,pipeline:'rolling-us-collect',follow:{read:4},failed:1});
+ assert.deepEqual(await pendingIntake(rest,now),['regular:primary','us:primary']);
+ rows.push({slot,pipeline:'rolling-us-collect',collected:'ok'});
+ assert.deepEqual(await pendingIntake(rest,now,['hot','us']),[]);
+ for(let i=0;i<3;i++)rows.push({slot,pipeline:'rolling-regular-collect',failed:1});
+ assert.deepEqual(await pendingIntake(rest,now),[]);
 });

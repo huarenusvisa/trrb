@@ -25,13 +25,27 @@ export function intakeSlot(time){
  return [parts.year,parts.month,parts.day,Math.floor(Number(parts.hour)/3)].join('-');
 }
 
-export async function intakeDue(rest,now=Date.now()){
+export async function pendingIntake(rest,now=Date.now(),lanes=['hot','regular','us']){
  const slot=intakeSlot(now);
  const rows=await rest('automation_logs',{query:{
-  select:'run_at,slot:details->>intakeSlot',pipeline:'in.(rolling-hot-collect,rolling-us-collect,rolling-regular-collect)',
-  run_at:'gte.'+new Date(now-5*3600000).toISOString(),order:'run_at.desc',limit:60
+  select:'pipeline,run_at,failed,slot:details->>intakeSlot,collected:details->>collected,follow:details->followUp,paused:details->>budgetDeferred,stopped:details->>sharedStopped',
+  pipeline:'in.(rolling-hot-collect,rolling-us-collect,rolling-regular-collect)',
+  'details->>intakeSlot':'eq.'+slot,run_at:'gte.'+new Date(now-5*3600000).toISOString(),order:'run_at.desc',limit:60
  },timeoutMs:5000});
- return !rows.some(row=>row.slot===slot);
+ const plan=[];
+ for(const lane of lanes){
+  const logs=rows.filter(r=>r.slot===slot&&r.pipeline==='rolling-'+lane+'-collect');
+  const primary=logs.some(r=>r.collected&&String(r.stopped)!=='true'&&String(r.paused)!=='true');
+  const tracked=lane==='regular'||logs.some(r=>Number.isInteger(r.follow?.read)&&r.follow.complete!==false);
+  // Cap retries per NY window. Keep the normal editing queue running independently.
+  if(logs.length>=3)continue;
+  if(!primary)plan.push(lane+(tracked?':primary':':all'));
+  else if(!tracked)plan.push(lane+':follow');
+ }
+ return plan;
+}
+export async function intakeDue(rest,now=Date.now()){
+ return (await pendingIntake(rest,now)).length>0;
 }
 
 export function createCycle({database,env=process.env,output=console.log,rest=admin.rest}={}){
@@ -46,7 +60,13 @@ export function createCycle({database,env=process.env,output=console.log,rest=ad
   }
   let allowed=false;
   try{allowed=collectionAllowed(await database.rpc('news_paid_budget_status'));}catch{output('Budget preflight unavailable; paid collection paused.');}
-  if(clock&&allowed&&!manual)allowed=await intakeDue(rest);
+  if(clock&&allowed&&!manual){
+   const lanes=['hot','regular','us'].filter(l=>env['NEWS_ENABLED_'+l.toUpperCase()]!=='false');
+   const plan=await pendingIntake(rest,Date.now(),lanes);
+   allowed=plan.length>0;
+   output('Scheduled intake: '+(plan.join(',')||'edit only'));
+   if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'intake_plan='+plan.join(',')+'\n');
+  }
   if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'recent=false\ncollect='+allowed+'\n');
   return allowed;
  };

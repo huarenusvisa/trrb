@@ -156,6 +156,9 @@ jobs:
         run: node scripts/rolling-news-cycle.mjs budget
         env:
           NEWS_ROLLING_CLOCK: '1'
+          NEWS_ENABLED_HOT: ${{ needs.gate.outputs.hot }}
+          NEWS_ENABLED_REGULAR: ${{ needs.gate.outputs.regular }}
+          NEWS_ENABLED_US: ${{ needs.gate.outputs.us }}
           NEWS_MANUAL_ORDER: ${{ inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -177,6 +180,7 @@ jobs:
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_ROLLING_CLOCK: '1'
+          NEWS_INTAKE_PLAN: ${{ steps.budget.outputs.intake_plan }}
           NEWS_REQUIRE_FRESHNESS_EVIDENCE: '1'
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot

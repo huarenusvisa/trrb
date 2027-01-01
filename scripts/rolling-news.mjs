@@ -119,6 +119,14 @@ const feeds=['from:ICEgov OR from:DHSgov OR from:CBP OR from:ACLU OR from:ICEHou
 const iso=()=>new Date().toISOString(),hash=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
 const han=t=>(t.match(/\p{Script=Han}/gu)||[]).length;
 // A quoted post about the same city may be unrelated to this story.
+export function attachedQuotePictures(t,p){
+ if(!p?.data||String(p.data.id)!==String(t.id))return [];
+ const owner=p.includes?.users?.find(a=>a.id===p.data.author_id)?.username;
+ if(!owner||owner.toLowerCase()!==String(t.user).toLowerCase())return [];
+ const ids=new Set((p.data.referenced_tweets||[]).filter(r=>r.type==='quoted').map(r=>String(r.id)));
+ const keys=new Set((p.includes?.tweets||[]).filter(q=>ids.has(String(q.id))).flatMap(q=>q.attachments?.media_keys||[]));
+ return (p.includes?.media||[]).filter(m=>keys.has(m.media_key)).map(m=>m.url||m.preview_image_url).filter(u=>typeof u==='string'&&u.startsWith('https://pbs.twimg.com/')).slice(0,4);
+}
 export function relatedQuote(t,x){
  if(t?.topic!==6)return true;
  const clean=s=>String(s||'').replace(/https?:\/\/\S+/g,'').replace(/[\d年月日，。 、：]/g,' ');
@@ -1086,13 +1094,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  async function collectCommissioned(id){
   const u=new URL('https://api.x.com/2/tweets/'+id);
-  u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities','user.fields':'username','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys'});
+  u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','user.fields':'username','media.fields':'url,preview_image_url,type',expansions:'author_id,attachments.media_keys'});
   const p=await check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(20000)}));
   const post=p?.data;if(!post?.id)return;
   const user=p.includes?.users?.find(a=>a.id===post.author_id)?.username;if(!user)return;
   const img=(post.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
   const assigned=verifiedDisciplineDraft(post.id);
-  const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img,linked_urls:xPostEvidenceLinks(post),references:[],topic:assigned?.topic===1||assigned?.topic===0?assigned.topic:6,discovery:'x-account'};
+  const item={user,id:String(post.id),url:'https://x.com/'+user+'/status/'+post.id,text:post.note_tweet?.text||post.text,created_at:post.created_at,img,linked_urls:xPostEvidenceLinks(post),references:(post.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>x.id).slice(0,2),topic:assigned?.topic===1||assigned?.topic===0?assigned.topic:6,discovery:'x-account'};
   await enqueue([item]);
   log.details.commissionedUrl=item.url;
  }
@@ -1114,10 +1122,14 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  async function quotedX(t){
   if(log.details.xSupplementPaused||!shortForm||quoteCalls>=3||Date.now()>deadline-180000||!((t.references||[]).length||publicAccountabilityLead(t)))return [];
   quoteCalls++;
-  const u=new URL('https://api.x.com/2/tweets/'+t.id);
-  u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,referenced_tweets','expansions':'author_id,referenced_tweets.id,referenced_tweets.id.author_id'});
-  const p=await optionalX(async()=>check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(20000)})),log.details);
-  if(!p)return [];
+  const refs=(Array.isArray(t.references)?t.references:[]).filter(x=>/^\d{18,20}$/.test(x)).slice(0,2);
+  const u=new URL('https://api.x.com/2/tweets'+(refs.length?'':'/'+t.id));
+  u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,referenced_tweets,attachments','expansions':'author_id,referenced_tweets.id,referenced_tweets.id.author_id,attachments.media_keys','media.fields':'type,url,preview_image_url'});
+  if(refs.length)u.searchParams.set('ids',[t.id,...refs].join(','));
+  const result=await optionalX(async()=>check(await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN},signal:AbortSignal.timeout(20000)})),log.details);
+  if(!result)return [];
+  const p=Array.isArray(result.data)?{...result,data:result.data.find(q=>q.id===String(t.id)),includes:{...result.includes,tweets:[...new Map([...(result.includes?.tweets||[]),...result.data].map(q=>[q.id,q])).values()]}}:result;
+  t.quote_images=attachedQuotePictures(t,p);
   const rows=quotedEvidenceRows(t,p).filter(x=>relatedQuote(t,x));
   log.details.xQuoteReads=(log.details.xQuoteReads||0)+1;
   log.details.xQuotePosts=(log.details.xQuotePosts||0)+rows.length;
@@ -1531,7 +1543,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(String(t.id)==='2136470020993790018'||String(t.id)==='2136500015241826813'||String(t.id)==='2136461968508665947'||String(t.id)==='2136378664162140573'||String(t.id)==='2136605411658895526'||String(t.id)==='2136295891296485584'||String(t.id)==='2136316680116576275'||String(t.id)==='2136413517859233879'||String(t.id)==='2136636538192867351')break;
   // Try source/curated cover, then distinct relevant licensed images. A
   // rejected image no longer strands otherwise publishable copy.
-  let proposed=await findRollingCover({...t,linked_urls:linked},null,{exclude:excluded,approvedCover}).catch(()=>null);
+  let proposed=await findRollingCover({...t,img:[...(Array.isArray(t.img)?t.img:[]),...(t.quote_images||[])],linked_urls:linked},null,{exclude:excluded,approvedCover}).catch(()=>null);
   if(!proposed)proposed=await findRollingCover({img:[],url:''},d.photo,{exclude:excluded}).catch(()=>null);
   // Do not republish a different story’s photograph and caption just
   // because its alt text contains one common tag. Use title art below.

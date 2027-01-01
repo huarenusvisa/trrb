@@ -431,7 +431,9 @@ function storyGallery(article: any): string {
   const captions = Array.isArray(meta.gallery_captions) ? meta.gallery_captions : [];
   const cover = clean(article?.cover_image);
   const allowed = /^https:\/\/(?:pbs\.twimg\.com\/media\/[A-Za-z0-9_-]+\.jpg|ci\.xiaohongshu\.com\/(?:oss-ae\/)?notes_pre_post\/[A-Za-z0-9_-]+\?imageView2\/2\/w\/1100\/format\/jpg|fwiznbpsqkfgkvyznebz\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[A-Za-z0-9._~%-]+)$/;
-  return rows.filter((src: unknown) => typeof src === "string" && allowed.test(src) && src !== cover).map((src: string, index: number) => {
+  const publisherImage = /^https:\/\/(?:np-newspic\.dfcfw\.com\/download\/D\d+_w\d+h\d+\.jpg|oss-kbw\.hbjt\.com\.cn\/(?:front-upload\/image\/jpeg|article\/\d{4}\/\d{2})\/[a-f0-9-]{36}\.jpg\?\d+\*\d+&x-oss-process=style\/tb_720)$/;
+  return rows.map((src: string, index: number) => {
+    if (typeof src !== "string" || src === cover || (!allowed.test(src) && !publisherImage.test(src))) return "";
     const caption = clean(captions[index]).slice(0, 80);
     return `<figure class="article-shot"><img class="article-image" src="${esc(src)}" alt="${esc(caption || clean(article.title))}" loading="lazy" decoding="async" /><figcaption>${esc(caption)}</figcaption></figure>`;
   }).join("");

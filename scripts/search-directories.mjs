@@ -33,9 +33,22 @@ function saveChanges(root,kind,changes) {
 }
 const revision = value=>createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,24);
 
+export function connectReports(families,recent){
+  const indexes=new Map(Object.entries(recent).map(([k,v])=>[k,new Set(v.map(x=>x.canonical_url))]));
+  for(const child of families.values()){
+    if(!child.parent)continue;
+    const parent=families.get(String(child.parent));
+    if(!parent||child.section!==parent.section||child.time<=parent.time||child.rec.canonical_url===parent.rec.canonical_url)continue;
+    for(const [a,b] of [[parent,child],[child,parent]]){
+      const index=indexes.get(a.section);
+      if(!index.has(a.rec.canonical_url)){recent[a.section].push(a.rec);index.add(a.rec.canonical_url)}
+      (a.rec.pairs??=[]).push(new URL(b.rec.canonical_url).pathname);
+    }
+  }
+}
 export function newsDirectory(root, entries) {
   // Reuse the validated sitemap selection. No article content, source or staff metadata in the bundle.
-  const changes=[], chronological=[];
+  const changes=[], chronological=[], families=new Map();
   const recent = Object.create(null), months = new Map(), seen = new Set();
   for(const {article,loc,published,lastmod} of entries){
     if (!article || !published || article.status!=='published' || article.visibility!=='public'
@@ -52,6 +65,7 @@ export function newsDirectory(root, entries) {
     try { route=decodeURI(route); } catch {}
     chronological.push([route,title]);
     const rec = {title,canonical_url:u.href};
+    if(article.id)families.set(String(article.id),{section,rec,parent:article.follow_up_id,time:published.timestamp});
     if (Math.max(published.timestamp, Date.parse(article.publication_updated_at)||0) >= Date.now()-7*86400000 ||
         /(?:bia-28-in-297|-wp95215|-wp95167)$/.test(u.pathname)) {
       changes.push([u.href,revision([title,article.publication_updated_at||published.value])]);
@@ -63,6 +77,8 @@ export function newsDirectory(root, entries) {
     if (!months.has(month)) months.set(month,[]);
     months.get(month).push({...rec,date:published.dateOnly});
   }
+  // Construct both edges only after the public selection. Never include draft URLs or raw IDs.
+  connectReports(families,recent);
   for(const pair of linkedReports){
     const records=pair.map(path=>chronological.find(([p])=>p===path));
     if(!records.every(Boolean))continue;

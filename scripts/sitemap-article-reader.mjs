@@ -1,6 +1,6 @@
 import { readWithRetry } from './paged-read.mjs';
 
-const SELECT = 'publication_path,publication_updated_at,id,title,slug,summary,content,category_id,category_name,topic_key,status,visibility,published_at,created_at,source_url,cover_image,knowledge_migration_batch:metadata->>knowledge_migration_batch,knowledge_path:metadata->>knowledge_path,knowledge_topic:metadata->>knowledge_topic';
+const SELECT = 'publication_path,publication_updated_at,id,title,slug,summary,content,category_id,category_name,topic_key,status,visibility,published_at,created_at,source_url,cover_image,follow_up_id:metadata->>follow_up_id,knowledge_migration_batch:metadata->>knowledge_migration_batch,knowledge_path:metadata->>knowledge_path,knowledge_topic:metadata->>knowledge_topic';
 
 const timestamp = (value, fallback) => value ? Date.parse(value) : fallback;
 const isTransientReadError = (error) => /\b(?:408|429|500|502|503|504|57014|PGRST002)\b|statement timeout|fetch failed|network|ECONNRESET|AbortError|TimeoutError/i.test(`${error?.status || ''} ${error?.code || ''} ${error?.name || ''}: ${error?.message || error}`);

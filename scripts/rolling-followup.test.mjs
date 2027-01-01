@@ -43,3 +43,33 @@ test('mixed desk routes enforcement separately from appeals and policy',async()=
  assert(!enforcement('Local police arrested a robbery suspect'));
  assert(!search('us',[],now).includes('(ICE (detained'));
 });
+test('traffic prioritizes searches but cannot grant publication or supply evidence',async()=>{
+ const {lossSignals,verifiedParent}=await import('./rolling-followup.mjs');
+ const path='/hot-headlines/x';
+ const drops=lossSignals([{day:'2026-12-29',path,reads:51},{day:'2026-12-30',path,reads:28},{day:'2026-12-29',path:'/missing',reads:90}],'2026-12-30');
+ assert.deepEqual([...drops],[path]);
+ assert(watch([{...r,publication_path:path}],now,drops)[0].score>watch([r],now)[0].score);
+ const rows=[{id:'first',title:'杭州延安路交通事故'}];
+ const ok={pass:true,duplicate:false,inScope:true,new_development:true,same_event_index:0};
+ assert.equal(verifiedParent(ok,rows,rows),'first');
+ for(const delta of [{same_event_index:null},{same_event_index:2},{new_development:false},{duplicate:true},{pass:false}]){
+  assert.equal(verifiedParent({...ok,...delta},rows,rows),null);
+ }
+ assert.equal(verifiedParent(ok,rows,[...rows,{...rows[0],id:'different'}]),null);
+});
+test('only public same-section follow-ups get reciprocal directory links',async()=>{
+ const {newsDirectory}=await import('./search-directories.mjs');
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'trrb-pair-'));
+ const row=(id,delta={},section='hot-headlines')=>({article:{id,title:'发布稿件'+id,visibility:'public',status:'published',follow_up_id:id==='base'?null:'base',...delta},loc:'https://trrb.net/'+section+'/'+id,published:{timestamp:Date.parse('2020-01-01')+(id==='base'?0:1000),dateOnly:'2020-01-01'}});
+ const entries=[row('base'),row('later'),row('again'),row('draft',{status:'draft'}),row('secret',{visibility:'private'}),row('hidden',{hidden_at:'yes'}),row('other',{},'us-politics')];
+ try{
+  newsDirectory(root,entries);
+  const file=path.join(root,'netlify/shared/news-links.mjs');
+  const groups=(await import(file)).sectionLinks;
+  assert.deepEqual(groups['hot-headlines'].map(r=>r.pairs),[['/hot-headlines/later','/hot-headlines/again'],['/hot-headlines/base'],['/hot-headlines/base']]);
+  assert(!groups['us-politics'][0].pairs);
+  newsDirectory(root,[row('base',{archived_at:'yes'}),...entries.slice(1)]);
+  assert.doesNotMatch(fs.readFileSync(file,'utf8'),/pairs|\/base|\/draft|\/hidden|\/secret/);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});

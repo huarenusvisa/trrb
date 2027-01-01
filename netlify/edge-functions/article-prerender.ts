@@ -440,7 +440,7 @@ export function directoryStories(canonical: string, groups: Record<string, any[]
       if(keys.has(k))score+=k.length>2?4:1;
       if(contextKeys.has(k))score+=k.length>2?3:0.4;
     }
-    if(row.pair===current.pathname)score+=1000;
+    if(row.pair===current.pathname||row.pairs?.includes(current.pathname))score+=1000;
     return {row,score};
   }).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.row);
 }

@@ -25,3 +25,19 @@ export function homepageSectionMatches(item: NewsArticle, key: string, aliases: 
   if (key === 'us-enforcement' && item.topic_key === 'ice') return true;
   return aliases.includes(String(item.category_name || '').trim());
 }
+
+export function categoryStories(rows: readonly NewsArticle[]): NewsArticle[] {
+  const time = (r: NewsArticle) => Date.parse(r.published_at || r.created_at || '') || 0;
+  const seen = new Set<string>();
+  const ordered = [...rows].sort((a,b) => time(b)-time(a)).filter(r => {
+    if (seen.has(String(r.id))) return false;
+    seen.add(String(r.id));
+    return true;
+  });
+  const usable = (r: NewsArticle) => Boolean(r.cover_image?.trim()) && !/image-placeholder\.svg|\/assets\/category-placeholders\//i.test(r.cover_image || '');
+  const lead = ordered.find(r => usable(r) && !r.cover_image?.includes('/article-images/newsroom/')) || ordered.find(usable);
+  if (!lead) return ordered.slice(0,7).map(r => ({...r,cover_image:''}));
+  const uri = lead.cover_image!.trim();
+  return [{...lead, cover_image:uri.startsWith('/') && !uri.startsWith('//') ? 'https://trrb.net'+uri : uri},
+    ...ordered.filter(r=>r!==lead).slice(0,6)];
+}

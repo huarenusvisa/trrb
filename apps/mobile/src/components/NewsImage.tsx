@@ -5,6 +5,7 @@ import { imageFailureKeysToPrune, imageRetryDelay, nextImageFailure, type ImageF
 
 type Props = {
   uri?: string;
+  hidePlaceholder?: boolean;
   style?: StyleProp<ImageStyle>;
   testID?: string;
   priority?: 'low' | 'normal' | 'high';
@@ -30,7 +31,7 @@ export async function prefetchNewsImages(uris: Array<string | undefined>, limit 
   return ExpoImage.prefetch(unique, 'memory-disk').catch(() => false);
 }
 
-export const NewsImage = memo(function NewsImage({ uri, style, testID, priority = 'normal' }: Props) {
+export const NewsImage = memo(function NewsImage({ uri, style, testID, hidePlaceholder, priority = 'normal' }: Props) {
   const [failed, setFailed] = useState(() => Boolean(uri && sharedRetryDelay(uri)));
   const [retryCount, setRetryCount] = useState(0);
 
@@ -55,6 +56,7 @@ export const NewsImage = memo(function NewsImage({ uri, style, testID, priority 
   }, [failed, uri]);
 
   if (!uri || failed) {
+    if (hidePlaceholder) return null;
     return (
       <View testID={testID ? `${testID}-placeholder` : undefined} style={[style, styles.placeholder]} accessible={false}>
         <Text style={styles.mark}>唐</Text>

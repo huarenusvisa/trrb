@@ -6,7 +6,7 @@ import { AccessibilityInfo, ActivityIndicator, InteractionManager, Linking, Pres
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchHomepageBundle, fetchHomepageFocus, NewsArticle } from '../../src/api/trrb';
-import { globalHomepageEligible, importantHomepageEligible, homepageSectionMatches } from '../../src/news/home-editorial-policy';
+import { categoryStories, globalHomepageEligible, importantHomepageEligible, homepageSectionMatches } from '../../src/news/home-editorial-policy';
 import { NewsImage, prefetchNewsImages } from '../../src/components/NewsImage';
 import { useForegroundRetry } from '../../src/hooks/useForegroundRetry';
 import { useI18n } from '../../src/i18n/I18nProvider';
@@ -33,9 +33,9 @@ const ONBOARDING_LANGUAGES: { locale: SupportedLocale; label: string }[] = [
 const rankCategories = new Set(['中国热门头条', '美国时政', '美国警情', 'ICE执法动态', 'ICE执法', 'ICE执法追踪', 'ICE新闻', '驱逐快报']);
 
 const newsSections = [
-  { key: 'china-hot', titleKey: 'home.sectionChinaHot', category: '中国热门头条', aliases: ['中国热门头条'] },
+  { key: 'china-hot', titleKey: 'home.sectionChinaHot', category: '中国热门头条', aliases: ['中国热门头条', '热门头条'] },
   { key: 'us-politics', titleKey: 'home.sectionUsPolitics', category: '美国时政', aliases: ['美国时政'] },
-  { key: 'us-enforcement', titleKey: 'home.navEnforcement', category: '美国执法与警情', aliases: ['美国警情', 'ICE执法动态', 'ICE执法', 'ICE执法追踪', 'ICE新闻', '驱逐快报'] },
+  { key: 'us-enforcement', titleKey: 'home.navEnforcement', category: '美国执法与警情', aliases: ['ICE执法与警情', '美国执法与警情', 'ICE与警情', 'ICE', '美国警情', 'ICE执法动态', 'ICE执法', 'ICE执法追踪', 'ICE新闻', '驱逐快报'] },
   { key: 'china-politics', titleKey: 'home.navChinaPolitics', category: '中国政治', aliases: ['中国政治'] },
 ] as const satisfies ReadonlyArray<{ key: string; titleKey: MessageKey; category: string; aliases: readonly string[] }>;
 
@@ -300,9 +300,7 @@ export default function HomeScreen() {
   }, [articles]);
   const categoryGroups = useMemo(() => newsSections.map((section) => ({
     ...section,
-    items: articles
-      .filter((item) => homepageSectionMatches(item, section.key, section.aliases))
-      .slice(0, 6),
+    items: categoryStories(articles.filter((item) => homepageSectionMatches(item, section.key, section.aliases))),
   })), [articles]);
   const imagePrefetchQueue = useMemo(() => [
     ...importantCarousel.slice(1, 3).map((item) => item.cover_image),
@@ -561,7 +559,7 @@ export default function HomeScreen() {
                 <Pressable onPress={() => openCategory(category)}><Text style={styles.more}>{t('home.more')} ›</Text></Pressable>
               </View>
               <Pressable style={styles.categoryLead} onPress={() => openArticle(first)}>
-                <NewsImage uri={showDeferredImages ? first.cover_image : undefined} style={styles.categoryLeadImage} testID={`home-category-image-${key}`} priority="low" />
+                <NewsImage uri={showDeferredImages ? first.cover_image : undefined} style={styles.categoryLeadImage} testID={`home-category-image-${key}`} priority="low" hidePlaceholder />
                 <Text style={styles.categoryLeadTitle} numberOfLines={3}>{titleFor(first)}</Text>
               </Pressable>
               {key === 'us-enforcement' ? <Pressable accessibilityRole="link" style={styles.iceMapLink} onPress={() => openTopic('https://trrb.net/ice', t('home.iceMap'))}><Text style={styles.iceMapText}>{t('home.iceMap')} →</Text></Pressable> : null}
@@ -689,9 +687,9 @@ const styles = StyleSheet.create({
   focusStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#ea2347', marginRight: 5 },
   focusStatus: { color: '#667085', fontSize: 9, fontWeight: '700' },
   focusLatest: { color: '#98a2b3', fontSize: 9, marginTop: 4 },
-  categoryLead: { marginBottom: 7 },
-  categoryLeadImage: { width: '100%', height: 154, borderRadius: 7, backgroundColor: '#e4e7ec' },
-  categoryLeadTitle: { color: '#101828', fontSize: 16, lineHeight: 22, fontWeight: '900', marginTop: 8 },
+  categoryLead: { marginBottom: 7, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  categoryLeadImage: { width: '33%', aspectRatio: 16 / 9, borderRadius: 6 },
+  categoryLeadTitle: { flex: 1, color: '#101828', fontSize: 16, lineHeight: 22, fontWeight: '800' },
   textNewsRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#eaecf0' },
   newsDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#c8211e', marginRight: 7 },
   textNewsTitle: { flex: 1, color: '#344054', fontSize: 13, lineHeight: 18, fontWeight: '700' },

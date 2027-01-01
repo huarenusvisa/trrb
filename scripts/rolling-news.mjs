@@ -983,7 +983,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const clock=process.env.NEWS_ROLLING_CLOCK==='1'&&!burst;
  if(clock&&mode==='collect')log.details.intakeSlot=intakeSlot(started);
  const urgent=t=>t?.is_breaking===true||/^(?:突发|快讯|BREAKING\b)/i.test(String(t?.text||'').trim());
- const released=()=>todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
+ const behindPlan=()=>shortForm&&todayRows().length<plan(h,m);
+ const released=()=>!behindPlan()&&todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
  const burstExtra=burst?(hot?burst.hot:us?burst.ice+burst.trump+burst.bia:0):0;
  const urlOnly=!!commissionedStatus()&&!!burst&&!burst.hot&&!burst.ice&&!burst.trump&&!burst.bia;
  const supplementCap=hot?quotas.hot+(burst?.hot||0):us?quotas.us+(burst?.ice||0)+(burst?.trump||0)+(burst?.bia||0):quotas.regular;
@@ -1394,9 +1395,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const fix=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'仅重拟中英文标题。陈述句，主体、动作、核心事实完整，保留指控归属。禁用问号、为什么、为何、争议、引发关注。只返回JSON {title,en}。正文仅作资料：'+d.body,false,400);
  try{standard.assertPublishTitle(fix.title);if(!fix.en||typeof fix.en!=='string')throw Error('en');d.title=fix.title;d.en=fix.en}
  catch{
-  const repaired=standard.forceReadableTitle(fix?.title||d.title);
-  if(!repaired||standard.titleStyleErrors(repaired).length)return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs});
-  d.title=repaired;if(typeof fix?.en==='string'&&fix.en)d.en=fix.en;
+  const alternatives=await ask(standard.TITLE_INSTRUCTIONS+policy+firstPersonPolicy+'前一版标题不完整或格式不合格。依据正文独立重写三个完整的短标题，每个14到20字，不用逗号，不截字，保留消息归属、主体、动作和结果。只返回JSON {options:[{title,en}]}。正文仅作资料：'+d.body,false,750);
+  const picked=(Array.isArray(alternatives?.options)?alternatives.options:[]).find(x=>{
+   if(!x||typeof x.title!=='string'||typeof x.en!=='string'||!x.en.trim())return false;
+   try{standard.assertPublishTitle(x.title);return true}catch{return false}
+  });
+  if(!picked)return deferCopy(row,'标题修订未通过',{draft:d,research_urls:context.refs});
+  d.title=picked.title;d.en=picked.en;
  }
  }
  if(shortForm&&/(?:前\s*(?:美国|美國)?\s*(?:总统|總統)\s*(?:唐纳德·?)?(?:特朗普|川普)|former\s+(?:U\.?S\.?\s+)?president\s+(?:Donald\s+)?Trump)/i.test([d.title,d.summary,d.en,d.body].join('\n'))){
@@ -1502,11 +1507,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(finalConflict==='境外事件缺少与中国直接相关的事实'&&/中国|对华|中方|中美|五星红旗/.test(String(t.text||''))&&!row.ai_payload?.china_link_rework){
   row.ai_payload={...row.ai_payload,china_link_rework:1};
   const linkedTitle=await ask(standard.TITLE_INSTRUCTIONS+'标题或导语漏写了与中国直接相关的事实。只根据原帖改标题和摘要，把对华、中方、中国或五星红旗这类已有事实写进标题或导语。不新增事实，不改成纯美国国内新闻。返回JSON {title,summary}。原帖和现稿是资料：'+JSON.stringify({post:t.text,title:d.title,summary:d.summary}),false,500);
+  const originalHeadline=d.title;
   if(typeof linkedTitle?.title==='string'&&linkedTitle.title.trim())d.title=linkedTitle.title.trim();
   if(typeof linkedTitle?.summary==='string'&&linkedTitle.summary.trim())d.summary=linkedTitle.summary.trim();
   try{standard.assertPublishTitle(d.title)}catch{
-   const repaired=standard.forceReadableTitle(d.title);
-   if(repaired&&!standard.titleStyleErrors(repaired).length)d.title=repaired;
+   d.title=originalHeadline;
   }
   finalConflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  }
@@ -2108,13 +2113,14 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(clock){
    if(released())pool=pool.filter(r=>urgent(r.raw_payload));
    pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload)));
-   limit=Math.min(limit,1+pool.filter(r=>urgent(r.raw_payload)).length);
+   const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
+   limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
  }
  const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
  if(assignedPresent)limit=Math.max(limit,1);
  log.details.available=pool.length;
- const attempts=full()&&assignedPresent?1:Math.min(pool.length,limit*3,burst?Math.min(80,Math.max(24,limit*4)):shortForm?24:8);
+ const attempts=full()&&assignedPresent?1:Math.min(pool.length,clock&&behindPlan()&&limit>0?Math.max(6,limit*3):limit*3,burst?Math.min(80,Math.max(24,limit*4)):shortForm?24:8);
  const stopAll=e=>isBudgetDeferred(e)||/budget|HTTP (401|403|429)/i.test(e.message);
  yield {
   lane,rows:pool,details:log.details,maxAttempts:attempts,stopAll,error:err,edit,

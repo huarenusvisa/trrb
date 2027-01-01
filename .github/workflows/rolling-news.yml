@@ -68,6 +68,26 @@ concurrency:
   group: rolling-news-cycle
   cancel-in-progress: false
 jobs:
+  cover-repair:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cover-repair]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk python3-pil
+      - name: Fill missing recent covers before social sync
+        timeout-minutes: 3
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node --experimental-strip-types scripts/repair-news-covers.mjs
   gate:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[newsroom-recovery]')
     runs-on: ubuntu-latest
@@ -193,6 +213,14 @@ jobs:
             node --experimental-strip-types scripts/rolling-news.mjs shared edit "${lanes[@]}"
           fi
 
+      - name: Fill missing recent covers before social sync
+        if: steps.newsroom.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node --experimental-strip-types scripts/repair-news-covers.mjs
       - name: Select pending social destinations for this New York intake window
         id: after_news
         if: steps.newsroom.outcome == 'success' && !inputs.verify_pending_only && !inputs.supplement_url && (inputs.supplement_hot || '0') == '0' && (inputs.supplement_trump || '0') == '0' && (inputs.supplement_bia || '0') == '0' && (inputs.supplement_ice || '0') == '0'

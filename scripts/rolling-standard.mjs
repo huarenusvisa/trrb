@@ -76,7 +76,7 @@ export function bindPassage(audit,evidence,t,pages,now=Date.now()){
 export async function titleArt(title,lane,topic,env=process.env,fetcher=fetch){
  const base=new URL(env.SUPABASE_URL);
  if(base.protocol!=='https:'||!base.hostname.endsWith('.supabase.co')||base.username||base.password||base.port||!env.SUPABASE_SERVICE_ROLE_KEY)throw Error('title art configuration');
- const section=lane==='hot'?'中国热门头条':topic===0?'ICE执法与警情':'美国时政';
+ const section=lane==='politics'?'中国政治':lane==='archive'?'新闻回顾':lane==='hot'?'中国热门头条':topic===0?'ICE执法与警情':'美国时政';
  const {stdout}=await cp('/usr/bin/python3',[fileURLToPath(new URL('./rolling-cover.py',import.meta.url)),title,section],{encoding:'buffer',timeout:12000,maxBuffer:1500000,env:{PATH:env.PATH,LANG:'C.UTF-8'}});
  if(stdout.length<6000||stdout.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('invalid title image');
  const key='article-images/newsroom/'+createHash('sha256').update(stdout).digest('hex')+'.png';

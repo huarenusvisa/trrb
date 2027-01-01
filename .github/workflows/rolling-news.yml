@@ -125,7 +125,9 @@ jobs:
         if: steps.budget.outputs.recent != 'true'
         continue-on-error: true
         run: |
-          /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)" || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil fonts-noto-cjk)
+          if ! command -v pdftotext || ! /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)"; then
+            sudo timeout -k 5s 75s apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=12 -o Acquire::http::Timeout=12 install -y --no-install-recommends poppler-utils python3-pil fonts-noto-cjk || echo "::warning::Some optional media tools unavailable; keep source and publication checks enabled"
+          fi
       - name: Collect, edit and verify
         id: newsroom
         if: steps.budget.outputs.recent != 'true'
@@ -152,7 +154,7 @@ jobs:
           import {intakeSlot} from './scripts/rolling-news-cycle.mjs';
           appendFileSync(process.env.GITHUB_OUTPUT, 'slot=' + intakeSlot(Date.now()) + '\n');
           NODE
-          command -v pdftotext || (sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          command -v pdftotext || echo "::warning::PDF text extraction unavailable on this runner"
           lanes=()
           count() { case "$1" in ''|*[!0-9]*) echo 0;; *) echo "$1";; esac; }
           HOT=$(count "$NEWS_SUPPLEMENT_HOT")

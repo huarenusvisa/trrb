@@ -87,6 +87,13 @@ jobs:
           node --check netlify/functions/_shared/news-title.js
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-priority.test.mjs
+          node --test scripts/rolling-seo.test.mjs
+      - name: Check recent public rolling articles
+        if: contains(github.event.head_commit.message, '[public-check]')
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/check-recent-rolling.mjs
   cover-repair:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cover-repair]')
     runs-on: ubuntu-latest

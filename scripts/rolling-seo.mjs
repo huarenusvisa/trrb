@@ -82,7 +82,7 @@ export async function inspectArticlePage(url,title,fetcher=fetch,body='',publish
  try{
   const u = new URL(url);
   if(u.origin!=='https://trrb.net'||u.username||u.password||u.search||u.hash||
-   !/^\/(?:hot-headlines|china-politics|ice|iceandpolice|us-politics)\/rolling-[a-z]+-\d+$/.test(u.pathname))return failed('invalid-route');
+   !/^\/(?:hot-headlines|china-politics|ice|iceandpolice|us-politics|trump|important-news)\/rolling-[a-z]+-\d+$/.test(u.pathname))return failed('invalid-route');
   const r = await fetcher(u,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{Accept:'text/html'}});
   if(r.status!==200 || !/^text\/html\b/i.test(r.headers.get('content-type') || '')){
    await r.body?.cancel();

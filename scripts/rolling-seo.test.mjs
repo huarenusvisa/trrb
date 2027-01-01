@@ -86,3 +86,11 @@ test('unsafe URLs, redirects, timeouts, oversized responses and non-HTML respons
   assert(!check.live && !check.seoOk && check.issues.length);
  }
 });
+
+test('verify current and legacy public sections while restricting external destinations',async()=>{
+ for(const section of ['trump','important-news']){
+  const target=url.replace('hot-headlines',section);
+  assert.equal((await inspectArticlePage(target,title,async()=>response(page().replaceAll(url,target)),body,published)).live,true);
+  assert.deepEqual((await inspectArticlePage(target.replace('trrb.net','example.org'),title,async()=>response(page()),body)).live,false);
+ }
+});

@@ -1,0 +1,26 @@
+name: News image archive
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/archive-news-images.py', '.github/workflows/news-image-archive.yml']
+  schedule:
+    - cron: '24 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: news-image-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/img-env && /tmp/img-env/bin/pip install 'pillow>=11.3,<15'
+      - run: /tmp/img-env/bin/python scripts/archive-news-images.py 2880
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

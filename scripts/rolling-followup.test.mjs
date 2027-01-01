@@ -103,3 +103,11 @@ test('appointment instructions require the actual appointing authority and prese
  const note=appointmentNote({text:'President Trump announced Lee Zeldin will become acting US ambassador.'});
  assert.match(note,/特朗普/);assert.match(note,/代理任命/);assert.match(note,/泽尔丁/);
 });
+test('restore appointing president only from matching explicit source and lead',async()=>{
+ const {appointmentHeadline}=await import('./rolling-source-recovery.mjs');
+ const t={text:'President Trump announced Zeldin will become acting US ambassador.'};
+ const d={body:'2026年12月31日，美国总统特朗普宣布环保署署长李·泽尔丁将兼任美国驻联合国临时大使。'};
+ assert.equal(appointmentHeadline(t,d),'特朗普宣布环保署署长李·泽尔丁兼任美国驻联合国代理大使');
+ assert.equal(appointmentHeadline({text:'Rumour of an appointment'},d),'');
+ assert.equal(appointmentHeadline(t,{body:'这是一则有关任命的报道'}),'');
+});

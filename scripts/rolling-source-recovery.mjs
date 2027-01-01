@@ -38,3 +38,14 @@ export function appointmentNote(t){
  return '总统任命或提名新闻，标题明确写特朗普、当事人和新职务。区分提名、代理任命、正式任命、兼任。人名首次出现保留原文拼写，统一译名。写清宣布日期，跨年保留年份，不能把任命日期写成发稿日。仅引用与该任命相关的可核实履历，删除宣传和重复表态。'+
  (/\bLee (?:M\. )?Zeldin\b/i.test(text)?'Lee Zeldin 译为李·泽尔丁，简称泽尔丁。':'');
 }
+
+// Restore an explicit subject only when it occurs in the original AND the lead.
+export function appointmentHeadline(t,d){
+ if(!appointmentNote(t)||!d?.body)return '';
+ const lead=d.body.split(/\n/)[0].replace(/^唐人日报\d+月\d+日讯[：:]/,'');
+ const m=lead.match(/(?:美国总统)?(特朗普|川普)(?:宣布|公布)(?:任命)?([^，。；：]{2,24}?)(将兼任|兼任|出任|担任)([^，。；：]{2,22})/);
+ if(!m||!/代理|临时/.test(m[4])||!/\bacting\b/i.test(t.text))return '';
+ const actor=m[2].replace(/（[A-Za-z. ]+）/g,'');
+ const role=m[4].replace('临时','代理');
+ return m[1]+'宣布'+actor+m[3].replace('将','')+role;
+}

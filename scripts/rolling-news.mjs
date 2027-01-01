@@ -1,4 +1,4 @@
-import {storedQuotes,sameSubject,backgroundLinks,appointmentNote} from './rolling-source-recovery.mjs';
+import {storedQuotes,sameSubject,backgroundLinks,appointmentNote,appointmentHeadline} from './rolling-source-recovery.mjs';
 import {lossSignals,verifiedParent,enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
@@ -1378,6 +1378,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   d.topic=3;
   if(!xiOpen(todayRows()))return;
  }
+ if(us&&d.topic===1&&!row.ai_payload?.editor_supplied_copy&&!isUsLeadership(d)){
+  const headline=appointmentHeadline(t,d);
+  if(headline)d.title=headline;
+ }
  const conflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  if(conflict&&us&&d.topic===1&&conflict.startsWith('美国时政只收')&&appointmentNote(t)&&!row.ai_payload?.editor_supplied_copy){
   const head=await ask(standard.TITLE_INSTRUCTIONS+appointmentNote(t)+'只根据原帖和正文修订遗漏任命主体的标题，返回JSON {title}。'+JSON.stringify({source:t.text,body:d.body}),false,360);
@@ -1572,6 +1576,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(publicCopyViolation(d,t))return deferCopy(row,'请按事实主体改写，删除账号来源，保留指控归因',{draft:d,research_urls:context.refs});
  const gap=sourceGap(d,t,pages);
  if(gap)return update(row,'review_required',gap,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
+ if(us&&d.topic===1&&!row.ai_payload?.editor_supplied_copy&&!isUsLeadership(d)){
+  const headline=appointmentHeadline(t,d);
+  if(headline&&!standard.titleStyleErrors(headline).length)d.title=headline;
+ }
  let finalConflict=deskConflict(lane,d.topic,d.title,d.summary,(t.user||'')+'\n'+(t.text||''));
  if(finalConflict==='境外事件缺少与中国直接相关的事实'&&/中国|对华|中方|中美|五星红旗/.test(String(t.text||''))&&!row.ai_payload?.china_link_rework){
   row.ai_payload={...row.ai_payload,china_link_rework:1};
@@ -1958,6 +1966,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(us&&!full()){
   const misc=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:100});
   const safe=r=>readyLead(r.raw_payload)&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review;
+  for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&r.ai_payload?.appointment_recheck&&!r.ai_payload?.lead_repair&&!r.ai_payload?.editor_supplied_copy&&readCache(r)&&appointmentHeadline(r.raw_payload,r.ai_payload.draft)).slice(0,2)){
+   const p=row.ai_payload;
+   try{await update(row,'pending','根据原文与导语核对任命人后重新审核',{ai_payload:{...p,lead_repair:true,draft:{...p.draft,title:appointmentHeadline(row.raw_payload,p.draft)}}})}catch(e){if(e.message!=='candidate changed')err(e)}
+  }
   for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&appointmentNote(r.raw_payload)&&!r.ai_payload?.editor_supplied_copy&&!r.ai_payload?.appointment_recheck&&r.ai_payload?.draft?.topic===1).slice(0,2)){
    const p=row.ai_payload;
    try{

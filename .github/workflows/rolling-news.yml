@@ -64,9 +64,6 @@ on:
     - cron: '*/12 * * * *'
 permissions:
   contents: read
-concurrency:
-  group: rolling-news-cycle
-  cancel-in-progress: false
 jobs:
   followup-check:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[followup-check]')
@@ -143,6 +140,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
   desk:
+    concurrency:
+      group: rolling-news-cycle
+      cancel-in-progress: false
     needs: gate
     outputs:
       attempted: ${{ steps.budget.outputs.recent == 'false' }}
@@ -273,6 +273,9 @@ jobs:
           SOCIAL_SLOT: ${{ steps.newsroom.outputs.slot }}
         run: node scripts/social-window.mjs
   tracker:
+    concurrency:
+      group: rolling-news-tracker
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write

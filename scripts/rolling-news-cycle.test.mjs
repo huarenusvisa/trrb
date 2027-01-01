@@ -85,3 +85,10 @@ test('resume only missing desks or follow-up searches, including pre-upgrade slo
  for(let i=0;i<3;i++)rows.push({slot,pipeline:'rolling-regular-collect',failed:1});
  assert.deepEqual(await pendingIntake(rest,now),[]);
 });
+test('tracker and social sync cannot hold the collection and editing lock',()=>{
+ const y=readFileSync(new URL('../.github/workflows/rolling-news.yml',import.meta.url),'utf8');
+ assert.doesNotMatch(y,/^concurrency:/m);
+ assert.match(y,/desk:\n    concurrency:\n      group: rolling-news-cycle\n      cancel-in-progress: false/);
+ assert.match(y,/tracker:\n    concurrency:\n      group: rolling-news-tracker\n      cancel-in-progress: false/);
+ assert.match(y,/group: social-news-/);
+});

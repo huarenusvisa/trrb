@@ -1,4 +1,4 @@
-import {storedQuotes,sameSubject} from './rolling-source-recovery.mjs';
+import {storedQuotes,sameSubject,backgroundLinks} from './rolling-source-recovery.mjs';
 import {lossSignals,verifiedParent,enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
@@ -1920,6 +1920,24 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(shortForm&&!full()){
   const rows=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:70});
+  // Revisit a length-only hold once. Fetch stored links through the same host and redirect checks.
+  if(clock&&!refill&&Date.now()<deadline-180000){
+   for(const row of rows.filter(r=>backgroundLinks(r).length&&readyLead(r.raw_payload)).slice(0,2)){
+    try{
+     const t=row.raw_payload,p=row.ai_payload,old=p.evidence;
+     const freshPages=(await evidencePages(backgroundLinks(row))).filter(x=>sameSubject(t.text,x.text));
+     const next={...p,background_checked_at:iso()};
+     if(!freshPages.length){
+      await update(row,'review_required',row.decision_reason,{ai_payload:next});
+      continue;
+     }
+     next.evidence={...old,at:iso(),text:freshPages.map(x=>x.url+'\n'+x.text).join('\n').slice(0,15000),pages:freshPages.concat(old.pages).slice(0,8),refs:[...new Set([...freshPages.map(x=>x.url),...old.refs])].slice(0,20)};
+     next.previous_short_draft=p.draft;delete next.draft;
+     await update(row,'pending','新增同一事件的可读原文，重新采编并核对时间、事实和标题',{ai_payload:next});
+     log.details.recoveredSources=(log.details.recoveredSources||0)+1;
+    }catch(e){if(e.message!=='candidate changed')err(e)}
+   }
+  }
   for(const row of rows.filter(r=>{
    const p=r.ai_payload||{};
    return p.indexed_rework&&!p.omission_repair&&!p.editor_supplied_copy&&!p.manual_editor_lock&&!p.editor_rejected&&!p.backlog_review&&readyLead(r.raw_payload)&&readCache(r)&&p.draft?.body&&!same(r.raw_payload,p.draft.title)&&

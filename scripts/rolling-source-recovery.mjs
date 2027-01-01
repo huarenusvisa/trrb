@@ -23,3 +23,11 @@ export function sameSubject(source,body){
  const first=phrases.find(k=>text.includes(k));
  return !!first&&phrases.some(k=>text.includes(k)&&Math.abs(raw.indexOf(k)-raw.indexOf(first))>=5);
 }
+
+export function backgroundLinks(row,now=Date.now()){
+ const p=row.ai_payload||{},e=p.evidence,t=row.raw_payload;
+ if(row.decision!=='review_required'||row.article_id||!/^正文[1-3]\d\d字，要求400至1500字$/.test(row.decision_reason)||p.background_checked_at||p.manual_editor_lock||p.editor_rejected||p.editor_supplied_copy||p.backlog_review||p.draft?.level!==0||!xOriginLead(t)||!sourceWithinRollingWindow(t.created_at,now))return [];
+ if(!e||e.url!==t.url||e.id!==t.id||e.source!==t.text||!Array.isArray(e.refs)||!Array.isArray(e.pages))return [];
+ const known=new Set(e.pages.map(x=>x.url));
+ return [...new Set(e.refs)].filter(url=>typeof url==='string'&&url!==t.url&&!known.has(url)).slice(0,12);
+}

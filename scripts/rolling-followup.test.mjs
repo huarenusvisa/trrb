@@ -86,3 +86,14 @@ test('stored exact quotes are usable between collection windows but cannot reset
  assert(sameSubject(source.text,'Carlos Tercero-Giron was identified in Iowa'));
  assert(!sameSubject(source.text,'Other arrests in Iowa'));
 });
+test('only new source material can reopen a recent automated length hold once',async()=>{
+ const {backgroundLinks}=await import('./rolling-source-recovery.mjs');
+ const t={id:'123',user:'ABC',text:'A new appointment',url:'https://x.com/ABC/status/123',created_at:new Date(now-10000).toISOString()};
+ const url='https://www.epa.gov/newsreleases/example';
+ const p={draft:{level:0},evidence:{id:t.id,url:t.url,source:t.text,refs:[url,t.url,url],pages:[]}};
+ const row={raw_payload:t,ai_payload:p,decision:'review_required',decision_reason:'正文326字，要求400至1500字'};
+ assert.deepEqual(backgroundLinks(row,now),[url]);
+ for(const field of ['background_checked_at','manual_editor_lock','editor_rejected','editor_supplied_copy','backlog_review'])assert.deepEqual(backgroundLinks({...row,ai_payload:{...p,[field]:true}},now),[]);
+ for(const delta of [{article_id:'1'},{decision:'duplicate'},{decision_reason:'缺少证据'}])assert.deepEqual(backgroundLinks({...row,...delta},now),[]);
+ assert.deepEqual(backgroundLinks(row,now+86400000),[]);
+});

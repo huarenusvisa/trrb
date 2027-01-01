@@ -1,4 +1,4 @@
-import {assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
+import {enforcement,assignment,watch,search,match as followMatch,priority as followPriority,precedent,policy} from './rolling-followup.mjs';
 import {prioritizeQueue,dateProbeDue,dateProbePayload,mixParallelSources} from './rolling-priority.mjs';
 import {readerPolicy,attributedClaim,normalizeDraft,evidenceDecision,canRecheckDisclosure,evidenceImages,visualPolicy} from './rolling-editor.mjs';
 import {readerText,publicCopyViolation} from '../netlify/shared/reader-copy.mjs';
@@ -1090,7 +1090,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const batch=candidates.flatMap(t=>{
  const user=hot?names.get(t.author_id):p.includes?.users?.find(a=>a.id===t.author_id)?.username;if(!user||(!hot&&/^whyyoutouzhele$/i.test(user)))return [];
  const img=(t.attachments?.media_keys||[]).map(k=>p.includes?.media?.find(x=>x.media_key===k)).map(x=>x?.url||x?.preview_image_url).filter(Boolean);
- return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,linked_urls:xPostEvidenceLinks(t),references:(t.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>x.id).slice(0,2),topic:i,discovery:extra===xDeskQueries.usChinesePublic?'x-public-accountability':(hot&&follow)||keywordGroups.has(extra)?'x-keyword':'x-account'}]
+ return [{user,id:t.id,url:'https://x.com/'+user+'/status/'+t.id,text:t.note_tweet?.text||t.text,created_at:t.created_at,img,linked_urls:xPostEvidenceLinks(t),references:(t.referenced_tweets||[]).filter(x=>x.type==='quoted').map(x=>x.id).slice(0,2),topic:us&&follow&&enforcement(t.note_tweet?.text||t.text)?0:i,discovery:extra===xDeskQueries.usChinesePublic?'x-public-accountability':(hot&&follow)||keywordGroups.has(extra)?'x-keyword':'x-account'}]
  });
  if(p.errors?.length||batch.length!==candidates.length||(!p.data&&p.meta?.result_count!==0))complete=false;
  const label=extra||(hot?xDeskQueries.hotPrimary:feeds[i]);
@@ -1346,6 +1346,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  normalizeDraft(d,t);
  if(shortForm&&d.level===1)d.level=0;
  if(us&&publicAccountabilityLead(t)){d.topic=1;d.level=0;}
+ if(us&&clock&&!biaDeep&&enforcement(t.text)&&/ICE|移民执法|国土安全部|移民海关执法局/i.test(d.title+' '+d.summary)&&!publicAccountabilityLead(t))d.topic=0;
  if(biaDeep){d.topic=1;d.level=2;}
  if(us&&!biaDeep&&/关税|tariff/i.test(d.title+' '+d.summary)&&!/移民执法|拘留|拘押|遣返|驱逐/.test(d.title))d.topic=1;
  if(!shortForm&&!sameCase(t.text,d.title))return update(row,'review_required','标题与通报的职务、姓名或措施不一致');

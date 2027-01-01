@@ -36,7 +36,7 @@ export function search(lane,list,now){
  const cn=lane==='hot';
  const items=list.filter(w=>w.cn===cn);
  const slot=Math.floor(now/10800000);
- const terms=cn?[]:['(from:USCIS OR from:DOJ_EOIR OR from:ICEgovERO)','((BIA OR "Board of Immigration Appeals") (precedent OR decision OR ruling))','(USCIS (policy OR guidance OR rule))','(ICE (detained OR deported OR arrested))'];
+ const terms=cn?[]:['(from:USCIS OR from:DOJ_EOIR OR from:ICEgovERO)','((BIA OR "Board of Immigration Appeals") (precedent OR decision OR ruling))','(USCIS (policy OR guidance OR rule))','(from:ICEgov (detained OR deported OR arrested))'];
  const add=w=>{
   if(w&&!terms.includes(w.expr)&&Buffer.byteLength([...terms,w.expr].join(' OR '))<=450)terms.push(w.expr);
  };
@@ -45,4 +45,11 @@ export function search(lane,list,now){
  const rest=items.slice(2);
  for(let i=0;i<Math.min(rest.length,8);i++)add(rest[(slot*(rest.length%7===0?5:7)+i)%rest.length]);
  return terms.join(' OR ')||'(警方通报 OR 事故调查 OR 救援进展 OR 法院判决 OR 欠薪维权)';
+}
+
+// Mixed search results have no common editorial category. Classify the source
+// before assignment and check again after drafting, without relaxing evidence.
+export function enforcement(text){
+ return !precedent(text)&&!policy(text)&&/\b(?:ICE|ERO|HSI|DHS|CBP)\b|移民海关执法局|移民执法/i.test(text)&&
+ /\b(?:arrests?|arrested|detained|detainers?|detention|deported|removals?|raid|custody|enforcement|sweep)\b|拘捕|被捕|拘押|逮捕|拘留|遣返|递解|搜捕/i.test(text);
 }

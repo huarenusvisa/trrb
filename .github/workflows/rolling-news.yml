@@ -80,9 +80,9 @@ jobs:
         with:
           node-version: 22
       - run: |
-          node --test scripts/rolling-followup.test.mjs
+          node --test scripts/rolling-followup.test.mjs scripts/rolling-news-cycle.test.mjs
           node tests/rolling-news.test.mjs
-          node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-news-cycle.test.mjs scripts/rolling-priority.test.mjs
+          node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-priority.test.mjs
   cover-repair:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cover-repair]')
     runs-on: ubuntu-latest

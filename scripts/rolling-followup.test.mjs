@@ -34,3 +34,12 @@ test('scheduled desk recognizes policy and precedents without waiving freshness'
  }
  }finally{if(old===undefined)delete process.env.NEWS_ROLLING_CLOCK;else process.env.NEWS_ROLLING_CLOCK=old}
 });
+test('mixed desk routes enforcement separately from appeals and policy',async()=>{
+ const {enforcement}=await import('./rolling-followup.mjs');
+ assert(enforcement('ICE lodges detainers after two arrests in Iowa'));
+ assert(enforcement('DHS arrested protestors blocking ICE vehicles'));
+ assert(!enforcement('BIA precedent on immigration detention and ICE custody'));
+ assert(!enforcement('USCIS announces policy change for applicants in ICE custody'));
+ assert(!enforcement('Local police arrested a robbery suspect'));
+ assert(!search('us',[],now).includes('(ICE (detained'));
+});

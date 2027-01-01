@@ -87,21 +87,10 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          node --experimental-strip-types scripts/repair-news-covers.mjs
-          node --experimental-strip-types --input-type=module <<'NODE'
-          import {titleArt} from './scripts/rolling-standard.mjs';
-          const id='2e3297c3-5f51-4aff-af87-b2668f720db4';
-          const title='吉林大学发生持刀伤人事件造成多人死伤';
-          const current='https://pbs.twimg.com/amplify_video_thumb/2138975357155921920/img/UZzEVg5z0PqgTrbp.jpg';
-          const [cover_image,image_alt]=await titleArt(title,'hot',1);
-          const u=new URL('/rest/v1/articles',process.env.SUPABASE_URL);
-          u.search=new URLSearchParams({id:'eq.'+id,title:'eq.'+title,status:'eq.published',visibility:'eq.public',cover_image:'eq.'+current,select:'id'});
-          const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
-          const res=await fetch(u,{method:'PATCH',redirect:'error',headers:{apikey:key,authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({cover_image,image_alt})});
-          if(!res.ok)throw Error('Cover correction '+res.status);
-          console.log('Replaced unrelated video thumbnail:',(await res.json()).length);
-          NODE
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
+        run: node --experimental-strip-types scripts/repair-news-covers.mjs
   gate:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[newsroom-recovery]')
     runs-on: ubuntu-latest
@@ -234,6 +223,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
         run: node --experimental-strip-types scripts/repair-news-covers.mjs
       - name: Select pending social destinations for this New York intake window
         id: after_news

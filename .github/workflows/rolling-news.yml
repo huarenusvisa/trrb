@@ -120,6 +120,7 @@ jobs:
   desk:
     needs: gate
     outputs:
+      attempted: ${{ steps.budget.outputs.recent == 'false' }}
       platforms: ${{ steps.after_news.outputs.platforms }}
       slot: ${{ steps.after_news.outputs.slot }}
     if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1' && github.event.inputs.publish_us_ice != '1' && github.event.inputs.publish_hot_1228 != '1' && github.event.inputs.publish_yanan != '1'
@@ -242,8 +243,22 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SOCIAL_SLOT: ${{ steps.newsroom.outputs.slot }}
         run: node scripts/social-window.mjs
+  tracker:
+    permissions:
+      contents: read
+      id-token: write
+    needs: [gate, desk]
+    if: ${{ !cancelled() && needs.gate.outputs.hot == 'true' && needs.desk.outputs.attempted == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Sync published China headlines to China Human Rights Tracker
-        if: always() && needs.gate.outputs.hot == 'true' && steps.budget.outputs.recent == 'false'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

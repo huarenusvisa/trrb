@@ -83,6 +83,7 @@ jobs:
           node --check scripts/rolling-source-recovery.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs
+          node --check netlify/functions/_shared/news-title.js
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-priority.test.mjs
   cover-repair:
@@ -129,6 +130,7 @@ jobs:
           node --check scripts/rolling-source-recovery.mjs
           node --check scripts/news-editorial-support.mjs
           node --check scripts/rolling-intake.mjs
+          node --check netlify/functions/_shared/news-title.js
           node tests/rolling-news.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
           node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs scripts/rolling-followup.test.mjs

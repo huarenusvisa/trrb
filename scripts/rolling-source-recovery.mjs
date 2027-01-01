@@ -47,5 +47,7 @@ export function appointmentHeadline(t,d){
  if(!m||!/代理|临时/.test(m[4])||!/\bacting\b/i.test(t.text))return '';
  const actor=m[2].replace(/（[A-Za-z. ]+）/g,'');
  const role=m[4].replace('临时','代理');
- return m[1]+'宣布'+actor+m[3].replace('将','')+role;
+ const action=actor+m[3].replace('将','')+role;
+ const plain=m[1]+'宣布'+action;
+ return [...plain].length<22?plain:m[1]+'宣布新任命，'+action;
 }

@@ -1966,9 +1966,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(us&&!full()){
   const misc=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'eq.review_required',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:100});
   const safe=r=>readyLead(r.raw_payload)&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review;
-  for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&r.ai_payload?.appointment_recheck&&!r.ai_payload?.lead_repair&&!r.ai_payload?.editor_supplied_copy&&readCache(r)&&appointmentHeadline(r.raw_payload,r.ai_payload.draft)).slice(0,2)){
+  for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&r.ai_payload?.appointment_recheck&&!r.ai_payload?.lead_repair_v2&&!r.ai_payload?.editor_supplied_copy&&readCache(r)&&appointmentHeadline(r.raw_payload,r.ai_payload.draft)&&!standard.titleStyleErrors(appointmentHeadline(r.raw_payload,r.ai_payload.draft)).length).slice(0,2)){
    const p=row.ai_payload;
-   try{await update(row,'pending','根据原文与导语核对任命人后重新审核',{ai_payload:{...p,lead_repair:true,draft:{...p.draft,title:appointmentHeadline(row.raw_payload,p.draft)}}})}catch(e){if(e.message!=='candidate changed')err(e)}
+   try{await update(row,'pending','根据原文与导语核对任命人后重新审核',{ai_payload:{...p,lead_repair_v2:true,draft:{...p.draft,title:appointmentHeadline(row.raw_payload,p.draft)}}})}catch(e){if(e.message!=='candidate changed')err(e)}
   }
   for(const row of misc.filter(r=>safe(r)&&r.decision_reason?.startsWith('美国时政只收')&&appointmentNote(r.raw_payload)&&!r.ai_payload?.editor_supplied_copy&&!r.ai_payload?.appointment_recheck&&r.ai_payload?.draft?.topic===1).slice(0,2)){
    const p=row.ai_payload;

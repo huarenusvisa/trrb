@@ -107,7 +107,9 @@ test('restore appointing president only from matching explicit source and lead',
  const {appointmentHeadline}=await import('./rolling-source-recovery.mjs');
  const t={text:'President Trump announced Zeldin will become acting US ambassador.'};
  const d={body:'2026年12月31日，美国总统特朗普宣布环保署署长李·泽尔丁将兼任美国驻联合国临时大使。'};
- assert.equal(appointmentHeadline(t,d),'特朗普宣布环保署署长李·泽尔丁兼任美国驻联合国代理大使');
+ const {default:standard}=await import('../netlify/functions/_shared/news-title.js');
+ assert.equal(appointmentHeadline(t,d),'特朗普宣布新任命，环保署署长李·泽尔丁兼任美国驻联合国代理大使');
+ assert.deepEqual(standard.titleStyleErrors(appointmentHeadline(t,d)),[]);
  assert.equal(appointmentHeadline({text:'Rumour of an appointment'},d),'');
  assert.equal(appointmentHeadline(t,{body:'这是一则有关任命的报道'}),'');
 });

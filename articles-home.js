@@ -404,7 +404,7 @@ function renderChinaHotSection(articles) {
 function renderSections(articles) {
   // 中国热门头条必须由主渲染器直接拥有，不能依赖后加载的兼容脚本
   // 临时插入；否则缓存或接口时序变化会留下空卡甚至整片空白。
-  const categories = ["重要新闻", "美国时政", "ICE执法与警情", "中国政治", "移民法官通过率"];
+  const categories = ["美国时政", "ICE执法与警情", "中国政治", "移民法官通过率"];
   const sections = [renderChinaHotSection(articles), ...categories.map((category) => renderCategorySection(category, articles))];
   sections.push(renderExposureWallCard());
   const root = document.querySelector("#sections-grid");

@@ -45,10 +45,10 @@ if (!html.includes('article-route-runtime.js')) {
 const coreVersions = new Map([
   ['article-live-neighbors.js', '20261003-public-presentation'],
   ['homepage-secondary-hubs.bundle.js', '20260916-jobs-green-5'],
-  ['homepage-topic-runtime.bundle.js', '20261230-sections'],
+  ['homepage-topic-runtime.bundle.js', '20270101-nav'],
   ['article-route-runtime.js', '20260916-category-alias'],
   ['homepage-ranking.js', '20260916-placement-1'],
-  ['articles-home.js', '20261230-sections'],
+  ['articles-home.js', '20270101-nav'],
   ['site-common.js', '20261006-responsive-images'],
   ['image-cdn-optimizer.js', '20261006-home-payload'],
   ['ice-home-unify.js', '20260916-editorial-1'],
@@ -56,7 +56,7 @@ const coreVersions = new Map([
   ['homepage-refresh-guard.js', '20261006-home-payload'],
   ['homepage-immigration-hub.js', '20260819-reuse-bundle-2'],
   ['jobs-home.js', '20260916-jobs-green-5'],
-  ['articles-home-live-fix.js', '20261230-sections'],
+  ['articles-home-live-fix.js', '20270101-nav'],
   ['category-runtime-v3.js', '20261003-public-presentation'],
   ['homepage-startup-stability.js', '20260822-hotfix-1']
 ]);

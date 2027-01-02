@@ -1153,6 +1153,23 @@ export function applyUnsupportedClaimReview(review) {
 // A separate review sees the source and selected images, rather than trusting
 // the writer's own assertion of quality. Missing verdicts fail closed.
 async function reviewArticle(qualified, tweet, article, previousReview=null) {
+  // Never let a social image outvote an approved institutional photograph.
+  const available=usableMedia(tweet);
+  const firstParty=available.filter(officialPhoto);
+  if(firstParty.length && firstParty.length<available.length){
+    const primary=await reviewMediaSet(qualified,{...tweet,media:firstParty},article,previousReview);
+    if(primary.image_relevant===true){
+      const selected=firstParty[primary.cover_index];
+      return {...primary,cover_index:available.findIndex(m=>m.url===selected?.url)};
+    }
+    const fallback=available.filter(m=>!officialPhoto(m));
+    const secondary=await reviewMediaSet(qualified,{...tweet,media:fallback},article,previousReview);
+    const selected=fallback[secondary.cover_index];
+    return {...secondary,cover_index:available.findIndex(m=>m.url===selected?.url)};
+  }
+  return reviewMediaSet(qualified,tweet,article,previousReview);
+}
+async function reviewMediaSet(qualified, tweet, article, previousReview=null) {
   const brief = article.publication_scope === "topic_only";
   const freshnessOptions=chinaArticleFreshnessOptions(tweet,qualified,article);
   const schema = {
@@ -1183,7 +1200,7 @@ async function reviewArticle(qualified, tweet, article, previousReview=null) {
       text: { format: { type: "json_schema", name: "china_hot_editorial_review", strict: true, schema } },
   });
   if (!previousReview && singleSourcePolicyRecheckNeeded({...article,editorial_review:response},qualified.text)) {
-    return reviewArticle(qualified,tweet,article,response);
+    return reviewMediaSet(qualified,tweet,article,response);
   }
   const checked=applyUnsupportedClaimReview(response);
   const selected=selectedFreshnessEvidence(checked,freshnessOptions);

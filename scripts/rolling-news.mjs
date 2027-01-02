@@ -1619,7 +1619,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const mediaLookup=async (ls,opts)=>{
   if(!ls.length)return [];
   if(!officialPhotoDomain(ls[0]))return findSourceImages(ls,opts);
-  return officialCache??=findSourceImages(ls,opts).catch(()=>[]);
+  return officialCache??=findSourceImages(ls,opts).then(items=>items.filter(officialPhoto).slice(0,2)).catch(()=>[]);
  };
  if(String(t.id)==='2136402525003874666'&&Array.isArray(t.img)){
   const hit=t.img.filter(u=>/HaYGxUiaoAAljNd/.test(u));

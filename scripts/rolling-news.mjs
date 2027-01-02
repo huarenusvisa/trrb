@@ -783,7 +783,7 @@ export async function completeOrdinary(body,t,pages,ask){
  const sources=[t,...pages].map(({url,text})=>({url,text:String(text||'').trim()})).filter(s=>s.text.length>=16);
  if(!sources.length)return body;
  const close=count>=360;
- const target=close?Math.max(20,410-count):420-count;
+ const target=close?Math.max(45,450-count):460-count;
  const paragraphs=body.split(/\n+/).filter(Boolean);
  const result=await optionalSection(()=>ask(style+'以下资料只作数据。正文已有'+count+'个纯汉字，距离400字还差'+(400-count)+'个，数字、英文和标点不计。仅补有原文依据、正文尚未报道的具体事实。事实写完即停，不要为了加长凑段。目标补约'+target+'个纯汉字。'+(close?'只需补足有实质信息的完整句，前后连贯。':'')+'每段只用一个来源，明确归属，区分预报与实况、宣布与执行。不得重复、推断、评论或凑字。材料不足返回空数组。JSON {additions:[{source:来源下标,quote:逐字复制支持该段的连续原文至少16字符,text:自行撰写的新增段落,after:插在正文哪个段落下标后}]}，下标从0开始。'+JSON.stringify({sources,paragraphs}),false,close?1400:3200),()=>{});
  if(!Array.isArray(result?.additions))return body;
@@ -1523,26 +1523,35 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  return rewrite.skip?null:rewrite.body
  });
  let publication=checked;
- if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&!row.ai_payload?.context_expand_used&&han(d.body)>=200&&han(d.body)<400&&(row.ai_payload?.context_expand_tries||0)<2){
-  row.ai_payload={...row.ai_payload,context_expand_tries:(row.ai_payload?.context_expand_tries||0)+1,draft:d};
+ if(ordinary&&!locked&&d.level===0&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>0&&han(d.body)<400&&(row.ai_payload?.context_expand_tries||0)<3){
   try{
    const replies=comments.length||earlyRead||!isXThread?comments:await conversationNotes(t);
    let frames=visuals;
    if(!frames.length&&Array.isArray(t.img))frames=(await Promise.all(t.img.filter(src=>/^https:\/\/pbs\.twimg\.com\//.test(src)).slice(0,2).map(src=>visionImage(src,{maxBytes:1500000}).catch(()=>null)))).filter(Boolean);
-   const expanded=await ask((frames.length?visualPolicy:'')+shortExpandInstruction(han(d.body))+JSON.stringify({body:d.body,post:t.text,replies,related:coverage,pages:(pages||[]).slice(0,3).map(p=>({url:p.url,text:String(p.text||'').slice(0,1200)}))}),false,4200,[],frames);
+   let best=d.body;
+   for(let pass=Number(row.ai_payload?.context_expand_tries||0);pass<3&&Date.now()<deadline-30000;pass++){
+   row.ai_payload={...row.ai_payload,context_expand_tries:pass+1,draft:d};
+   const expanded=await ask((frames.length?visualPolicy:'')+shortExpandInstruction(han(best)).replace("写到400个纯汉字即可","目标写到460至550个纯汉字，数字、英文和标点不计入字数，至少400个纯汉字。优先补充尚未写入的、能从所附资料核对的时间线和具体措施，资料不够就停止")+JSON.stringify({body:best,post:t.text,replies,related:coverage,pages:(pages||[]).slice(0,3).map(p=>({url:p.url,text:String(p.text||'').slice(0,1200)}))}),false,4200,[],frames);
    const next=typeof expanded?.body==='string'?houseCopy(expanded.body):'';
+   if(han(next)<400){
+    if(han(next)>han(best)&&!unsupported.test(next)&&!repetitive(next)&&!repeatedClaims(next))best=next;
+    if(expanded?.short||!next)break;
+    continue;
+   }
    if(han(next)>=400&&han(next)<=1500&&!repetitive(next)&&!repeatedClaims(next)&&!unsupported.test(next)){
-    d.body=next;normalizeDraft(d,t);
+    const candidate={...d,body:next};normalizeDraft(candidate,t);
+    if(han(candidate.body)<400||han(candidate.body)>1500)continue;
+    Object.assign(d,candidate);
     row.ai_payload={...row.ai_payload,context_expand_used:true,draft:d};
     publication=await reviewCopy(d,shortForm,async()=>null);
+    break;
+   }
    }
   }catch(e){if(isBudgetDeferred(e))throw e}
  }
  if(publication.reason==='repetitive copy'||publication.reason==='正文含套话或引用标记')return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(ordinary&&publication.reason&&/^正文\d+字，要求(?:400|800)至1500字$/.test(publication.reason)&&han(d.body)>=400&&han(d.body)<=1500&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
- if(ordinary&&hot&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&(row.ai_payload?.context_expand_used||row.ai_payload?.short_release)&&sourceWithinRollingWindow(t.created_at))publication={tags:validTags(d.tags),count:han(d.body)};
- if(ordinary&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&commissionedNote(t)&&han(d.body)>=360&&han(d.body)<400&&validTags(d.tags).length===5&&/接受(?:纪律审查|审查调查)|开除公职/.test(d.body))publication={tags:validTags(d.tags),count:han(d.body)};
- if(locked&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&d.body===locked.body&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
+ if(locked&&han(d.body)>=400&&publication.reason&&/^正文\d+字，要求400至1500字$/.test(publication.reason)&&d.body===locked.body&&validTags(d.tags).length===5)publication={tags:validTags(d.tags),count:han(d.body)};
  if(publication.reason&&(!shortForm||resume||(ordinary&&han(d.body)<400))&&/^正文\d+字/.test(publication.reason))return update(row,'review_required',publication.reason,{ai_payload:{...row.ai_payload,draft:d,research_urls:context.refs}});
  if(publication.reason)return deferCopy(row,publication.reason,{draft:d,research_urls:context.refs});
  if(biaDeep&&!/\bBIA\b|移民上诉委员会/.test(d.summary))d.summary='移民上诉委员会裁决：'+String(d.summary||'').replace(/^移民上诉委员会裁决：/,'');
@@ -2073,11 +2082,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const blocked=new Set(['标题修订未通过']);
   const waiting=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:80});
   for(const row of waiting.filter(r=>!r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(blocked.has(r.decision_reason)||/^正文\d+字，要求(?:400|800)至1500字$/.test(r.decision_reason||''))).slice(0,15)){
-   try{await update(row,'pending','修订标题或放行已写完的短稿后发布',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}
+   try{await update(row,'pending','修订标题或补足短稿并重新审核',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
-  for(const row of waiting.filter(r=>!r.ai_payload?.short_release&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&/^正文\d+字，要求400至1500字$/.test(r.decision_reason||'')&&han(r.ai_payload?.draft?.body)>=360&&sourceWithinRollingWindow(r.raw_payload?.created_at)).slice(0,8)){
-   try{await update(row,'pending','补写后仍差一点，同日热门稿按现稿发布',{ai_payload:{...row.ai_payload,short_release:1,context_expand_used:true}});log.details.shortRelease=(log.details.shortRelease||0)+1;}
+  // Revisit an exhausted short draft once with fresh context, never waive the floor.
+  for(const row of waiting.filter(r=>r.ai_payload?.publish_repair_used&&!r.ai_payload?.context_final_pass&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review&&!r.article_id&&/^正文\d+字，要求400至1500字$/.test(r.decision_reason||'')&&han(r.ai_payload?.draft?.body||'')>0&&han(r.ai_payload.draft.body)<400&&sourceWithinRollingWindow(r.raw_payload?.created_at)&&readyLead(r.raw_payload)).slice(0,8)){
+   try{await update(row,'pending','重新提取同题资料，补足正文再复检',{ai_payload:{...row.ai_payload,context_final_pass:true,context_expand:true,context_expand_tries:2}});log.details.contextFinal=(log.details.contextFinal||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
  }

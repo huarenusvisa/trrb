@@ -537,32 +537,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Read two assigned X sources for the news desk
+      - name: Check related public updates and source links
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-          ASSIGNED_IDS: '2139225175761776643,2139071262664405335'
         run: |
           node --experimental-strip-types --input-type=module <<'NODE'
-          import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
-          const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
-          if(!['global','us_news','china_hot'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('US desk paused');
-          for(const id of process.env.ASSIGNED_IDS.split(',')){
-          if(!/^\d{18,20}$/.test(id))throw Error('Invalid post id');
-          const u=new URL('https://api.x.com/2/tweets/'+id);
-          u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type,alt_text,width,height,variants,duration_ms',expansions:'author_id,attachments.media_keys,referenced_tweets.id'});
-          const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
-          if(!res.ok)throw Error('X HTTP '+res.status);
-          const {data:p,includes}=await res.json();
-          if(!p||p.id!==id)throw Error('post unavailable');
-          const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
-          const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
-          const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:1,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
-          await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-hot',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true},collected_at:new Date().toISOString()}]});
-          console.log(JSON.stringify({id,user,media:payload.img.length}));
+          import {supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
+          for(const [n,query] of [[15397,'(滕州 状元府 OR conversation_id:2139225175761776643) -is:retweet'],[15398,'(小粉桥 OR conversation_id:2139071262664405335) -is:retweet']]){
+            const u=new URL('https://api.x.com/2/tweets/search/recent');
+            u.search=new URLSearchParams({query,max_results:'15','tweet.fields':'author_id,created_at,note_tweet',expansions:'author_id'});
+            const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
+            if(!r.ok){console.log('source',n,r.status);continue}
+            const {data,includes}=await r.json();
+            const rows=(data||[]).map(p=>({url:'https://x.com/'+includes.users.find(v=>v.id===p.author_id)?.username+'/status/'+p.id,text:(p.note_tweet?.text||p.text||'').slice(0,700),date:p.created_at}));
+            const [original]=await supabase('news_candidates',{query:{select:'raw_payload',id:'eq.'+n,decision:'eq.pending'}});
+            if(original)await supabase('news_candidates',{method:'PATCH',query:{id:'eq.'+n,decision:'eq.pending'},prefer:'return=minimal',body:{raw_payload:{...original.raw_payload,desk_context:rows}}});
           }
           NODE
-
+      - name: Private copy desk previews
+        if: always() && !cancelled()
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          sudo apt-get install -y python3-pil
+          /usr/bin/python3 - <<'PY'
+          import runpy,io,base64,concurrent.futures as cf
+          from PIL import Image
+          m=runpy.run_path('scripts/archive-news-images.py')
+          def preview(url):
+              try:
+                  im=Image.open(io.BytesIO(m['download'](url))).convert('RGB')
+                  im.thumbnail((540,850))
+                  buf=io.BytesIO()
+                  im.save(buf,'JPEG',quality=72)
+                  return base64.b64encode(buf.getvalue()).decode()
+              except Exception: return ''
+          for n,urls in [[15397,["https://pbs.twimg.com/amplify_video_thumb/2139210374389866496/img/ujgE016XQWWirVdc.jpg","https://pbs.twimg.com/media/HbAAgGCWsAAdDG5.jpg","https://pbs.twimg.com/media/HbAAgGAXcAA-h3l.jpg","https://pbs.twimg.com/media/HbAAgJeXkAAjJw2.jpg","https://pbs.twimg.com/media/HbAAgGFWYAAOcE7.jpg","https://pbs.twimg.com/media/HbAAgGDXkAAO1jn.jpg","https://pbs.twimg.com/media/HbAAgJdXAAA24JS.jpg","https://pbs.twimg.com/media/HbAAgGBXMAA6TeI.jpg","https://pbs.twimg.com/media/HbAAgGBXkAAAeT3.jpg"]],[15398,["https://pbs.twimg.com/media/Ha-BnJMbwAA5ig4.jpg","https://pbs.twimg.com/media/Ha-B9gDa0AA0W8B.jpg","https://pbs.twimg.com/media/Ha-B-HCa4AACgja.jpg"]]]:
+              data=list(cf.ThreadPoolExecutor(4).map(preview,urls))
+              path='/rest/v1/news_candidates?id=eq.'+str(n)+'&decision=eq.pending&select=ai_payload'
+              import json,os,urllib.request
+              key=os.environ['SUPABASE_SERVICE_ROLE_KEY']
+              headers={'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}
+              existing=m['api'](path)
+              if not existing or not existing[0]['ai_payload'].get('manual_editor_lock'): continue
+              payload={**existing[0]['ai_payload'],'desk_preview':data}
+              req=urllib.request.Request(m['BASE']+path,data=json.dumps({'ai_payload':payload}).encode(),method='PATCH',headers=headers)
+              with urllib.request.build_opener(m['NoRedirect']).open(req,timeout=20) as resp: print(n,resp.status,len(data))
+          PY

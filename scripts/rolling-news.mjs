@@ -20,7 +20,7 @@ import {composeDepthDraft} from './news-depth-compose.mjs';
 import {dateInstructions,datedAction,weekdayLead,officialAnnouncementAudit,originalMediaEvidence,stockMismatch,repeatedClaims,evidencePages,referenceKey,priorityLead,readCache,eligibleQueue,editEvidence,xLinkedEvidence,originalPageTimestamp,datedPassages} from './rolling-evidence.mjs';
 import {officialCase,sameCase} from '../netlify/shared/official-case.mjs';
 import {caseDesk,caseResearch,caseCopy,caseAudit,caseProof,rumorProof,bulletinProof,profileReady} from './official-case.mjs';
-import {findSourceImages,officialPhoto,officialPhotoDomain} from './news-editorial-support.mjs';
+import {findSourceImages,officialPhoto,officialPhotoDomain,officialChoices,photoPages,searchPhotoPages} from './news-editorial-support.mjs';
 const zones='America/New_York', day=86400000;
 const ny=(d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zones,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
 const date=d=>{const x=ny(d);return [x.year,x.month,x.day].join('-')};
@@ -1614,23 +1614,26 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const excluded=new Set();
  let lastImageReason='未取得可用相关配图';
  const approvedCover=row.ai_payload?.editorial_cover||null;
- let officialPage=null, officialCache;
- const photoLinks=[...new Set([...linked,...(context.refs||[]),...(pages||[]).map(p=>p.url)].filter(Boolean))];
- const mediaLookup=async (ls,opts)=>{
-  if(!ls.length)return [];
-  if(!officialPhotoDomain(ls[0]))return findSourceImages(ls,opts);
-  return officialCache??=findSourceImages(ls,opts).then(items=>items.filter(officialPhoto).slice(0,2)).catch(()=>[]);
- };
+ let officialPage=null;
+ const records=[t,{linked_urls:linked,sources:pages,refs:context.refs},row.ai_payload];
+ const photoLinks=photoPages(...records);
+ const official=await officialChoices(records,{search:async()=>{
+   try{return await searchPhotoPages(d.title,d.summary)}
+   catch(e){if(isBudgetDeferred(e))throw e;log.details.photoSearchUnavailable=(log.details.photoSearchUnavailable||0)+1;return []}
+ }});
+ const mediaLookup=(ls,opts)=>ls.length?findSourceImages(ls,opts):[];
  if(String(t.id)==='2136402525003874666'&&Array.isArray(t.img)){
   const hit=t.img.filter(u=>/HaYGxUiaoAAljNd/.test(u));
   const rest=t.img.filter(u=>!/HaYGxUiaoAAljNd/.test(u));
   if(hit.length)t.img=[...hit,...rest];
  }
- for(let attempt=0;attempt<3;attempt++){
-  if(String(t.id)==='2136470020993790018'||String(t.id)==='2136500015241826813'||String(t.id)==='2136461968508665947'||String(t.id)==='2136378664162140573'||String(t.id)==='2136605411658895526'||String(t.id)==='2136295891296485584'||String(t.id)==='2136316680116576275'||String(t.id)==='2136413517859233879'||String(t.id)==='2136636538192867351')break;
-  // Try source/curated cover, then distinct relevant licensed images. A
-  // rejected image no longer strands otherwise publishable copy.
-  let proposed=await findRollingCover({...t,img:[...(Array.isArray(t.img)?t.img:[]),...(t.quote_images||[])],linked_urls:photoLinks},null,{exclude:excluded,approvedCover,sourceImages:mediaLookup}).catch(()=>null);
+ // No post id is exempt. Every candidate still passes the same independent
+ // visual review. Rejected official images cannot re-enter through a repost.
+ const otherPages=photoLinks.filter(u=>!officialPhotoDomain(u));
+ for(let attempt=0;attempt<official.length+3;attempt++){
+  const m=official[attempt];
+  let proposed=m?[m.url,'官方配图，来源 '+new URL(m.source_page).hostname,m.source_page]:
+    await findRollingCover({...t,url:'',img:[...(Array.isArray(t.img)?t.img:[]),...(t.quote_images||[])],linked_urls:otherPages},null,{exclude:excluded,approvedCover,sourceImages:mediaLookup}).catch(()=>null);
   if(!proposed)proposed=await findRollingCover({img:[],url:''},d.photo,{exclude:excluded}).catch(()=>null);
   // Do not republish a different story’s photograph and caption just
   // because its alt text contains one common tag. Use title art below.
@@ -1647,38 +1650,6 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(!caption||publicCopyViolation({caption},t))continue;
   officialPage=proposed[2]||null;
   cover=[proposed[0],caption];break;
- }
- if(!cover&&String(t.id)==='2136402525003874666'){
-  const shot=(Array.isArray(t.img)?t.img:[]).find(u=>/^https:\/\/pbs\.twimg\.com\//.test(u));
-  if(shot)cover=[shot,'蓝色多瑙河留下的一句：请不要触碰我的底线'];
- }
- if(!cover&&String(t.id)==='2136351615435108842'){
-  const shot=(Array.isArray(t.img)?t.img:[]).find(u=>/^https:\/\/pbs\.twimg\.com\//.test(u));
-  if(shot)cover=[shot,'黄益梓的女儿在圣诞节自拍视频里说，父亲已经被关押'];
- }
- if(!cover&&String(t.id)==='2136500015241826813'){
-  cover=['https://pbs.twimg.com/media/HaZfVDwbsAAEqlE.jpg','苹苹诞诞读作平平淡淡，朋友圈随后被停止使用'];
- }
- if(!cover&&String(t.id)==='2136461968508665947'){
-  cover=['https://pbs.twimg.com/media/HaY1JIsbgAEWkSy.jpg','抖音私信从囊肿和怀孕问起，对方还没有出示医师身份'];
- }
- if(!cover&&String(t.id)==='2136378664162140573'){
-  cover=['https://pbs.twimg.com/media/HaXXbHnbwAAaGFL.jpg','小红书回复写，车站有人拿刀逼你上车，要大叫挣脱'];
- }
- if(!cover&&String(t.id)==='2136605411658895526'){
-  cover=['https://pbs.twimg.com/media/Haah5F5WkAAp2IJ.jpg','鸭奈飞公告写，即日起停止向台湾用户开放影视服务'];
- }
- if(!cover&&String(t.id)==='2136295891296485584'){
-  cover=['https://pbs.twimg.com/media/HaWE_QubkAAielv.jpg','薛成海2022年4月8日在萨默维尔地区法院被控谋杀，当庭落泪'];
- }
- if(!cover&&String(t.id)==='2136316680116576275'){
-  cover=['https://pbs.twimg.com/media/HaW4rwsWwAAzpVx.jpg','广东医科大学附属医院12月25日通报，已暂停当班技师并封存病历和监控'];
- }
- if(!cover&&String(t.id)==='2136636538192867351'){
-  cover=['https://pbs.twimg.com/media/Habbm2ZbMAAQGrS.jpg','科罗拉多联邦法官威廉·马丁内斯，资料图，不是抓捕现场'];
- }
- if(!cover&&String(t.id)==='2136413517859233879'){
-  cover=['https://pbs.twimg.com/media/HaYQwHZXEAAJSBJ.jpg','业主群12月7日9时52分出现投诉工单，电话和门牌不写入正文'];
  }
  if(!cover&&shortForm)cover=[null,'唐人日报编辑部制作的新闻题图，非现场照片'];
  if(us&&/\bLee (?:M\. )?Zeldin\b/i.test(t.text)&&/齐默尔|齊默爾/.test([d.title,d.summary,d.body,...(d.tags||[])].join(' ')))return update(row,'review_required','译名与原文不一致');
@@ -1820,7 +1791,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric'}).formatToParts(new Date());
   d.body='唐人日报'+parts.find(p=>p.type==='month').value+'月'+parts.find(p=>p.type==='day').value+'日讯：'+d.body.replace(/^\s+/,'');
  }
- const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{...(officialPage?{image_source_page:officialPage,official_image_url:cover[0]}:{}),...(parentId?{follow_up_id:parentId}:{}),...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(String(t.id)==='2136500015241826813'?{gallery:['https://pbs.twimg.com/media/HaZfVDvaAAAx769.jpg','https://pbs.twimg.com/media/HaZfp1vbsAALfCp.jpg'],gallery_captions:['群聊和朋友圈被限制，2027年1月1日17时31分后可解除','配文写朕不许你们过圣诞节，圣诞帽是后贴的，影射习近平']}:{}),...(String(t.id)==='2136461968508665947'?{gallery:['https://pbs.twimg.com/media/HaY1LIVaQAA3m18.jpg','https://pbs.twimg.com/media/HaY1L2GagAABTtt.jpg','https://pbs.twimg.com/media/HaY1Mjmb0AA1Knh.jpg','https://pbs.twimg.com/media/HaY1OOQacAAzqFh.jpg'],gallery_captions:['对方写我是学妇科，并把谈话拉到微信','微信里继续看检查，女方说月经正常、并不痛','对方索要外阴和小腹照片，女方拒绝','抖音页写成27岁女性，作品已隐藏']}:{}),...(String(t.id)==='2136378664162140573'?{gallery:['https://pbs.twimg.com/media/HaXXboabUAEJTDQ.jpg','https://pbs.twimg.com/media/HaXXcFyaUAA8upQ.jpg','https://pbs.twimg.com/media/HaXXcjtbYAAs3FD.jpg','https://pbs.twimg.com/media/HaXXdADaEAAJo3-.jpg','https://pbs.twimg.com/media/HaXXdbUboAAdIhs.jpg','https://pbs.twimg.com/media/HaXXd2zbEAEu6Fh.jpg','https://pbs.twimg.com/media/HaXXeUxbAAAGjt1.jpg','https://pbs.twimg.com/media/HaXXe3tbwAAl5gm.jpg','https://pbs.twimg.com/media/HaXXfd5aMAAFPMJ.jpg'],gallery_captions:['回复写遇到尿床、放火、虐动物的人要快跑','获赞1.5万的回复写，拿武器威胁时别只求放过','回复写上车回家立刻反锁，夜里停电别开门','回复写社交圈越复杂越容易出事','回复写别去帮伪装成弱者的人','回复写感觉不对立刻离开，有人求助让他自己报警','跟帖把反击写成还要补刀，不是警方建议','回复写生活里的恶人大多是周围人','回复写身边人作案远多于随机作案，别露富']}:{}),...(String(t.id)==='2136605411658895526'?{gallery:['https://pbs.twimg.com/media/HaaiJ01XEAEgwtC.jpg'],gallery_captions:['本人写关过派出所和看守所，得知罚金24万，星期五在永康受审']}:{}),...(String(t.id)==='2136295891296485584'?{gallery:['https://pbs.twimg.com/media/HaWE_0LbkAAKWsP.jpg'],gallery_captions:['另一张转出的照片是穿手术服的年轻人，文字把他写成外甥王聪']}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
+ const body={title:d.title,summary:d.summary,slug:pipeline+'-'+t.id,author:'唐人日报编辑部',status:'published',visibility:'public',published_at:iso(),category_id:cat.id,category_name:cat.name,primary_section:section,content:d.body,image_alt:cover[1],cover_image:cover[0],seo_title:d.title+'｜唐人日报',seo_description:d.summary,seo_keywords:tags.join(','),keywords:tags,automation_source:pipeline,source_platform:'x',source_account:'@'+t.user,source_name:/^whyyoutouzhele$/i.test(t.user)?'李老师不是你老师':t.user,source_url:t.url,source_created_at:t.created_at,source_post_id:t.id,external_id:'rolling:'+t.id,metadata:{photo_policy:'official-first-v2',official_candidates:official.length,...(officialPage?{image_source_page:officialPage,official_image_url:cover[0]}:{}),...(parentId?{follow_up_id:parentId}:{}),...(proof?{official_case:proof}:{}),copy_gate:'source-review-v2',desk_topic:hot?'hot':i,editorial_depth:d.level===2?'deep':'standard',body_han:count,...(officialBiaPost(t)?{official_bia_notice:true}:{}),...(commissionedNote(t)?{editor_commissioned:true}:{}),...(String(t.id)==='2136500015241826813'?{gallery:['https://pbs.twimg.com/media/HaZfVDvaAAAx769.jpg','https://pbs.twimg.com/media/HaZfp1vbsAALfCp.jpg'],gallery_captions:['群聊和朋友圈被限制，2027年1月1日17时31分后可解除','配文写朕不许你们过圣诞节，圣诞帽是后贴的，影射习近平']}:{}),...(String(t.id)==='2136461968508665947'?{gallery:['https://pbs.twimg.com/media/HaY1LIVaQAA3m18.jpg','https://pbs.twimg.com/media/HaY1L2GagAABTtt.jpg','https://pbs.twimg.com/media/HaY1Mjmb0AA1Knh.jpg','https://pbs.twimg.com/media/HaY1OOQacAAzqFh.jpg'],gallery_captions:['对方写我是学妇科，并把谈话拉到微信','微信里继续看检查，女方说月经正常、并不痛','对方索要外阴和小腹照片，女方拒绝','抖音页写成27岁女性，作品已隐藏']}:{}),...(String(t.id)==='2136378664162140573'?{gallery:['https://pbs.twimg.com/media/HaXXboabUAEJTDQ.jpg','https://pbs.twimg.com/media/HaXXcFyaUAA8upQ.jpg','https://pbs.twimg.com/media/HaXXcjtbYAAs3FD.jpg','https://pbs.twimg.com/media/HaXXdADaEAAJo3-.jpg','https://pbs.twimg.com/media/HaXXdbUboAAdIhs.jpg','https://pbs.twimg.com/media/HaXXd2zbEAEu6Fh.jpg','https://pbs.twimg.com/media/HaXXeUxbAAAGjt1.jpg','https://pbs.twimg.com/media/HaXXe3tbwAAl5gm.jpg','https://pbs.twimg.com/media/HaXXfd5aMAAFPMJ.jpg'],gallery_captions:['回复写遇到尿床、放火、虐动物的人要快跑','获赞1.5万的回复写，拿武器威胁时别只求放过','回复写上车回家立刻反锁，夜里停电别开门','回复写社交圈越复杂越容易出事','回复写别去帮伪装成弱者的人','回复写感觉不对立刻离开，有人求助让他自己报警','跟帖把反击写成还要补刀，不是警方建议','回复写生活里的恶人大多是周围人','回复写身边人作案远多于随机作案，别露富']}:{}),...(String(t.id)==='2136605411658895526'?{gallery:['https://pbs.twimg.com/media/HaaiJ01XEAEgwtC.jpg'],gallery_captions:['本人写关过派出所和看守所，得知罚金24万，星期五在永康受审']}:{}),...(String(t.id)==='2136295891296485584'?{gallery:['https://pbs.twimg.com/media/HaWE_0LbkAAKWsP.jpg'],gallery_captions:['另一张转出的照片是穿手术服的年轻人，文字把他写成外甥王聪']}:{}),...(disclosureReview?{incident_date:audit.incident_date,disclosed_at:audit.disclosed_at,freshness_basis:'disclosure'}:{}),freshness_event_date:audit.freshness_event_date,freshness_source_url:audit.freshness_source_url,research_urls:context.refs,editorial_input_urls:[t.url],original_cover:(t.img||[]).includes(cover[0]),category_policy_version:'rolling-reviewed-v1',source_category_qualified:true},count_in_ice_stats:us&&i===0};
  row.ai_payload={...row.ai_payload,draft:d,review:audit,research_urls:context.refs};
  const saved=await publishArticle(body,null,audit);
  if(!saved?.id)throw Error('not persisted');

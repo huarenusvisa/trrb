@@ -15,7 +15,7 @@ import {compareNewsPriority,newsPriority} from './news-priority.mjs';
 import {SINGLE_SOURCE_REVIEW_VERSION,SINGLE_SOURCE_REVIEW_INSTRUCTIONS,singleSourcePolicyRecheckNeeded} from './news-single-source-review.mjs';
 import {ASSIGNED_CHINA_BATCH_VERSION,ASSIGNED_CHINA_BATCH_IDS,ASSIGNED_CHINA_BATCH_FROM,ASSIGNED_CHINA_BATCH_TO,assignedChinaBatchIdentity,assignedChinaBatchRetryEligible,assignedChinaBatchSourceAllowed,assignedChinaBatchAttempt,assignedChinaBatchReviewTime,preserveAssignedChinaBatchState} from './news-assigned-china-batch.mjs';
 import {ATTRIBUTED_REPORT_INSTRUCTIONS, sourceReviewPassed, publicationReviewFields, makeAttributionExplicit, publicAttributionText, primarySourceReviewSchema, preferredPublicationSource} from './news-attributed-report-policy.mjs';
-import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,officialPhoto,officialPhotoDomain,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
+import {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness,TIER_REVIEW_INSTRUCTIONS,needsReviewRecheck,verifyFreshDevelopment,findSourceImages,officialPhoto,officialPhotoDomain,officialChoices,photoPages,searchPhotoPages,freshnessEvidenceOptions,selectedFreshnessEvidence} from './news-editorial-support.mjs';
 import {isBudgetDeferred} from './news-cost-model.mjs';
 import { readAllPages, readWithRetry } from "./paged-read.mjs";
 import {chrtPublishedQuery,chrtReceiptStats} from './chrt-published-selection.mjs';
@@ -737,7 +737,7 @@ export function tweetFromCandidate(row) {
     media: payload.source_media || payload.media || [], candidateId: row.id,
     source_username: payload.source_username || row.source_account || (String(row.source_url || "").match(/https?:\/\/(?:www\.)?x\.com\/([^/]+)/)?.[1]) || "", source_name: payload.source_name || row.source_name || "",
     source_url:row.source_url || "",
-    requires_editor_review: payload.requires_editor_review === true, source_links: payload.source_links || [], source_reference: payload.source_reference || "", source_level: payload.source_level || "", source_verified: Boolean(payload.source_verified),
+    requires_editor_review: payload.requires_editor_review === true, source_links: payload.source_links || [], linked_urls: payload.linked_urls || [], research_urls: row.ai_payload?.research_urls || payload.research_urls || [], source_reference: payload.source_reference || "", source_level: payload.source_level || "", source_verified: Boolean(payload.source_verified),
     topic_key: payload.topic_key || (String(row.external_id || "").startsWith("x:ren-zhengfei:") ? REN_ZHENGFEI_TOPIC : "china"),
     external_id: row.external_id,
     ...(assignedChinaBatchRetryEligible(row) ? {commissioned_candidate:{id:row.id,pipeline:row.pipeline,external_id:row.external_id,collected_at:row.collected_at},editorial_processing_requested:true} : {}),
@@ -909,6 +909,24 @@ function visualContext(tweet) {
   return `随附静态素材说明：照片${photos}张，视频缩略图${videoPreviews}张。视频缩略图不是视频本身，不能据此描述声音、持续时间、动作先后或画面外过程。`;
 }
 
+const lookupMemo=new WeakMap();
+export async function prepareCoverSources(tweet,qualified={},retained={},options={}){
+  const records=[tweet,retained,retained?.metadata,tweet.retained_review_draft];
+  const pages=photoPages(...records);
+  const fingerprint=JSON.stringify(pages);
+  if(lookupMemo.get(tweet)===fingerprint)return;
+  const first=await officialChoices(records,{limit:3,search:async()=>{
+    try{return await searchPhotoPages(retained?.title||qualified.title||'新闻配图',qualified.text||tweet.text)}
+    catch(e){if(isBudgetDeferred(e))throw e;return []}
+  },...options});
+  const prior=Array.isArray(tweet.media)?tweet.media:[];
+  tweet.media=[...first,...prior.filter(m=>!officialPhoto(m)&&!first.some(x=>x.url===m?.url))];
+  if(!usableMedia(tweet).length&&!tweet.image_lookup_attempted){
+    tweet.image_lookup_attempted=true;
+    tweet.media=await findSourceImages(pages.filter(u=>!officialPhotoDomain(u)),options);
+  }
+  lookupMemo.set(tweet,fingerprint);
+}
 export async function generateArticle(qualified, tweet, attempt = 0, previous = null, mode = "report") {
   const dailyDeep = mode === "daily-deep";
   if (dailyDeep && process.env.NEWS_DEPTH_COMMISSION !== "1") throw qualityError("深度稿只由人工撰写，自动写作已关闭");
@@ -927,16 +945,7 @@ export async function generateArticle(qualified, tweet, attempt = 0, previous = 
     try {tweet.context_research = await researchEvent(qualified,tweet,{request,readJson,model:OPENAI_MODEL,key:process.env.OPENAI_API_KEY,bearer:bearerToken(),editorialDepth:mode === "standard" ? "standard" : "deep",forceCommission:dailyDeep});}
     catch(error) {if(isBudgetDeferred(error))throw error;tweet.context_research_error='资料检索暂未完成：'+String(error.message).slice(0,500);}
   }
-  const photoPages=[...(tweet.source_links||[]),...(tweet.context_research?.sources||[]).map(s=>s.url)];
-  if(!tweet.official_lookup_done && photoPages.some(officialPhotoDomain)){
-    const choices=await findSourceImages(photoPages.filter(officialPhotoDomain));
-    tweet.media=[...choices.filter(officialPhoto).slice(0,2),...(tweet.media||[])];
-    tweet.official_lookup_done=true;
-  }
-  if(!usableMedia(tweet).length&&!tweet.image_lookup_attempted){
-    tweet.image_lookup_attempted=true;
-    tweet.media=await findSourceImages(photoPages.filter(u=>!officialPhotoDomain(u)));
-  }
+  await prepareCoverSources(tweet,qualified,previous);
   if (dailyDeep && tweet.context_research?.depth_assignment?.requested_depth !== "deep") throw qualityError("每日深度选题资料不足：" + (tweet.context_research?.depth_assignment?.missing_material || [tweet.context_research_error || "未形成有据写作计划"]).join("；"));
   const brief = false; // Published ordinary news starts at 400 Han characters. Facts stop there.
   const thinSource = isThinSourceMaterial(qualified.text);
@@ -1322,6 +1331,7 @@ export function articleFreshnessContext(tweet, qualified, article=null) {
 export async function recheckRetainedArticle(qualified, tweet) {
   const retained = tweet.retained_review_draft;
   if (!retained || writingStandard.generatedTitleErrors(retained.title, retained.content, {source:qualified.text}).length) return null;
+  await prepareCoverSources(tweet,qualified,retained);
   const article = {...retained, editorial_depth:'standard', target:editorialTarget('standard')};
   tweet.generated_draft = article;
   article.editorial_review = await reviewArticle(qualified,tweet,article,retained.editorial_review);
@@ -1387,6 +1397,8 @@ export function buildPublishedArticle(tweet, qualified, article, publishedAt = n
       reviewed_content_sha256:contentDigest(article.title,article.content), editorial_policy_version: EDITORIAL_POLICY_VERSION, editorial_depth: article.editorial_depth || "standard", editorial_depth_reason: article.depth_reason || "", analysis_angles: article.analysis_angles || [],
       publication_mode: isReviewedRegular(article) ? 'reviewed_regular' : 'current_news',
       homepage_focus_override: !coverImage || article.publication_scope === "topic_only" || isReviewedRegular(article) ? "exclude" : "auto",
+      photo_policy:'official-first-v2',
+      ...(officialPhoto(usableMedia(tweet)[article.editorial_review.cover_index])?{official_image_url:coverImage}:{}),
       text_only_verified: !coverImage, image_lookup_attempted:tweet.image_lookup_attempted===true, image_source_page:usableMedia(tweet)[article.editorial_review.cover_index]?.source_page || null,
       category_display_name: section, unverified_public_claim: true, content_warning: WARNING,
       category_policy_version: "source-social-v3",
@@ -1693,6 +1705,8 @@ async function repairTodayBatch() {
         writingStandard.assertPublishTitle(article.title, { existingTitle: row.title, existingStatus: 'published' });
         const metadata = {
           ...(row.metadata || {}), editorial_expansion_version: EXPANSION_VERSION,
+          photo_policy:'official-first-v2',image_source_page:usableMedia(tweet)[article.editorial_review.cover_index]?.source_page||null,
+          official_image_url:officialPhoto(usableMedia(tweet)[article.editorial_review.cover_index])?coverImage:null,
           image_grounding_used: visualInputs(tweet).length > 0, source_image_evidence:article.image_evidence || [],
           repaired_at: new Date().toISOString(), openai_model: OPENAI_MODEL,
           generated_target: article.target,

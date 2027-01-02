@@ -79,7 +79,6 @@ jobs:
       - run: |
           node --test scripts/rolling-followup.test.mjs scripts/rolling-news-cycle.test.mjs
           node --check scripts/rolling-news.mjs
-          node --check scripts/news-editorial-support.mjs
           node --check scripts/search-directories.mjs
           node --check scripts/rolling-source-recovery.mjs && node --check scripts/rolling-evidence.mjs
           node --check scripts/china-hot-li-teacher-ingest.mjs
@@ -87,6 +86,9 @@ jobs:
           node --check scripts/rolling-intake.mjs
           node --check netlify/functions/_shared/news-title.js
           node tests/rolling-news.test.mjs
+          node --check scripts/repair-news-covers.mjs
+          node --check scripts/trrb-archive-art.mjs
+          node --experimental-strip-types --test scripts/official-photos.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-priority.test.mjs
           node --test scripts/rolling-seo.test.mjs
       - name: Check recent public rolling articles
@@ -143,6 +145,9 @@ jobs:
           node --check scripts/rolling-intake.mjs
           node --check netlify/functions/_shared/news-title.js
           node tests/rolling-news.test.mjs
+          node --check scripts/repair-news-covers.mjs
+          node --check scripts/trrb-archive-art.mjs
+          node --experimental-strip-types --test scripts/official-photos.test.mjs
           node --test scripts/rolling-news-recovery.test.mjs
           node --test scripts/rolling-news-cycle.test.mjs scripts/rolling-pool.test.mjs scripts/rolling-followup.test.mjs
           node --test scripts/rolling-disclosure.test.mjs scripts/rolling-priority.test.mjs scripts/rolling-seo.test.mjs scripts/reader-copy.test.mjs scripts/rolling-pool-stream.test.mjs

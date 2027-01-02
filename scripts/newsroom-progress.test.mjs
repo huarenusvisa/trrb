@@ -79,3 +79,26 @@ test('private drafts are neither edited nor used for context',async()=>{
   assert.deepEqual(companionPosts(post('21'),[row],now),[]);
  }
 });
+
+test('qualified names preserve five distinct safe labels',async()=>{
+ const {validTags,retryReady}=await import('./rolling-news.mjs');
+ const five=['许艺馨','华为','深圳','职场带教','香港中文大学（深圳）'];
+ assert.deepEqual(validTags(five),five);
+ const retry={decision:'retry',decision_reason:'five distinct tags required',processed_at:new Date().toISOString(),ai_payload:{tries:1,draft:{tags:five}}};
+ assert(retryReady(retry));
+ assert(!retryReady({...retry,decision_reason:'fetch failed'}));
+ assert.deepEqual(validTags(['甲乙（深圳）','甲乙(深圳)','甲乙（深圳)','甲乙（','甲，乙','甲,乙','<tag>','--','调查']),['甲乙（深圳）']);
+});
+test('new first-hand replies and appearances reach the parent audit, plain retells do not',async()=>{
+ const {sameDayRetell,followupComparisons}=await import('./rolling-news.mjs');
+ const old='【跟踪报道】南大碎尸案网传嫌疑人已经交代，南京警方尚未公布破案消息';
+ const next='南大碎尸案网传嫌疑人已招供，南京警方回应案件仍在办理';
+ const prior='王传福被传失联，比亚迪电子年末公告仍列他为非执行董事';
+ const current='王传福现身比亚迪元旦会议，李云飞称现场发出近10亿元红包';
+ const list=[old,prior].map(title=>({title}));
+ assert.deepEqual([...followupComparisons({text:'南京市公安局刑事侦查局接线人员回答，案子正在办'},next,list)],[old]);
+ assert.deepEqual([...followupComparisons({text:'王传福露面给经销商发近10亿红包'},current,list)],[prior]);
+ assert.equal(followupComparisons({text:'又传王传福失联'},current,list).size,0);
+ assert.equal(followupComparisons({text:next},next,[{title:next}]).size,0);
+ assert.equal(sameDayRetell('【跟踪报道】东区学校停课','【跟踪报道】西岭航班延误'),false);
+});

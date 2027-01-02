@@ -188,8 +188,6 @@ jobs:
         timeout-minutes: 2
         if: steps.budget.outputs.recent != 'true'
         continue-on-error: true
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if ! command -v pdftotext || ! /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)"; then
             sudo timeout -k 5s 75s apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=12 -o Acquire::http::Timeout=12 install -y --no-install-recommends poppler-utils python3-pil fonts-noto-cjk || echo "::warning::Some optional media tools unavailable; keep source and publication checks enabled"
@@ -534,6 +532,8 @@ jobs:
         with:
           node-version: 22
       - name: Store and verify official images
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           sudo apt-get install -y python3-pil
           /usr/bin/python3 - <<'PY'

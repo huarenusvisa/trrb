@@ -52,7 +52,7 @@ export function createCycle({database,env=process.env,output=console.log,rest=ad
  return async function run(mode){
   if(mode!=='budget')throw Error('Invalid newsroom cycle mode');
   const clock=env.NEWS_ROLLING_CLOCK==='1';
-  const manual=(env.GITHUB_EVENT_NAME==='workflow_dispatch'||(env.GITHUB_EVENT_NAME==='push'&&env.NEWS_ENABLED_HOT==='true'&&/^(?:[1-9]|10)$/.test(env.NEWS_MANUAL_ORDER)))&&!!env.NEWS_MANUAL_ORDER&&!['0','false'].includes(env.NEWS_MANUAL_ORDER);
+  const manual=env.GITHUB_EVENT_NAME==='workflow_dispatch'&&!!env.NEWS_MANUAL_ORDER&&!['0','false'].includes(env.NEWS_MANUAL_ORDER);
   if(!clock&&['push','schedule'].includes(env.GITHUB_EVENT_NAME)&&await justCompleted(rest)){
    output('完整采编轮次在15分钟内刚结束，跳过重叠唤醒。');
    if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'recent=true\ncollect=false\n');

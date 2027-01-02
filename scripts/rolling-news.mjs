@@ -2242,10 +2242,6 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
    limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
  }
- if(hot&&burstExtra&&process.env.NEWS_EDIT_IDS){
-  const ids=process.env.NEWS_EDIT_IDS.split(',');
-  pool=pool.filter(r=>ids.includes(String(r.raw_payload.id))).sort((a,b)=>ids.indexOf(String(a.raw_payload.id))-ids.indexOf(String(b.raw_payload.id)));
- }
  const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
  if(assignedPresent)limit=Math.max(limit,1);

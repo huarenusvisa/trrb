@@ -48,11 +48,24 @@ export async function verifyFreshDevelopment({source, sourceDate, research, prev
 
 const PUBLISHERS = /(^|\.)(?:justice\.gov|ice\.gov|dhs\.gov|cbp\.gov|uscis\.gov|whitehouse\.gov|uscourts\.gov|reuters\.com|cbsnews\.com|propublica\.org|texastribune\.org|latimes\.com|apnews\.com|cna\.com\.tw|zaobao\.com\.sg|rfa\.org|voachinese\.com|bbc\.com|bbc\.co\.uk|npr\.org|cnn\.com|cnbc\.com|caixin\.com|sixthtone\.com|people\.com\.cn|hongkongfp\.com|focustaiwan\.tw|nbcnews\.com|thehill\.com|politico\.com|axios\.com|rollcall\.com|abcnews\.go\.com|abcnews\.com|foxnews\.com|epa\.gov|jxcn\.cn|kcrg\.com|wflx\.com|wsvn\.com|wptv\.com|wpbf\.com|palmbeachpost\.com|sun-sentinel\.com|local10\.com|scmp\.com|chinadaily\.com\.cn|chinadaily\.com|cgtn\.com|shanghaidaily\.com|shine\.cn|dw\.com|cn\.nytimes\.com|nytimes\.com|ftchinese\.com|rfi\.fr|theinitium\.com|thepaper\.cn|bjnews\.com\.cn|sina\.cn|sina\.com\.cn|news\.cn|xinhuanet\.com|chinanews\.com\.cn|guancha\.cn|yicai\.com|stcn\.com|21jingji\.com|gmw\.cn|ce\.cn|chinanews\.com|govinfo\.gov|congress\.gov|treasury\.gov|zaobao\.com|chinanews\.com(?:\.cn)?)$/i;
 export function allowedMediaPage(value) {
-  try {const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(PUBLISHERS.test(u.hostname)||/^(?:www\.)?(?:bloomberg|scmp)\.com$/i.test(u.hostname));}catch{return false;}
+  try {const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(officialPhotoDomain(value)||PUBLISHERS.test(u.hostname)||/^(?:www\.)?(?:bloomberg|scmp)\.com$/i.test(u.hostname));}catch{return false;}
+}
+// Public institutions and accredited press archives. Only trust images
+// served by the source institution, not embedded third-party widgets.
+export function officialPhotoDomain(value){
+ try{
+  const u=new URL(value);
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+  return u.hostname.match(/(?:^|\.)([a-z0-9-]+\.(?:gov\.cn|edu\.cn|gov|mil|int|edu|ac\.uk)|news\.cn|xinhuanet\.com|people\.com\.cn|hkexnews\.hk|court\.gov\.cn|ccdi\.gov\.cn|un\.org|who\.int|europa\.eu|gov\.uk|canada\.ca|gov\.hk)$/i)?.[1]||'';
+ }catch{return ''}
+}
+export function officialPhoto(media){
+ const site=officialPhotoDomain(media?.source_page);
+ return !!site&&officialPhotoDomain(media?.url)===site&&!/(?:logo|qrcode|zxcode|ewm\.|social-share|default[-_]image|seal\.|banner|favicon|sprite|avatar|placeholder|\/icons?\/|\/share\/)/i.test(media.url);
 }
 export async function findSourceImages(links,{fetcher=fetch}={}) {
   const found=[];
-  for(const page of [...new Set(links || [])].filter(allowedMediaPage).slice(0,3)) {
+  for(const page of [...new Set(links || [])].filter(allowedMediaPage).sort((a,b)=>Number(!!officialPhotoDomain(b))-Number(!!officialPhotoDomain(a))).slice(0,3)) {
     try {
       // No redirects to unvalidated hosts, credentials, or internal destinations.
       let target=page,res;
@@ -68,6 +81,22 @@ export async function findSourceImages(links,{fetcher=fetch}={}) {
       if(!res.ok || !/text\/html/i.test(res.headers.get('content-type')||''))continue;
       const reader=res.body.getReader(); let size=0,html='';const decoder=new TextDecoder();
       while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>500000){await reader.cancel();break;}html+=decoder.decode(value,{stream:true});}
+      if(officialPhotoDomain(target)){
+        const area=html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1]||html;
+        const clean=area.replace(/<(nav|header|footer|aside|script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+        const photos=[];
+        for(const tag of clean.match(/<img\b[^>]*>/gi)||[]){
+          const attrs=Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*["']([^"']*)["']/g)].map(m=>[m[1].toLowerCase(),m[2]]));
+          const src=attrs['data-src']||attrs['data-original']||attrs.src;
+          if(!src||!/\.(?:jpe?g|png|webp)(?:[?#]|$)/i.test(src)||parseInt(attrs.width)<300||parseInt(attrs.height)<180||/\/(?:dfiles|app_themes)\//i.test(src))continue;
+          try{
+            const image={type:'photo',url:new URL(src.replaceAll('&amp;','&'),target).href,source_page:target,discovered_from:'official_body'};
+            if(officialPhoto(image))photos.push(image);
+          }catch{}
+        }
+        photos.sort((a,b)=>Number(b.url.includes('/__local/'))-Number(a.url.includes('/__local/')));
+        found.push(...photos.slice(0,3));
+      }
       // China News publishes the original photograph inside left_zw rather than
       // og:image. Stay inside the article body so logos and related stories cannot win.
       if(/(^|\.)chinanews\.com(?:\.cn)?$/.test(new URL(target).hostname)) {
@@ -95,5 +124,6 @@ export async function findSourceImages(links,{fetcher=fetch}={}) {
       }
     }catch{/* No photo is a text-only candidate, not a factual rejection. */}
   }
-  return found;
+  return found.filter(m=>!officialPhotoDomain(m.source_page)||officialPhoto(m))
+    .sort((a,b)=>Number(officialPhoto(b))-Number(officialPhoto(a)));
 }

@@ -507,3 +507,16 @@ assert(!datedAction(officialAudit,{...officialPost,id:'1'},[],wireNow));
  assert(newStage('南城工厂爆炸案开庭','南城工厂爆炸案嫌疑人被捕'));
  assert(!newStage('南城工厂爆炸案开审','南城工厂爆炸案开庭'));
 }
+
+{
+ const officialPage='https://xgw.csu.edu.cn/info/1228/17375.htm';
+ const original='https://xgw.csu.edu.cn/__local/foo.jpg';
+ const post='https://pbs.twimg.com/media/test.jpg';
+ const mock=async url=>url===officialPage?new Response('<article><img src="/logo.png"><img src="https://evil.example.org/a.jpg"><img src="/__local/foo.jpg"></article>',{headers:{'Content-Type':'text/html'}}):fakeFetch(url);
+ const lead={img:[post],linked_urls:[officialPage]};
+ const chosen=await findRollingCover(lead,null,{fetcher:mock});
+ assert.equal(chosen[0],original);
+ assert.equal(chosen[2],officialPage);
+ assert.equal((await findRollingCover(lead,null,{fetcher:mock,exclude:new Set([original])}))[0],post);
+ assert.equal((await findRollingCover(lead,null,{fetcher:async u=>u===officialPage?new Response('',{status:404}):fakeFetch(u)}))[0],post);
+}

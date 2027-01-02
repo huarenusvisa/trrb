@@ -542,42 +542,14 @@ jobs:
           node --experimental-strip-types --input-type=module <<'NODE'
           import './scripts/china-hot-li-teacher-ingest.mjs';
           import {writeFileSync} from 'node:fs';
-          let data=[];
-          for(const query of ["conversation_id:2139123710019723397","(\"杜杜的花园\" OR \"金月湾\" OR \"金悦湾\") 宜春","(遂宁 OR 遂寧) (腾达街 OR 万象汇 OR 跨年)","(飞鲸 OR \"Fei Jing\") (海峡 OR 霍尔木兹 OR Hormuz)","(封士明 徐乐路)"]){
-            let u=new URL('https://api.x.com/2/tweets/search/recent');
-            u.search=new URLSearchParams({query:query+' -is:retweet',max_results:'12','tweet.fields':'created_at,note_tweet'});
-            const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
-            if(!res.ok){console.log(res.status);if(res.status===429||res.status===403)break;continue;}
-            data.push([query,((await res.json()).data||[]).map(t=>[t.id,t.note_tweet?.text||t.text])]);
-          }
-          writeFileSync('sources.json',JSON.stringify(data));
+          const r=await fetch('https://api.x.com/2/tweets/2139124648667431344?expansions=attachments.media_keys,author_id&media.fields=url,preview_image_url',{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
+          if(!r.ok)throw Error(String(r.status));
+          const p=await r.json();console.log(p.includes.users[0].username);
+          const url=p.includes.media[0].url;if(new URL(url).hostname!=='pbs.twimg.com')throw Error('invalid source');
+          console.log(url);writeFileSync('reply.jpg',new Uint8Array(await (await fetch(url)).arrayBuffer()));
           NODE
       - uses: actions/upload-artifact@v4
         with:
-          name: public-context
-          path: sources.json
+          name: public-reply
+          path: reply.jpg
           retention-days: 1
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Archive assigned news images
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          sudo apt-get install -y python3-pil
-          /usr/bin/python3 - <<'PY'
-          import runpy,hashlib
-          mod=runpy.run_path('scripts/archive-news-images.py')
-          for src in ["https://pbs.twimg.com/media/Ha6uHlFXkAEF0J-.jpg","https://pbs.twimg.com/media/Ha6t9tnWcAAXyoX.png","https://pbs.twimg.com/amplify_video_thumb/2139121960239988737/img/UuKZbEku1ZQNUffK.jpg","https://pbs.twimg.com/amplify_video_thumb/2138850096393719809/img/aEbJ12rBdY-lgANg.jpg","https://pbs.twimg.com/media/Ha645xdb0AAAzeC.jpg","https://pbs.twimg.com/media/Ha71xzfa8AAarjN.jpg","https://pbs.twimg.com/media/Ha8-kREXUAEA-Ua.jpg","https://pbs.twimg.com/media/Ha8-kQ9WkAA8Aog.jpg","https://pbs.twimg.com/media/Ha8-kRGXgAAO0so.jpg","https://pbs.twimg.com/amplify_video_thumb/2139157512435998720/img/LFfmWt83aRr4ZjLT.jpg","https://pbs.twimg.com/media/Ha_QegZbEAA-nHa.jpg"]:
-              raw=mod['download'](src)
-              ext,full,thumb=mod['encode'](raw)
-              digest=hashlib.sha256(raw).hexdigest()
-              key='news-originals/'+digest+'.'+ext
-              prefix='article-images/press/'+digest
-              for path,data,mime in [(key,raw,'image/'+ext),(prefix+'-384.webp',thumb,'image/webp'),(prefix+'.webp',full,'image/webp')]:
-                  mod['api']('/storage/v1/object/'+path,data,mime,True)
-              url=mod['BASE']+'/storage/v1/object/public/'+prefix+'.webp'
-              assert mod['download'](url)==full
-              mod['api']('/rest/v1/news_image_archive',dict(src=src,object_key=key,display_url=url,source_bytes=len(raw),display_bytes=len(full),saved_at=mod['dt'].datetime.now(mod['dt'].timezone.utc).isoformat(),tries=0,last_error=None,retry_at=None))
-          PY

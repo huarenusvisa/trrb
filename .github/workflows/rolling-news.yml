@@ -528,28 +528,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Gather context for assigned reports
+      - name: Prepare original disclosure and reply images
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
-          NEWS_BUDGET_ENFORCE: '1'
-          NEWS_BUDGET_PIPELINE: china-hot
         run: |
-          node --experimental-strip-types --input-type=module <<'NODE'
-          import './scripts/china-hot-li-teacher-ingest.mjs';
-          import {writeFileSync} from 'node:fs';
-          const r=await fetch('https://api.x.com/2/tweets/2139124648667431344?expansions=attachments.media_keys,author_id&media.fields=url,preview_image_url',{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
-          if(!r.ok)throw Error(String(r.status));
-          const p=await r.json();console.log(p.includes.users[0].username);
-          const url=p.includes.media[0].url;if(new URL(url).hostname!=='pbs.twimg.com')throw Error('invalid source');
-          console.log(url);writeFileSync('reply.jpg',new Uint8Array(await (await fetch(url)).arrayBuffer()));
-          NODE
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-reply
-          path: reply.jpg
-          retention-days: 1
+          sudo apt-get install -y python3-pil poppler-utils
+          /usr/bin/python3 - <<'PY'
+          import runpy,hashlib,subprocess
+          mod=runpy.run_path('scripts/archive-news-images.py')
+          for src in ["https://pbs.twimg.com/media/Ha-yh-cW8AAYHKS.jpg","https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1231/2026123102141.pdf","https://www.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102900816.pdf"]:
+              raw=mod['download'](src)
+              if src.endswith('.pdf'):
+                  page='1' if '1231' in src else '10'
+                  raw=subprocess.check_output(['pdftoppm','-f',page,'-l',page,'-singlefile','-scale-to','1600','-png','-'],input=raw)
+              ext,full,thumb=mod['encode'](raw)
+              digest=hashlib.sha256(raw).hexdigest()
+              key='news-originals/'+digest+'.'+ext
+              prefix='article-images/press/'+digest
+              for path,data,mime in [(key,raw,'image/'+ext),(prefix+'-384.webp',thumb,'image/webp'),(prefix+'.webp',full,'image/webp')]:
+                  mod['api']('/storage/v1/object/'+path,data,mime,True)
+              url=mod['BASE']+'/storage/v1/object/public/'+prefix+'.webp'
+              assert mod['download'](url)==full
+              print('archived',src,url,flush=True)
+          PY

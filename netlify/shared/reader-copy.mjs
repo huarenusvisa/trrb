@@ -59,3 +59,27 @@ export function publicCopyViolation(d,t){
  const name=String(t?.user||'').replace(/^@/,'');
  return /^[a-z0-9_]{4,20}$/i.test(name)&&! /^(?:reuters|whitehouse|politico|propublica|newsweek|bloomberg|axios)$/i.test(name)&&new RegExp('(?:^|[^a-z0-9_])'+name+'(?![a-z0-9_])','i').test(s);
 }
+
+// Native text views cannot render Markdown. Keep the rich body on the web
+// and in storage. Return image addresses separately from the reading text.
+export function readerDetail(row){
+ const out=readerArticle(row);
+ if(!out||typeof out.content!=='string')return out;
+ const images=new Set();
+ function plain(text){
+  return text.replace(/!\[[^\]\r\n]{0,1024}\]\([ \t]*(https?:\/\/(?:[^()\s<>]|\([^()\s<>]*\))+)(?:[ \t]+"[^"\n]*")?[ \t]*\)/gi,
+   (_,src)=>{images.add(src);return '';})
+   .replace(/^[ \t]*https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/article-images\/[^\s]+[ \t]*$/gim,
+   src=>{images.add(src.trim());return '';})
+   .replace(/\r?\n(?:[ \t]*\r?\n){2,}/g,'\n\n').trim();
+ }
+ out.content=plain(out.content);
+ if(typeof out.summary==='string'){
+  out.summary=plain(out.summary);
+  const compact=s=>s.replace(/[\s\u200b\ufeff]+/g,'').replace(/^唐人日[报報](?:\d{4}年)?\d{1,2}月\d{1,2}日[讯訊][：:]/,'');
+  const lead=compact(out.summary).replace(/(?:…+|\.{3})$/,'');
+  if(lead&&compact(out.content).startsWith(lead))out.summary='';
+ }
+ if(images.size)out.inline_images=[...images];
+ return out;
+}

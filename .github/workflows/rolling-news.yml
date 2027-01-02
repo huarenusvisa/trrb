@@ -180,7 +180,7 @@ jobs:
           NEWS_ENABLED_HOT: ${{ needs.gate.outputs.hot }}
           NEWS_ENABLED_REGULAR: ${{ needs.gate.outputs.regular }}
           NEWS_ENABLED_US: ${{ needs.gate.outputs.us }}
-          NEWS_MANUAL_ORDER: ${{ github.event_name == 'push' && github.event.before == '440c3bdf0b71ec7835f3ddab6dd1da36724e865e' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-2]') && '2' || inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
+          NEWS_MANUAL_ORDER: ${{ github.event_name == 'push' && github.event.before == '254493ef3770f9abc422c22579f10b3f4d434ba9' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-1]') && '1' || inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Prepare optional newspaper headline artwork
@@ -207,8 +207,8 @@ jobs:
           NEWS_BUDGET_PIPELINE: china-hot
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
-          NEWS_SUPPLEMENT_HOT: ${{ github.event_name == 'push' && github.event.before == '440c3bdf0b71ec7835f3ddab6dd1da36724e865e' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-2]') && '2' || github.event.inputs.supplement_hot }}
-          NEWS_EDIT_IDS: ${{ github.event_name == 'push' && github.event.before == '440c3bdf0b71ec7835f3ddab6dd1da36724e865e' && github.run_attempt == '1' && '2139162041613263054,2138813811318837319,2139100545109352637' || '' }}
+          NEWS_SUPPLEMENT_HOT: ${{ github.event_name == 'push' && github.event.before == '254493ef3770f9abc422c22579f10b3f4d434ba9' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-1]') && '1' || github.event.inputs.supplement_hot }}
+          NEWS_EDIT_IDS: ${{ github.event_name == 'push' && github.event.before == '254493ef3770f9abc422c22579f10b3f4d434ba9' && github.run_attempt == '1' && '2138813811318837319' || '' }}
           NEWS_SUPPLEMENT_ICE: ${{ github.event.inputs.supplement_ice }}
           NEWS_SUPPLEMENT_TRUMP: ${{ github.event.inputs.supplement_trump }}
           NEWS_SUPPLEMENT_BIA: ${{ github.event.inputs.supplement_bia }}

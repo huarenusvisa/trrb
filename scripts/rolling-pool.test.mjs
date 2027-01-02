@@ -371,3 +371,80 @@ test('a short US lane does not leave the daily count short',async()=>{
  assert.equal(catchUpCeiling('us',{due:6,laneCount:0,combinedDue:33,published:9,daily:100,laneQuota:20}),8);
  assert.equal(catchUpCeiling('regular',{due:3,laneCount:0,combinedDue:33,published:9,daily:100,laneQuota:10}),10);
 });
+
+import {handoffAssignment,continueEditing,backlogQueue} from './rolling-news.mjs';
+test('scheduled and recovery edits continue after a publication, without collecting or double-counting',async()=>{
+ const wave=(n,lane='hot')=>({pipeline:'rolling-'+lane,published:1,processed:1,details:{assigned:1,available:6,liveVerifiedUrls:['https://trrb.net/test/'+n]}});
+ for(const forced of [false,true]){
+  const first=[wave(1),{...wave(99,'us'),published:0,processed:0,details:{available:1,assigned:1}}];
+  const options={forced,canEdit:async()=>true,withinTime:()=>true,edit:async(lanes,pass)=>{
+   assert.deepEqual(lanes,['hot']);return [wave(pass)];
+  }};
+  const state=await recoverPublication(first,{resume:()=>continueEditing(first,options),
+   withinTime:options.withinTime,notify:assert.fail,collect:assert.fail,canCollect:assert.fail,edit:assert.fail});
+  assert.equal(state.published,forced?4:2);
+  assert.equal(state.verified.length,state.published);
+ }
+});
+test('no fresh work, time, permission or progress stops a drain and API holds stop every lane',async()=>{
+ const r={pipeline:'rolling-hot',processed:1,published:1,details:{assigned:1,available:12}};
+ const opts={forced:true,withinTime:()=>true,canEdit:async()=>true,edit:assert.fail};
+ for(const item of [{...r,processed:0,published:0},{...r,failed:1},
+   ...[{available:1},{assigned:0},{budgetDeferred:true},{sharedStopped:true}].map(d=>({...r,details:{...r.details,...d}}))]){
+  assert.deepEqual(await continueEditing([item],opts),[]);
+ }
+ assert.deepEqual(await continueEditing([r],{...opts,withinTime:()=>false}),[]);
+ assert.deepEqual(await continueEditing([r],{...opts,canEdit:async()=>false}),[]);
+ const blocked={...r,details:{...r.details,budgetDeferred:true}};
+ assert.deepEqual(await continueEditing([r],{...opts,edit:async()=>[r,blocked]}),[r,blocked]);
+});
+test('rotate the oldest eligible row forward, preserve urgent news and skip earlier claims',()=>{
+ const rows=[1,2,3,4,5].map(id=>({raw_payload:{id:String(id),url:'https://x.com/editor/status/'+id,
+  text:'text'+id,created_at:new Date(Date.now()-id*60000).toISOString()}}));
+ const ordered=backlogQueue(rows,new Set(['id:4']),t=>t.id==='1');
+ assert.deepEqual(ordered.map(r=>r.raw_payload.id),['1','2','5','3']);
+});
+test('only an untouched, explicitly expiring X intake is handed off and the lock update uses compare-and-set',async()=>{
+ const now=Date.now(),at=delta=>new Date(now+delta).toISOString();
+ const t={id:'2139225175761776643',text:'source',url:'https://x.com/editor/status/2139225175761776643',created_at:at(-600000),user:'editor',topic:6,intake_run:'123456'};
+ const p={manual_editor_lock:true,auto_handoff_at:at(-1000)};
+ const row={id:23,pipeline:'rolling-hot',external_id:'rolling:'+t.id,source_level:'priority_social',raw_payload:t,
+  source_url:t.url,source_account:'@editor',raw_text:t.text,decision:'pending',decision_reason:'',created_at:at(-50000),updated_at:at(-50000),ai_payload:p};
+ for(const change of [{decision:'review_required'},{updated_at:at(-30000)},{processed_at:at(-2000)},{article_id:'already-linked'},
+   {decision_reason:'held'},{raw_text:'new copy'},{raw_payload:{...t,intake_run:null}},{raw_payload:{...t,created_at:at(-90000000)}},
+   ...[{manual_editor_lock:true},{...p,auto_handoff_at:at(1000)},{...p,auto_handoff_at:'invalid'},
+    {...p,editor_rejected:true},{...p,draft:{}},{...p,backlog_review:true}].map(ai_payload=>({ai_payload}))]){
+  assert.equal(await handoffAssignment({...row,...change},assert.fail,now),false);
+ }
+ assert.equal(await handoffAssignment(row,async(table)=>{assert.equal(table,'articles');return [{id:'private'}]},now),false);
+ for(const ok of [true,false]){
+  assert.equal(await handoffAssignment(row,async(table,req)=>{
+   if(table==='articles'){assert.equal(req.query.status,undefined);return [];}
+   assert.equal(table,'news_candidates');assert.equal(req.method,'PATCH');
+   assert.equal(req.query.updated_at,'eq.'+row.updated_at);
+   assert.equal(req.query.ai_payload,'eq.'+JSON.stringify(p));assert.equal(req.query.article_id,'is.null');
+   assert.deepEqual(req.body.ai_payload,{auto_handoff_run:'123456'});
+   return ok?[{id:23}]:[];
+  },now),ok);
+ }
+});
+
+import {finalCopyStop} from './rolling-news.mjs';
+test('close only automatic final-pass stale, foreign and duplicate repairs without suppressing fresh developments',()=>{
+ const now=Date.now();
+ const row=(title,flags={},text=title)=>({decision:'pending',raw_payload:{id:'123',user:'test',url:'https://x.com/test/status/123',topic:6,text,created_at:new Date(now-30000).toISOString()},
+  ai_payload:{publish_repair_used:true,context_final_pass:true,context_expand:true,context_expand_tries:2,draft:{title,body:'短稿'},...flags}});
+ const prior=[{title:'人民银行公布央行法修订稿，明确金融制裁反制权利'}];
+ const stop=(...args)=>finalCopyStop(row(...args),prior,now)?.[0];
+ assert.equal(stop('玻利维亚西部车坠谷致10死5伤'),'archived');
+ assert.equal(stop('智利巴士坠谷致10死5伤，其中两人为中国公民'),undefined);
+ assert.equal(stop('清廷申斥多地学生停课聚众'),'archived');
+ assert.equal(stop('清廷档案首次公开展出'),undefined);
+ assert.equal(stop('央行法修订明确金融制裁反制权利'),'duplicate');
+ assert.equal(stop('央行法修订后正式生效，金融制裁反制权利实施'),undefined);
+ assert.equal(stop('学校公布事故调查结果'),undefined);
+ assert.equal(stop('学校公布事故调查结果',{context_expand_tries:3}),'review_required');
+ for(const flag of ['editor_supplied_copy','manual_editor_lock','editor_rejected','backlog_review']){
+  assert.equal(stop('玻利维亚西部车坠谷',{[flag]:true}),undefined);
+ }
+});

@@ -977,7 +977,103 @@ export async function findRollingCover(t,query,{fetcher=fetch,sourceImages=findS
 export async function verifyArticlePage(url,title,fetcher=fetch,body=""){
  return (await inspectArticlePage(url,title,fetcher,body)).live;
 }
-async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadline=Date.now()+1370000}={}){
+const regionNames=new Intl.DisplayNames('zh-Hans',{type:'region',fallback:'none'});
+const foreignRegions=Array.from({length:676},(_,n)=>String.fromCharCode(65+Math.floor(n/26),65+n%26))
+ .filter(code=>!['CN','TW','HK','MO'].includes(code)).map(code=>regionNames.of(code))
+ .filter(name=>name&&name.length>=2&&!name.includes('中国'));
+// Short-copy repairs are not new commissions. A repost of old material,
+// an already-published story and an editorial hold have different outcomes.
+export function finalCopyStop(row,live,now=Date.now()){
+ const p=row?.ai_payload||{},t=row?.raw_payload,d=p.draft;
+ if(!['pending','retry'].includes(row?.decision)||row.article_id||!p.publish_repair_used||
+    !p.context_final_pass||!p.context_expand||p.manual_editor_lock||p.editor_rejected||
+    p.editor_supplied_copy||p.backlog_review||!xOriginLead(t)||!d?.title)return null;
+ const title=d.title,source=[title,d.summary,t.text].join(' ');
+ if(live.some(r=>r.source_url===t.url||String(r.source_post_id)===String(t.id)||
+    (r.title&&sameRollingHeadline(title,r.title))))return ['duplicate','原帖或同一标题已有公开稿'];
+ if(!sourceWithinRollingWindow(t.created_at,now))return ['archived','原帖已超出普通稿时效'];
+ if(t.topic===6){
+  const historic=/清廷|清朝|明朝|明廷|光绪|乾隆|宣统|康熙|民国\S{0,4}年|历史上的今天|百年前/.test(title);
+  if(historic&&!/新发现|最新|首次公开|新披露|展出|出土|拍卖|纪念|出版|揭幕|重启|新公布/.test(source))
+   return ['archived','仅回顾历史事件，未见近期新进展'];
+  const localAccident=foreignRegions.some(country=>title.includes(country))&&
+   /车祸|坠谷|坠崖|相撞|翻车|撞车|交通事故/.test(title);
+  if(localAccident&&!/中国|中國|华人|華人|华侨|中方|中企|中资|涉华|在华|大陆|香港|澳门|台湾/.test(source))
+   return ['archived','境外当地事故，未见与中国直接相关的事实'];
+  if(live.some(r=>r.title&&sameDayRetell(title,r.title)&&!newStage(title,r.title)&&!newStage(t.text,r.title)&&
+    !/新进展|最新|追加|首次|修订后|回应|实施|生效|执行|获批|撤销|公布细则/.test(title)&&
+    sharedTopicTerms(title,r.title)>=2))return ['duplicate','同一事件已有公开稿，未见后续变化'];
+ }
+ if(Number(p.context_expand_tries)>=3&&han(String(d.body||''))<400)
+  return ['review_required','最终补充资料后正文仍不足400字，保留原稿'];
+ return null;
+}
+function sharedTopicTerms(a,b){
+ const left=storyCore(a),right=storyCore(b);
+ return new Set([...left.matchAll(/(?=(\p{Script=Han}{3}))/gu)].map(m=>m[1]).filter(w=>right.includes(w))).size;
+}
+
+// Only a machine-created, untouched assignment with an explicit expiry can
+// go back into the normal queue. An old lock by itself never expires.
+export async function handoffAssignment(row,db,now=Date.now()){
+ const p=row?.ai_payload||{},t=row?.raw_payload;
+ const due=Date.parse(p.auto_handoff_at),created=Date.parse(row?.created_at);
+ if(p.manual_editor_lock!==true||Object.keys(p).length!==2||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(p.auto_handoff_at)||
+    !Number.isFinite(due)||!Number.isFinite(created)||due<created||due>now||
+    row.created_at!==row.updated_at||row.decision!=='pending'||row.processed_at||
+    row.decision_reason!==''||row.article_id||row.source_level!=='priority_social'||
+    !/^\d+$/.test(t?.intake_run)||!xOriginLead(t)||!sourceWithinRollingWindow(t.created_at,now)||
+    row.source_url!=='https://x.com/'+t.user+'/status/'+t.id||row.source_url!==t.url||
+    row.external_id!=='rolling:'+t.id||row.raw_text!==t.text||row.source_account!=='@'+t.user||
+    !(row.pipeline==='rolling-hot'&&t.topic===6||row.pipeline==='rolling-us'&&[0,1].includes(t.topic)))return false;
+ // Include non-public rows. A previous withdrawal or a private draft wins.
+ const existing=await db('articles',{query:{select:'id',or:'(source_post_id.eq.'+t.id+',source_url.eq."'+t.url+'",slug.eq.rolling-hot-'+t.id+',slug.eq.rolling-us-'+t.id+')',limit:1}});
+ if(!Array.isArray(existing)||existing.length)return false;
+ const changed=await db('news_candidates',{method:'PATCH',prefer:'return=representation',
+  query:{select:'id',id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,decision:'eq.pending',
+   article_id:'is.null',processed_at:'is.null',decision_reason:'eq.',ai_payload:'eq.'+JSON.stringify(p)},
+  body:{ai_payload:{auto_handoff_run:String(t.intake_run)},updated_at:new Date(now).toISOString()}});
+ return changed?.length===1;
+}
+
+function candidateKeys(row){
+ const t=row.raw_payload,text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
+ return ['id:'+t.id,'url:'+referenceKey(t.url),...(text.length>=14?['text:'+hash(text)]:[])];
+}
+
+// Preserve the breaking/follow-up order but reserve one early position
+// for a ready story closest to leaving the rolling window.
+export function backlogQueue(pool,seen,urgent){
+ const ready=pool.filter(row=>!candidateKeys(row).some(key=>seen.has(key)));
+ const ordinary=ready.findIndex(r=>!urgent(r.raw_payload));
+ if(ordinary<0)return ready;
+ let oldest=ordinary;
+ for(let i=ordinary+1;i<ready.length;i++){
+  if(Date.parse(ready[i].raw_payload.created_at)<Date.parse(ready[oldest].raw_payload.created_at))oldest=i;
+ }
+ if(oldest>ordinary+1)ready.splice(ordinary+1,0,ready.splice(oldest,1)[0]);
+ return ready;
+}
+
+export async function continueEditing(first,{forced,edit,withinTime,canEdit}){
+ const extra=[];
+ let previous=first;
+ // No new searches. Do not perform the hold-repair pass or reassign a
+ // previously claimed story in a second wave of this run.
+ for(let pass=2;pass<=(forced?4:2);pass++){
+  if(!withinTime()||recoveryState(previous).paused)break;
+  const lanes=previous.filter(r=>r.details?.assigned>0&&r.details.available>r.details.assigned&&
+    (r.processed||r.published||r.duplicates)&&!r.failed).map(r=>r.pipeline.slice('rolling-'.length));
+  if(!lanes.length||!await canEdit()||!withinTime())break;
+  previous=await edit(lanes,pass);
+  extra.push(...previous);
+ }
+ return extra;
+}
+
+async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadline=Date.now()+1370000,backlog=null,pass=1}={}){
+ const continuation=!!backlog&&pass>1;
  if(!['hot','regular','us'].includes(lane))throw Error('unknown lane');
  const hot=lane==='hot',us=lane==='us',shortForm=hot||us,pipeline='rolling-'+lane,started=Date.now(),today=date(),{hour,minute}=ny(),h=+hour,m=+minute,due=lanePlan(h,h===23&&m>=30?59:m,lane);
  process.env.NEWS_BUDGET_PIPELINE='china-hot';
@@ -1000,7 +1096,8 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  // qualified stories without suppressing later daily quota checks.
  const ceilingBase=catchUpCeiling(lane,{due,laneCount:totals().length,combinedDue:plan(h,m),published:todayRows().length,daily,laneQuota:quotas[lane]});
  const burst=supplementOrder();
- const clock=process.env.NEWS_ROLLING_CLOCK==='1'&&!burst;
+ const clock=(!!backlog||process.env.NEWS_ROLLING_CLOCK==='1')&&!burst;
+ if(backlog)Object.assign(log.details,{editPass:pass,drainBacklog:backlog.forced});
  if(clock&&mode==='collect')log.details.intakeSlot=intakeSlot(started);
  let tracking=[];
  if(clock&&shortForm){
@@ -1026,11 +1123,12 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(followQuery)log.details.followUp={watched:tracking.length,attempted:false};
  const urgent=t=>t?.is_breaking===true||/^(?:突发|快讯|BREAKING\b)/i.test(String(t?.text||'').trim());
  const behindPlan=()=>shortForm&&todayRows().length<plan(h,m);
- const released=()=>!behindPlan()&&todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
+ const released=()=>!backlog&&!behindPlan()&&todayRows().some(r=>String(r.automation_source||'').startsWith('rolling-')&&Math.floor(Date.parse(r.published_at)/720000)===Math.floor(Date.now()/720000));
  const burstExtra=burst?(hot?burst.hot:us?burst.ice+burst.trump+burst.bia:0):0;
  const urlOnly=!!commissionedStatus()&&!!burst&&!burst.hot&&!burst.ice&&!burst.trump&&!burst.bia;
  const supplementCap=hot?quotas.hot+(burst?.hot||0):us?quotas.us+(burst?.ice||0)+(burst?.trump||0)+(burst?.bia||0):quotas.regular;
  let ceiling=burstExtra?Math.min(supplementCap,Math.max(ceilingBase,totals().length+burstExtra)):ceilingBase;
+ if(backlog)ceiling=backlog.forced?quotas[lane]:Math.min(ceiling,quotas[lane]);
  if(burst)log.details.supplement=burst;
  const full=()=>urlOnly?log.published>=1:totals().length>=ceiling||(!burstExtra&&todayRows().length>=daily);
  const allowed=i=>laneTopics(lane,todayRows()).includes(i);
@@ -1217,6 +1315,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  let recentPosts;
  const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
+ // A final short-copy attempt cannot be reactivated by a different automatic
+ // repair rule on the next tick. Keep it available to a human editor.
+ if(backlog&&decision==='pending'&&row.decision==='review_required'&&row.ai_payload?.context_final_pass)throw Error('candidate changed');
  const v=await db('news_candidates',{method:'PATCH',query:{id:'eq.'+row.id,updated_at:'eq.'+row.updated_at,article_id:'is.null'},body:{decision,decision_reason:reason,processed_at:iso(),...extra},prefer:'return=representation'});
  if(!v?.length)throw Error('candidate changed');Object.assign(row,v[0]);
  if(burst&&decision!=='pending')console.log('::notice::'+lane+' '+row.id+' '+decision+' '+String(reason||'').slice(0,140));
@@ -1812,7 +1913,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const elapsed=key=>(started-Date.parse(last.find(x=>x.details?.[key])?.details[key]||'1970-01-01'))/60000;
  const recentAttempts={};
  for(const row of last)for(const [q,at] of Object.entries(row.details?.xQueryAttempts||{}))recentAttempts[q]=Math.max(recentAttempts[q]||0,Number(at)||0);
- if(mode==='edit'&&process.env.NEWS_COLLECTION_DEFERRED==='1'){
+ if(mode==='edit'&&(backlog?.forced||continuation||process.env.NEWS_COLLECTION_DEFERRED==='1')){
    log.details.xSupplementPaused=true;log.details.xSupplementReason='between_batches';
  }else if(mode==='edit'&&shortForm){
    try{
@@ -1904,6 +2005,17 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    }catch(e){err(e)}
  }
  if(mode==='collect')return;
+ if(backlog&&shortForm&&!continuation&&!full()){
+  const expiring=await get('news_candidates',{select:'id,external_id,pipeline,source_url,source_level,source_account,raw_text,raw_payload,ai_payload,decision,decision_reason,updated_at,created_at,processed_at,article_id',
+    pipeline:'eq.'+pipeline,decision:'eq.pending',article_id:'is.null',processed_at:'is.null',collected_at:since(day),
+    'ai_payload->>manual_editor_lock':'eq.true','ai_payload->>auto_handoff_at':'not.is.null',order:'collected_at.asc',limit:32}).catch(e=>{err(e);return []});
+  for(const row of expiring){
+   if(Date.now()>deadline-120000)break;
+   try{if(await handoffAssignment(row,db))log.details.handoffs=(log.details.handoffs||0)+1;}
+   catch(e){err(e);break;}
+  }
+ }
+ if(!continuation){
  if(shortForm&&!full()){
   const rows=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:100});
   for(const row of rows.filter(r=>{
@@ -2066,17 +2178,31 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
   const blocked=new Set(['标题修订未通过']);
   const waiting=await get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(review_required,retry)',article_id:'is.null',collected_at:since(day),order:'collected_at.desc',limit:80});
-  for(const row of waiting.filter(r=>!r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&(blocked.has(r.decision_reason)||/^正文\d+字，要求(?:400|800)至1500字$/.test(r.decision_reason||''))).slice(0,15)){
+  for(const row of waiting.filter(r=>!r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review&&!r.ai_payload?.editor_supplied_copy&&readyLead(r.raw_payload)&&(blocked.has(r.decision_reason)||/^正文\d+字，要求(?:400|800)至1500字$/.test(r.decision_reason||''))).slice(0,15)){
    try{await update(row,'pending','修订标题或补足短稿并重新审核',{ai_payload:{...row.ai_payload,publish_repair_used:true}});log.details.publishRepair=(log.details.publishRepair||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
   // Revisit an exhausted short draft once with fresh context, never waive the floor.
-  for(const row of waiting.filter(r=>r.ai_payload?.publish_repair_used&&!r.ai_payload?.context_final_pass&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review&&!r.article_id&&/^正文\d+字，要求400至1500字$/.test(r.decision_reason||'')&&han(r.ai_payload?.draft?.body||'')>0&&han(r.ai_payload.draft.body)<400&&sourceWithinRollingWindow(r.raw_payload?.created_at)&&readyLead(r.raw_payload)).slice(0,8)){
+  for(const row of waiting.filter(r=>r.ai_payload?.publish_repair_used&&!r.ai_payload?.editor_supplied_copy&&!r.ai_payload?.context_final_pass&&!r.ai_payload?.editor_rejected&&!r.ai_payload?.manual_editor_lock&&!r.ai_payload?.backlog_review&&!r.article_id&&/^正文\d+字，要求400至1500字$/.test(r.decision_reason||'')&&han(r.ai_payload?.draft?.body||'')>0&&han(r.ai_payload.draft.body)<400&&sourceWithinRollingWindow(r.raw_payload?.created_at)&&readyLead(r.raw_payload)).slice(0,8)){
    try{await update(row,'pending','重新提取同题资料，补足正文再复检',{ai_payload:{...row.ai_payload,context_final_pass:true,context_expand:true,context_expand_tries:2}});log.details.contextFinal=(log.details.contextFinal||0)+1;}
    catch(e){if(e.message!=='candidate changed')err(e)}
   }
  }
- let pool=eligibleQueue(await queue(),readyLead,retryReady);
+ }
+ const queued=await queue();
+ if(backlog&&shortForm&&!continuation){
+  // Resolve expired, out-of-scope and duplicate repairs *before* filtering
+  // the ready queue. Otherwise they are skipped forever with a pending label.
+  for(const row of queued){
+   const stop=finalCopyStop(row,live);
+   if(!stop)continue;
+   try{
+    await update(row,...stop);
+    log.details.finalCopyClosed=(log.details.finalCopyClosed||0)+1;
+   }catch(e){if(e.message!=='candidate changed')err(e)}
+  }
+ }
+ let pool=eligibleQueue(queued.filter(r=>['pending','retry'].includes(r.decision)),readyLead,retryReady);
  if(us&&burst?.bia){
   const forced=[];
   const taken=new Set();
@@ -2103,7 +2229,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   if(forced.length)pool=[...forced,...pool.filter(r=>!forced.some(f=>f.id===r.id))];
   log.details.biaForced=forced.map(r=>r.raw_payload.id);
  }
- if(hot&&!full()){
+ if(!continuation&&hot&&!full()){
   const [badTitle]=await get('articles',{select:'id,title',slug:'eq.rolling-hot-2136804218610549069',limit:1}).catch(()=>[]);
   if(badTitle?.id&&/微信群Q$/.test(String(badTitle.title||''))){
    const title='甘肃多地学校要求家长排查学生群聊';
@@ -2234,8 +2360,14 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    if(released())pool=pool.filter(r=>urgent(r.raw_payload));
    const rank=r=>shortForm?followPriority(r.raw_payload,tracking):0;
    pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload))||rank(b)-rank(a));
-   const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
-   limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
+   if(backlog){
+    pool=backlogQueue(pool,backlog.seen,urgent);
+    const batch=backlog.forced?6:behindPlan()?Math.min(6,Math.max(2,plan(h,m)-todayRows().length)):2;
+    limit=Math.min(limit,batch);
+   }else{
+    const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
+    limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
+   }
  }
  const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);
@@ -2244,7 +2376,11 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  const attempts=full()&&assignedPresent?1:Math.min(pool.length,clock&&behindPlan()&&limit>0?Math.max(6,limit*3):limit*3,burst?Math.min(80,Math.max(24,limit*4)):shortForm?24:8);
  const stopAll=e=>isBudgetDeferred(e)||/budget|HTTP (401|403|429)/i.test(e.message);
  yield {
-  lane,rows:pool,details:log.details,maxAttempts:attempts,stopAll,error:err,edit,
+  lane,rows:pool,details:log.details,maxAttempts:attempts,stopAll,error:err,
+  edit:row=>{
+   if(backlog)for(const key of candidateKeys(row))backlog.seen.add(key);
+   return edit(row);
+  },
   remaining:()=>{
    if(Date.now()>Math.min(deadline-120000,started+(burstExtra?36*60000:1190000))||date()!==today)return 0;
    if(full()&&assignedPresent&&log.published<1)return 1;
@@ -2252,10 +2388,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    return Math.min(limit-log.published,ceiling-totals().length,burstExtra?limit-log.published:daily-todayRows().length);
   },
   eligible:row=>readyLead(row.raw_payload),
-  keys:row=>{
-   const t=row.raw_payload, text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
-   return ['id:'+t.id,'url:'+referenceKey(t.url),...(text.length>=14?['text:'+hash(text)]:[])];
-  },
+  keys:candidateKeys,
   async failed(row,e){
    if(e.code==='DESK_DEADLINE')return;
    if(stopAll(e)){err(e);return}
@@ -2307,7 +2440,7 @@ export function recoveryState(rows){
  const paused=rows.some(r=>r.details?.budgetDeferred||r.details?.sharedStopped);
  return {processed,published,verified,paused,zero:behind&&published===0,unverified:published>verified.length};
 }
-export async function recoverPublication(first,{collect,edit,notify,canCollect,withinTime,refill,manual=false,warning=console.warn}){
+export async function recoverPublication(first,{collect,edit,notify,canCollect,withinTime,refill,manual=false,warning=console.warn,resume}){
  const state=recoveryState(first);
  const recovery=!state.paused&&withinTime()&&(state.zero||refill);
  const alert=async(message,details)=>{
@@ -2316,7 +2449,9 @@ export async function recoverPublication(first,{collect,edit,notify,canCollect,w
  };
  if(state.zero)await alert('首轮处理'+state.processed+'条，实际发布0篇。'+(recovery?'自动启动同一工作流内的补救轮次。':state.paused?'费用或接口受限，暂停重试。':'本轮剩余时间不足，等待下一次调度。'),{...state,phase:'first'});
  let more=[];
- if(recovery){
+ if(resume&&!state.paused&&withinTime()){
+  more=await resume();
+ }else if(!resume&&recovery){
   if(!manual&&await canCollect())await collect();
   if(withinTime())more=await edit();
  }
@@ -2344,26 +2479,39 @@ export async function runNewsroom([target,mode='both',...selected]){
  const serialize=publicationQueue();
  if(mode!=='cycle'&&!(mode==='edit'&&target==='shared'))return runDesks(lanes.map(lane=>prepareDesk(lane,mode,serialize)));
  const urlOnlyDispatch=!!commissionedStatus()&&(()=>{const order=supplementOrder();return !!order&&!order.hot&&!order.ice&&!order.trump&&!order.bia;})();
- const scheduled=process.env.NEWS_ROLLING_CLOCK==='1'&&!supplementOrder();
- const deadline=Date.now()+(supplementOrder()?40:scheduled?10:24)*60000;
- const run=async (phase,refill=false)=>{
+ const forced=process.env.NEWS_DRAIN_BACKLOG==='1'&&!supplementOrder();
+ const scheduled=(forced||process.env.NEWS_ROLLING_CLOCK==='1')&&!supplementOrder();
+ const backlog=scheduled?{forced,seen:new Set()}:null;
+ const deadline=Date.now()+(supplementOrder()?40:forced?26:scheduled?10:24)*60000;
+ const run=async (phase,refill=false,selectedLanes=lanes,pass=1)=>{
   const results=[];
   const plan=scheduled&&phase==='collect'?process.env.NEWS_INTAKE_PLAN:'';
-  const active=plan?lanes.filter(l=>plan.split(',').some(x=>x.startsWith(l+':'))):lanes;
+  const active=plan?lanes.filter(l=>plan.split(',').some(x=>x.startsWith(l+':'))):selectedLanes;
   if(!active.length)return results;
-  try{await runDesks(active.map(lane=>prepareDesk(lane,phase,serialize,{results,refill,deadline})));}catch(e){console.error('newsroom phase',phase,String(e.message).slice(0,160));process.exitCode=1;}
+  try{await runDesks(active.map(lane=>prepareDesk(lane,phase,serialize,{results,refill,deadline,backlog:phase==='edit'?backlog:null,pass})));}catch(e){console.error('newsroom phase',phase,String(e.message).slice(0,160));process.exitCode=1;}
   return results;
  };
- const manual=mode==='edit';
+ const manual=mode==='edit'||forced;
  const collected=manual?[]:await run('collect');
  const first=await run('edit');
  const hotOnly=lanes.length===1&&lanes[0]==='hot'&&!commissionedStatus()?supplementOrder()?.hot:0;
  const hotRemaining=hotOnly?Math.max(0,hotOnly-recoveryState(first).published):0;
  const {supabase:db}=await import('./china-hot-li-teacher-ingest.mjs');
  const runId=process.env.GITHUB_RUN_ID;
+ const withinTime=()=>deadline-Date.now()>3*60000;
  const result=await recoverPublication(first,{
+  resume:scheduled?()=>continueEditing(first,{forced,withinTime,
+   edit:(selected,pass)=>run('edit',true,selected,pass),
+   canEdit:async()=>{
+    try{
+     const {budgetDatabase}=await import('./news-budget-preload.mjs');
+     const {openai}=await budgetDatabase().rpc('news_paid_budget_status');
+     return openai?.enabled===true&&Number(openai.remaining_micros)>=25000;
+    }catch{return false;}
+   }
+  }):null,
   manual:manual||scheduled,refill:!scheduled&&!manual&&!urlOnlyDispatch&&refillRequired(first,collected,Date.now(),deadline),
-  withinTime:()=>deadline-Date.now()>3*60000,
+  withinTime,
   canCollect:async()=>{
    const {budgetDatabase}=await import('./news-budget-preload.mjs');
    const {collectionAllowed}=await import('./rolling-news-cycle.mjs');

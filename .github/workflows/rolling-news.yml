@@ -7,6 +7,10 @@ on:
     paths: ['.github/workflows/rolling-news.yml']
   workflow_dispatch:
     inputs:
+      drain_backlog:
+        description: 'Run the bounded editing queue and retry unconfirmed social destinations without another intake'
+        type: boolean
+        default: false
       verify_pending_only:
         description: 'Verify publication using existing X candidates (no new intake wave)'
         type: boolean
@@ -89,7 +93,7 @@ jobs:
           node --check scripts/repair-news-covers.mjs
           node --check scripts/trrb-archive-art.mjs
           node --experimental-strip-types --test scripts/official-photos.test.mjs
-          node --test scripts/rolling-news-recovery.test.mjs scripts/rolling-priority.test.mjs
+          node --test scripts/rolling-news-recovery.test.mjs scripts/newsroom-progress.test.mjs scripts/rolling-priority.test.mjs
           node --test scripts/rolling-seo.test.mjs
       - name: Check recent public rolling articles
         if: contains(github.event.head_commit.message, '[public-check]')
@@ -169,6 +173,8 @@ jobs:
     if: (needs.gate.outputs.hot == 'true' || needs.gate.outputs.regular == 'true' || needs.gate.outputs.us == 'true' || (github.event_name == 'workflow_dispatch' && (github.event.inputs.supplement_hot != '' && github.event.inputs.supplement_hot != '0' || github.event.inputs.supplement_ice != '' && github.event.inputs.supplement_ice != '0' || github.event.inputs.supplement_trump != '' && github.event.inputs.supplement_trump != '0' || github.event.inputs.supplement_bia != '' && github.event.inputs.supplement_bia != '0' || github.event.inputs.supplement_url != ''))) && github.event.inputs.repair_bia != '1' && github.event.inputs.repair_column != '1' && github.event.inputs.publish_darkforums != '1' && github.event.inputs.publish_batch != '1' && github.event.inputs.publish_us_ice != '1' && github.event.inputs.publish_hot_1228 != '1' && github.event.inputs.publish_yanan != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      NEWS_DRAIN_BACKLOG: ${{ (inputs.drain_backlog || (github.event_name == 'push' && contains(github.event.head_commit.message, '[drain-backlog]'))) && '1' || '0' }}
     permissions:
       contents: read
       id-token: write
@@ -250,9 +256,9 @@ jobs:
             if [ "${{ needs.gate.outputs.regular }}" = 'true' ]; then lanes+=(regular); fi
             if [ "${{ needs.gate.outputs.us }}" = 'true' ]; then lanes+=(us); fi
           fi
-          # Two bounded waves at most inside one scheduled production cycle.
+          # Drain retries do not start a fresh X collection.
           # If the paid collection budget is closed, edit queued material only.
-          if [ "${{ steps.budget.outputs.collect }}" = 'true' ] && [ "${{ inputs.verify_pending_only }}" != 'true' ]; then
+          if [ "$NEWS_DRAIN_BACKLOG" != 1 ] && [ "${{ steps.budget.outputs.collect }}" = 'true' ] && [ "${{ inputs.verify_pending_only }}" != 'true' ]; then
             node --experimental-strip-types scripts/rolling-news.mjs shared cycle "${lanes[@]}"
           else
             if [ "${{ steps.budget.outputs.collect }}" != 'true' ]; then
@@ -287,7 +293,7 @@ jobs:
         run: /usr/bin/python3 scripts/archive-news-images.py 150
       - name: Select pending social destinations for this New York intake window
         id: after_news
-        if: always() && !cancelled() && (steps.newsroom.outcome == 'success' || steps.newsroom.outputs.verified_public == 'true') && !inputs.verify_pending_only && !inputs.supplement_url && (inputs.supplement_hot || '0') == '0' && (inputs.supplement_trump || '0') == '0' && (inputs.supplement_bia || '0') == '0' && (inputs.supplement_ice || '0') == '0'
+        if: always() && !cancelled() && (steps.newsroom.outcome == 'success' || steps.newsroom.outputs.verified_public == 'true')
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -537,20 +543,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Read assigned X post for US desk
+      - name: Stage explicitly assigned X posts with a time-limited handoff
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
           NEWS_BUDGET_ENFORCE: '1'
           NEWS_BUDGET_PIPELINE: china-hot
-          ASSIGNED_IDS: '2137681840584708334'
+          ORDER: ${{ github.event.head_commit.message }}
         run: |
           node --experimental-strip-types --input-type=module <<'NODE'
           import {collectLiTeacherPosts,supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
           const flags=await supabase('automation_controls',{query:{select:'control_key,enabled'}});
-          if(!['global','us_news'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('US desk paused');
-          for(const id of process.env.ASSIGNED_IDS.split(',')){
+          const match=/^\[assigned-x-read\] (hot|us):([0-9]{18,20}(?:,[0-9]{18,20}){0,11})(?:\s|$)/.exec(process.env.ORDER||'');
+          if(!match)throw Error('Expected an assigned desk and specific post ids');
+          const lane=match[1];
+          if(!['global',lane==='us'?'us_news':'china_hot'].every(k=>flags.some(r=>r.control_key===k&&r.enabled)))throw Error('Desk paused');
+          for(const id of new Set(match[2].split(','))){
           if(!/^\d{18,20}$/.test(id))throw Error('Invalid post id');
           const u=new URL('https://api.x.com/2/tweets/'+id);
           u.search=new URLSearchParams({'tweet.fields':'author_id,created_at,note_tweet,attachments,entities,referenced_tweets','media.fields':'url,preview_image_url,type,alt_text,width,height,variants,duration_ms',expansions:'author_id,attachments.media_keys,referenced_tweets.id'});
@@ -560,25 +569,9 @@ jobs:
           if(!p||p.id!==id)throw Error('post unavailable');
           const user=includes.users.find(v=>v.id===p.author_id).username,url='https://x.com/'+user+'/status/'+id;
           const media=(p.attachments?.media_keys||[]).map(key=>includes.media?.find(m=>m.media_key===key)).filter(Boolean);
-          if(id==='2137681840584708334'){
-            const clip=media[0]?.variants?.filter(v=>v.content_type==='video/mp4').sort((a,b)=>a.bit_rate-b.bit_rate)[0];
-            if(clip&&new URL(clip.url).hostname==='video.twimg.com'){
-              const video=await fetch(clip.url,{signal:AbortSignal.timeout(45000)});
-              if(!video.ok)throw Error('media '+video.status);
-              const {writeFileSync}=await import('node:fs');
-              writeFileSync('source-2137681840584708334.mp4',new Uint8Array(await video.arrayBuffer()));
-            }
-          }
-          const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:1,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
-          await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-us',source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true},collected_at:new Date().toISOString()}]});
+          const payload={id,media,quoted:includes.tweets||[],text:p.note_tweet?.text||p.text,user,url,img:media.map(m=>m.url||m.preview_image_url).filter(Boolean),created_at:p.created_at,topic:lane==='us'?1:6,discovery:'x-account',references:p.referenced_tweets||[],linked_urls:(p.entities?.urls||[]).map(e=>e.expanded_url),intake_run:process.env.GITHUB_RUN_ID};
+          await supabase('news_candidates',{method:'POST',query:{on_conflict:'external_id'},prefer:'resolution=ignore-duplicates,return=minimal',body:[{external_id:'rolling:'+id,pipeline:'rolling-'+lane,source_url:url,source_account:'@'+user,source_name:user,source_level:'priority_social',raw_text:payload.text,raw_payload:payload,decision:'pending',ai_payload:{manual_editor_lock:true,auto_handoff_at:new Date(Date.now()+15*60000).toISOString()},collected_at:new Date().toISOString()}]});
           console.log(JSON.stringify({id,user,media:payload.img.length}));
           }
           NODE
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: public-post-review
-          path: source-2137681840584708334.mp4
-          retention-days: 1
-          if-no-files-found: error
 

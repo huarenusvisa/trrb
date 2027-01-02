@@ -1,6 +1,7 @@
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {budgetDatabase} from './news-budget-preload.mjs';
+import {windowCheck} from '../netlify/functions/_shared/newsroom-progress.mjs';
 import admin from '../netlify/functions/_shared/supabase-admin.js';
 
 export function collectionAllowed(status){
@@ -60,10 +61,24 @@ export function createCycle({database,env=process.env,output=console.log,rest=ad
   }
   let allowed=false;
   try{allowed=collectionAllowed(await database.rpc('news_paid_budget_status'));}catch{output('Budget preflight unavailable; paid collection paused.');}
+  if(env.NEWS_DRAIN_BACKLOG==='1'&&!manual)allowed=false;
   if(clock&&allowed&&!manual){
    const lanes=['hot','regular','us'].filter(l=>env['NEWS_ENABLED_'+l.toUpperCase()]!=='false');
    const plan=await pendingIntake(rest,Date.now(),lanes);
    allowed=plan.length>0;
+   // Clock ticks only collect once per NY slot. Later ticks can finish work left
+   // behind, including a publisher that stopped after the first successful post.
+   if(!allowed&&env.GITHUB_EVENT_NAME==='schedule'){
+    const now=Date.now();
+    const rows=await rest('automation_logs',{query:{select:'pipeline,run_at,failed',
+     pipeline:'in.(rolling-hot,rolling-regular,rolling-us)',run_at:'gte.'+new Date(now-5*3600000).toISOString(),order:'run_at.desc',limit:90},timeoutMs:5000});
+    const state=await windowCheck(rest,lanes,now,rows);
+    if(state&&!state.recovery&&!state.unfinished.length&&!state.outstanding&&!state.destinations.length){
+     output('Window complete: no unfinished editorial or delivery work.');
+     if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'recent=true\\ncollect=false\\n');
+     return false;
+    }
+   }
    output('Scheduled intake: '+(plan.join(',')||'edit only'));
    if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'intake_plan='+plan.join(',')+'\n');
   }

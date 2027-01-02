@@ -59,14 +59,17 @@ test('social delivery follows newsroom and retries only incomplete destinations'
  const {duePlatforms}=await import('./social-window.mjs');
  const slot='2026-12-29-0';
  for (const done of [[],['facebook'],['x'],['x','facebook']]){
-  const due=await duePlatforms(slot,async (table,{query})=>{
-   assert.equal(table,'automation_logs');
-   assert.equal(query['details->>slot'],'eq.'+slot);
-   assert.equal(query.failed,'eq.0');
-   return done.map(p=>({pipeline:'social-window-'+p}));
+  const due=await duePlatforms(slot,async (table,{method,body,query})=>{
+   if(table==='social_sync_start')return [{platform:'x'},{platform:'facebook'}];
+   assert.equal(table,'rpc/social_sync_candidates');
+   assert.equal(method,'POST');
+   assert.deepEqual(query,{select:'id',limit:1});
+   return done.includes(body.destination)?[]:[{id:'article-after-previous-send'}];
   });
   assert.deepEqual(due,['x','facebook'].filter(p=>!done.includes(p)));
  }
+ await assert.rejects(duePlatforms('bad',async()=>assert.fail()),/Invalid/);
+ assert.deepEqual(await duePlatforms(slot,async()=>[]),['x','facebook']);
  const workflow=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
  assert.match(workflow('rolling-news'),/social:\n    needs: desk/);
  for(const w of ['operations-control-plane','social-news-publish'])assert.doesNotMatch(workflow(w),/social_news_publish\.py/);

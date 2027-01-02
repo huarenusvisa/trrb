@@ -11,7 +11,6 @@ from urllib.parse import urljoin, urlparse
 
 import requests
 from PIL import Image, ImageOps
-from requests_oauthlib import OAuth1
 
 SITE = "https://trrb.net"
 X = "https://api.x.com/2"
@@ -190,7 +189,48 @@ def delivery_pages(platform, batch):
         batch = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json()
 
 
-def publish(platform):
+def reserve_preparation(key, filters):
+    # Existing queue excludes retry rows until retry_at. The exact lease timestamp
+    # also fences a worker paused while getting a headline or downloading the cover.
+    now = datetime.now(timezone.utc)
+    lease = {"state": "retry", "retry_at": (now + timedelta(minutes=10)).isoformat()}
+    owned = db("POST", "social_sync_delivery", json={**key, **lease},
+               prefer="resolution=ignore-duplicates,return=representation").json()
+    if not owned:
+        owned = db("PATCH", "social_sync_delivery",
+                   params={**filters, "state": "eq.retry", "post_id": "is.null",
+                           "retry_at": "lte." + now.isoformat()},
+                   json=lease, prefer="return=representation").json()
+    if not owned:
+        return None
+    return {**filters, "state": "eq.retry", "post_id": "is.null",
+            "retry_at": "eq." + owned[0]["retry_at"]}
+
+
+def confirm_receipt(filters, post_id):
+    if not post_id:
+        raise ValueError("Missing delivery receipt")
+    # Repeating the database write is safe. Never replay a provider POST here.
+    for attempt in range(3):
+        try:
+            recorded = db("PATCH", "social_sync_delivery",
+                          params={**filters, "state": "eq.sending", "post_id": "is.null"},
+                          json={"state": "sent", "post_id": post_id, "retry_at": None},
+                          prefer="return=representation").json()
+            if not recorded:
+                recorded = db("GET", "social_sync_delivery", params={
+                    **filters, "state": "eq.sent", "select": "post_id"
+                }).json()
+            if len(recorded) != 1 or recorded[0].get("post_id") != post_id:
+                raise ValueError("Delivery receipt did not match")
+            return
+        except (ProviderError, requests.RequestException, ValueError):
+            if attempt == 2:
+                raise
+            time.sleep(attempt + 1)
+
+
+def publish(platform, receipts=None):
     # The schedule may be woken by multiple workflows. Skip paid/provider
     # calls when a previous invocation has already drained the queue.
     started = db("GET", "social_sync_start", params={
@@ -199,7 +239,7 @@ def publish(platform):
     articles = db("POST", "rpc/social_sync_candidates", json={"destination": platform}).json() if started else None
     if started and not articles:
         print(platform, "no eligible articles")
-        return
+        return 0
     if platform == "x":
         names = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
         if all(ENV.get(k) for k in ("X_CLIENT_ID", "X_CLIENT_SECRET")):
@@ -207,6 +247,7 @@ def publish(platform):
             if x_credits_empty(user_auth):
                 raise ProviderError("X publishing balance is zero; no articles claimed. Check publishing OAuth app billing.")
         elif all(ENV.get(k) for k in names):
+            from requests_oauthlib import OAuth1
             user_auth = {"auth": OAuth1(*(ENV[k] for k in names))}
         else:
             raise ProviderError("Missing X publishing credentials")
@@ -231,12 +272,8 @@ def publish(platform):
     for article in delivery_pages(platform, articles):
         key = {"article_id": article["id"], "platform": platform}
         filters = {k: "eq." + v for k, v in key.items()}
-        owned = db("POST", "social_sync_delivery", json={**key, "state": "sending"},
-                   prefer="resolution=ignore-duplicates,return=representation").json()
-        if not owned:
-            owned = db("PATCH", "social_sync_delivery", params={**filters, "state": "eq.retry"},
-                       json={"state": "sending"}, prefer="return=representation").json()
-        if not owned:
+        lease = reserve_preparation(key, filters)
+        if not lease:
             continue
         submitting = False
         stage = "prepare headline"
@@ -264,6 +301,14 @@ def publish(platform):
                          "archived_at": "is.null", "published_at": "lte." + datetime.now(timezone.utc).isoformat()}).json()
             if not current or any(current[0][k] != article[k] for k in ("title", "cover_image", "publication_path")):
                 raise ValueError("Article changed during preparation")
+            # Only the still-current lease owner may cross into "sending". Once
+            # the external request begins, an ambiguous outcome stays reserved.
+            stage = "reserve delivery"
+            reserved = db("PATCH", "social_sync_delivery", params=lease,
+                          json={"state": "sending", "retry_at": None},
+                          prefer="return=representation").json()
+            if not reserved:
+                raise ValueError("Delivery lease expired")
             if platform == "x":
                 # The article URL supplies the clickable large-image card.
                 stage = "publish post"
@@ -283,7 +328,9 @@ def publish(platform):
                 result = response.json()
                 post_id = result.get("post_id") or result["id"]
             stage = "record delivery"
-            db("PATCH", "social_sync_delivery", params=filters, json={"state": "sent", "post_id": post_id})
+            confirm_receipt(filters, post_id)
+            if receipts is not None:
+                receipts.append(post_id)
             delivered += 1
             print(platform, article["id"], "posted", post_id)
             # Verify the returned platform object after recording delivery.
@@ -323,7 +370,8 @@ def publish(platform):
             # A lost final response might already represent a public post.
             if not submitting or stage == "publish post" and str(error).startswith(("HTTP 400 ", "HTTP 401 ", "HTTP 403 ", "HTTP 429 ")):
                 retry = datetime.now(timezone.utc) + timedelta(minutes=30)
-                db("PATCH", "social_sync_delivery", params=filters,
+                guard = {**filters, "state": "eq.sending", "post_id": "is.null"} if submitting else lease
+                db("PATCH", "social_sync_delivery", params=guard,
                    json={"state": "retry", "retry_at": retry.isoformat()})
             print(platform, article["id"], stage, str(error) if isinstance(error, ProviderError) or (type(error) is ValueError and str(error) in ("Invalid English title", "Missing article permalink", "Chinese headline requires editorial shortening")) else type(error).__name__)
     if errors:
@@ -338,16 +386,17 @@ def publish_window(platform):
     if platform not in ("x", "facebook") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}-[0-7]", slot):
         raise ValueError("Invalid platform or window")
     pipeline = "social-window-" + platform
-    if db("GET", "automation_logs", params={"pipeline": "eq." + pipeline,
-            "details->>slot": "eq." + slot, "failed": "eq.0", "select": "id", "limit": 1}).json():
-        print(platform, slot, "already completed")
-        return
+    # Window logs are metrics, not locks. The per-article rows are authoritative.
     log = {"pipeline": pipeline, "details": {"slot": slot, "run": ENV.get("GITHUB_RUN_ID")}}
+    receipts = []
     try:
-        count = publish(platform) or 0
+        count = publish(platform, receipts)
     except Exception:
-        db("POST", "automation_logs", json={**log, "failed": 1})
+        db("POST", "automation_logs", json={**log, "published": len(receipts), "failed": 1})
         raise
+    if not count:
+        print(platform, slot, "no new deliveries")
+        return
     db("POST", "automation_logs", json={**log, "failed": 0, "published": count})
     print(platform, slot, "delivered", count)
 

@@ -614,5 +614,5 @@ jobs:
                   print('verified-asset',i,digest)
               except Exception as e: print('archival-error',i,type(e).__name__,str(e)[:36])
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              list(pool.map(one,{"153551":"https://www.news.cn/politics/20261231/0a15a95291f64f01852add776df3c90e/02hji1Ptrg2GT6fc.jpg","153552":"https://www.news.cn/20261231/21ec7326b34044f08a15814604185538/2026123121ec7326b34044f08a15814604185538_9130574afd1643b89e364ec6f0b649d0.jpg","154001":"https://gstb.gov.cn/upload/ueditor/image/20261224/ee2f90761a56ae32c1c6b9e82ccc3d97.jpg","154071":"https://cdn.chnfund.com/upload/article/wechat/2026/12/31/a23734d564205ed32e27a40aadbb42cbe277099e.png"}.items()))
+              list(pool.map(one,{"15391":"https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2701/10181373/1000w_q95.jpg","153901":"https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2701/10181380/1000w_q95.jpg"}.items()))
           PY

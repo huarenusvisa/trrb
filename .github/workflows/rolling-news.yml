@@ -520,26 +520,64 @@ jobs:
           console.log(JSON.stringify({received:rows.length,added:added.length,ids:posts.map(p=>p.id)}));
           NODE
 
-  assigned-review:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[photo-review]')
+  assigned-x-read:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[assigned-x-read]')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Collect original public photographs for editorial verification
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gather context for assigned reports
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
+          NEWS_BUDGET_ENFORCE: '1'
+          NEWS_BUDGET_PIPELINE: china-hot
         run: |
-          mkdir review
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha6uHlFXkAEF0J-.jpg' -o review/1-1.jpg || echo 'Missing 1-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha6t9tnWcAAXyoX.png' -o review/1-2.png || echo 'Missing 1-2'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/amplify_video_thumb/2139121960239988737/img/UuKZbEku1ZQNUffK.jpg' -o review/2-1.jpg || echo 'Missing 2-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/amplify_video_thumb/2138850096393719809/img/aEbJ12rBdY-lgANg.jpg' -o review/3-1.jpg || echo 'Missing 3-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha645xdb0AAAzeC.jpg' -o review/3-2.jpg || echo 'Missing 3-2'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha71xzfa8AAarjN.jpg' -o review/4-1.jpg || echo 'Missing 4-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha8-kREXUAEA-Ua.jpg' -o review/5-1.jpg || echo 'Missing 5-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha8-kQ9WkAA8Aog.jpg' -o review/5-2.jpg || echo 'Missing 5-2'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha8-kRGXgAAO0so.jpg' -o review/5-3.jpg || echo 'Missing 5-3'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/amplify_video_thumb/2139157512435998720/img/LFfmWt83aRr4ZjLT.jpg' -o review/6-1.jpg || echo 'Missing 6-1'
-          curl -fsS --retry 2 --max-time 18 'https://pbs.twimg.com/media/Ha_QegZbEAA-nHa.jpg' -o review/6-2.jpg || echo 'Missing 6-2'
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import './scripts/china-hot-li-teacher-ingest.mjs';
+          import {writeFileSync} from 'node:fs';
+          let data=[];
+          for(const query of ["conversation_id:2139123710019723397","(\"杜杜的花园\" OR \"金月湾\" OR \"金悦湾\") 宜春","(遂宁 OR 遂寧) (腾达街 OR 万象汇 OR 跨年)","(飞鲸 OR \"Fei Jing\") (海峡 OR 霍尔木兹 OR Hormuz)","(封士明 徐乐路)"]){
+            let u=new URL('https://api.x.com/2/tweets/search/recent');
+            u.search=new URLSearchParams({query:query+' -is:retweet',max_results:'12','tweet.fields':'created_at,note_tweet'});
+            const res=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
+            if(!res.ok){console.log(res.status);if(res.status===429||res.status===403)break;continue;}
+            data.push([query,((await res.json()).data||[]).map(t=>[t.id,t.note_tweet?.text||t.text])]);
+          }
+          writeFileSync('sources.json',JSON.stringify(data));
+          NODE
       - uses: actions/upload-artifact@v4
         with:
-          name: editorial-review
-          path: review
+          name: public-context
+          path: sources.json
           retention-days: 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Archive assigned news images
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          sudo apt-get install -y python3-pil
+          /usr/bin/python3 - <<'PY'
+          import runpy,hashlib
+          mod=runpy.run_path('scripts/archive-news-images.py')
+          for src in ["https://pbs.twimg.com/media/Ha6uHlFXkAEF0J-.jpg","https://pbs.twimg.com/media/Ha6t9tnWcAAXyoX.png","https://pbs.twimg.com/amplify_video_thumb/2139121960239988737/img/UuKZbEku1ZQNUffK.jpg","https://pbs.twimg.com/amplify_video_thumb/2138850096393719809/img/aEbJ12rBdY-lgANg.jpg","https://pbs.twimg.com/media/Ha645xdb0AAAzeC.jpg","https://pbs.twimg.com/media/Ha71xzfa8AAarjN.jpg","https://pbs.twimg.com/media/Ha8-kREXUAEA-Ua.jpg","https://pbs.twimg.com/media/Ha8-kQ9WkAA8Aog.jpg","https://pbs.twimg.com/media/Ha8-kRGXgAAO0so.jpg","https://pbs.twimg.com/amplify_video_thumb/2139157512435998720/img/LFfmWt83aRr4ZjLT.jpg","https://pbs.twimg.com/media/Ha_QegZbEAA-nHa.jpg"]:
+              raw=mod['download'](src)
+              ext,full,thumb=mod['encode'](raw)
+              digest=hashlib.sha256(raw).hexdigest()
+              key='news-originals/'+digest+'.'+ext
+              prefix='article-images/press/'+digest
+              for path,data,mime in [(key,raw,'image/'+ext),(prefix+'-384.webp',thumb,'image/webp'),(prefix+'.webp',full,'image/webp')]:
+                  mod['api']('/storage/v1/object/'+path,data,mime,True)
+              url=mod['BASE']+'/storage/v1/object/public/'+prefix+'.webp'
+              assert mod['download'](url)==full
+              mod['api']('/rest/v1/news_image_archive',dict(src=src,object_key=key,display_url=url,source_bytes=len(raw),display_bytes=len(full),saved_at=mod['dt'].datetime.now(mod['dt'].timezone.utc).isoformat(),tries=0,last_error=None,retry_at=None))
+          PY

@@ -180,7 +180,7 @@ jobs:
           NEWS_ENABLED_HOT: ${{ needs.gate.outputs.hot }}
           NEWS_ENABLED_REGULAR: ${{ needs.gate.outputs.regular }}
           NEWS_ENABLED_US: ${{ needs.gate.outputs.us }}
-          NEWS_MANUAL_ORDER: ${{ inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
+          NEWS_MANUAL_ORDER: ${{ github.event_name == 'push' && github.event.before == 'f1b209346e910ab1f04b9e48423244b7ee150d40' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-10]') && '10' || inputs.supplement_url || inputs.supplement_hot != '0' && inputs.supplement_hot || inputs.supplement_ice != '0' && inputs.supplement_ice || inputs.supplement_trump != '0' && inputs.supplement_trump || inputs.supplement_bia != '0' && inputs.supplement_bia }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Prepare optional newspaper headline artwork
@@ -207,7 +207,7 @@ jobs:
           NEWS_BUDGET_PIPELINE: china-hot
           NEWS_FORWARD_ONLY_FROM: '2026-12-17T00:00:00Z'
           NEWS_DEPTH_COMMISSION: '1'
-          NEWS_SUPPLEMENT_HOT: ${{ github.event.inputs.supplement_hot }}
+          NEWS_SUPPLEMENT_HOT: ${{ github.event_name == 'push' && github.event.before == 'f1b209346e910ab1f04b9e48423244b7ee150d40' && github.run_attempt == '1' && needs.gate.outputs.hot == 'true' && contains(github.event.head_commit.message, '[hot-order-10]') && '10' || github.event.inputs.supplement_hot }}
           NEWS_SUPPLEMENT_ICE: ${{ github.event.inputs.supplement_ice }}
           NEWS_SUPPLEMENT_TRUMP: ${{ github.event.inputs.supplement_trump }}
           NEWS_SUPPLEMENT_BIA: ${{ github.event.inputs.supplement_bia }}

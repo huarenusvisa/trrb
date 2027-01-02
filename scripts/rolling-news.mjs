@@ -2234,6 +2234,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   pool=mixed;
  }
  limit=Math.max(0,ceiling-totals().length);
+ if(hot&&burstExtra&&!commissionedStatus())limit=Math.min(limit,burstExtra);
  if(clock){
    if(released())pool=pool.filter(r=>urgent(r.raw_payload));
    const rank=r=>shortForm?followPriority(r.raw_payload,tracking):0;
@@ -2361,6 +2362,8 @@ export async function runNewsroom([target,mode='both',...selected]){
  const manual=mode==='edit';
  const collected=manual?[]:await run('collect');
  const first=await run('edit');
+ const hotOnly=lanes.length===1&&lanes[0]==='hot'&&!commissionedStatus()?supplementOrder()?.hot:0;
+ const hotRemaining=hotOnly?Math.max(0,hotOnly-recoveryState(first).published):0;
  const {supabase:db}=await import('./china-hot-li-teacher-ingest.mjs');
  const runId=process.env.GITHUB_RUN_ID;
  const result=await recoverPublication(first,{
@@ -2371,7 +2374,13 @@ export async function runNewsroom([target,mode='both',...selected]){
    const {collectionAllowed}=await import('./rolling-news-cycle.mjs');
    try{return collectionAllowed(await budgetDatabase().rpc('news_paid_budget_status'));}catch{return false;}
   },
-  collect:()=>run('collect',true),edit:()=>run('edit',true),
+  collect:()=>hotOnly&&!hotRemaining?[]:run('collect',true),edit:async()=>{
+   if(!hotOnly)return run('edit',true);
+   if(!hotRemaining)return [];
+   const original=process.env.NEWS_SUPPLEMENT_HOT;
+   try{process.env.NEWS_SUPPLEMENT_HOT=String(hotRemaining);return await run('edit',true);}
+   finally{process.env.NEWS_SUPPLEMENT_HOT=original;}
+  },
   notify:async(message,details)=>{
    const title={seo:'新闻页面SEO检查',first:'新闻采编零发布',recovered:'新闻采编已恢复发布',verification:'新闻公开页验证未完成',exhausted:'新闻补采后仍未发布'}[details.phase];
    await db('automation_notifications',{method:'POST',prefer:'return=minimal',body:{control_key:'global',severity:details.phase==='recovered'?'info':'warning',title,message,details:{...details,run:runId}}});

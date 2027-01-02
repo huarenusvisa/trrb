@@ -537,54 +537,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check related public updates and source links
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN || secrets.X_API_BEARER_TOKEN || secrets.TWITTER_BEARER_TOKEN }}
-          NEWS_BUDGET_ENFORCE: '1'
-          NEWS_BUDGET_PIPELINE: china-hot
-        run: |
-          node --experimental-strip-types --input-type=module <<'NODE'
-          import {supabase} from './scripts/china-hot-li-teacher-ingest.mjs';
-          for(const [n,query] of [[15397,'(滕州 状元府 OR conversation_id:2139225175761776643) -is:retweet'],[15398,'(小粉桥 OR conversation_id:2139071262664405335) -is:retweet']]){
-            const u=new URL('https://api.x.com/2/tweets/search/recent');
-            u.search=new URLSearchParams({query,max_results:'15','tweet.fields':'author_id,created_at,note_tweet',expansions:'author_id'});
-            const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.X_BEARER_TOKEN}});
-            if(!r.ok){console.log('source',n,r.status);continue}
-            const {data,includes}=await r.json();
-            const rows=(data||[]).map(p=>({url:'https://x.com/'+includes.users.find(v=>v.id===p.author_id)?.username+'/status/'+p.id,text:(p.note_tweet?.text||p.text||'').slice(0,700),date:p.created_at}));
-            const [original]=await supabase('news_candidates',{query:{select:'raw_payload',id:'eq.'+n,decision:'eq.pending'}});
-            if(original)await supabase('news_candidates',{method:'PATCH',query:{id:'eq.'+n,decision:'eq.pending'},prefer:'return=minimal',body:{raw_payload:{...original.raw_payload,desk_context:rows}}});
-          }
-          NODE
-      - name: Private copy desk previews
-        if: always() && !cancelled()
+      - name: Archive selected source photographs
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           sudo apt-get install -y python3-pil
           /usr/bin/python3 - <<'PY'
-          import runpy,io,base64,concurrent.futures as cf
-          from PIL import Image
+          import runpy,hashlib,datetime
           m=runpy.run_path('scripts/archive-news-images.py')
-          def preview(url):
+          for i,src in enumerate(["https://pbs.twimg.com/amplify_video_thumb/2139210374389866496/img/ujgE016XQWWirVdc.jpg","https://nh.nju.edu.cn/__local/B/6A/25/620A3338369503190F87FFFC4AA_1A0B0F6E_2595D.jpeg","https://pbs.twimg.com/media/Ha-B-HCa4AACgja.jpg","https://pbs.twimg.com/media/Ha-BnJMbwAA5ig4.jpg"]):
               try:
-                  im=Image.open(io.BytesIO(m['download'](url))).convert('RGB')
-                  im.thumbnail((540,850))
-                  buf=io.BytesIO()
-                  im.save(buf,'JPEG',quality=72)
-                  return base64.b64encode(buf.getvalue()).decode()
-              except Exception: return ''
-          for n,urls in [[15397,["https://pbs.twimg.com/amplify_video_thumb/2139210374389866496/img/ujgE016XQWWirVdc.jpg","https://pbs.twimg.com/media/HbAAgGCWsAAdDG5.jpg","https://pbs.twimg.com/media/HbAAgGAXcAA-h3l.jpg","https://pbs.twimg.com/media/HbAAgJeXkAAjJw2.jpg","https://pbs.twimg.com/media/HbAAgGFWYAAOcE7.jpg","https://pbs.twimg.com/media/HbAAgGDXkAAO1jn.jpg","https://pbs.twimg.com/media/HbAAgJdXAAA24JS.jpg","https://pbs.twimg.com/media/HbAAgGBXMAA6TeI.jpg","https://pbs.twimg.com/media/HbAAgGBXkAAAeT3.jpg"]],[15398,["https://pbs.twimg.com/media/Ha-BnJMbwAA5ig4.jpg","https://pbs.twimg.com/media/Ha-B9gDa0AA0W8B.jpg","https://pbs.twimg.com/media/Ha-B-HCa4AACgja.jpg"]]]:
-              data=list(cf.ThreadPoolExecutor(4).map(preview,urls))
-              path='/rest/v1/news_candidates?id=eq.'+str(n)+'&decision=eq.pending&select=ai_payload'
-              import json,os,urllib.request
-              key=os.environ['SUPABASE_SERVICE_ROLE_KEY']
-              headers={'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}
-              existing=m['api'](path)
-              if not existing or not existing[0]['ai_payload'].get('manual_editor_lock'): continue
-              payload={**existing[0]['ai_payload'],'desk_preview':data}
-              req=urllib.request.Request(m['BASE']+path,data=json.dumps({'ai_payload':payload}).encode(),method='PATCH',headers=headers)
-              with urllib.request.build_opener(m['NoRedirect']).open(req,timeout=20) as resp: print(n,resp.status,len(data))
+                  raw=m['download'](src)
+                  ext,full,thumb=m['encode'](raw)
+                  d=hashlib.sha256(raw).hexdigest()
+                  prefix='article-images/press/'+d
+                  key='news-originals/'+d+'.'+ext
+                  for path,data,mime in [(key,raw,'image/'+ext),(prefix+'-384.webp',thumb,'image/webp'),(prefix+'.webp',full,'image/webp')]:
+                      m['api']('/storage/v1/object/'+path,data,mime,True)
+                  url=m['BASE']+'/storage/v1/object/public/'+prefix+'.webp'
+                  assert m['download'](url)==full
+                  m['api']('/rest/v1/news_image_archive',dict(src=src,object_key=key,display_url=url,source_bytes=len(raw),display_bytes=len(full),saved_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),tries=0,last_error=None,retry_at=None))
+                  print('checkedpic',i,d)
+              except Exception as e: print('sourcefail',i,str(e)[:60])
           PY

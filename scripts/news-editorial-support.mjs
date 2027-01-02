@@ -1,3 +1,4 @@
+import './news-budget-preload.mjs';
 import freshness from '../netlify/functions/_shared/news-freshness.js';
 export const {FRESHNESS_SCHEMA,FRESHNESS_INSTRUCTIONS,reviewFreshness}=freshness;
 // Shared editorial repair rules. A second review never overrides facts in code.
@@ -61,7 +62,12 @@ export function officialPhotoDomain(value){
 }
 export function officialPhoto(media){
  const site=officialPhotoDomain(media?.source_page);
- return !!site&&officialPhotoDomain(media?.url)===site&&!/(?:logo|qrcode|zxcode|ewm\.|social-share|default[-_]image|seal\.|banner|favicon|sprite|avatar|placeholder|\/icons?\/|\/share\/)/i.test(media.url);
+ if(!site||officialPhotoDomain(media?.url)!==site)return false;
+ // Portal sidebars often embed a different dated story on the same host.
+ const key=url=>new URL(url).pathname.match(/\/(20\d{6})\/([a-f0-9]{32})\//i);
+ const page=key(media.source_page),asset=key(media.url);
+ if(page&&asset&&page[2]!==asset[2])return false;
+ return !/(?:logo|fenxiang|weixin[-_]?share|qrcode|zxcode|ewm\.|social-share|default[-_]image|seal\.|banner|favicon|sprite|avatar|placeholder|\/icons?\/|\/share\/)/i.test(media.url);
 }
 export async function findSourceImages(links,{fetcher=fetch}={}) {
   const found=[];

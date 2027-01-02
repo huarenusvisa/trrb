@@ -45,3 +45,11 @@ test('all scheduled cover selection paths keep the official lookup',()=>{
  assert.match(read('trrb-archive-art.mjs'),/some\(officialPhotoDomain\)/);
  assert.match(read('china-hot-li-teacher-ingest.mjs'),/await prepareCoverSources\(tweet,qualified,retained\)/);
 });
+
+test('official share icons and images from other Xinhua stories cannot be chosen',async()=>{
+ const {officialPhoto}=await import('./news-editorial-support.mjs');
+ const source_page='https://www.xinhuanet.com/legal/20261231/9ac921557dab491da7a9b52ee8951471/c.html';
+ assert(!officialPhoto({source_page:'https://www.mem.gov.cn/xw/event.html',url:'https://www.mem.gov.cn/image/fenxiang_01_03.png'}));
+ assert(!officialPhoto({source_page,url:'https://www.xinhuanet.com/legal/20261217/5da8e976701040bf966e46faa61dac64/press.jpg'}));
+ assert(officialPhoto({source_page,url:new URL('event.jpg',source_page).href}));
+});

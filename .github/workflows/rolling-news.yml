@@ -534,8 +534,8 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           import io,base64,urllib.request
-          for i,url in enumerate(["https://pbs.twimg.com/media/Ha_KNJpWIAArL1Z.jpg","https://pbs.twimg.com/media/Ha_KQkzXsAA-VV0.jpg"]):
-              photo=Image.open(io.BytesIO(urllib.request.urlopen(url,timeout=15).read())).convert('L')
+          for i,url in enumerate(["https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/press/0913f3b44d05d0ba5118a1257d3427223a73def6d74f6d858d63f0dfdd2fa36f.webp","https://fwiznbpsqkfgkvyznebz.supabase.co/storage/v1/object/public/article-images/press/6dfb2d99b698e6caaf649ba12b2c5ed6cb07b6671d2ffcdfeaa61364498a7f33.webp"]):
+              photo=Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"}),timeout=15).read())).convert('L')
               photo.thumbnail((740,1700))
               buf=io.BytesIO()
               photo.save(buf,'JPEG',quality=78)

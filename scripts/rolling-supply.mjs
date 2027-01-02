@@ -28,7 +28,7 @@ export function companionPosts(t,rows,now=Date.now()){
  const hits=[];
  for(const r of rows){
   const p=r.raw_payload;
-  if(!xOriginLead(p)||p.id===t.id||!sourceWithinRollingWindow(p.created_at,now)||p.text.length<80||r.ai_payload?.manual_editor_lock||r.ai_payload?.editor_rejected||r.ai_payload?.backlog_review)continue;
+  if(!xOriginLead(p)||p.id===t.id||!sourceWithinRollingWindow(p.created_at,now)||p.text.length<80||r.ai_payload?.private_draft||r.private_copy||r.ai_payload?.manual_editor_lock||r.ai_payload?.editor_rejected||r.ai_payload?.backlog_review)continue;
   const other=tokens(p.text),shared=[...words].filter(w=>other.has(w));
   if(shared.length<3||shared.length/Math.min(words.size,other.size)<.25)continue;
   hits.push({n:shared.length,p});

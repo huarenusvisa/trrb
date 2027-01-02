@@ -18,7 +18,7 @@ export function eligibleQueue(rows,accept,ready){
  const urls=new Set(),seen=new Set();
  return rows.filter(r=>{
   const t=r.raw_payload,url=referenceKey(t?.url);
-  if(!url||!t?.id||!t.text||r.article_id||r.ai_payload?.manual_editor_lock||r.ai_payload?.editor_rejected||r.ai_payload?.backlog_review||!ready(r)||!accept(t))return false;
+  if(!url||!t?.id||!t.text||r.article_id||r.ai_payload?.private_draft||r.private_copy||r.ai_payload?.manual_editor_lock||r.ai_payload?.editor_rejected||r.ai_payload?.backlog_review||!ready(r)||!accept(t))return false;
   const text=t.text.replace(/https?:\/\/\S+/g,'').replace(/\s/g,'');
   if(urls.has(url)||seen.has(text))return false;
   urls.add(url);if(text.length>=14)seen.add(text);return true;

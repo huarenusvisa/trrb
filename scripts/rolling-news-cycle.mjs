@@ -75,7 +75,7 @@ export function createCycle({database,env=process.env,output=console.log,rest=ad
     const state=await windowCheck(rest,lanes,now,rows);
     if(state&&!state.recovery&&!state.unfinished.length&&!state.outstanding&&!state.destinations.length){
      output('Window complete: no unfinished editorial or delivery work.');
-     if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'recent=true\\ncollect=false\\n');
+     if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'recent=true\ncollect=false\n');
      return false;
     }
    }

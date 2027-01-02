@@ -50,3 +50,32 @@ test('backlog run cannot open paid intake',async()=>{
  const run=createCycle({env:{NEWS_ROLLING_CLOCK:'1',NEWS_DRAIN_BACKLOG:'1',GITHUB_EVENT_NAME:'push'},database:{rpc:async()=>({x:{enabled:true,remaining_micros:200000},openai:{enabled:true,remaining_micros:200000}})},output:()=>{}});
  assert.equal(await run('budget'),false);
 });
+test('idle schedule writes two separate GitHub step outputs',async t=>{
+ const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const dir=mkdtempSync(join(tmpdir(),'newsroom-idle-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ t.mock.method(Date,'now',()=>now);
+ const path=join(dir,'outputs');
+ const rest=async(table,opts)=>{
+  if(table==='automation_logs'&&opts.query.select.includes('slot:details'))
+   return records.map(r=>({pipeline:r.pipeline,slot,collected:r.details.collected,follow:r.details.followUp}));
+  return fixture()(table,opts);
+ };
+ const run=createCycle({rest,env:{NEWS_ROLLING_CLOCK:'1',GITHUB_EVENT_NAME:'schedule',GITHUB_OUTPUT:path},
+  database:{rpc:async()=>({x:{enabled:true,remaining_micros:200000},openai:{enabled:true,remaining_micros:200000}})},output:()=>{}});
+ assert.equal(await run('budget'),false);
+ assert.equal(readFileSync(path,'utf8'),'recent=true\ncollect=false\n');
+});
+test('private drafts are neither edited nor used for context',async()=>{
+ const {eligibleQueue}=await import('./rolling-evidence.mjs');
+ const {companionPosts}=await import('./rolling-supply.mjs');
+ const post=id=>({user:'public',id,url:'https://x.com/public/status/'+id,created_at:stamp(10),text:'湖南常德骨科医院职工在不同楼层窗台反映欠薪，楼下铺着黄色安全气垫。'.repeat(4)});
+ const visible={raw_payload:post('22'),ai_payload:{private_draft:false}};
+ assert.equal(companionPosts(post('21'),[visible],now).length,1);
+ for(const row of [{...visible,ai_payload:{private_draft:true}},{raw_payload:post('22'),private_copy:true}]){
+  assert.deepEqual(eligibleQueue([row,visible],()=>true,()=>true),[visible]);
+  assert.deepEqual(companionPosts(post('21'),[row],now),[]);
+ }
+});

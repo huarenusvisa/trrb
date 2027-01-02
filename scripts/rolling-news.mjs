@@ -1079,7 +1079,13 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  process.env.NEWS_BUDGET_PIPELINE='china-hot';
  const {supabase:db,publishArticle}=await import('./china-hot-li-teacher-ingest.mjs');
 
- const get=(t,query)=>db(t,{query}), post=(t,body)=>db(t,{method:'POST',body,prefer:'return=minimal'});
+ // Never give a repair pass or a context lookup access to private draft material.
+ const get=async(t,query)=>{
+  if(t!=='news_candidates')return db(t,{query});
+  const rows=await db(t,{query});
+  return rows.filter(r=>!r.ai_payload?.private_draft&&!r.private_copy);
+ };
+ const post=(t,body)=>db(t,{method:'POST',body,prefer:'return=minimal'});
  const log={pipeline:mode==='collect'?pipeline+'-collect':pipeline,fetched:0,processed:0,published:0,failed:0,drafted:0,duplicates:0,details:{date:today,due,collectionSource:'x-only',dayTarget:daily,targets:quotas,combinedDue:plan(h,m),run:process.env.GITHUB_RUN_ID,errors:[],urls:[]}};
  const err=e=>{if(isBudgetDeferred(e)){log.details.budgetDeferred=true;return;}log.failed++;log.details.errors.push(String(e.message).replace(/Bearer\s+\S+|sk-\S+/g,'[redacted]').slice(0,160))};
  const since=ms=>'gte.'+new Date(Date.now()-ms).toISOString();
@@ -1315,6 +1321,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  let recentPosts;
  const queue=()=>get('news_candidates',{select:'id,raw_payload,ai_payload,decision,decision_reason,updated_at,processed_at,article_id',pipeline:'eq.'+pipeline,decision:'in.(pending,retry)',collected_at:since(day),order:'collected_at.desc',limit:600});
  async function update(row,decision,reason,extra={}){
+ if(row.ai_payload?.private_draft)throw Error('candidate changed');
  // A final short-copy attempt cannot be reactivated by a different automatic
  // repair rule on the next tick. Keep it available to a human editor.
  if(backlog&&decision==='pending'&&row.decision==='review_required'&&row.ai_payload?.context_final_pass)throw Error('candidate changed');
@@ -1343,9 +1350,9 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  async function edit(row){
  const t=row.raw_payload;
  const biaDeep=us&&((!!burst?.bia&&(biaLead(t)||officialBiaPost(t)))||(clock&&precedent(t.text)));
- if(!xOriginLead(t)||!fresh(t)||row.article_id||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected||row.ai_payload?.backlog_review)return;
+ if(!xOriginLead(t)||!fresh(t)||row.article_id||row.ai_payload?.private_draft||row.ai_payload?.manual_editor_lock||row.ai_payload?.editor_rejected||row.ai_payload?.backlog_review)return;
  const [active]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
- if(!active||active.updated_at!==row.updated_at||active.article_id||active.ai_payload?.manual_editor_lock||active.ai_payload?.editor_rejected||active.ai_payload?.backlog_review||!['pending','retry'].includes(active.decision))return;
+ if(!active||active.updated_at!==row.updated_at||active.article_id||active.ai_payload?.private_draft||active.ai_payload?.manual_editor_lock||active.ai_payload?.editor_rejected||active.ai_payload?.backlog_review||!['pending','retry'].includes(active.decision))return;
  if(same(t)||(await get('articles',{select:'id',source_url:'eq.'+t.url,limit:1})).length){log.duplicates++;return update(row,'duplicate','来源已发布')}
  log.processed++;
  const linked=await xLinkedEvidence(t);
@@ -1878,7 +1885,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(i===3&&(hot||!xiOpen(todayRows())))return;
  if(same(t,d.title,priorStory)){log.duplicates++;return update(row,'duplicate','发布前同题拦截')}
  const [current]=await get('news_candidates',{select:'updated_at,decision,article_id,ai_payload',id:'eq.'+row.id});
- if(!current||current.updated_at!==row.updated_at||current.article_id||current.ai_payload?.manual_editor_lock||current.ai_payload?.editor_rejected||current.ai_payload?.backlog_review||!['pending','retry'].includes(current.decision))return;
+ if(!current||current.updated_at!==row.updated_at||current.article_id||current.ai_payload?.private_draft||current.ai_payload?.manual_editor_lock||current.ai_payload?.editor_rejected||current.ai_payload?.backlog_review||!['pending','retry'].includes(current.decision))return;
  if(clock&&!urgent(t)&&released()){
    limit=log.published;
    return update(row,'pending','等待下一发布时段',{ai_payload:{...row.ai_payload,draft:d,review:audit,research_urls:context.refs}});
@@ -1941,7 +1948,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   }
    if(!clock&&ready.length>=(burst?Math.min(60,Math.max(24,3*Math.max(1,ceiling-totals().length))):Math.min(24,Math.max(shortForm?(hot?18:12):4,3*(ceiling-totals().length)))))return;
   if(shortForm){
-   const past=await get('news_candidates',{select:'source_url,raw_text,raw_payload',pipeline:'eq.'+pipeline,
+   const past=await get('news_candidates',{select:'source_url,raw_text,raw_payload,private_copy:ai_payload->private_draft',pipeline:'eq.'+pipeline,
     collected_at:'gte.'+new Date(collectionStart(started-26*3600000,started)).toISOString(),order:'collected_at.desc',limit:600});
    for(const row of past){
      if(!xOriginLead(row.raw_payload))continue;
@@ -2321,7 +2328,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  }
  if(full())return;
  if(!shortForm&&pool.length){
-  const held=await get('news_candidates',{select:'raw_payload',pipeline:'eq.'+pipeline,decision:'eq.review_required',collected_at:since(day),order:'collected_at.desc',limit:300});
+  const held=await get('news_candidates',{select:'raw_payload,private_copy:ai_payload->private_draft',pipeline:'eq.'+pipeline,decision:'eq.review_required',collected_at:since(day),order:'collected_at.desc',limit:300});
   const seen=new Set(held.filter(r=>priorityLead(r.raw_payload)).map(r=>{
    const c=officialCase(r.raw_payload.text);return c.name+'|'+c.stage;
   }));
@@ -2332,7 +2339,7 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
   });
  }
  if(shortForm&&pool.length){
-  const list=await get('news_candidates',{select:'raw_payload,decision,article_id,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
+  const list=await get('news_candidates',{select:'raw_payload,decision,article_id,manual:ai_payload->manual_editor_lock,rejected:ai_payload->editor_rejected,backlog:ai_payload->backlog_review,private_copy:ai_payload->private_draft',pipeline:'eq.'+pipeline,collected_at:since(day),order:'collected_at.desc',limit:200}).catch(()=>[]);
   recentPosts=list.filter(r=>!r.manual&&!r.rejected&&!r.backlog);
  }
  if(urlOnly){

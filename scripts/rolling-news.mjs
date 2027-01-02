@@ -1879,7 +1879,6 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
  if(!urlOnly&&mode!=='edit'&&shortForm&&hot&&openTopics().length){
   try{
    const rotation=rotateFeeds(hotSupplementGroups,last,started,burst?.hot?8:(followQuery?3:4),false);
-   if(burst?.hot&&process.env.NEWS_EXTRA_SEARCH==='yes'&&!refill)rotation.splice(0,rotation.length,...["(from:Shaw_Weekly OR from:CHRDnet OR from:weiquanwang OR from:China_Dissent OR from:ChinaLaborWatch) (1月1日 OR 1月2日 OR 12月31日)","(from:zaobaosg OR from:RFI_Cn OR from:BBCChinese OR from:dw_chinese OR from:VOAChinese) (北京 OR 中国 OR 上海 OR 广东 OR 中國) has:links","(from:SCMPNews OR from:Reuters OR from:AP OR from:business OR from:SixthTone) (China OR Beijing OR Shanghai) has:links","(from:zaobaosg OR from:hkfp OR from:HongKongFP OR from:mingpaocom) (香港 OR Hong Kong) has:links","(from:PDChinese OR from:chinanews OR from:caixin OR from:FTChinese OR from:ajchinese) (中国 OR 北京 OR 上海 OR 亿元 OR 中國)","(中国 OR 河南 OR 浙江 OR 四川 OR 广东 OR 江苏) (1月1日 OR 1月2日) (欠薪 OR 拘留 OR 警察 OR 事故 OR 调查 OR 警方 OR 被捕) lang:zh","(from:XHNews OR from:ChinaDaily OR from:PDChina OR from:CGTNOfficial) (China OR Chinese) (law OR ban OR tariffs OR regulations OR tax OR policy OR rules OR rescue) has:links","(from:VOAChinese OR from:CDTChinese OR from:theinitium OR from:NTDChinese OR from:EpochTimes) (中国 OR 中共 OR 大陆 OR 北京) has:links"]);
    if(followQuery)rotation.unshift(followQuery);
    for(const query of rotation){
     if(Date.now()>deadline-120000||log.details.budgetDeferred)break;
@@ -2242,6 +2241,10 @@ async function* prepareDesk(lane,mode,serialize,{results=[],refill=false,deadlin
    pool.sort((a,b)=>Number(urgent(b.raw_payload))-Number(urgent(a.raw_payload))||rank(b)-rank(a));
    const batch=behindPlan()?Math.min(6,plan(h,m)-todayRows().length):1;
    limit=Math.min(limit,batch+pool.filter(r=>urgent(r.raw_payload)).length);
+ }
+ if(hot&&burstExtra&&process.env.NEWS_EDIT_IDS){
+  const ids=process.env.NEWS_EDIT_IDS.split(',');
+  pool=pool.filter(r=>ids.includes(String(r.raw_payload.id))).sort((a,b)=>ids.indexOf(String(a.raw_payload.id))-ids.indexOf(String(b.raw_payload.id)));
  }
  const assignedId=(hot&&commissionedDesk()!=='us')||(us&&commissionedDesk()==='us')?commissionedStatus():'';
  const assignedPresent=Boolean(assignedId)&&pool.some(row=>String(row.raw_payload?.id)===assignedId&&!row.article_id);

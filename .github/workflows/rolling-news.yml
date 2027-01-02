@@ -188,6 +188,8 @@ jobs:
         timeout-minutes: 2
         if: steps.budget.outputs.recent != 'true'
         continue-on-error: true
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if ! command -v pdftotext || ! /usr/bin/python3 -c "from PIL import ImageFont; ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',48,index=2)"; then
             sudo timeout -k 5s 75s apt-get -o Acquire::Retries=1 -o Acquire::https::Timeout=12 -o Acquire::http::Timeout=12 install -y --no-install-recommends poppler-utils python3-pil fonts-noto-cjk || echo "::warning::Some optional media tools unavailable; keep source and publication checks enabled"
@@ -531,18 +533,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check public source images
+      - name: Store and verify official images
         run: |
           sudo apt-get install -y python3-pil
           /usr/bin/python3 - <<'PY'
-          import runpy, re, urllib.parse,concurrent.futures as cf
-          mod=runpy.run_path('scripts/archive-news-images.py')
-          def check(pair):
-              i,url=pair
+          import runpy,hashlib,base64,io
+          from PIL import Image
+          m=runpy.run_path('scripts/archive-news-images.py')
+          for i,(_,src) in enumerate([[3,"https://www.news.cn/politics/leaders/20261231/e8089da8e8dc4854ae886b464be8aa97/20261231e8089da8e8dc4854ae886b464be8aa97_202612317dc056834b094bdaaa963a6174bf4065.jpg"],[3,"https://www.news.cn/politics/leaders/20261231/e8089da8e8dc4854ae886b464be8aa97/20261231e8089da8e8dc4854ae886b464be8aa97_20261231f49f0651a62749d09cf540b57a9d07aa.jpg"],[5,"https://www.mad.uscourts.gov/assets/img/moakley.jpg"],[6,"https://www.supremecourt.gov/about/images/CourtBuilding.jpg"],[4,"https://xgw.csu.edu.cn/__local/7/70/0C/721DFB87C46180A4E1FF75A3D5A_97BD59AB_301DC.jpg"],[4,"https://xgw.csu.edu.cn/__local/A/87/78/110AFB9FB3266AD4BA7B428173F_ED9B5C7D_C31C.jpg"]]):
               try:
-                  doc=mod['download'](url).decode('utf-8','ignore')
-                  pics=re.findall(r'<img\b[^>]*?\bsrc=["\']([^"\']+)',doc,re.I)
-                  print('sourcepics',i,[p for p in pics if not re.search('logo|icon|share|qrcode|wx|weixin|weibo|qr_code|\.gif|base64',p,re.I)][:20])
-              except Exception as e: print('sourcefail',i,str(e)[:55])
-          list(cf.ThreadPoolExecutor(5).map(check,enumerate(["https://www.samr.gov.cn/zlfzj/qxcpzh/zhdt/art/2026/art_6251062ef3064e5b98383325173af840.html","https://www.samr.gov.cn/zlfzj/qxcpzh/zhdt/art/2026/art_d5b23744f851400e943d350dc2c751f1.html","https://www.samr.gov.cn/zlfzj/qxcpzh/zhdt/art/2026/art_d3363b8fea9b4f3c8cd293e5f474f76d.html","https://www.news.cn/politics/leaders/20261231/e8089da8e8dc4854ae886b464be8aa97/c.html","https://xgw.csu.edu.cn/info/1228/17375.htm","https://www.mad.uscourts.gov/history/history-boston.htm","https://www.supremecourt.gov/about/courtbuilding.aspx"])))
+                  raw=m['download'](src)
+                  ext,full,thumb=m['encode'](raw)
+                  d=hashlib.sha256(raw).hexdigest()
+                  prefix='article-images/press/'+d
+                  key='news-originals/'+d+'.'+ext
+                  for path,data,mime in [(key,raw,'image/'+ext),(prefix+'-384.webp',thumb,'image/webp'),(prefix+'.webp',full,'image/webp')]:
+                      m['api']('/storage/v1/object/'+path,data,mime,True)
+                  url=m['BASE']+'/storage/v1/object/public/'+prefix+'.webp'
+                  assert m['download'](url)==full
+                  m['api']('/rest/v1/news_image_archive',dict(src=src,object_key=key,display_url=url,source_bytes=len(raw),display_bytes=len(full),tries=0,last_error=None,retry_at=None))
+                  im=Image.open(io.BytesIO(thumb));im.thumbnail((210,130));buf=io.BytesIO();im.save(buf,'WEBP',quality=50)
+                  print('checkedpic',i,d,base64.b64encode(buf.getvalue()).decode())
+              except Exception as e: print('sourcefail',i,str(e)[:60])
           PY
